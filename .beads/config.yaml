@@ -68,3 +68,5 @@
 export.auto: true
 
 export.path: "issues.jsonl"
+
+sync.remote: "git+ssh://git@git-internal/soeren/nextcloud-proofing-gallery.git"
