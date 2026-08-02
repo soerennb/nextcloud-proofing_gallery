@@ -1,106 +1,37 @@
 # Agent Instructions
 
-This project uses **bd** (beads) for issue tracking. Run `bd prime` for full workflow context.
+## Working model
 
-> **Architecture in one line:** Issues live in a local Dolt database
-> (`.beads/dolt/`); cross-machine sync uses `bd dolt push/pull` (a
-> git-compatible protocol), stored under `refs/dolt/data` on your git
-> remote — separate from `refs/heads/*` where your code lives.
-> `.beads/issues.jsonl` is a passive export, not the wire protocol.
->
-> See [SYNC_CONCEPTS.md](https://github.com/gastownhall/beads/blob/main/docs/SYNC_CONCEPTS.md)
-> for the one-screen overview and anti-patterns (don't treat JSONL as the
-> source of truth; don't `bd import` during normal operation; don't
-> reach for third-party Dolt hosting before trying the default).
+- Use Beads for implementation work. Read-only questions, reviews, and status checks do not require an issue.
+- Create and claim the issue before editing. Record discovered follow-up work in Beads, and close the issue only after its acceptance criteria and relevant quality gates pass.
+- Before staging or committing, close the completed issue, run `bd export -o .beads/issues.jsonl`, verify it with `bd show <id>`, then inspect `git status`.
+- The local Dolt database is the source of truth; `.beads/issues.jsonl` is only a passive export.
+- Commit, push, tag, and run `bd dolt push` only with explicit authority from the user or active repository profile.
 
-## Quick Reference
+## Local development and UI diagnosis
 
-```bash
-bd ready              # Find available work
-bd show <id>          # View issue details
-bd update <id> --claim  # Claim work atomically
-bd close <id>         # Complete work
-bd dolt push          # Push beads data to remote
-```
+- Use `make dev-up` as the canonical local stack. It starts Nextcloud 34, MariaDB, Redis, cron, and Mailpit with this repository bind-mounted as the app.
+- After Vue or CSS changes, run `npm run build`. Run `npm run build:l10n` first when source localization strings changed or were added.
+- Restart Nextcloud with `docker compose restart nextcloud` after changing public PHP routes, templates, or controller constructors so PHP OPcache cannot serve stale code.
+- Prefer Chrome DevTools/CDP for quick JavaScript, network, DOM, computed-style, geometry, hit-testing, and responsive-layout diagnosis. Use an isolated agent-owned browser context and close it completely afterward; stale public-gallery tabs can keep polling obsolete share tokens.
+- Use Playwright for reproducible acceptance after diagnosis. Prefer `npm run test:e2e`; use the raw command only when the target environment manages its own isolation.
 
-## Non-Interactive Shell Commands
+## Quality gates
 
-**ALWAYS use non-interactive flags** with file operations to avoid hanging on confirmation prompts.
+- Frontend changes: `npm run lint`, `npm test`, and `npm run build`.
+- PHP changes: `composer lint`, `composer test`, and `composer analyse`.
+- User-visible changes: run the relevant Docker-backed E2E tests.
+- For public-gallery or culling UI changes, verify desktop and 390 px mobile layouts: no horizontal overflow, all media remains reachable and clickable, rows continue below the hero, and side or bottom filmstrips remain inside the viewport.
+- Update visual snapshots only after inspecting the rendered result.
+- Database changes require a new compatible migration and the upgrade test; never edit a released migration.
 
-Shell commands like `cp`, `mv`, and `rm` may be aliased to include `-i` (interactive) mode on some systems, causing the agent to hang indefinitely waiting for y/n input.
+## Repository and release boundaries
 
-**Use these forms instead:**
-```bash
-# Force overwrite without prompting
-cp -f source dest           # NOT: cp source dest
-mv -f source dest           # NOT: mv source dest
-rm -f file                  # NOT: rm file
-
-# For recursive operations
-rm -rf directory            # NOT: rm -r directory
-cp -rf source dest          # NOT: cp -r source dest
-```
-
-**Other commands that may prompt:**
-- `scp` - use `-o BatchMode=yes` for non-interactive
-- `ssh` - use `-o BatchMode=yes` to fail instead of prompting
-- `apt-get` - use `-y` flag
-- `brew` - use `HOMEBREW_NO_AUTO_UPDATE=1` env var
-
-<!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:6cd5cc61 -->
-## Beads Issue Tracker
-
-This project uses **bd (beads)** for issue tracking. Run `bd prime` to see full workflow context and commands.
-
-### Quick Reference
-
-```bash
-bd ready              # Find available work
-bd show <id>          # View issue details
-bd update <id> --claim  # Claim work
-bd close <id>         # Complete work
-```
-
-### Rules
-
-- Use `bd` for ALL task tracking — do NOT use TodoWrite, TaskCreate, or markdown TODO lists
-- Run `bd prime` for detailed command reference and session close protocol
-- Use `bd remember` for persistent knowledge — do NOT use MEMORY.md files
-
-**Architecture in one line:** issues live in a local Dolt DB; sync uses `refs/dolt/data` on your git remote; `.beads/issues.jsonl` is a passive export. See https://github.com/gastownhall/beads/blob/main/docs/SYNC_CONCEPTS.md for details and anti-patterns.
-
-## Agent Context Profiles
-
-The managed Beads block is task-tracking guidance, not permission to override repository, user, or orchestrator instructions.
-
-- **Conservative (default)**: Use `bd` for task tracking. Do not run git commits, git pushes, or Dolt remote sync unless explicitly asked. At handoff, report changed files, validation, and suggested next commands.
-- **Minimal**: Keep tool instruction files as pointers to `bd prime`; use the same conservative git policy unless active instructions say otherwise.
-- **Team-maintainer**: Only when the repository explicitly opts in, agents may close beads, run quality gates, commit, and push as part of session close. A current "do not commit" or "do not push" instruction still wins.
-
-## Session Completion
-
-This protocol applies when ending a Beads implementation workflow. It is subordinate to explicit user, repository, and orchestrator instructions.
-
-1. **File issues for remaining work** - Create beads for anything that needs follow-up
-2. **Run quality gates** (if code changed) - Tests, linters, builds
-3. **Update issue status** - Close finished work, update in-progress items
-4. **Handle git/sync by active profile**:
-   ```bash
-   # Conservative/minimal/default: report status and proposed commands; wait for approval.
-   git status
-
-   # Team-maintainer opt-in only, unless current instructions forbid it:
-   git pull --rebase
-   git push
-   git status
-   ```
-5. **Hand off** - Summarize changes, validation, issue status, and any blocked sync/commit/push step
-
-**Critical rules:**
-- Explicit user or orchestrator instructions override this Beads block.
-- Do not commit or push without clear authority from the active profile or the current user request.
-- If a required sync or push is blocked, stop and report the exact command and error.
-<!-- END BEADS INTEGRATION -->
+- `origin` is the internal development history. A configured `github` remote is the sanitized public history.
+- Never push `.beads`, `.agents`, `AGENTS.md`, or internal commit/tag objects to the public remote.
+- Public-history synchronization must use reviewed, reproducible sanitizer automation. If no validated incremental sync exists, stop and involve the maintainer instead of manually rewriting commit or tag objects.
+- Releases require explicit user authority. Align the versions in `appinfo/info.xml`, `package.json`, and `package-lock.json`; update the changelog; commit public `main` before creating an annotated tag; wait for the complete CI matrix; approve the release environment; and verify the tarball, SBOM, attestation, and checksum.
+- Keep shell operations non-interactive. `make dev-reset` is destructive and requires explicit user authorization.
 
 <!-- BEGIN BEADS CODEX SETUP: generated by bd setup codex -->
 ## Beads Issue Tracker

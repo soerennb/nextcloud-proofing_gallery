@@ -22,6 +22,23 @@ them.
    only tags matching `v*.*.*`; do not enable “prevent self-review” for this
    single-maintainer repository.
 
+## Internal and public histories
+
+`origin` is the authoritative internal development remote and may contain
+`.beads`, `.agents`, `AGENTS.md`, and internal author or workflow context. The
+optional `github` remote is a separate, sanitized public history. Never push
+internal branch or tag object IDs to it.
+
+Create the initial public history with `scripts/prepare-public-history.sh` and
+scan the complete rewritten history before publishing it. The sanitizer removes
+`.agents`, `.beads`, `.claude`, `.codex`, `AGENTS.md`, and `CLAUDE.md` in
+addition to rewriting configured private metadata.
+
+Incremental publication must use reviewed, reproducible sanitizer or sync
+automation and pass a complete secret and private-metadata scan. If that tooling
+is unavailable, stop and coordinate with the maintainer; manual commit-tree or
+tag-object rewriting is not the standard workflow.
+
 ## Rulesets
 
 Create an active branch ruleset for the default branch that requires linear
@@ -37,13 +54,16 @@ deletion. Create release tags only after the version commit is on `main`.
 
 After the sanitized history is public and all `main` workflows are green:
 
-1. Confirm `appinfo/info.xml`, `package.json`, and the top changelog section all
-   contain the same stable version.
-2. Create and push an annotated tag such as `v0.5.0`.
+1. Confirm `appinfo/info.xml`, `package.json`, `package-lock.json`, and the top
+   changelog section all contain the same stable version.
+2. Confirm the release commit is on sanitized public `main`, then create and
+   push an annotated tag such as `v0.5.0`. Never publish the internal tag object.
 3. Approve the protected `release` environment after the full 12-combination
    compatibility matrix succeeds.
 4. Verify the GitHub release contains the tarball, checksum, SPDX SBOM, and
-   artifact attestation. Verify that GitHub Pages has deployed successfully.
+   artifact attestation. Download the release assets, run
+   `sha256sum -c SHA256SUMS`, verify the artifact attestation, and confirm that
+   GitHub Pages deployed successfully.
 
 The Nextcloud App Store is a separate later step requiring a Nextcloud-issued
 code-signing certificate and protected App Store credentials.
