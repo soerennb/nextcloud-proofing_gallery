@@ -20,7 +20,9 @@ them.
    protection, code scanning, and private vulnerability reporting.
 6. Create a `release` environment with `soerennb` as required reviewer. Allow
    only tags matching `v*.*.*`; do not enable “prevent self-review” for this
-   single-maintainer repository.
+   single-maintainer repository. Add `APP_PRIVATE_KEY`, `APP_PUBLIC_CRT`, and
+   `APPSTORE_TOKEN` as environment secrets only after completing the
+   [App Store certificate bootstrap](APPSTORE-PUBLISHING.md).
 
 ## Internal and public histories
 
@@ -66,4 +68,6 @@ After the sanitized history is public and all `main` workflows are green:
    GitHub Pages deployed successfully.
 
 The Nextcloud App Store is a separate later step requiring a Nextcloud-issued
-code-signing certificate and protected App Store credentials.
+code-signing certificate and protected App Store credentials. Once registered,
+the release workflow publishes the same signed GitHub artifact to the App Store;
+verify the resulting listing and a clean installation before announcing it.

@@ -92,7 +92,10 @@ Run `make test-upgrade` as well when a release adds database migrations; it
 verifies the previous 0.2 Beta.3 schema and a preserved gallery against the
 current App Store artifact in an isolated Nextcloud 34 instance.
 Signing is performed afterward with the maintainer's Nextcloud certificate and
-private key outside this repository.
+private key outside this repository. `make appstore` remains the credential-free
+unsigned build. Once the official certificate is available, use
+`make verify-signed-package` with `APP_PRIVATE_KEY_FILE` and
+`APP_PUBLIC_CRT_FILE`; see the [App Store publishing runbook](APPSTORE-PUBLISHING.md).
 
 Metadata changes must retain the public allowlist boundary, source-ETag binding,
 1 MiB sidecar limit, DTD/network rejection, and preservation of unknown XMP
