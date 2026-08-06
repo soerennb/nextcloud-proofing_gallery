@@ -36,10 +36,24 @@ scan the complete rewritten history before publishing it. The sanitizer removes
 `.agents`, `.beads`, `.claude`, `.codex`, `AGENTS.md`, and `CLAUDE.md` in
 addition to rewriting configured private metadata.
 
-Incremental publication must use reviewed, reproducible sanitizer or sync
-automation and pass a complete secret and private-metadata scan. If that tooling
-is unavailable, stop and coordinate with the maintainer; manual commit-tree or
-tag-object rewriting is not the standard workflow.
+For later updates, use `scripts/prepare-incremental-public-history.sh` with the
+same private metadata inputs and an explicit public commit message. It starts
+from the existing public `main`, replaces its working tree with the fully
+sanitized internal end state, and creates exactly one deterministic public sync
+commit. The result must remain a fast-forward of the fetched public branch.
+
+Run the incremental preparation twice into separate new destinations and
+require identical public head hashes. Review the complete diff, retain a full
+Gitleaks history scan, and push `main` only from one of those prepared clones.
+The automation removes unreachable sanitizer objects before review. Never
+cherry-pick internal commits, reuse internal tags, or force-push public history.
+
+```bash
+PRIVATE_AUTHOR_EMAIL="..." \
+PRIVATE_CONTENT_PATTERN="..." \
+PUBLIC_COMMIT_MESSAGE="release: prepare X.Y.Z" \
+	./scripts/prepare-incremental-public-history.sh /tmp/proofing-gallery-public-a
+```
 
 ## Rulesets
 
