@@ -20,6 +20,7 @@ import CullingWorkspace from './CullingWorkspace.vue'
 import FolderContent from './FolderContent.vue'
 import GalleryDesignPreview from './GalleryDesignPreview.vue'
 import GalleryMotionControls from './GalleryMotionControls.vue'
+import GalleryStoryEditor from './GalleryStoryEditor.vue'
 import ManagerPanel from './ManagerPanel.vue'
 import LivePushPanel from './LivePushPanel.vue'
 import NotificationPanel from './NotificationPanel.vue'
@@ -68,7 +69,7 @@ const saveStateLabel = computed(() => ({
 	conflict: t('proofing_gallery', 'Changed in another session'),
 	invalid: t('proofing_gallery', 'Enter a gallery title'),
 })[saveState.value])
-const previewMedia = computed(() => media.value.filter(item => !item.folder).slice(0, 8))
+const storyMedia = computed(() => media.value.filter(item => !item.folder).slice(0, 60)); const previewMedia = computed(() => storyMedia.value.slice(0, 8))
 const readinessLabels = computed<Record<GalleryReadiness['checks'][number]['code'], string>>(() => ({
 	source_readable: t('proofing_gallery', 'Project folder is available'),
 	media_available: t('proofing_gallery', 'At least one photo is ready'),
@@ -189,7 +190,7 @@ async function loadMedia() {
 			mediaTotal.value = collection.items.length
 			return
 		}
-		const page = await fetchGalleryMedia(props.gallery.id, 12)
+		const page = await fetchGalleryMedia(props.gallery.id, 60)
 		media.value = page.items
 		mediaTotal.value = page.total
 	} catch {
@@ -669,6 +670,7 @@ onBeforeUnmount(() => {
 									<option value="grid">{{ t('proofing_gallery', 'Grid') }}</option>
 									<option value="masonry">{{ t('proofing_gallery', 'Masonry') }}</option>
 									<option value="list">{{ t('proofing_gallery', 'List') }}</option>
+									<option value="story">{{ t('proofing_gallery', 'Story') }}</option>
 								</select>
 							</label>
 							<label class="select-field">
@@ -708,6 +710,8 @@ onBeforeUnmount(() => {
 								</select>
 							</label><GalleryMotionControls v-model="draft.settings.presentation" />
 						</div>
+						<!-- eslint-disable-next-line vue/max-attributes-per-line -->
+						<GalleryStoryEditor v-if="draft.settings.presentation.layout === 'story'" v-model="draft.settings.presentation.story" :media="storyMedia" :preview-url="previewUrl" />
 						<label class="color-field">
 							<span>{{ t('proofing_gallery', 'Accent color') }}</span>
 							<input v-model="draft.settings.presentation.accentColor" name="accentColor" type="color">
@@ -784,13 +788,8 @@ onBeforeUnmount(() => {
 						</NcButton>
 					</div>
 
-					<GalleryDesignPreview
-						:gallery="gallery"
-						:title="draft.title"
-						:settings="draft.settings"
-						:media="previewMedia"
-						:expanded="designPreviewOpen"
-						@close="designPreviewOpen = false" />
+					<!-- eslint-disable-next-line vue/max-attributes-per-line -->
+					<GalleryDesignPreview :gallery="gallery" :title="draft.title" :settings="draft.settings" :media="previewMedia" :expanded="designPreviewOpen" @close="designPreviewOpen = false" />
 				</section>
 
 				<section v-else-if="activeTab === 'access'" class="settings-section">

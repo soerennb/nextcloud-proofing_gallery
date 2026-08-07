@@ -44,6 +44,7 @@ final class CollaborationController extends ResolvedPublicShareController {
 	#[FrontpageRoute(verb: 'GET', url: '/public/{token}/collaboration')]
 	public function state(int $cursor = 0): JSONResponse {
 		$state = $this->collaboration->state($this->resolvedGallery(), $this->optionalGuest(), $cursor);
+		if (($state['unchanged'] ?? false) === true) return new JSONResponse($state);
 		$policy = $this->policy();
 		foreach (['likes', 'colors', 'comments', 'annotations', 'selections'] as $feature) {
 			$state['policy']['features'][$feature] = ($state['policy']['features'][$feature] ?? true) && $policy[$feature];

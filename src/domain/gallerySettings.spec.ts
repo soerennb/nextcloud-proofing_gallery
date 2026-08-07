@@ -16,11 +16,12 @@ describe('createDefaultGallerySettings', () => {
 				showMediaCount: true,
 				titleSize: 'medium',
 			},
-			schemaVersion: 7,
+			schemaVersion: 8,
 			presentation: {
 				motionPreset: 'expressive',
 				lightboxFilmstripPlacement: 'auto',
 				lightboxChromeBehavior: 'autoHide',
+				story: { sections: [], showAllMedia: true },
 			},
 		})
 	})

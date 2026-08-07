@@ -232,6 +232,11 @@ test('guest completes an accessible proofing flow', async ({ page, baseURL }) =>
 	await page.getByRole('button', { name: 'Comment', exact: true }).click()
 	await expect(page.getByText('Approved in automated review')).toBeVisible()
 	await page.getByRole('button', { name: 'Close', exact: true }).click()
+	const unchangedPoll = await page.evaluate(async () => {
+		const response = await fetch(`${location.pathname.replace(/^\/s\//, '/apps/proofing_gallery/public/')}/collaboration?cursor=999999`, { headers: { Accept: 'application/json' } })
+		return { status: response.status, body: await response.json() }
+	})
+	expect(unchangedPoll).toMatchObject({ status: 200, body: { unchanged: true, cursor: 999999 } })
 
 	const accessibility = await new AxeBuilder({ page }).include('.public-gallery').analyze()
 	expect(accessibility.violations).toEqual([])
@@ -474,4 +479,59 @@ test('large mobile masonry stays reachable and responds to a touch swipe', async
 	await expect(page.getByRole('navigation', { name: 'Photo filmstrip' })
 		.getByRole('button', { name: `Open ${lastName}` })).toHaveAttribute('aria-current', 'true')
 	await context.close()
+})
+
+test('editorial story and local light table work on desktop and mobile', async ({ browser, baseURL, request }) => {
+	const { largeFolderId, largeExtension } = await state()
+	const headers = {
+		Authorization: `Basic ${Buffer.from('admin:admin').toString('base64')}`,
+		'Content-Type': 'application/json',
+		'OCS-APIRequest': 'true',
+	}
+	const galleries = `${baseURL}/ocs/v2.php/apps/proofing_gallery/api/v1/galleries`
+	const createdResponse = await request.post(`${galleries}?format=json`, {
+		headers,
+		data: { folderId: largeFolderId, title: 'E2E Editorial Story', purpose: 'showcase', settings: { publicLocale: 'en', presentation: { openerStyle: 'compact' } } },
+	})
+	expect(createdResponse.ok()).toBe(true)
+	const created = await createdResponse.json() as { id: number, revision: number }
+	const mediaResponse = await request.get(`${galleries}/${created.id}/media?format=json&limit=4`, { headers })
+	expect(mediaResponse.ok()).toBe(true)
+	const media = await mediaResponse.json() as { items: Array<{ id: number, name: string }> }
+	expect(media.items.length).toBeGreaterThanOrEqual(2)
+	const updated = await request.put(`${galleries}/${created.id}?format=json`, {
+		headers,
+		data: { expectedRevision: created.revision, settings: { presentation: { layout: 'story', story: { showAllMedia: true, sections: [{
+			id: 'opening', title: 'A quiet visual story', body: 'Portrait and landscape photographs share one deliberate sequence.', style: 'split', mediaIds: media.items.slice(0, 2).map(item => item.id),
+		}] } } } },
+	})
+	expect(updated.ok()).toBe(true)
+	const published = await request.post(`${galleries}/${created.id}/publish?format=json`, { headers, data: {} })
+	expect(published.ok()).toBe(true)
+	const token = (await published.json() as { gallery: { shareToken: string } }).gallery.shareToken
+
+	const context = await browser.newContext({ viewport: { width: 1280, height: 900 } })
+	const page = await context.newPage()
+	await page.goto(`${baseURL}/s/${token}`)
+	await expect(page.getByText('A quiet visual story')).toBeVisible()
+	await page.getByRole('button', { name: `Add ${media.items[0]!.name} to compare` }).click()
+	await page.getByRole('button', { name: `Add ${media.items[1]!.name} to compare` }).click()
+	await page.getByRole('button', { name: 'Open light table' }).click()
+	await expect(page.getByRole('dialog', { name: 'Compare photos' })).toBeVisible()
+	await expect(page.locator('.compare-table__grid figure')).toHaveCount(2)
+	await page.getByRole('button', { name: 'Close' }).click()
+
+	await page.setViewportSize({ width: 390, height: 844 })
+	expect(await page.locator('.public-gallery').evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1)
+	await page.getByRole('button', { name: 'Open light table' }).click()
+	await expect(page.getByLabel('Move comparison divider')).toBeVisible()
+	expect(await page.getByRole('dialog', { name: 'Compare photos' }).evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1)
+	await page.getByRole('button', { name: 'Close' }).click()
+	await page.evaluate(({ token, fileId }) => localStorage.setItem(`proofing-gallery-continuation:${token}`, JSON.stringify({ scrollY: 500, fileId, path: '' })), { token, fileId: media.items[0]!.id })
+	await page.reload()
+	await page.getByRole('button', { name: 'Continue viewing' }).click()
+	await expect(page.getByRole('dialog', { name: media.items[0]!.name })).toBeVisible()
+	await context.close()
+
+	await request.delete(`${galleries}/${created.id}?format=json`, { headers })
 })
