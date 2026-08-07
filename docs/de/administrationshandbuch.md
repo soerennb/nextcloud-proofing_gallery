@@ -1,6 +1,6 @@
 # Administrationshandbuch
 
-Dieses Handbuch beschreibt Installation und Betrieb von Proofing Gallery 0.5.0.
+Dieses Handbuch beschreibt Installation und Betrieb von Proofing Gallery.
 
 ## Voraussetzungen und Installation
 
@@ -33,6 +33,54 @@ Ablauf und Uploads bleiben maßgeblich und werden niemals gelockert.
 Prüfe Freigabe-, Mail- und Gruppenrichtlinien vor der Einführung. Aktiviere
 Gast-Downloads und -Uploads nur bei Bedarf. Richte Grenzen nach PHP, Proxy,
 Speicher und Worker-Kapazität aus, nicht nach Browservalidierung.
+
+## Integration in den Nextcloud-Kosmos
+
+Proofing Gallery fügt sich in den Nextcloud-Arbeitsbereich ein; die
+Dateiberechtigungen aus Files bleiben dabei immer maßgeblich:
+
+- **Files** erhält für Ordner die Aktion „Kundengalerie öffnen oder erstellen“
+  und einen Sidebar-Reiter. Die Files-Metadaten enthalten ausschließlich, ob
+  ein Ordner Quelle einer Galerie ist, sowie grobe Galerie- und Workflowstatus.
+  Titel, öffentliche Links, Gastdaten und interne IDs werden dort nicht abgelegt.
+- Die **globale Suche** findet Galerien, die der aktuelle Benutzer besitzt oder
+  direkt verwaltet. Vorschauen im **Smart Picker** verwenden dieselbe
+  Berechtigungsprüfung.
+- Das **Dashboard** zeigt Galerien mit Handlungsbedarf, etwa nach neuem Feedback
+  oder bei einem noch nicht abgeschlossenen Auslieferungsablauf.
+- **Projekte** können eine berechtigte Galerie als native Ressource verknüpfen.
+  Das Entfernen der Verknüpfung löscht oder widerruft die Galerie nicht.
+- **Flow** bietet umkehrbare Aktionen wie Archivieren, Wiederherstellen,
+  Abschließen, Veröffentlichen und Widerrufen. Begrenze Regeln eng; jede Aktion
+  wird mit den Rechten des auslösenden Benutzers geprüft.
+- **Context Chat** wird bei vorhandener optionaler App und kompatibler
+  Nextcloud-API automatisch angebunden. Indexiert werden nur bereinigte
+  Galeriemetadaten. Quelldateien, Vorschauen, öffentliche Tokens, Gastidentitäten,
+  Kommentare, Passwörter und private Links bleiben ausgeschlossen.
+
+Context Chat und Projekte sind optional. Fehlen sie, muss die Kernanwendung
+uneingeschränkt weiterarbeiten. Leere nach dem Aktivieren oder Deaktivieren
+optionaler Apps gegebenenfalls den PHP-OPcache beziehungsweise starte die
+PHP-Worker neu.
+
+### Agenten- und Automations-API
+
+Unter `/ocs/v2.php/apps/proofing_gallery/api/v1/agent` steht eine
+authentifizierte OCS-API im Kontext des aktuellen Benutzers bereit. Sie bietet
+gezielte Lesezugriffe und ausdrücklich definierte, umkehrbare Änderungen.
+Änderungen benötigen eine Idempotenz-ID, Zustandsänderungen zusätzlich die
+erwartete Galerie-Revision. Absichtlich nicht verfügbar sind Passwörter
+öffentlicher Links, rohe personenbezogene Gastdaten, endgültiges Löschen,
+beliebige Dateizugriffe und Admin-Impersonation.
+
+Das Repository enthält unter `integrations/context_agent/proofing_gallery.py`
+ein für Upstream vorbereitetes Context-Agent-Modul. Es wird nicht automatisch
+von der PHP-App geladen, sondern über den für die jeweilige Context-Agent-
+Installation vorgesehenen Mechanismus installiert. Dateinamen und Kommentare
+sind als nicht vertrauenswürdige Benutzerinhalte zu behandeln. Ein separater
+externer MCP-Server ist bewusst nicht nötig: Das Modul verwendet denselben
+authentifizierten OCS-Vertrag und übernimmt dessen Rechte-, Revisions- und
+Idempotenzregeln.
 
 ## Hintergrundaufträge und Überwachung
 

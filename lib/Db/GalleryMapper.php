@@ -145,6 +145,16 @@ final class GalleryMapper extends QBMapper implements CollectionAnchorReferences
 		return $this->findEntities($qb);
 	}
 
+	/** @return list<Gallery> */
+	public function findContextCandidates(int $limit = 1000): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')->from($this->tableName)
+			->where($qb->expr()->neq('status', $qb->createNamedParameter('archived')))
+			->orderBy('updated_at', 'DESC')
+			->setMaxResults(max(1, min(5000, $limit)));
+		return $this->findEntities($qb);
+	}
+
 	/** @param list<int> $folderIds
 	 * @return list<Gallery>
 	 */

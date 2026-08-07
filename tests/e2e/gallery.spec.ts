@@ -527,7 +527,13 @@ test('editorial story and local light table work on desktop and mobile', async (
 	await expect(page.getByLabel('Move comparison divider')).toBeVisible()
 	expect(await page.getByRole('dialog', { name: 'Compare photos' }).evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1)
 	await page.getByRole('button', { name: 'Close' }).click()
-	await page.evaluate(({ token, fileId }) => localStorage.setItem(`proofing-gallery-continuation:${token}`, JSON.stringify({ scrollY: 500, fileId, path: '' })), { token, fileId: media.items[0]!.id })
+	await page.evaluate(() => window.scrollTo(0, 500))
+	// Let the app persist the scroll event before injecting the saved photo;
+	// otherwise its debounced handler can overwrite this test fixture.
+	await page.waitForTimeout(150)
+	await page.evaluate(({ token, fileId }) => {
+		localStorage.setItem(`proofing-gallery-continuation:${token}`, JSON.stringify({ scrollY: 500, fileId, path: '' }))
+	}, { token, fileId: media.items[0]!.id })
 	await page.reload()
 	await page.getByRole('button', { name: 'Continue viewing' }).click()
 	await expect(page.getByRole('dialog', { name: media.items[0]!.name })).toBeVisible()

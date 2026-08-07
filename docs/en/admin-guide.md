@@ -1,6 +1,6 @@
 # Administrator guide
 
-This guide covers installation and operation of Proofing Gallery 0.5.0.
+This guide covers installation and operation of Proofing Gallery.
 
 ## Requirements and installation
 
@@ -36,6 +36,52 @@ authoritative; this app never weakens them.
 Review public-link, mail, and group policy before onboarding users. Keep guest
 downloads and uploads disabled unless required. Set limits according to PHP,
 proxy, storage, and worker capacity rather than relying on browser validation.
+
+## Nextcloud ecosystem integrations
+
+Proofing Gallery integrates with the surrounding Nextcloud workspace while
+keeping Files as the authority for file access:
+
+- **Files** adds an “Open or create customer gallery” folder action and a
+  sidebar tab. The app also publishes privacy-minimal Files metadata: whether a
+  folder is a gallery source plus coarse gallery and workflow states. It does
+  not store gallery names, public links, guest details, or internal IDs there.
+- **Unified Search** finds galleries the current user owns or directly manages.
+  **Smart Picker** reference previews use the same authorization boundary.
+- **Dashboard** lists galleries that need attention, such as recent review
+  feedback or an incomplete delivery workflow.
+- **Projects** can link an authorized gallery as a native collaboration
+  resource. Removing a project relation never deletes or unpublishes a gallery.
+- **Flow** exposes reversible gallery operations such as archive, restore,
+  complete, publish, and revoke. Configure them only for narrowly scoped
+  workflows; every operation is authorized as the triggering user.
+- **Context Chat** is enabled automatically when the optional app and a
+  compatible Nextcloud API are present. Only sanitized gallery metadata is
+  indexed. Source files, previews, public tokens, guest identities, comments,
+  passwords, and private links are excluded.
+
+Context Chat and Projects are optional. Their absence must not affect the core
+gallery application. After enabling or disabling an optional integration,
+restart PHP workers or clear OPcache if your deployment keeps app bootstrap
+state in memory.
+
+### Agent and automation API
+
+An authenticated, current-user OCS API is available below
+`/ocs/v2.php/apps/proofing_gallery/api/v1/agent`. It offers curated reads and
+explicit, reversible mutations. Mutations require an idempotency request ID;
+state changes also require the gallery's expected revision. The API deliberately
+does not expose public-link passwords, raw guest personal data, permanent
+deletion, arbitrary file reads, or administrator impersonation.
+
+The repository includes an upstream-ready Context Agent tool module at
+`integrations/context_agent/proofing_gallery.py`. Install it only through the
+Context Agent deployment mechanism appropriate to your Nextcloud environment;
+it is not loaded by the PHP app itself. Treat returned comments and filenames as
+untrusted user content, retain Nextcloud audit logs, and grant the agent no
+credentials beyond the invoking user's session. A standalone external MCP
+server is intentionally unnecessary: the module calls the same authenticated
+OCS contract and inherits its authorization, revision, and idempotency rules.
 
 ## Background jobs and monitoring
 

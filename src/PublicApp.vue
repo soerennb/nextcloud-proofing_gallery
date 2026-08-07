@@ -262,7 +262,10 @@ async function continueViewing() {
 	requestAnimationFrame(() => window.scrollTo({ top: saved.scrollY, behavior: 'smooth' }))
 	if (saved.fileId) {
 		const index = mediaItems.value.findIndex(item => item.id === saved.fileId)
-		if (index >= 0) window.setTimeout(() => { activeIndex.value = index }, 380)
+		if (index >= 0) {
+			await nextTick()
+			activeIndex.value = index
+		}
 	}
 }
 async function shareGallery() {

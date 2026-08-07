@@ -79,6 +79,20 @@ jobs:
       - if: always()
         run: docker compose down --volumes --remove-orphans
 
+  nextcloud-compatibility:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        nextcloud: ["31", "32", "33", "34"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Enable, migrate, and boot integrations
+        env:
+          NEXTCLOUD_VERSIONS: ${{ matrix.nextcloud }}
+          DATABASES: sqlite
+        run: ./scripts/compatibility-matrix.sh
+
   package-and-upgrade:
     runs-on: ubuntu-latest
     steps:
