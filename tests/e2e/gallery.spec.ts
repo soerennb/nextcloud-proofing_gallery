@@ -81,6 +81,46 @@ test('gallery action menus stay above cards in every overview', async ({ browser
 	await context.close()
 })
 
+test('gallery archive paginates without losing mobile reachability', async ({ browser, baseURL }) => {
+	const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
+	const page = await context.newPage()
+	await login(page, baseURL)
+	const item = (id: number) => ({
+		id,
+		title: `Archived gallery ${String(id).padStart(2, '0')}`,
+		status: 'archived',
+		mode: id % 2 === 0 ? 'collaboration' : 'presentation',
+		sourceType: 'folder',
+		purpose: 'delivery',
+		workflowState: 'completed',
+		createdAt: 1_700_000_000 + id,
+		updatedAt: 1_700_000_000 + id,
+		heroFileId: null,
+		lifecycleNextAt: null,
+		mediaSummary: { total: id, coverFileId: null, coverMimeType: null },
+		permissions: { role: 'owner', canEdit: true, canManageAccess: true, canArchive: true },
+	})
+	await page.route('**/api/v2/galleries**', async (route) => {
+		const cursor = new URL(route.request().url()).searchParams.get('cursor')
+		await route.fulfill({ json: cursor
+			? { items: [item(51)], total: 51, nextCursor: null }
+			: { items: Array.from({ length: 50 }, (_, index) => item(index + 1)), total: 51, nextCursor: 'second' },
+		})
+	})
+
+	await page.getByRole('button', { name: 'Open navigation' }).click()
+	await page.getByRole('button', { name: 'Archive', exact: true }).click()
+	await expect(page.locator('.gallery-row')).toHaveCount(50)
+	await expect(page.getByText('50 of 51 galleries')).toBeVisible()
+	await page.getByRole('button', { name: 'Load more galleries' }).click()
+	await expect(page.locator('.gallery-row')).toHaveCount(51)
+	await expect(page.getByText('51 of 51 galleries')).toBeVisible()
+	const main = page.locator('.gallery-page')
+	expect(await main.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1)
+	await expect(page.locator('.gallery-row__main').filter({ hasText: 'Archived gallery 51' })).toBeVisible()
+	await context.close()
+})
+
 test('bundled user documentation works offline in English and German', async ({ browser, baseURL }) => {
 	const context = await browser.newContext({ viewport: { width: 1100, height: 850 } })
 	const page = await context.newPage()
@@ -370,6 +410,7 @@ test('large mobile masonry stays reachable and responds to a touch swipe', async
 	const desktopContext = await browser.newContext({ viewport: { width: 1440, height: 900 } })
 	const desktopPage = await desktopContext.newPage()
 	await desktopPage.goto(`${baseURL}/s/${publish.gallery.shareToken}`)
+	await waitForGalleryImages(desktopPage)
 	await desktopPage.getByRole('button', { name: `Open ${firstName}` }).click()
 	await expect(desktopPage.getByRole('button', { name: 'Previous' })).toBeVisible()
 	await expect(desktopPage.getByRole('button', { name: 'Next' })).toBeVisible()
@@ -423,12 +464,12 @@ test('large mobile masonry stays reachable and responds to a touch swipe', async
 	await page.getByLabel('Gallery view').selectOption('grid')
 	await page.getByRole('button', { name: 'Close view options' }).click()
 	await waitForGalleryImages(page)
-	const gridRatios = await page.locator('.media-tile').evaluateAll((tiles) => tiles.slice(0, 6).map((tile) => {
+	await expect.poll(() => page.locator('.media-tile').evaluateAll((tiles) => tiles.slice(0, 6).every((tile) => {
 		const image = tile.querySelector('img')
 		const rect = tile.getBoundingClientRect()
-		return { tile: rect.width / rect.height, image: image ? image.naturalWidth / image.naturalHeight : 0 }
-	}))
-	expect(gridRatios.every((value) => value.image > 0 && Math.abs(value.tile - value.image) < 0.02)).toBe(true)
+		const imageRatio = image ? image.naturalWidth / image.naturalHeight : 0
+		return imageRatio > 0 && Math.abs(rect.width / rect.height - imageRatio) < 0.02
+	}))).toBe(true)
 	await page.getByRole('button', { name: /Filter & view/ }).click()
 	await page.getByLabel('Gallery view').selectOption('list')
 	await page.getByRole('button', { name: 'Close view options' }).click()

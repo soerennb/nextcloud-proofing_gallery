@@ -32,7 +32,8 @@ final class IntegrationEventService {
 			$this->events->dispatchTyped(new GalleryIntegrationEvent($type, $galleryId, $safePayload));
 			$this->outbox->delete($id);
 		} catch (\Throwable $exception) {
-			$this->outbox->retry($id, 1, $now);
+			$parts = explode('\\', $exception::class);
+			$this->outbox->retry($id, 1, $now, 'dispatch_failed:' . end($parts));
 			$this->logger->warning('Integration event delivery deferred', [
 				'app' => 'proofing_gallery',
 				'eventType' => $type,

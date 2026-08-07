@@ -19,6 +19,9 @@ import CollectionContent from './CollectionContent.vue'
 import CullingWorkspace from './CullingWorkspace.vue'
 import FolderContent from './FolderContent.vue'
 import GalleryDesignPreview from './GalleryDesignPreview.vue'
+import GalleryPrivacyPanel from './GalleryPrivacyPanel.vue'
+import GalleryRetentionPanel from './GalleryRetentionPanel.vue'
+import GalleryLifecycleSettings from './GalleryLifecycleSettings.vue'
 import GalleryMotionControls from './GalleryMotionControls.vue'
 import GalleryStoryEditor from './GalleryStoryEditor.vue'
 import ManagerPanel from './ManagerPanel.vue'
@@ -41,9 +44,7 @@ const reduceMotion = useReducedMotion()
 
 const advancedOpen = ref(false)
 const availableTabs = computed(() => availableGallerySettingsTabs(props.gallery, advancedOpen.value))
-const activeTab = ref<SettingsTab>(tabFromHash())
-const saving = ref(false)
-const saveState = ref<SaveState>('saved')
+const [activeTab, saving, saveState] = [ref<SettingsTab>(tabFromHash()), ref(false), ref<SaveState>('saved')]
 const saveTimer = ref<ReturnType<typeof setTimeout> | null>(null)
 const serverRevision = ref(props.gallery.revision)
 const conflictGallery = ref<Gallery | null>(null)
@@ -857,43 +858,12 @@ onBeforeUnmount(() => {
 							{{ t('proofing_gallery', 'Show media from every subfolder in one continuous gallery') }}
 						</NcCheckboxRadioSwitch>
 					</div>
-					<fieldset class="automation-settings">
-						<legend>{{ t('proofing_gallery', 'Project automation') }}</legend>
-						<NcCheckboxRadioSwitch v-model="draft.settings.lifecycle.enabled" type="switch">
-							{{ t('proofing_gallery', 'Automatically revoke and archive this gallery') }}
-						</NcCheckboxRadioSwitch>
-						<template v-if="draft.settings.lifecycle.enabled">
-							<label class="select-field">
-								<span>{{ t('proofing_gallery', 'Revoke the public link') }}</span>
-								<select v-model="draft.settings.lifecycle.trigger">
-									<option value="after_completion">{{ t('proofing_gallery', 'After the project is completed') }}</option>
-									<option value="fixed_date">{{ t('proofing_gallery', 'On a fixed date') }}</option>
-								</select>
-							</label>
-							<label v-if="draft.settings.lifecycle.trigger === 'fixed_date'" class="date-field">
-								<span>{{ t('proofing_gallery', 'Revoke on') }}</span>
-								<input v-model="draft.settings.lifecycle.revokeAt" type="date">
-							</label>
-							<label v-else class="number-field">
-								<span>{{ t('proofing_gallery', 'Days after completion') }}</span>
-								<input v-model.number="draft.settings.lifecycle.revokeAfterDays"
-									type="number"
-									min="0"
-									max="3650">
-							</label>
-							<label class="number-field">
-								<span>{{ t('proofing_gallery', 'Archive days after link revocation') }}</span>
-								<input v-model.number="draft.settings.lifecycle.archiveAfterDays"
-									type="number"
-									min="0"
-									max="3650">
-							</label>
-							<p>{{ t('proofing_gallery', 'Archiving never deletes original files and can be reversed.') }}</p>
-						</template>
-					</fieldset>
+					<GalleryLifecycleSettings v-model="draft.settings.lifecycle" :source-type="gallery.sourceType" :retention-available="gallery.retention.available" />
 					<ManagerPanel :gallery-id="gallery.id" @changed="notificationPanel?.load()" />
 					<NotificationPanel v-if="gallery.permissions.role === 'owner'" ref="notificationPanel" :gallery="gallery" />
 					<LivePushPanel v-if="gallery.permissions.role === 'owner' && gallery.sourceType === 'folder'" :gallery-id="gallery.id" />
+					<GalleryPrivacyPanel v-if="gallery.permissions.role === 'owner' && gallery.status === 'archived'" :gallery-id="gallery.id" />
+					<GalleryRetentionPanel v-if="gallery.permissions.role === 'owner' && gallery.status === 'archived'" :gallery="gallery" />
 				</section>
 
 				<section v-else-if="activeTab === 'feedback'" class="settings-section">

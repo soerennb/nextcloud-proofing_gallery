@@ -25,7 +25,9 @@ final class RebuildMediaIndexJob extends QueuedJob {
 		$galleryId = (int)($argument['galleryId'] ?? 0);
 		if ($galleryId < 1) return;
 		try {
-			$this->index->rebuild($this->galleries->find($galleryId));
+			$gallery = $this->galleries->find($galleryId);
+			if ((bool)($argument['continuation'] ?? false)) $this->index->continueRebuild($gallery);
+			else $this->index->rebuild($gallery);
 		} catch (\Throwable $exception) {
 			// File events race with gallery deletion, unmounting and permission
 			// changes. A later event or explicit rebuild can repair the cache.

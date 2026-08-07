@@ -10,6 +10,10 @@ use OCA\ProofingGallery\BackgroundJob\CleanupGalleryDataJob;
 use OCA\ProofingGallery\BackgroundJob\SendNotificationDigestsJob;
 use OCA\ProofingGallery\BackgroundJob\RevalidateCustomDomainsJob;
 use OCA\ProofingGallery\BackgroundJob\DispatchIntegrationOutboxJob;
+use OCA\ProofingGallery\BackgroundJob\BackfillLifecycleScheduleJob;
+use OCA\ProofingGallery\BackgroundJob\BackfillGalleryListProjectionJob;
+use OCA\ProofingGallery\BackgroundJob\ProcessPurgeRequestsJob;
+use OCA\ProofingGallery\Listener\PrincipalDeletionListener;
 use OCA\ProofingGallery\Db\GalleryMapper;
 use OCA\ProofingGallery\Notification\Notifier;
 use OCA\ProofingGallery\Listener\MediaIndexCacheListener;
@@ -22,6 +26,7 @@ use OCA\ProofingGallery\Reference\GalleryReferenceProvider;
 use OCA\ProofingGallery\Search\GallerySearchProvider;
 use OCA\Files\Event\LoadAdditionalScriptsEvent;
 use OCP\BackgroundJob\IJobList;
+use OCP\IConfig;
 use OCP\AppFramework\App;
 use OCP\AppFramework\Bootstrap\IBootContext;
 use OCP\AppFramework\Bootstrap\IBootstrap;
@@ -39,6 +44,8 @@ use OCA\ProofingGallery\Event\GalleryIntegrationEvent;
 use OCA\ProofingGallery\Listener\RegisterWorkflowIntegrationListener;
 use OCP\WorkflowEngine\Events\RegisterEntitiesEvent;
 use OCP\WorkflowEngine\Events\RegisterOperationsEvent;
+use OCP\User\Events\UserDeletedEvent;
+use OCP\Group\Events\GroupDeletedEvent;
 
 final class Application extends App implements IBootstrap {
 	public const APP_ID = 'proofing_gallery';
@@ -63,6 +70,8 @@ final class Application extends App implements IBootstrap {
 		$context->registerEventListener(MetadataBackgroundEvent::class, GalleryFilesMetadataProvider::class);
 		$context->registerEventListener(RegisterEntitiesEvent::class, RegisterWorkflowIntegrationListener::class);
 		$context->registerEventListener(RegisterOperationsEvent::class, RegisterWorkflowIntegrationListener::class);
+		$context->registerEventListener(UserDeletedEvent::class, PrincipalDeletionListener::class);
+		$context->registerEventListener(GroupDeletedEvent::class, PrincipalDeletionListener::class);
 		if (interface_exists('OCP\\ContextChat\\IContentProvider')) {
 			$context->registerEventListener('OCP\\ContextChat\\Events\\ContentProviderRegisterEvent', GalleryContentProvider::class);
 			$context->registerEventListener(GalleryIntegrationEvent::class, GalleryContentSyncListener::class);
@@ -78,5 +87,13 @@ final class Application extends App implements IBootstrap {
 		$context->getServerContainer()->get(IJobList::class)->add(SendNotificationDigestsJob::class);
 		$context->getServerContainer()->get(IJobList::class)->add(RevalidateCustomDomainsJob::class);
 		$context->getServerContainer()->get(IJobList::class)->add(DispatchIntegrationOutboxJob::class);
+		$context->getServerContainer()->get(IJobList::class)->add(ProcessPurgeRequestsJob::class);
+		$config = $context->getServerContainer()->get(IConfig::class);
+		if ($config->getAppValue(self::APP_ID, BackfillLifecycleScheduleJob::COMPLETE_CONFIG_KEY, '') === '') {
+			$context->getServerContainer()->get(IJobList::class)->add(BackfillLifecycleScheduleJob::class, ['afterId' => 0]);
+		}
+		if ($config->getAppValue(self::APP_ID, BackfillGalleryListProjectionJob::STATE_CONFIG_KEY, '') === '') {
+			$context->getServerContainer()->get(IJobList::class)->add(BackfillGalleryListProjectionJob::class, ['afterId' => 0]);
+		}
 	}
 }

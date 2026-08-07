@@ -123,6 +123,12 @@ only after the server validates the new source.
 
 ## Privacy and troubleshooting
 
+After identifying for collaboration, use **Export my data** to download your
+own review records or **Delete my data** to erase them and end the guest
+session. Owners can export complete app records. For archived galleries they
+can schedule app-data deletion with a 30-day cancellation period; the source
+folder and original Nextcloud files are not removed.
+
 If a link may have leaked, revoke it first and create a new one. Do not send
 passwords in the same channel as links. Report unexpected access behavior to
 your administrator and security defects through the repository's private

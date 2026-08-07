@@ -49,6 +49,7 @@ export interface GuestIdentity {
 }
 
 export interface CollaborationState {
+	delta?: boolean
 	policy: {
 		enabled: boolean
 		visibility: 'private' | 'collaborative'
@@ -78,5 +79,6 @@ export interface CollaborationState {
 	}>
 	selections: Array<{ id: string; name: string; message: string; fileIds: number[]; author: string; mine: boolean }>
 	ratings: Array<{ fileId: number; rating: number; pick: 'none' | 'pick' | 'reject'; updatedAt: number }>
+	events?: Array<{ id: number; type: string; payload: { fileId?: number; commentId?: number; selectionId?: string }; createdAt: number }>
 	cursor: number
 }

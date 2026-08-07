@@ -42,7 +42,7 @@ export interface GalleryPresentation extends GalleryAppearance {
 }
 
 export interface GallerySettings {
-	schemaVersion?: 8
+	schemaVersion?: 9
 	mode: GalleryMode
 	feedbackVisibility: FeedbackVisibility
 	allowDownloads: boolean
@@ -90,6 +90,7 @@ export interface GallerySettings {
 		revokeAfterDays: number
 		archiveAfterDays: number
 		reminderDays: number[]
+		retentionHandoff: boolean
 	}
 	presentation: GalleryPresentation
 	/** Version 1 response alias. New writes use presentation. */
@@ -101,7 +102,7 @@ export type CanonicalGallerySettings = Pick<GallerySettings,
 
 export function canonicalGallerySettings(settings: GallerySettings): CanonicalGallerySettings {
 	return {
-		schemaVersion: 8,
+		schemaVersion: 9,
 		mode: settings.mode,
 		publicLocale: settings.publicLocale,
 		review: structuredClone(settings.review),
@@ -151,7 +152,7 @@ export function createDefaultGallerySettings(): GallerySettings {
 		story: { sections: [], showAllMedia: true },
 	}
 	return {
-		schemaVersion: 8,
+		schemaVersion: 9,
 		mode: 'presentation',
 		feedbackVisibility: 'collaborative',
 		allowDownloads: false,
@@ -176,7 +177,7 @@ export function createDefaultGallerySettings(): GallerySettings {
 		navigation: { folders: true, recursive: false, groupDepth: 1, sortBy: 'name', sortDirection: 'asc', groupBy: 'none' },
 		security: { allowModeSwitch: false, hideRejectedInPresentation: false },
 		metadata: { publicFields: [] },
-		lifecycle: { enabled: false, trigger: 'after_completion', revokeAt: '', revokeAfterDays: 30, archiveAfterDays: 30, reminderDays: [7, 1] },
+		lifecycle: { enabled: false, trigger: 'after_completion', revokeAt: '', revokeAfterDays: 30, archiveAfterDays: 30, reminderDays: [7, 1], retentionHandoff: false },
 		presentation,
 		appearance: presentation,
 	}

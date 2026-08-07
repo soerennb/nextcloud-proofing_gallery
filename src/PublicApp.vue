@@ -4,13 +4,14 @@ import { generateUrl } from '@nextcloud/router'
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import { calculateMediaLayout } from './domain/mediaGridLayout.ts'
+import { mergeCollaborationState } from './domain/collaboration.ts'
 import type { CollaborationState, GuestIdentity, MediaItem, PublicGallery, PublicGalleryPage } from './publicTypes.ts'
 
 const PublicLightbox = defineAsyncComponent(() => import('./components/PublicLightbox.vue'))
 const PublicGalleryHeader = defineAsyncComponent(() => import('./components/PublicGalleryHeader.vue'))
 const PublicCompareLightTable = defineAsyncComponent(() => import('./components/PublicCompareLightTable.vue'))
 const PublicStoryGallery = defineAsyncComponent(() => import('./components/PublicStoryGallery.vue'))
-const PublicUploadAction = defineAsyncComponent(() => import('./components/PublicUploadAction.vue'))
+const PublicGuestIdentity = defineAsyncComponent(() => import('./components/PublicGuestIdentity.vue'))
 const PublicReviewBar = defineAsyncComponent(() => import('./components/PublicReviewBar.vue'))
 const ProgressiveImage = defineAsyncComponent(() => import('./components/ProgressiveImage.vue'))
 const virtualGridResolved = ref(false)
@@ -59,6 +60,7 @@ const guest = ref<GuestIdentity | null>(null)
 const [guestName, guestEmail] = [ref(''), ref('')]
 const joining = ref(false)
 const collaboration = ref<CollaborationState | null>(null)
+const collaborationHydratedIds = new Set<number>()
 const collaborationError = ref('')
 const [selectionName, selectionMessage] = [ref(''), ref('')]
 const savingSelection = ref(false)
@@ -347,14 +349,22 @@ async function joinCollaboration() {
 async function loadCollaboration() {
 	if (settings.value.mode !== 'collaboration') return
 	try {
-		const cursor = collaboration.value?.cursor ?? 0
-		const response = await fetch(publicEndpoint(`collaboration?cursor=${cursor}`), {
-			credentials: 'same-origin',
+		const visibleIds = mediaItems.value.slice(0, 200).map(item => item.id)
+		const unhydratedIds = visibleIds.filter(id => !collaborationHydratedIds.has(id))
+		const hydration = unhydratedIds.length > 0
+		const query = new URLSearchParams({
+			cursor: String(hydration ? 0 : collaboration.value?.cursor ?? 0),
+			fileIds: (hydration ? unhydratedIds : visibleIds).join(','),
+		})
+		const response = await fetch(publicEndpoint(`collaboration?${query}`), {
 			headers: { Accept: 'application/json' },
 		})
-		if (!response.ok) throw new Error('Collaboration request failed')
+		if (!response.ok) throw response
 		const payload = await response.json() as CollaborationState | { unchanged: true; cursor: number }
-		if (!('unchanged' in payload)) collaboration.value = payload
+		if (!('unchanged' in payload)) {
+			collaboration.value = collaboration.value === null ? payload : mergeCollaborationState(collaboration.value, payload, hydration ? unhydratedIds : [])
+			for (const id of unhydratedIds) collaborationHydratedIds.add(id)
+		}
 		collaborationError.value = ''
 	} catch {
 		collaborationError.value = t('proofing_gallery', 'Review updates are temporarily unavailable.')
@@ -598,21 +608,14 @@ function upOneLevel() {
 		</div>
 
 		<section class="public-gallery__content" :aria-busy="loading">
-			<div v-if="settings.mode === 'collaboration' && guest" class="guest-identity">
-				<div>
-					<span>{{ t('proofing_gallery', 'Reviewing as {name}', { name: guest.displayName }) }}</span>
-					<small>
-						{{ collaboration?.policy.visibility === 'private'
-							? t('proofing_gallery', 'Your feedback is private')
-							: t('proofing_gallery', 'Feedback is shared with reviewers') }}
-					</small>
-				</div>
-				<PublicUploadAction
-					v-if="settings.allowGuestUploads"
-					:token="gallery.token"
-					:nonce="nonce"
-					@error="collaborationError = $event" />
-			</div>
+			<PublicGuestIdentity v-if="settings.mode === 'collaboration' && guest"
+				:guest="guest"
+				:token="gallery.token"
+				:nonce="nonce"
+				:private-feedback="collaboration?.policy.visibility === 'private'"
+				:allow-uploads="settings.allowGuestUploads"
+				@deleted="guest = null; nonce = ''; collaboration = null"
+				@error="collaborationError = $event" />
 			<p v-if="collaborationError" class="collaboration-error" role="status">
 				{{ collaborationError }}
 			</p>

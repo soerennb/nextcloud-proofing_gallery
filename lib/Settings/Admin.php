@@ -18,6 +18,7 @@ final class Admin implements ISettings {
 		private HealthService $health,
 		private CoreSharingPolicyService $coreSharing,
 		private \OCA\ProofingGallery\Service\CustomDomainService $customDomains,
+		private \OCA\ProofingGallery\Service\RetentionHandoffService $retention,
 	) {
 	}
 
@@ -31,6 +32,7 @@ final class Admin implements ISettings {
 			'instanceSettings' => $this->policies->instanceSettings(),
 			'coreSharing' => $this->coreSharing->status(),
 			'customDomains' => $this->customDomains->adminList(),
+			'retentionConfiguration' => $this->retention->configuration(),
 		]);
 	}
 

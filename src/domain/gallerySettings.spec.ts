@@ -16,7 +16,7 @@ describe('createDefaultGallerySettings', () => {
 				showMediaCount: true,
 				titleSize: 'medium',
 			},
-			schemaVersion: 8,
+			schemaVersion: 9,
 			presentation: {
 				motionPreset: 'expressive',
 				lightboxFilmstripPlacement: 'auto',

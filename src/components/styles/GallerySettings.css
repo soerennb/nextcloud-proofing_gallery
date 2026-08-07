@@ -130,23 +130,6 @@
 
 .readiness-popover__panel li.ready button { color: var(--color-text-maxcontrast); }
 
-.automation-settings {
-	display: grid;
-	gap: 14px;
-	margin: 0;
-	padding: 20px 0;
-	border: 0;
-	border-block: 1px solid var(--color-border);
-}
-
-.automation-settings legend { padding: 0 0 12px; font-size: 16px; font-weight: 650; }
-
-.automation-settings p { margin: 0; color: var(--color-text-maxcontrast); }
-
-.date-field, .number-field { display: grid; gap: 5px; color: var(--color-text-maxcontrast); font-size: 13px; }
-
-.date-field input, .number-field input { min-height: 44px; padding: 8px 10px; border: 1px solid var(--color-border-maxcontrast); border-radius: 8px; background: var(--color-main-background); color: var(--color-main-text); }
-
 .workflow-completion { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 16px 0 20px; border-bottom: 1px solid var(--color-border); }
 
 .workflow-completion > div { display: grid; gap: 4px; }

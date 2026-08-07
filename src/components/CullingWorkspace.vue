@@ -50,6 +50,8 @@ const xmpChoices = ref<Record<'rating' | 'color' | 'pick', 'app' | 'xmp'>>({ rat
 const guestOpen = ref(false)
 const guestWorking = ref(false)
 const guestRatings = ref<GuestRatingAggregate[]>([])
+const guestRatingsTotal = ref(0)
+const guestRatingsCursor = ref<string | null>(null)
 const guestPlan = ref<GuestRatingPromotion[]>([])
 const undoStack = ref<Array<Record<number, MediaCull>>>([])
 const semanticQuery = ref('')
@@ -348,13 +350,27 @@ async function openGuestSignals(force = false) {
 	if (!guestOpen.value || (guestRatings.value.length && !force)) return
 	guestWorking.value = true
 	try {
-		guestRatings.value = await fetchGuestRatings(props.gallery.id)
+		const page = await fetchGuestRatings(props.gallery.id)
+		guestRatings.value = page.items
+		guestRatingsTotal.value = page.total
+		guestRatingsCursor.value = page.nextCursor
 		guestPlan.value = []
 		await nextTick()
 		document.getElementById('guest-signal-title')?.closest('section')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 	} catch {
 		showError(t('proofing_gallery', 'Client ratings could not be loaded.'))
 	} finally { guestWorking.value = false }
+}
+
+async function loadMoreGuestSignals() {
+	if (!guestRatingsCursor.value || guestWorking.value) return
+	guestWorking.value = true
+	try {
+		const page = await fetchGuestRatings(props.gallery.id, guestRatingsCursor.value)
+		guestRatings.value.push(...page.items)
+		guestRatingsTotal.value = page.total
+		guestRatingsCursor.value = page.nextCursor
+	} catch { showError(t('proofing_gallery', 'Client ratings could not be loaded.')) } finally { guestWorking.value = false }
 }
 
 async function buildGuestPlan() {
@@ -614,7 +630,7 @@ onBeforeUnmount(() => {
 			</div>
 			<template v-else>
 				<div class="guest-signal__summary">
-					<strong>{{ guestRatings.length }}</strong><span>{{ t('proofing_gallery', 'rated photographs') }}</span><strong>{{ guestRatings.reduce((sum, item) => sum + item.count, 0) }}</strong><span>{{ t('proofing_gallery', 'private ratings') }}</span>
+					<strong>{{ guestRatingsTotal }}</strong><span>{{ t('proofing_gallery', 'rated photographs') }}</span><strong>{{ guestRatings.reduce((sum, item) => sum + item.count, 0) }}</strong><span>{{ t('proofing_gallery', 'private ratings on this page') }}</span>
 				</div>
 				<ul class="guest-signal__items">
 					<li v-for="aggregate in guestRatings" :key="aggregate.fileId" :class="{ selected: selectedIds.includes(aggregate.fileId) }">
@@ -624,6 +640,12 @@ onBeforeUnmount(() => {
 						<details><summary>{{ t('proofing_gallery', 'Show individual ratings') }}</summary><span v-for="individual in aggregate.individuals" :key="individual.guestId">{{ individual.name }} · {{ individual.rating }}★ · {{ individual.pick }}</span></details>
 					</li>
 				</ul>
+				<NcButton v-if="guestRatingsCursor"
+					variant="tertiary"
+					:disabled="guestWorking"
+					@click="loadMoreGuestSignals">
+					{{ t('proofing_gallery', 'Load more ratings') }}
+				</NcButton>
 				<div class="guest-signal__actions">
 					<NcButton :disabled="guestWorking" @click="buildGuestPlan">
 						{{ selectedIds.length ? t('proofing_gallery', 'Preview selected') : t('proofing_gallery', 'Preview all') }}

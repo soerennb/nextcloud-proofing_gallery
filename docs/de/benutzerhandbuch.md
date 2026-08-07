@@ -126,6 +126,13 @@ eigenen Ersatzordner; der Server prüft ihn, bevor Link und Historie weiterlaufe
 
 ## Datenschutz und Fehlerbehebung
 
+Nach der Identifikation für die Zusammenarbeit können Gäste mit **Meine Daten
+exportieren** ihre eigenen Bewertungsdaten herunterladen oder sie mit **Meine
+Daten löschen** entfernen und die Gastsitzung beenden. Eigentümer können
+vollständige App-Datensätze exportieren. Bei archivierten Galerien lässt sich
+die Löschung der App-Daten mit 30 Tagen Widerrufsfrist planen; Quellordner und
+ursprüngliche Nextcloud-Dateien werden nicht entfernt.
+
 Ist ein Link möglicherweise bekannt geworden, widerrufe ihn zuerst und erzeuge
 einen neuen. Versende Passwort und Link nicht im selben Kanal. Sicherheitsfehler
 gehören in die private Sicherheitsmeldung des GitHub-Repositories, nicht in ein

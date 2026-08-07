@@ -20,6 +20,7 @@ final class DispatchIntegrationOutboxJob extends TimedJob {
 	) {
 		parent::__construct($clock);
 		$this->setInterval(60);
+		$this->setAllowParallelRuns(false);
 	}
 
 	/** @param mixed $argument */
@@ -37,7 +38,8 @@ final class DispatchIntegrationOutboxJob extends TimedJob {
 				));
 				$this->outbox->delete($id);
 			} catch (\Throwable $exception) {
-				$this->outbox->retry($id, $attempts, $now);
+				$parts = explode('\\', $exception::class);
+				$this->outbox->retry($id, $attempts, $now, 'dispatch_failed:' . end($parts));
 				$this->logger->warning('Integration event retry failed', [
 					'app' => 'proofing_gallery',
 					'eventType' => (string)$row['event_type'],

@@ -27,18 +27,15 @@ final class IntegrationReadService {
 	/** @return array{items: list<array<string, mixed>>, nextCursor: ?string} */
 	public function galleries(string $userUid, string $query, string $status, string $purpose, int $limit, ?string $cursor): array {
 		$limit = max(1, min(100, $limit));
-		$offset = $this->decodeCursor($cursor, $query, $status, $purpose);
 		$archived = $status === 'archived';
-		$items = array_values(array_filter(
-			$this->access->list($userUid, $archived, mb_substr(trim($query), 0, 120)),
-			static fn (Gallery $gallery): bool => ($status === '' || $gallery->getStatus() === $status)
-				&& ($purpose === '' || $gallery->getPurpose() === $purpose),
-		));
-		$page = array_slice($items, $offset, $limit);
-		$nextOffset = $offset + count($page);
+		$page = $this->galleries->listV2(
+			$userUid, $limit, $cursor, $archived, $query, null,
+			$status === '' ? null : $status, null, $purpose === '' ? null : $purpose,
+			false, 'updated',
+		);
 		return [
-			'items' => array_map(fn (Gallery $gallery): array => $this->gallery($userUid, $gallery), $page),
-			'nextCursor' => $nextOffset < count($items) ? $this->encodeCursor($nextOffset, $query, $status, $purpose) : null,
+			'items' => array_map(fn (array $item): array => $this->gallery($userUid, $this->access->view($userUid, (int)$item['id'])), $page['items']),
+			'nextCursor' => $page['nextCursor'],
 		];
 	}
 
@@ -138,20 +135,4 @@ final class IntegrationReadService {
 		return $this->urls->linkToRouteAbsolute('proofing_gallery.page.index') . '#gallery/' . $galleryId . $suffix;
 	}
 
-	private function encodeCursor(int $offset, string $query, string $status, string $purpose): string {
-		return rtrim(strtr(base64_encode(json_encode(['o' => $offset, 'q' => hash('sha256', implode("\0", [$query, $status, $purpose]))], JSON_THROW_ON_ERROR)), '+/', '-_'), '=');
-	}
-
-	private function decodeCursor(?string $cursor, string $query, string $status, string $purpose): int {
-		if ($cursor === null || $cursor === '') return 0;
-		$encoded = strtr($cursor, '-_', '+/');
-		$encoded .= str_repeat('=', (4 - strlen($encoded) % 4) % 4);
-		$decoded = base64_decode($encoded, true);
-		$data = $decoded === false ? null : json_decode($decoded, true);
-		$scope = hash('sha256', implode("\0", [$query, $status, $purpose]));
-		if (!is_array($data) || !is_int($data['o'] ?? null) || !hash_equals($scope, (string)($data['q'] ?? ''))) {
-			throw new \InvalidArgumentException('Invalid gallery cursor');
-		}
-		return max(0, $data['o']);
-	}
 }

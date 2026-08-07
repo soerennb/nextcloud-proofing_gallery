@@ -12,6 +12,9 @@ const emit = defineEmits<{ 'gallery-updated': [gallery: Gallery] }>()
 const links = ref<GalleryPublicLink[]>([])
 const presets = ref<Record<string, PublicLinkPolicy>>({})
 const audit = ref<ShareAuditItem[]>([])
+const auditTotal = ref(0)
+const auditCursor = ref<string | null>(null)
+const auditLoadingMore = ref(false)
 const loading = ref(true)
 const saving = ref(false)
 const editingId = ref<number | null | 'new'>(null)
@@ -43,7 +46,9 @@ async function load() {
 		const [linkData, auditData] = await Promise.all([fetchPublicLinks(props.gallery.id), fetchShareAudit(props.gallery.id)])
 		links.value = linkData.items
 		presets.value = linkData.presets
-		audit.value = auditData
+		audit.value = auditData.items
+		auditTotal.value = auditData.total
+		auditCursor.value = auditData.nextCursor
 	} catch { showError(t('proofing_gallery', 'Public links could not be loaded.')) } finally { loading.value = false }
 }
 
@@ -89,8 +94,18 @@ async function revoke(link: GalleryPublicLink) {
 	try {
 		const updated = await revokePublicLink(props.gallery.id, link.id)
 		links.value = links.value.map(item => item.id === updated.id ? updated : item)
-		audit.value = await fetchShareAudit(props.gallery.id)
+		const auditPage = await fetchShareAudit(props.gallery.id)
+		audit.value = auditPage.items; auditTotal.value = auditPage.total; auditCursor.value = auditPage.nextCursor
 	} catch { showError(t('proofing_gallery', 'The public link could not be revoked.')) }
+}
+
+async function loadMoreAudit() {
+	if (!auditCursor.value || auditLoadingMore.value) return
+	auditLoadingMore.value = true
+	try {
+		const page = await fetchShareAudit(props.gallery.id, auditCursor.value)
+		audit.value.push(...page.items); auditTotal.value = page.total; auditCursor.value = page.nextCursor
+	} catch { showError(t('proofing_gallery', 'Access audit could not be loaded.')) } finally { auditLoadingMore.value = false }
 }
 
 async function showQr(link: GalleryPublicLink) {
@@ -233,13 +248,19 @@ onMounted(load)
 			</div>
 		</div>
 		<details class="link-audit">
-			<summary>{{ t('proofing_gallery', 'Access audit') }} <span>{{ audit.length }}</span></summary><p v-if="!audit.length">
+			<summary>{{ t('proofing_gallery', 'Access audit') }} <span>{{ audit.length }}/{{ auditTotal }}</span></summary><p v-if="!audit.length">
 				{{ t('proofing_gallery', 'No audited link activity yet.') }}
 			</p><ol v-else>
 				<li v-for="(item, index) in audit" :key="`${item.createdAt}-${index}`">
 					<strong>{{ item.event }}</strong><span>{{ item.outcome }} · {{ formatDate(item.createdAt) }}</span><small>{{ t('proofing_gallery', 'Link #{id}', { id: item.publicLinkId }) }}<template v-if="item.fileId"> · {{ t('proofing_gallery', 'File #{id}', { id: item.fileId }) }}</template></small>
 				</li>
 			</ol>
+			<NcButton v-if="auditCursor"
+				variant="tertiary"
+				:disabled="auditLoadingMore"
+				@click="loadMoreAudit">
+				{{ t('proofing_gallery', 'Load older audit entries') }}
+			</NcButton>
 		</details>
 	</section>
 </template>

@@ -7,6 +7,7 @@ export interface AdminInstanceSettings {
 	semantic: { provider: string; endpoint: string; model: string; scope: string; externalTransfer: boolean }
 	livePush: { enabled: boolean }
 	customDomains: { enabled: boolean }
+	retention: { enabled: boolean; systemTagId: string }
 }
 
 export interface AdminSettingsState {
@@ -21,6 +22,9 @@ export interface AdminSettingsState {
 	health: {
 		cleanup: { state: string; lastRunAt: number | null }
 		integrations: { outbox: { pending: number } }
+		mediaIndex: { running: number; stalled: number; lastCompletedAt: number | null }
+		retention: { assigned: number; failed: number }
+		backlogs: { purges: { scheduled: number; running: number; due: number; oldestExecuteAfter: number | null }; lifecycleDue: number; expiredGuests: number; mediaFolders: number }
 	}
 	customDomains: Array<{
 		id: number
@@ -31,4 +35,5 @@ export interface AdminSettingsState {
 		verificationValue: string
 		status: string
 	}>
+	retentionConfiguration: { enabled: boolean; systemTagId: string; availableTags: Array<{ id: string; name: string }> }
 }

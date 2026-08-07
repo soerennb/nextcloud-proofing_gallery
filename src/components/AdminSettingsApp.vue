@@ -196,6 +196,15 @@ async function domainAction(id: number, action: 'verify' | 'revoke') {
 						{{ t('proofing_gallery', 'Enable Live Push credentials') }}
 					</NcCheckboxRadioSwitch>
 				</NcSettingsSection>
+				<NcSettingsSection :name="t('proofing_gallery', 'Nextcloud Files Retention handoff')" :description="t('proofing_gallery', 'Optionally assign one existing system tag when an opted-in gallery is archived.')">
+					<NcCheckboxRadioSwitch v-model="settings.retention.enabled" type="switch">
+						{{ t('proofing_gallery', 'Allow gallery owners to opt in') }}
+					</NcCheckboxRadioSwitch>
+					<label v-if="settings.retention.enabled">{{ t('proofing_gallery', 'Retention system tag') }}<select v-model="settings.retention.systemTagId"><option value="">{{ t('proofing_gallery', 'Select a system tag') }}</option><option v-for="tag in draft.retentionConfiguration.availableTags" :key="tag.id" :value="tag.id">{{ tag.name }}</option></select></label>
+					<NcNoteCard type="warning">
+						{{ t('proofing_gallery', 'Proofing Gallery only assigns or removes this tag. Nextcloud Files Retention rules control any later deletion of original files.') }}
+					</NcNoteCard>
+				</NcSettingsSection>
 			</template>
 
 			<template v-else>
@@ -204,6 +213,12 @@ async function domainAction(id: number, action: 'verify' | 'revoke') {
 						<strong>{{ t('proofing_gallery', 'Background cleanup') }}</strong><p>{{ draft.health.cleanup.state }} · {{ draft.health.cleanup.lastRunAt ? new Date(draft.health.cleanup.lastRunAt * 1000).toLocaleString() : t('proofing_gallery', 'Not run yet') }}</p>
 					</NcNoteCard><NcNoteCard :type="draft.health.integrations.outbox.pending > 0 ? 'warning' : 'success'">
 						<strong>{{ t('proofing_gallery', 'Integration queue') }}</strong><p>{{ t('proofing_gallery', '{count} pending events', { count: draft.health.integrations.outbox.pending }) }}</p>
+					</NcNoteCard><NcNoteCard :type="draft.health.mediaIndex.stalled > 0 ? 'warning' : 'success'">
+						<strong>{{ t('proofing_gallery', 'Media indexing') }}</strong><p>{{ draft.health.mediaIndex.stalled > 0 ? t('proofing_gallery', '{count} stalled scans', { count: draft.health.mediaIndex.stalled }) : t('proofing_gallery', '{count} scans running', { count: draft.health.mediaIndex.running }) }}</p>
+					</NcNoteCard><NcNoteCard :type="draft.health.retention.failed > 0 ? 'warning' : 'success'">
+						<strong>{{ t('proofing_gallery', 'Retention handoff') }}</strong><p>{{ t('proofing_gallery', '{assigned} folders tagged · {failed} failed', draft.health.retention) }}</p>
+					</NcNoteCard><NcNoteCard :type="draft.health.backlogs.purges.due > 0 ? 'warning' : 'success'">
+						<strong>{{ t('proofing_gallery', 'Lifecycle backlogs') }}</strong><p>{{ t('proofing_gallery', '{purges} purges due · {lifecycle} lifecycle actions · {guests} expired guests · {folders} scan folders', { purges: draft.health.backlogs.purges.due, lifecycle: draft.health.backlogs.lifecycleDue, guests: draft.health.backlogs.expiredGuests, folders: draft.health.backlogs.mediaFolders }) }}</p>
 					</NcNoteCard>
 				</NcSettingsSection>
 				<NcSettingsSection :name="t('proofing_gallery', 'Custom gallery domains')" :description="t('proofing_gallery', 'Approve only domains whose DNS challenge and HTTPS endpoint both validate.')">

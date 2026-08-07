@@ -159,6 +159,17 @@ those anchors. Cleanup removes only old, empty, unreferenced anchors that match
 the generated naming format. Recursive galleries use a bounded database index
 of file identity and sort metadata, never image bytes.
 
+Archived owners can inspect a categorized dry-run, export app records, and
+schedule their removal with a 30-day grace period. The staged worker removes
+only Proofing Gallery records and private appdata; originals remain in
+Nextcloud. System status exposes due purge, lifecycle, guest-session,
+media-index, integration, and retention backlogs through indexed counters.
+
+For an optional Files Retention handoff, select one existing system tag under
+Security. Owners opt in per folder gallery. The tag is set on archive and
+removed on restore. Proofing Gallery never deletes the tagged folder; test the
+independent Nextcloud Files Retention rule on disposable data.
+
 Disabling the app preserves data and stops app access. Before uninstalling,
 export required selections and feedback and resolve pending uploads. Revoking a
 public link is the fastest first response to a leaked token.

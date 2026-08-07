@@ -156,6 +156,19 @@ Benutzerdateien ab. Die Bereinigung entfernt nur alte, leere, unreferenzierte
 Anker mit dem erzeugten Namensformat. Rekursive Galerien indexieren begrenzte
 Datei- und Sortiermetadaten, niemals Bildinhalte.
 
+Eigentümer archivierter Galerien können eine kategorisierte Vorschau prüfen,
+App-Daten exportieren und deren Löschung mit 30 Tagen Schonfrist planen. Der
+gestufte Hintergrundjob entfernt ausschließlich Datensätze und privates Appdata
+von Proofing Gallery; Originale bleiben in Nextcloud. Der Systemstatus zeigt
+fällige Löschungen, Lebenszyklusaktionen, Gastsitzungen, Medienindex-,
+Integrations- und Retention-Rückstände über indizierte Zähler.
+
+Für die optionale Übergabe an Files Retention wird unter Sicherheit ein
+vorhandener System-Tag gewählt. Eigentümer aktivieren sie je Ordnergalerie. Der
+Tag wird beim Archivieren gesetzt und beim Wiederherstellen entfernt. Proofing
+Gallery löscht den markierten Ordner niemals; teste die unabhängige
+Nextcloud-Retention-Regel zuerst mit entbehrlichen Daten.
+
 Deaktivieren bewahrt Daten und beendet App-Zugriff. Exportiere vor Deinstallation
 benötigte Auswahlen und kläre offene Uploads. Bei einem bekannt gewordenen Token
 ist das Widerrufen des öffentlichen Links die schnellste Sofortmaßnahme.

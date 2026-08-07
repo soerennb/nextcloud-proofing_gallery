@@ -29,17 +29,17 @@ final class GalleryContentSyncService {
 	}
 
 	public function initialImport(): void {
+		$this->initialImportBatch(0);
+	}
+
+	public function initialImportBatch(int $afterId, int $limit = 100): ?int {
 		$manager = $this->manager();
-		if ($manager === null) return;
-		$items = [];
-		foreach ($this->galleries->findContextCandidates(5000) as $gallery) {
-			$items[] = $this->item($gallery);
-			if (count($items) === 100) {
-				$manager->submitContent(Application::APP_ID, $items);
-				$items = [];
-			}
-		}
-		if ($items !== []) $manager->submitContent(Application::APP_ID, $items);
+		if ($manager === null) return null;
+		$galleries = $this->galleries->findContextCandidatesAfterId($afterId, $limit);
+		if ($galleries === []) return null;
+		$manager->submitContent(Application::APP_ID, array_map(fn (Gallery $gallery): ContentItem => $this->item($gallery), $galleries));
+		$last = end($galleries);
+		return count($galleries) === $limit ? (int)$last->getId() : null;
 	}
 
 	public function sync(int $galleryId): void {

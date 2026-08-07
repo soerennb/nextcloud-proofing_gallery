@@ -37,13 +37,14 @@ final class GallerySettingsTest extends TestCase {
 		self::assertTrue($settings['appearance']['showMediaCount']);
 		self::assertSame('medium', $settings['appearance']['titleSize']);
 		self::assertSame('auto', $settings['publicLocale']);
-		self::assertSame(8, $settings['schemaVersion']);
+		self::assertSame(9, $settings['schemaVersion']);
 		self::assertSame(['sections' => [], 'showAllMedia' => true], $settings['presentation']['story']);
 		self::assertSame('expressive', $settings['presentation']['motionPreset']);
 		self::assertSame('auto', $settings['presentation']['lightboxFilmstripPlacement']);
 		self::assertSame('autoHide', $settings['presentation']['lightboxChromeBehavior']);
 		self::assertNull($settings['presentation']['instanceLogoAssetId']);
 		self::assertFalse($settings['lifecycle']['enabled']);
+		self::assertFalse($settings['lifecycle']['retentionHandoff']);
 		self::assertSame([], $settings['metadata']['publicFields']);
 		self::assertSame('dark', $settings['presentation']['theme']);
 		self::assertSame('none', $settings['delivery']['downloadScope']);

@@ -9,6 +9,12 @@ use OCA\ProofingGallery\BackgroundJob\IndexSemanticGalleryJob;
 use OCA\ProofingGallery\BackgroundJob\RebuildMediaIndexJob;
 use OCA\ProofingGallery\BackgroundJob\TranscodeVideoJob;
 use OCA\ProofingGallery\BackgroundJob\WarmGalleryPreviewJob;
+use OCA\ProofingGallery\BackgroundJob\BackfillLifecycleScheduleJob;
+use OCA\ProofingGallery\BackgroundJob\ContinueCleanupGalleryDataJob;
+use OCA\ProofingGallery\BackgroundJob\ContinuePurgeGuestsJob;
+use OCA\ProofingGallery\BackgroundJob\BackfillGalleryListProjectionJob;
+use OCA\ProofingGallery\BackgroundJob\ImportGalleryContextContentJob;
+use OCA\ProofingGallery\BackgroundJob\ContinuePurgeRequestsJob;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\Job;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -25,6 +31,12 @@ final class QueuedJobConstructionTest extends TestCase {
 			[RebuildMediaIndexJob::class],
 			[TranscodeVideoJob::class],
 			[WarmGalleryPreviewJob::class],
+			[BackfillLifecycleScheduleJob::class],
+			[ContinueCleanupGalleryDataJob::class],
+			[ContinuePurgeGuestsJob::class],
+			[BackfillGalleryListProjectionJob::class],
+			[ImportGalleryContextContentJob::class],
+			[ContinuePurgeRequestsJob::class],
 		];
 	}
 

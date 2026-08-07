@@ -46,6 +46,9 @@ export interface Gallery {
 	publishedAt: number | null
 	completedAt: number | null
 	revokedAt: number | null
+	lifecycleRevokeAt: number | null
+	lifecycleArchiveAt: number | null
+	lifecycleNextAt: number | null
 	source: {
 		type: 'folder'
 		folderId: number
@@ -69,6 +72,7 @@ export interface Gallery {
 		canArchive: boolean
 	}
 	effectiveCapabilities: EffectiveCapabilities
+	retention: { available: boolean; configuredTagId: string; assigned: boolean; lastAction: { action: string; outcome: string; errorCode: string | null; createdAt: number } | null }
 }
 
 export interface MediaMetadata {
@@ -161,6 +165,7 @@ export interface GuestRatingPromotion {
 
 export interface IndexedMediaPage {
 	items: IndexedMediaItem[]
+	previousCursor: string | null
 	nextCursor: string | null
 	total: number
 }
@@ -309,6 +314,28 @@ export interface GalleryPage {
 	offset: number
 }
 
+export interface GalleryListItem {
+	id: number
+	title: string
+	status: 'draft' | 'published' | 'archived'
+	mode: 'presentation' | 'collaboration'
+	sourceType: 'folder' | 'collection'
+	purpose: GalleryPurpose
+	workflowState: Gallery['workflowState']
+	createdAt: number
+	updatedAt: number
+	heroFileId: number | null
+	lifecycleNextAt: number | null
+	mediaSummary: Gallery['mediaSummary']
+	permissions: Gallery['permissions']
+}
+
+export interface GalleryCursorPage {
+	items: GalleryListItem[]
+	total: number
+	nextCursor: string | null
+}
+
 export interface GalleryReadiness {
 	ready: boolean
 	revision: number
@@ -348,7 +375,7 @@ export interface UserPreferences {
 		nextcloud: { enabled: boolean; events: NotificationEventType[] }
 		email: { enabled: boolean; events: NotificationEventType[]; frequency: 'immediate' | 'daily' }
 	}
-	lifecycle: { enabled: boolean; trigger: 'fixed_date' | 'after_completion'; revokeAfterDays: number; archiveAfterDays: number }
+	lifecycle: { enabled: boolean; trigger: 'fixed_date' | 'after_completion'; revokeAfterDays: number; archiveAfterDays: number; retentionHandoff: boolean }
 	cullingFilmstripPlacement: 'auto' | 'side' | 'bottom'
 	cullingFilmstripSize: number
 	savedViews: Array<{
