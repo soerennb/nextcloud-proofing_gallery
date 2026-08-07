@@ -9,16 +9,18 @@ import ProgressiveImage from './ProgressiveImage.vue'
 const props = defineProps<{
 	items: MediaItem[]
 	activeIndex: number
+	placement: 'side' | 'bottom'
 	previewUrl(item: MediaItem, width?: number, height?: number, mode?: 'cover' | 'fit'): string
 }>()
 const emit = defineEmits<{ select: [index: number] }>()
 const root = ref<HTMLElement | null>(null)
-const itemSize = 82
+const horizontal = computed(() => props.placement === 'bottom')
+const itemSize = computed(() => horizontal.value ? 82 : 76)
 const virtualizer = useVirtualizer<HTMLElement, HTMLElement>(computed(() => ({
 	count: props.items.length,
 	getScrollElement: () => root.value,
-	estimateSize: () => itemSize,
-	horizontal: true,
+	estimateSize: () => itemSize.value,
+	horizontal: horizontal.value,
 	gap: 6,
 	overscan: 6,
 	getItemKey: index => props.items[index]?.id ?? index,
@@ -29,24 +31,29 @@ async function centerActive(index = props.activeIndex): Promise<void> {
 	await nextTick()
 	if (!root.value) return
 	virtualizer.value.measure()
-	root.value.scrollLeft = Math.max(0, index * (itemSize + 6) + itemSize / 2 - root.value.clientWidth / 2)
+	if (horizontal.value) root.value.scrollLeft = Math.max(0, index * (itemSize.value + 6) + itemSize.value / 2 - root.value.clientWidth / 2)
 	virtualizer.value.scrollToIndex(index, { align: 'center' })
 }
 
 watch(() => props.activeIndex, index => centerActive(index), { flush: 'post' })
-watch(() => props.items.length, () => nextTick(() => virtualizer.value.measure()))
+watch([() => props.items.length, horizontal], () => nextTick(() => virtualizer.value.measure()))
 onMounted(() => requestAnimationFrame(() => centerActive()))
 </script>
 
 <template>
-	<nav ref="root" class="public-filmstrip" :aria-label="t('proofing_gallery', 'Photo filmstrip')">
-		<div class="public-filmstrip__track" :style="{ width: `${virtualizer.getTotalSize()}px` }">
+	<nav ref="root"
+		class="public-filmstrip"
+		:class="`public-filmstrip--${placement}`"
+		:aria-label="t('proofing_gallery', 'Photo filmstrip')">
+		<div class="public-filmstrip__track" :style="horizontal ? { width: `${virtualizer.getTotalSize()}px` } : { height: `${virtualizer.getTotalSize()}px` }">
 			<button v-for="virtualItem in virtualItems"
 				:key="String(virtualItem.key)"
 				type="button"
 				class="public-filmstrip__item"
 				:class="{ 'public-filmstrip__item--active': virtualItem.index === activeIndex }"
-				:style="{ width: `${virtualItem.size}px`, transform: `translateX(${virtualItem.start}px)` }"
+				:style="horizontal
+					? { width: `${virtualItem.size}px`, transform: `translateX(${virtualItem.start}px)` }
+					: { height: `${virtualItem.size}px`, transform: `translateY(${virtualItem.start}px)` }"
 				:aria-current="virtualItem.index === activeIndex ? 'true' : undefined"
 				:aria-label="t('proofing_gallery', 'Open {name}', { name: items[virtualItem.index].name })"
 				@click="emit('select', virtualItem.index)">
@@ -75,13 +82,21 @@ onMounted(() => requestAnimationFrame(() => centerActive()))
 	pointer-events: auto;
 }
 
+.public-filmstrip--side {
+	inset: 76px max(12px, env(safe-area-inset-right)) 12px auto;
+	width: 76px;
+	height: auto;
+	overflow-x: hidden;
+	overflow-y: auto;
+}
+
 @supports (backdrop-filter: blur(18px)) {
 	.public-filmstrip { background: rgb(14 16 20 / 68%); backdrop-filter: blur(18px) saturate(1.08); }
 }
 
 .public-filmstrip::-webkit-scrollbar { display: none; }
 
-.public-filmstrip__track { position: relative; height: 100%; }
+.public-filmstrip__track { position: relative; min-width: 100%; min-height: 100%; }
 
 .public-filmstrip__item {
 	position: absolute;
@@ -93,6 +108,8 @@ onMounted(() => requestAnimationFrame(() => centerActive()))
 	background: transparent;
 	cursor: pointer;
 }
+
+.public-filmstrip--side .public-filmstrip__item { inset: 0 0 auto; width: 100%; }
 
 .public-filmstrip__item :deep(.progressive-image) {
 	overflow: hidden;

@@ -19,6 +19,7 @@ import CollectionContent from './CollectionContent.vue'
 import CullingWorkspace from './CullingWorkspace.vue'
 import FolderContent from './FolderContent.vue'
 import GalleryDesignPreview from './GalleryDesignPreview.vue'
+import GalleryMotionControls from './GalleryMotionControls.vue'
 import ManagerPanel from './ManagerPanel.vue'
 import LivePushPanel from './LivePushPanel.vue'
 import NotificationPanel from './NotificationPanel.vue'
@@ -705,7 +706,7 @@ onBeforeUnmount(() => {
 								<select v-model.number="draft.settings.presentation.slideshowInterval" name="slideshowInterval">
 									<option v-for="seconds in [3, 5, 8, 12, 15]" :key="seconds" :value="seconds">{{ t('proofing_gallery', '{seconds} seconds', { seconds }) }}</option>
 								</select>
-							</label>
+							</label><GalleryMotionControls v-model="draft.settings.presentation" />
 						</div>
 						<label class="color-field">
 							<span>{{ t('proofing_gallery', 'Accent color') }}</span>

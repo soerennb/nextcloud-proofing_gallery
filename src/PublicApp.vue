@@ -3,7 +3,7 @@ import { n, t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
-import { calculateMediaGridLayout } from './domain/mediaGridLayout.ts'
+import { calculateMediaLayout } from './domain/mediaGridLayout.ts'
 import type { CollaborationState, GuestIdentity, MediaItem, PublicGallery, PublicGalleryPage } from './publicTypes.ts'
 import PublicGalleryHeader from './components/PublicGalleryHeader.vue'
 
@@ -86,23 +86,21 @@ let scrollTimer: number | undefined
 let pageController: AbortController | undefined
 const activeFilterCount = computed(() => Number(groupBy.value !== 'none') + Number(layout.value !== 'grid'))
 const tileGap = computed(() => settings.value.presentation?.tileGap === 'tight' ? 2 : settings.value.presentation?.tileGap === 'wide' ? 16 : 8)
-const featuredGrid = computed(() => mediaItems.value.length <= 3 && layout.value !== 'list')
-const tileMinWidth = computed(() => featuredGrid.value
-	? 360
-	: settings.value.presentation?.tileSize === 'large' ? 320 : settings.value.presentation?.tileSize === 'small' ? 170 : 230)
+const tileMinWidth = computed(() => settings.value.presentation?.tileSize === 'large' ? 320 : settings.value.presentation?.tileSize === 'small' ? 170 : 230)
+const targetRowHeight = computed(() => settings.value.presentation?.tileSize === 'large' ? 280 : settings.value.presentation?.tileSize === 'small' ? 150 : 210)
 const gridPlaceholderStyle = computed(() => {
 	if (virtualGridResolved.value) return undefined
 	const horizontalPadding = Math.max(8, Math.min(viewportWidth.value * 0.02, 28)) * 2
 	const available = Math.max(1, viewportWidth.value - horizontalPadding)
-	const grid = calculateMediaGridLayout({
+	const grid = calculateMediaLayout({
 		containerWidth: available,
-		itemCount: items.value.length,
+		aspectRatios: items.value.map(itemRatio),
+		mode: layout.value,
 		minItemWidth: tileMinWidth.value,
-		maxItemWidth: featuredGrid.value ? 520 : undefined,
-		maxColumns: featuredGrid.value ? Math.max(1, mediaItems.value.length) : undefined,
 		gap: tileGap.value,
-		itemAspectRatio: featuredGrid.value && mobileViewport.value ? 16 / 10 : 4 / 3,
-		list: layout.value === 'list',
+		targetRowHeight: targetRowHeight.value,
+		listRowHeight: mobileViewport.value ? 132 : 172,
+		singleColumn: mobileViewport.value,
 	})
 	return { minHeight: `${grid.totalHeight}px` }
 })
@@ -388,6 +386,42 @@ function tilePreviewUrl(item: MediaItem): string {
 	return previewUrl(item, 900, 900, 'fit')
 }
 
+function itemRatio(item: MediaItem): number {
+	const dimensions = mediaDimensions.value[item.id]
+	const width = dimensions?.width ?? item.width ?? item.metadata?.width ?? 0
+	const height = dimensions?.height ?? item.height ?? item.metadata?.height ?? 0
+	if (width > 0 && height > 0) return width / height
+	return item.mimeType.startsWith('video/') ? 16 / 9 : 4 / 3
+}
+
+function formatFileSize(bytes: number): string {
+	if (!Number.isFinite(bytes) || bytes < 1024) return `${Math.max(0, bytes)} B`
+	const units = ['KB', 'MB', 'GB', 'TB']
+	let value = bytes / 1024
+	let unit = units[0]
+	for (let index = 1; value >= 1024 && index < units.length; index++) {
+		value /= 1024
+		unit = units[index]
+	}
+	return `${new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(value)} ${unit}`
+}
+
+function mediaOrientation(width: number, height: number): string {
+	if (width <= 0 || height <= 0) return ''
+	if (width === height) return t('proofing_gallery', 'Square')
+	return width > height ? t('proofing_gallery', 'Landscape') : t('proofing_gallery', 'Portrait')
+}
+
+function mediaListDetails(item: MediaItem): string {
+	if (item.folder) return t('proofing_gallery', 'Folder')
+	const width = item.width ?? item.metadata?.width ?? mediaDimensions.value[item.id]?.width ?? 0
+	const height = item.height ?? item.metadata?.height ?? mediaDimensions.value[item.id]?.height ?? 0
+	const orientation = mediaOrientation(width, height)
+	const dimensions = width > 0 && height > 0 ? `${width} × ${height}` : ''
+	const type = item.mimeType.split('/').at(-1)?.toUpperCase() ?? item.mimeType
+	return [orientation, dimensions, type, formatFileSize(item.size)].filter(Boolean).join(' · ')
+}
+
 function rememberDimensions(item: MediaItem, event: Event) {
 	const image = event.currentTarget as HTMLImageElement
 	if (!image.naturalWidth || !image.naturalHeight) return
@@ -482,6 +516,7 @@ function upOneLevel() {
 		class="public-gallery"
 		:class="[
 			`public-gallery--theme-${settings.presentation?.theme ?? settings.appearance.theme ?? 'dark'}`,
+			`public-gallery--motion-${settings.presentation?.motionPreset ?? 'expressive'}`,
 			`public-gallery--layout-${layout}`,
 			`public-gallery--tiles-${settings.presentation?.tileSize ?? settings.appearance.tileSize ?? 'medium'}`,
 			`public-gallery--gap-${settings.presentation?.tileGap ?? settings.appearance.tileGap ?? 'normal'}`,
@@ -707,14 +742,12 @@ function upOneLevel() {
 					class="media-grid"
 					:class="[
 						`media-grid--${layout}`,
-						{ 'media-grid--featured': featuredGrid },
 					]"
 					:items="items"
 					:mode="layout"
 					:min-item-width="tileMinWidth"
-					:max-item-width="featuredGrid ? 520 : undefined"
-					:max-columns="featuredGrid ? Math.max(1, mediaItems.length) : undefined"
-					:mobile-item-aspect-ratio="featuredGrid ? 16 / 10 : undefined"
+					:target-row-height="targetRowHeight"
+					photographic
 					:gap="tileGap"
 					:item-dimensions="mediaDimensions"
 					:has-more="hasMore"
@@ -740,7 +773,11 @@ function upOneLevel() {
 									@load="rememberDimensions(item, $event)" />
 								<span v-else-if="item.folder" class="media-tile__folder" aria-hidden="true" />
 								<span v-else class="media-tile__video" aria-hidden="true">▶</span>
-								<span v-if="settings.presentation?.showFilenames ?? settings.showFilenames" class="media-tile__name" aria-hidden="true">
+								<span v-if="layout === 'list'" class="media-tile__details" aria-hidden="true">
+									<strong v-if="settings.presentation?.showFilenames ?? settings.showFilenames">{{ item.name }}</strong>
+									<span>{{ mediaListDetails(item) }}</span>
+								</span>
+								<span v-else-if="settings.presentation?.showFilenames ?? settings.showFilenames" class="media-tile__name" aria-hidden="true">
 									{{ item.name }}
 								</span>
 								<span

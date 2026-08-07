@@ -4,6 +4,18 @@
 
 .lightbox-shell { position: fixed; z-index: 100000; inset: 0; color: #fff; pointer-events: none; }
 
+:global(.lightbox-shell .pswp) { pointer-events: auto; }
+
+.lightbox-bar,
+.lightbox-nav,
+:deep(.public-filmstrip) { transition: opacity 180ms ease, transform 260ms cubic-bezier(.2, .75, .25, 1); }
+
+.lightbox-shell--chrome-hidden .lightbox-bar { opacity: 0; transform: translateY(-100%); pointer-events: none; }
+
+.lightbox-shell--chrome-hidden :deep(.public-filmstrip--bottom) { opacity: 0; transform: translateY(calc(100% + 16px)); pointer-events: none; }
+
+.lightbox-shell--chrome-hidden :deep(.public-filmstrip--side) { opacity: 0; transform: translateX(calc(100% + 16px)); pointer-events: none; }
+
 :global(.lightbox-shell .pswp) { z-index: 0; }
 
 :global(.lightbox-shell .pswp__bg) { background: #08090c; }
@@ -51,6 +63,18 @@
 .lightbox-nav--previous { inset-inline-start: 12px; }
 
 .lightbox-nav--next { inset-inline-end: 12px; }
+
+.lightbox-shell--filmstrip-side .lightbox-nav--next { inset-inline-end: 100px; }
+
+.lightbox-nav:disabled {
+	border-color: #292929;
+	color: #666;
+	cursor: default;
+}
+
+.lightbox-bar__filmstrip { gap: 7px; }
+
+.lightbox-bar__filmstrip > span:first-child { font-size: 18px; line-height: 1; }
 
 .lightbox-touch-hint {
 	position: absolute;
@@ -218,11 +242,21 @@
 	.guest-rating__stars { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
 	.guest-rating__stars span { grid-column: 1 / -1; margin-inline-end: 0; }
 	.guest-rating__stars button { width: 100%; min-width: 0; padding-inline: 0; }
-	.lightbox-nav { display: none; }
 	.lightbox-touch-hint { bottom: calc(96px + env(safe-area-inset-bottom)); max-width: calc(100% - 32px); text-align: center; white-space: nowrap; }
 }
 
+@media (max-width: 640px) {
+	.lightbox-nav { width: 40px; height: 52px; border-color: rgb(255 255 255 / 24%); background: rgb(8 10 13 / 78%); font-size: 18px; backdrop-filter: blur(14px); }
+	.lightbox-nav--previous { inset-inline-start: 8px; }
+	.lightbox-nav--next,
+	.lightbox-shell--filmstrip-side .lightbox-nav--next { inset-inline-end: 8px; }
+	.lightbox-bar__filmstrip-label { display: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
+	.lightbox-bar,
+	.lightbox-nav,
+	:deep(.public-filmstrip) { transition: none; }
 	:global(.lightbox-shell .pswp__container),
 	:global(.lightbox-shell .pswp__zoom-wrap),
 	.touch-hint-enter-active,

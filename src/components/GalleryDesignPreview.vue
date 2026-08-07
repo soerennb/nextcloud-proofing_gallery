@@ -25,10 +25,10 @@ const heroUrl = computed(() => props.settings.presentation.heroFileId
 	: null)
 
 function previewItemStyle(item: MediaItem) {
-	if (props.settings.presentation.layout !== 'masonry') return undefined
 	const width = item.width ?? item.metadata?.width ?? 4
 	const height = item.height ?? item.metadata?.height ?? 3
-	return { aspectRatio: `${width} / ${height}` }
+	const ratio = Math.min(2.5, Math.max(0.5, width / height))
+	return { aspectRatio: `${width} / ${height}`, '--preview-ratio': String(ratio) }
 }
 </script>
 

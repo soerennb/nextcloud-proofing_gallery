@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
-import { calculateMediaGridLayout } from '../domain/mediaGridLayout.ts'
+import { calculateMediaGridLayout, calculateMediaLayout } from '../domain/mediaGridLayout.ts'
 import type { MediaItem } from '../types.ts'
 
 type LayoutMode = 'grid' | 'masonry' | 'list'
@@ -18,6 +18,9 @@ const props = withDefaults(defineProps<{
 	mobileItemAspectRatio?: number
 	itemExtraHeight?: number
 	itemDimensions?: Record<number, { width: number; height: number }>
+	photographic?: boolean
+	targetRowHeight?: number
+	listRowHeight?: number
 	list?: boolean
 	contained?: boolean
 	hasMore?: boolean
@@ -33,6 +36,9 @@ const props = withDefaults(defineProps<{
 	mobileItemAspectRatio: undefined,
 	itemExtraHeight: 0,
 	itemDimensions: () => ({}),
+	photographic: false,
+	targetRowHeight: 210,
+	listRowHeight: 172,
 	list: false,
 	contained: false,
 	hasMore: false,
@@ -79,6 +85,18 @@ function ratioFor(item: MediaItem): number {
 }
 
 const positions = computed<Position[]>(() => {
+	if (props.photographic) {
+		return calculateMediaLayout({
+			containerWidth: width.value,
+			aspectRatios: props.items.map(ratioFor),
+			mode: effectiveMode.value,
+			gap: props.gap,
+			minItemWidth: props.minItemWidth,
+			targetRowHeight: props.targetRowHeight,
+			listRowHeight: viewportWidth.value <= 640 ? 132 : props.listRowHeight,
+			singleColumn: viewportWidth.value <= 640,
+		}).positions
+	}
 	const { columns, itemWidth, rowHeight } = baseLayout.value
 	if (effectiveMode.value === 'masonry') {
 		const lanes = Array.from({ length: columns }, () => 0)
@@ -163,6 +181,9 @@ watch([
 	() => props.list,
 	() => props.itemDimensions,
 	() => props.minItemWidth,
+	() => props.photographic,
+	() => props.targetRowHeight,
+	() => props.listRowHeight,
 ], () => nextTick(measure), { deep: true })
 
 onMounted(() => {
