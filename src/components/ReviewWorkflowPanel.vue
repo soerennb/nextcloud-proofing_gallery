@@ -19,6 +19,7 @@ const selectedCalendar = ref('')
 const deckBoards = ref<Array<{ id: number; title: string; stacks?: Array<{ id: number; title: string }> }>>([])
 const selectedBoard = ref<number | null>(null)
 const selectedStack = ref<number | null>(null)
+const loadFailed = ref(false)
 const enabledLinks = computed(() => overview.value?.items.filter(link => link.enabled && link.linkStatus === 'active') ?? [])
 
 const labels = computed(() => ({
@@ -30,13 +31,19 @@ const labels = computed(() => ({
 
 async function load() {
 	loading.value = true
+	loadFailed.value = false
 	try {
-		const [reviewOverview, integrationStatus] = await Promise.all([fetchReviewOverview(props.galleryId), fetchReviewIntegrations(props.galleryId)])
-		overview.value = reviewOverview
-		integrations.value = integrationStatus
+		overview.value = await fetchReviewOverview(props.galleryId)
+	} catch {
+		loadFailed.value = true
+	} finally { loading.value = false }
+	try {
+		integrations.value = await fetchReviewIntegrations(props.galleryId)
 		selectedCalendar.value ||= integrations.value.calendar.items[0]?.uri ?? ''
 		if (integrations.value.deck.available && !deckBoards.value.length) await loadDeck()
-	} catch { showError(t('proofing_gallery', 'Review rounds could not be loaded.')) } finally { loading.value = false }
+	} catch {
+		integrations.value = { calendar: { available: false, items: [] }, deck: { available: false }, links: [] }
+	}
 }
 
 async function loadDeck() {
@@ -101,6 +108,12 @@ onMounted(load)
 		<p v-if="loading" role="status">
 			{{ t('proofing_gallery', 'Loading review rounds…') }}
 		</p>
+		<div v-else-if="loadFailed" class="review-panel__empty" role="alert">
+			<strong>{{ t('proofing_gallery', 'Review rounds could not be loaded.') }}</strong>
+			<NcButton variant="tertiary" @click="load">
+				{{ t('proofing_gallery', 'Try again') }}
+			</NcButton>
+		</div>
 		<div v-else-if="!enabledLinks.length" class="review-panel__empty">
 			<strong>{{ t('proofing_gallery', 'No review round is active') }}</strong>
 			<span>{{ t('proofing_gallery', 'Enable review rounds on a client link in Access.') }}</span>

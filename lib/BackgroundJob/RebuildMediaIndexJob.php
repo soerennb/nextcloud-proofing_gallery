@@ -7,14 +7,17 @@ namespace OCA\ProofingGallery\BackgroundJob;
 use OCA\ProofingGallery\Db\GalleryMapper;
 use OCA\ProofingGallery\Service\MediaIndexService;
 use OCP\BackgroundJob\QueuedJob;
+use OCP\AppFramework\Utility\ITimeFactory;
 use Psr\Log\LoggerInterface;
 
 final class RebuildMediaIndexJob extends QueuedJob {
 	public function __construct(
+		ITimeFactory $time,
 		private GalleryMapper $galleries,
 		private MediaIndexService $index,
 		private LoggerInterface $logger,
 	) {
+		parent::__construct($time);
 	}
 
 	/** @param mixed $argument */

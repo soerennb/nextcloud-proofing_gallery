@@ -54,12 +54,13 @@ final class IntegrationOutboxRepository {
 	/** @return array{pending: int, retrying: int, oldestCreatedAt: ?int, maxAttempts: int} */
 	public function health(): array {
 		$qb = $this->db->getQueryBuilder();
-		$row = QueryResult::row($qb->select(
-			$qb->func()->count('*', 'pending'),
-			$qb->selectAlias($qb->func()->sum('attempts'), 'attempts_sum'),
-			$qb->selectAlias($qb->func()->min('created_at'), 'oldest_created_at'),
-			$qb->selectAlias($qb->func()->max('attempts'), 'max_attempts'),
-		)->from('proofing_int_outbox')->executeQuery());
+		$row = QueryResult::row($qb
+			->select($qb->func()->count('*', 'pending'))
+			->selectAlias($qb->func()->sum('attempts'), 'attempts_sum')
+			->selectAlias($qb->func()->min('created_at'), 'oldest_created_at')
+			->selectAlias($qb->func()->max('attempts'), 'max_attempts')
+			->from('proofing_int_outbox')
+			->executeQuery());
 		$pending = (int)($row['pending'] ?? 0);
 		if ($pending === 0) {
 			return ['pending' => 0, 'retrying' => 0, 'oldestCreatedAt' => null, 'maxAttempts' => 0];

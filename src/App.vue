@@ -36,6 +36,7 @@ const mobileViewport = ref(mobileViewportQuery.matches)
 const showCreate = ref(false)
 const selectedGallery = ref<Gallery | null>(null)
 const shareGallery = ref<Gallery | null>(null)
+const immersiveWorkspace = ref(false)
 let searchTimer: ReturnType<typeof setTimeout> | undefined
 
 const visibleGalleries = computed(() => [...galleries.value]
@@ -123,6 +124,7 @@ function updateSelected(gallery: Gallery) {
 }
 
 function closeSettings() {
+	immersiveWorkspace.value = false
 	selectedGallery.value = null
 	history.replaceState(null, '', window.location.pathname)
 }
@@ -168,8 +170,8 @@ function onMobileViewportChange(event: MediaQueryListEvent) {
 </script>
 
 <template>
-	<NcContent app-name="proofing_gallery">
-		<NcAppNavigation :aria-label="t('proofing_gallery', 'Gallery navigation')">
+	<NcContent app-name="proofing_gallery" :class="{ 'app-content--immersive': immersiveWorkspace }">
+		<NcAppNavigation v-if="!immersiveWorkspace" :aria-label="t('proofing_gallery', 'Gallery navigation')">
 			<template #list>
 				<li class="gallery-nav__entry">
 					<button
@@ -207,6 +209,7 @@ function onMobileViewportChange(event: MediaQueryListEvent) {
 				v-else-if="selectedGallery"
 				:gallery="selectedGallery"
 				@back="closeSettings"
+				@workspace-mode="immersiveWorkspace = $event"
 				@updated="updateSelected" />
 			<section v-else class="gallery-page" aria-labelledby="gallery-page-title">
 				<header class="gallery-page__header">
@@ -219,13 +222,13 @@ function onMobileViewportChange(event: MediaQueryListEvent) {
 								:aria-pressed="dashboardView === 'grid'"
 								:aria-label="t('proofing_gallery', 'Grid')"
 								@click="dashboardView = 'grid'">
-								▦
+								<span class="view-switch__grid" aria-hidden="true"><i /><i /><i /><i /></span>
 							</button>
 							<button type="button"
 								:aria-pressed="dashboardView === 'list'"
 								:aria-label="t('proofing_gallery', 'List')"
 								@click="dashboardView = 'list'">
-								☷
+								<span class="view-switch__list" aria-hidden="true"><i /><i /><i /></span>
 							</button>
 						</div>
 						<NcButton v-if="!archived" variant="primary" @click="showCreate = true">
@@ -435,6 +438,20 @@ function onMobileViewportChange(event: MediaQueryListEvent) {
 	color: var(--color-primary-element-text);
 }
 
+.view-switch__grid {
+	display: grid;
+	width: 16px;
+	height: 16px;
+	grid-template-columns: 1fr 1fr;
+	gap: 2px;
+}
+
+.view-switch__grid i { border: 1.5px solid currentColor; border-radius: 1px; }
+
+.view-switch__list { display: grid; width: 17px; gap: 3px; }
+
+.view-switch__list i { height: 2px; border-radius: 2px; background: currentColor; }
+
 .gallery-page h1 {
 	margin: 0;
 	font-size: 30px;
@@ -600,5 +617,24 @@ function onMobileViewportChange(event: MediaQueryListEvent) {
 
 @media (prefers-reduced-motion: reduce) {
 	.gallery-toolbar__filters { transition: none; }
+}
+</style>
+
+<style>
+.app-content--immersive > .app-content {
+	border-radius: 0 !important;
+}
+
+.app-content--immersive .app-content {
+	width: 100% !important;
+	margin-inline-start: 0 !important;
+}
+
+.app-content--immersive .app-navigation-toggle {
+	display: none !important;
+}
+
+.app-content--immersive .app-content__content {
+	overflow: hidden;
 }
 </style>

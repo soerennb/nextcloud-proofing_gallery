@@ -24,6 +24,7 @@ import GalleryStoryEditor from './GalleryStoryEditor.vue'
 import ManagerPanel from './ManagerPanel.vue'
 import LivePushPanel from './LivePushPanel.vue'
 import NotificationPanel from './NotificationPanel.vue'
+import PublicLinkManager from './PublicLinkManager.vue'
 import SharingModal from './SharingModal.vue'
 import SelectionManager from './SelectionManager.vue'
 import ReviewWorkflowPanel from './ReviewWorkflowPanel.vue'
@@ -34,6 +35,7 @@ const props = defineProps<{ gallery: Gallery }>()
 const emit = defineEmits<{
 	back: []
 	updated: [gallery: Gallery]
+	'workspace-mode': [immersive: boolean]
 }>()
 const reduceMotion = useReducedMotion()
 
@@ -143,6 +145,7 @@ function tabFromHash(): SettingsTab {
 
 function setTab(tab: SettingsTab) {
 	activeTab.value = tab
+	emit('workspace-mode', tab === 'culling')
 	history.replaceState(null, '', `#gallery/${props.gallery.id}/${tab}`)
 }
 
@@ -232,9 +235,7 @@ async function chooseImage(kind: 'heroFileId' | 'logoFileId') {
 			return
 		}
 		draft.settings.presentation[kind] = image.fileid
-	} catch {
-		// Closing the picker is not an error.
-	}
+	} catch { /* Closing the picker is not an error. */ }
 }
 
 async function chooseSource() {
@@ -387,39 +388,52 @@ function handleOffline() {
 }
 
 onMounted(() => {
-	resetDraft()
-	loadMedia()
-	loadReadiness()
-	loadPresets()
+	emit('workspace-mode', activeTab.value === 'culling')
+	resetDraft(); loadMedia(); loadReadiness(); loadPresets()
 	window.addEventListener('beforeunload', beforeUnload)
 	window.addEventListener('online', handleOnline)
 	window.addEventListener('offline', handleOffline)
 })
 onBeforeUnmount(() => {
-	clearSaveTimer()
-	window.removeEventListener('beforeunload', beforeUnload)
-	window.removeEventListener('online', handleOnline)
-	window.removeEventListener('offline', handleOffline)
+	emit('workspace-mode', false)
+	clearSaveTimer(); window.removeEventListener('beforeunload', beforeUnload)
+	window.removeEventListener('online', handleOnline); window.removeEventListener('offline', handleOffline)
 })
 </script>
 
 <template>
-	<div class="settings-page">
-		<header class="settings-header">
-			<div>
+	<div class="settings-page" :class="{ 'settings-page--workspace': activeTab === 'culling' }">
+		<header v-if="activeTab !== 'culling'" class="settings-header">
+			<div class="settings-header__identity">
 				<button class="back-button" type="button" @click="leave">
 					<span aria-hidden="true">←</span>
 					{{ t('proofing_gallery', 'All galleries') }}
 				</button>
 				<h1>{{ gallery.title }}</h1>
-				<p>
-					{{ gallery.status === 'published'
+				<div class="project-meta">
+					<span class="project-status">{{ gallery.status === 'published'
 						? t('proofing_gallery', 'Published')
 						: gallery.status === 'archived'
 							? t('proofing_gallery', 'Archived')
-							: t('proofing_gallery', 'Draft') }}
-				</p>
-				<span class="purpose-name">{{ purposeLabels[gallery.purpose] }}</span>
+							: t('proofing_gallery', 'Draft') }}</span>
+					<span class="purpose-name">{{ purposeLabels[gallery.purpose] }}</span>
+					<details class="readiness-popover">
+						<summary :aria-label="t('proofing_gallery', 'Project readiness')">
+							<span :class="{ ready: publishReady }" aria-hidden="true">{{ publishReady ? '✓' : '!' }}</span>
+							{{ publishReady ? t('proofing_gallery', 'Ready') : t('proofing_gallery', '{count} open', { count: readiness.filter(item => !item.ready).length }) }}
+						</summary>
+						<div class="readiness-popover__panel">
+							<header><strong>{{ publishReady ? t('proofing_gallery', 'Ready to deliver') : t('proofing_gallery', 'Prepare for delivery') }}</strong><small>{{ t('proofing_gallery', 'Project readiness') }}</small></header>
+							<ul>
+								<li v-for="item in readiness" :key="item.label" :class="{ ready: item.ready }">
+									<button type="button" @click="setTab(item.action)">
+										<span aria-hidden="true">{{ item.ready ? '✓' : '○' }}</span>{{ item.label }}
+									</button>
+								</li>
+							</ul>
+						</div>
+					</details>
+				</div>
 			</div>
 			<div class="settings-header__actions">
 				<div class="save-indicator"
@@ -438,7 +452,7 @@ onBeforeUnmount(() => {
 			</div>
 		</header>
 
-		<nav class="settings-tabs" :aria-label="t('proofing_gallery', 'Gallery settings')">
+		<nav v-if="activeTab !== 'culling'" class="settings-tabs" :aria-label="t('proofing_gallery', 'Gallery settings')">
 			<button
 				v-for="tab in availableTabs"
 				:key="tab.id"
@@ -464,22 +478,6 @@ onBeforeUnmount(() => {
 				:exit="reduceMotion ? { opacity: 0 } : { opacity: 0, x: -18 }"
 				:transition="{ duration: reduceMotion ? 0 : 0.2, ease: [0.2, 0.75, 0.25, 1] }">
 				<section v-if="activeTab === 'overview'" class="settings-section">
-					<div class="production-status">
-						<div>
-							<strong>{{ publishReady ? t('proofing_gallery', 'Ready to deliver') : t('proofing_gallery', 'Prepare for delivery') }}</strong>
-							<span>{{ publishReady
-								? t('proofing_gallery', 'Preview the client experience, then publish the link.')
-								: t('proofing_gallery', 'Complete the open steps. Changes save automatically.') }}</span>
-						</div>
-						<ul>
-							<li v-for="item in readiness" :key="item.label" :class="{ ready: item.ready }">
-								<button type="button" @click="setTab(item.action)">
-									<span aria-hidden="true">{{ item.ready ? '✓' : '○' }}</span>
-									{{ item.label }}
-								</button>
-							</li>
-						</ul>
-					</div>
 					<div class="section-heading">
 						<h2>{{ t('proofing_gallery', 'Gallery details') }}</h2>
 						<p>{{ t('proofing_gallery', 'Choose the purpose and the title your clients will recognize.') }}</p>
@@ -616,7 +614,8 @@ onBeforeUnmount(() => {
 					@changed="collectionChanged" />
 				<CullingWorkspace
 					v-else-if="activeTab === 'culling'"
-					:gallery="gallery" />
+					:gallery="gallery"
+					@exit="setTab('overview')" />
 
 				<section v-else-if="activeTab === 'design'" class="design-layout">
 					<div class="settings-section design-fields">
@@ -793,7 +792,7 @@ onBeforeUnmount(() => {
 					<GalleryDesignPreview :gallery="gallery" :title="draft.title" :settings="draft.settings" :media="previewMedia" :expanded="designPreviewOpen" @close="designPreviewOpen = false" />
 				</section>
 
-				<section v-else-if="activeTab === 'access'" class="settings-section">
+				<section v-else-if="activeTab === 'access'" class="settings-section deliver-workspace">
 					<div class="section-heading">
 						<h2>{{ t('proofing_gallery', 'Public access') }}</h2>
 						<p>
@@ -803,8 +802,9 @@ onBeforeUnmount(() => {
 						</p>
 					</div>
 					<NcButton variant="primary" @click="openSharing">
-						{{ gallery.shareToken ? t('proofing_gallery', 'Manage public link') : t('proofing_gallery', 'Publish gallery') }}
+						{{ gallery.shareToken ? t('proofing_gallery', 'Invitation and primary link') : t('proofing_gallery', 'Publish gallery') }}
 					</NcButton>
+					<PublicLinkManager v-if="gallery.shareToken" :gallery="gallery" @gallery-updated="emit('updated', $event)" />
 					<div class="settings-subsection">
 						<h3>{{ t('proofing_gallery', 'Delivery and navigation') }}</h3>
 						<div class="option-grid">
