@@ -5,7 +5,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
-async function state(): Promise<{ galleryId: number, token: string }> {
+async function state(): Promise<{ galleryId: number, token: string, largeFolderId: number, largeExtension: 'png' | 'webp' }> {
 	return JSON.parse(await readFile(path.join(process.cwd(), 'test-results-e2e-state.json'), 'utf8'))
 }
 
@@ -287,4 +287,86 @@ test('public gallery remains usable on a narrow viewport', async ({ page, baseUR
 		// differences while preserving the exact layout and source image.
 		maxDiffPixelRatio: 0.03,
 	})
+})
+
+test('large mobile masonry stays reachable and responds to a touch swipe', async ({ browser, baseURL, request }) => {
+	const { largeFolderId, largeExtension } = await state()
+	const firstName = `mobile-01.${largeExtension}`
+	const secondName = `mobile-02.${largeExtension}`
+	const lastName = `mobile-23.${largeExtension}`
+	const apiHeaders = {
+		Authorization: `Basic ${Buffer.from('admin:admin').toString('base64')}`,
+		'Content-Type': 'application/json',
+		'OCS-APIRequest': 'true',
+	}
+	const galleryResponse = await request.post(`${baseURL}/ocs/v2.php/apps/proofing_gallery/api/v1/galleries?format=json`, {
+		headers: apiHeaders,
+		data: {
+			folderId: largeFolderId,
+			title: 'E2E Mobile Gallery',
+			purpose: 'showcase',
+			settings: { publicLocale: 'en', presentation: { openerStyle: 'compact', layout: 'masonry', showFilenames: false } },
+		},
+	})
+	expect(galleryResponse.ok()).toBe(true)
+	const gallery = await galleryResponse.json() as { id: number }
+	const publishResponse = await request.post(
+		`${baseURL}/ocs/v2.php/apps/proofing_gallery/api/v1/galleries/${gallery.id}/publish?format=json`,
+		{ headers: apiHeaders, data: {} },
+	)
+	expect(publishResponse.ok()).toBe(true)
+	const publish = await publishResponse.json() as { gallery: { shareToken: string } }
+	const context = await browser.newContext({
+		viewport: { width: 390, height: 844 },
+		deviceScaleFactor: 2,
+		hasTouch: true,
+		isMobile: true,
+	})
+	const page = await context.newPage()
+	await page.goto(`${baseURL}/s/${publish.gallery.shareToken}`)
+	await expect(page.locator('#proofing_gallery_public').getByRole('heading', { name: 'E2E Mobile Gallery' })).toBeVisible()
+	await expect(page.getByText('Proofing Gallery', { exact: true })).toHaveCount(0)
+	expect(await page.locator('.public-gallery').evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1)
+
+	await page.getByRole('button', { name: `Open ${firstName}` }).click()
+	await expect(page.getByRole('dialog', { name: firstName })).toBeVisible()
+	await expect(page.getByRole('navigation', { name: 'Photo filmstrip' })).toBeVisible()
+	await page.waitForTimeout(900)
+	const dispatchTouchPointer = async (type: 'pointerdown' | 'pointermove' | 'pointerup', x: number) => {
+		await page.evaluate(({ type, x }) => {
+			const target = type === 'pointerdown' ? document.querySelector('.pswp__scroll-wrap') : window
+			target?.dispatchEvent(new PointerEvent(type, {
+				bubbles: true,
+				cancelable: true,
+				clientX: x,
+				clientY: 420,
+				isPrimary: true,
+				pointerId: 1,
+				pointerType: 'touch',
+				buttons: type === 'pointerup' ? 0 : 1,
+			}))
+		}, { type, x })
+	}
+	await dispatchTouchPointer('pointerdown', 340)
+	await page.waitForTimeout(80)
+	for (const x of [270, 220, 170, 120, 70]) {
+		await dispatchTouchPointer('pointermove', x)
+		await page.waitForTimeout(40)
+	}
+	await dispatchTouchPointer('pointerup', 70)
+	await expect(page.getByRole('dialog', { name: secondName })).toBeVisible()
+	await page.getByRole('button', { name: 'Close', exact: true }).click()
+	await expect(page.getByRole('dialog')).toHaveCount(0)
+
+	await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+	const lastMedia = page.getByRole('button', { name: `Open ${lastName}` })
+	await expect(lastMedia).toBeVisible()
+	const lastBox = await lastMedia.boundingBox()
+	expect(lastBox?.y).toBeGreaterThanOrEqual(0)
+	expect(lastBox?.y).toBeLessThan(844)
+	await lastMedia.click()
+	await expect(page.getByRole('dialog', { name: lastName })).toBeVisible()
+	await expect(page.getByRole('navigation', { name: 'Photo filmstrip' })
+		.getByRole('button', { name: `Open ${lastName}` })).toHaveAttribute('aria-current', 'true')
+	await context.close()
 })

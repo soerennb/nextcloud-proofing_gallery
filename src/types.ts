@@ -96,6 +96,9 @@ export interface MediaItem {
 	id: number
 	name: string
 	mimeType: string
+	/** Public-safe intrinsic media geometry used for stable gallery layout. */
+	width?: number
+	height?: number
 	size: number
 	modifiedAt: number
 	etag: string

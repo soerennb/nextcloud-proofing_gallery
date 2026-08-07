@@ -33,6 +33,7 @@
 # Local development state
 /.env
 /.env.local
+/.local/
 /.idea/
 /.vscode/
 *.log

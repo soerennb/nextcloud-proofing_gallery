@@ -31,6 +31,10 @@ OC.L10N.register("proofing_gallery", {
     "%n new upload in {gallery}",
     "%n new uploads in {gallery}"
   ],
+  "_%n photo_::_%n photos_": [
+    "%n photo",
+    "%n photos"
+  ],
   "_%n star_::_%n stars_": [
     "%n star",
     "%n stars"
@@ -41,7 +45,6 @@ OC.L10N.register("proofing_gallery", {
   "{count} files need attention. You can retry them individually.": "{count} files need attention. You can retry them individually.",
   "{count} files selected": "{count} files selected",
   "{count} files uploaded": "{count} files uploaded",
-  "{count} photos": "{count} photos",
   "{count} search matches found.": "{count} search matches found.",
   "{count} selected": "{count} selected",
   "{count} unavailable": "{count} unavailable",
@@ -153,6 +156,7 @@ OC.L10N.register("proofing_gallery", {
   "Changes pending": "Changes pending",
   "Checking DNS and HTTPS…": "Checking DNS and HTTPS…",
   "Choose": "Choose",
+  "Choose a cover image for the cinematic opening. Until then, the gallery opens compactly.": "Choose a cover image for the cinematic opening. Until then, the gallery opens compactly.",
   "Choose a design": "Choose a design",
   "Choose a new file version": "Choose a new file version",
   "Choose a preset": "Choose a preset",
@@ -386,7 +390,6 @@ OC.L10N.register("proofing_gallery", {
   "For a field-wise merge, choose the source of truth for each value.": "For a field-wise merge, choose the source of truth for each value.",
   "Galleries": "Galleries",
   "Galleries could not be loaded.": "Galleries could not be loaded.",
-  "Gallery": "Gallery",
   "Gallery access could not be removed.": "Gallery access could not be removed.",
   "Gallery access could not be updated.": "Gallery access could not be updated.",
   "Gallery access removed.": "Gallery access removed.",
@@ -912,6 +915,7 @@ OC.L10N.register("proofing_gallery", {
   "Style": "Style",
   "Subscribe": "Subscribe",
   "Suggest lifecycle automation for new galleries": "Suggest lifecycle automation for new galleries",
+  "Swipe to browse · pinch to zoom · pull down to close": "Swipe to browse · pinch to zoom · pull down to close",
   "System": "System",
   "System status": "System status",
   "Technical data stays read-only. Descriptive fields are written to an XMP sidecar next to the original.": "Technical data stays read-only. Descriptive fields are written to an XMP sidecar next to the original.",

@@ -629,6 +629,9 @@ onBeforeUnmount(() => {
 								<option value="cinematic">{{ t('proofing_gallery', 'Cinematic cover') }}</option>
 							</select>
 						</label>
+						<p v-if="draft.settings.presentation.openerStyle === 'cinematic' && !draft.settings.presentation.heroFileId" class="field-hint">
+							{{ t('proofing_gallery', 'Choose a cover image for the cinematic opening. Until then, the gallery opens compactly.') }}
+						</p>
 						<div class="header-visibility">
 							<NcCheckboxRadioSwitch v-model="draft.settings.presentation.showTitle" type="switch">
 								{{ t('proofing_gallery', 'Show title in header') }}

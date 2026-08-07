@@ -9,12 +9,14 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { normalizeAnnotationPoint } from '../domain/collaboration.ts'
 import type { GallerySettings } from '../domain/gallerySettings.ts'
 import type { CollaborationState, MediaItem } from '../publicTypes.ts'
+import PublicLightboxFilmstrip from './PublicLightboxFilmstrip.vue'
 
 type MediaDimensions = Record<number, { width: number; height: number }>
 
 const props = defineProps<{
 	mediaItems: MediaItem[]
 	initialIndex: number
+	initialElement?: HTMLElement | null
 	settings: GallerySettings
 	collaboration: CollaborationState | null
 	dimensions: MediaDimensions
@@ -47,6 +49,7 @@ const feedbackOpen = ref(false)
 const metadataOpen = ref(false)
 const slideshow = ref(false)
 const shortcutsOpen = ref(false)
+const touchHint = ref(false)
 const commentBody = ref('')
 const marking = ref(false)
 const annotationDraft = ref<{ x: number; y: number; width: number; height: number } | null>(null)
@@ -64,6 +67,7 @@ const hasPublicMetadata = computed(() => {
 
 let pswp: PhotoSwipe | null = null
 let slideshowTimer: number | undefined
+let hintTimer: number | undefined
 let previousBodyOverflow = ''
 let previouslyFocused: HTMLElement | null = null
 let unmounting = false
@@ -102,7 +106,7 @@ onMounted(async () => {
 		arrowNext: false,
 		paddingFn: () => ({
 			top: 64,
-			bottom: window.innerWidth <= 640 ? 58 : 18,
+			bottom: props.mediaItems.length > 1 ? (window.innerWidth <= 640 ? 94 : 108) : 18,
 			left: window.innerWidth <= 640 ? 8 : 72,
 			right: window.innerWidth > 760 && (feedbackOpen.value || metadataOpen.value) ? 392 : window.innerWidth <= 640 ? 8 : 72,
 		}),
@@ -121,6 +125,12 @@ onMounted(async () => {
 		pswp?.element?.removeAttribute('aria-modal')
 		pswp?.element?.removeAttribute('aria-label')
 		nextTick(syncAnnotationHost)
+		if (window.matchMedia('(pointer: coarse)').matches
+			&& localStorage.getItem('proofing-gallery-touch-hint') !== 'seen') {
+			touchHint.value = true
+			localStorage.setItem('proofing-gallery-touch-hint', 'seen')
+			hintTimer = window.setTimeout(() => { touchHint.value = false }, 2600)
+		}
 	})
 	pswp.on('destroy', () => {
 		pswp = null
@@ -135,6 +145,7 @@ onBeforeUnmount(() => {
 	window.removeEventListener('keydown', onKeydown, true)
 	document.removeEventListener('visibilitychange', onSlideshowVisibility)
 	window.clearInterval(slideshowTimer)
+	window.clearTimeout(hintTimer)
 	pswp?.destroy()
 	pswp = null
 	document.body.style.overflow = previousBodyOverflow
@@ -146,7 +157,7 @@ watch(metadataOpen, () => nextTick(() => pswp?.updateSize(true)))
 watch(activeComments, () => nextTick(syncAnnotationHost), { deep: true })
 watch(marking, value => annotationHost.value?.classList.toggle('proofing-annotation-layer--marking', value))
 
-function toSlideData(item: MediaItem): SlideData {
+function toSlideData(item: MediaItem, index: number): SlideData {
 	if (!item.mimeType.startsWith('image/')) {
 		if (item.playback && !item.playback.playable) {
 			const message = ['pending', 'processing'].includes(item.playback.state)
@@ -180,6 +191,7 @@ function toSlideData(item: MediaItem): SlideData {
 		alt: item.name,
 		msrc: props.previewUrl(item, 320, 320, 'fit'),
 		thumbCropped: true,
+		element: index === props.initialIndex ? props.initialElement ?? undefined : undefined,
 	}
 }
 
@@ -216,6 +228,10 @@ function close() {
 function step(direction: number) {
 	if (direction < 0) pswp?.prev()
 	else pswp?.next()
+}
+
+function goTo(index: number) {
+	pswp?.goTo(index)
 }
 
 function zoom(direction: number) {
@@ -375,9 +391,12 @@ async function saveEditedComment(commentId: number) {
 					?
 				</button>
 				<button v-if="settings.mode === 'collaboration' && settings.review?.likes !== false"
+					class="lightbox-bar__like"
 					type="button"
+					:aria-label="t('proofing_gallery', 'Like')"
 					@click="openFeedbackAndLike">
-					{{ collaboration?.likes[activeItem.id]?.mine ? '♥' : '♡' }} {{ t('proofing_gallery', 'Like') }}
+					<span class="lightbox-bar__like-icon" aria-hidden="true">{{ collaboration?.likes[activeItem.id]?.mine ? '♥' : '♡' }}</span>
+					<span class="lightbox-bar__like-label">{{ t('proofing_gallery', 'Like') }}</span>
 				</button>
 				<a v-if="canDownloadIndividual" class="lightbox-bar__download" :href="downloadUrl(activeItem)">{{ t('proofing_gallery', 'Download') }}</a>
 				<button v-if="settings.mode === 'collaboration'"
@@ -385,7 +404,7 @@ async function saveEditedComment(commentId: number) {
 					:aria-expanded="feedbackOpen"
 					@click="feedbackOpen = !feedbackOpen; metadataOpen = false">
 					{{ t('proofing_gallery', 'Feedback') }}
-					<span v-if="activeComments.length" aria-hidden="true">{{ activeComments.length }}</span>
+					<span v-if="activeComments.length" class="lightbox-bar__count" aria-hidden="true">{{ activeComments.length }}</span>
 				</button>
 				<button v-if="hasPublicMetadata"
 					type="button"
@@ -415,6 +434,19 @@ async function saveEditedComment(commentId: number) {
 			@click="step(1)">
 			→
 		</button>
+
+		<Transition name="touch-hint">
+			<p v-if="touchHint" class="lightbox-touch-hint" role="status">
+				{{ t('proofing_gallery', 'Swipe to browse · pinch to zoom · pull down to close') }}
+			</p>
+		</Transition>
+
+		<PublicLightboxFilmstrip
+			v-if="mediaItems.length > 1"
+			:items="mediaItems"
+			:active-index="activeIndex"
+			:preview-url="previewUrl"
+			@select="goTo" />
 
 		<Teleport v-if="annotationHost" :to="annotationHost">
 			<span v-for="comment in activeComments" :key="`annotations-${comment.id}`">

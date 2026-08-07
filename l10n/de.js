@@ -31,6 +31,10 @@ OC.L10N.register("proofing_gallery", {
     "%n neuer Upload in {gallery}",
     "%n neue Uploads in {gallery}"
   ],
+  "_%n photo_::_%n photos_": [
+    "%n Foto",
+    "%n Fotos"
+  ],
   "_%n star_::_%n stars_": [
     "%n Stern",
     "%n Sterne"
@@ -41,7 +45,6 @@ OC.L10N.register("proofing_gallery", {
   "{count} files need attention. You can retry them individually.": "{count} Dateien benötigen Aufmerksamkeit. Sie können sie einzeln erneut versuchen.",
   "{count} files selected": "{count} Dateien ausgewählt",
   "{count} files uploaded": "{count} Dateien hochgeladen",
-  "{count} photos": "{count} Fotos",
   "{count} search matches found.": "{count} Suchtreffer gefunden.",
   "{count} selected": "{count} ausgewählt",
   "{count} unavailable": "{count} nicht verfügbar",
@@ -153,6 +156,7 @@ OC.L10N.register("proofing_gallery", {
   "Changes pending": "Änderungen stehen aus",
   "Checking DNS and HTTPS…": "DNS und HTTPS werden geprüft…",
   "Choose": "Auswählen",
+  "Choose a cover image for the cinematic opening. Until then, the gallery opens compactly.": "Wähle ein Titelbild für den cineastischen Einstieg. Bis dahin öffnet sich die Galerie kompakt.",
   "Choose a design": "Design auswählen",
   "Choose a new file version": "Neue Dateiversion auswählen",
   "Choose a preset": "Voreinstellung auswählen",
@@ -386,7 +390,6 @@ OC.L10N.register("proofing_gallery", {
   "For a field-wise merge, choose the source of truth for each value.": "Wähle für einen feldweisen Abgleich die maßgebliche Quelle jedes Werts.",
   "Galleries": "Galerien",
   "Galleries could not be loaded.": "Galerien konnten nicht geladen werden.",
-  "Gallery": "Galerie",
   "Gallery access could not be removed.": "Der Galeriezugriff konnte nicht entfernt werden.",
   "Gallery access could not be updated.": "Der Galeriezugriff konnte nicht aktualisiert werden.",
   "Gallery access removed.": "Der Galeriezugriff wurde entfernt.",
@@ -912,6 +915,7 @@ OC.L10N.register("proofing_gallery", {
   "Style": "Stil",
   "Subscribe": "Abonnieren",
   "Suggest lifecycle automation for new galleries": "Lebenszyklus-Automatisierung für neue Galerien vorschlagen",
+  "Swipe to browse · pinch to zoom · pull down to close": "Wischen zum Blättern · Aufziehen zum Zoomen · Nach unten ziehen zum Schließen",
   "System": "System",
   "System status": "Systemstatus",
   "Technical data stays read-only. Descriptive fields are written to an XMP sidecar next to the original.": "Technische Daten bleiben schreibgeschützt. Beschreibende Felder werden in ein XMP-Sidecar neben dem Original geschrieben.",

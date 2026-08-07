@@ -41,13 +41,12 @@ const pageStyle = computed(() => ({
 const mediaItems = computed(() => items.value.filter(item => !item.folder))
 const headerHeroUrl = computed(() => settings.value.presentation.heroFileId
 	? assetUrl('hero')
-	: mediaItems.value.find(item => item.mimeType.startsWith('image/'))
-		? previewUrl(mediaItems.value.find(item => item.mimeType.startsWith('image/'))!, 1800, 1200)
-		: null)
+	: null)
 const headerLogoUrl = computed(() => settings.value.presentation.logoFileId || settings.value.presentation.instanceLogoAssetId
 	? assetUrl('logo')
 	: null)
 const activeIndex = ref<number | null>(null)
+const activeOpener = ref<HTMLElement | null>(null)
 const selectedIds = ref<number[]>([])
 let collaborationTimer: number | undefined
 const guest = ref<GuestIdentity | null>(null)
@@ -438,9 +437,10 @@ function publicEndpoint(path: string): string {
 	return generateUrl(`/apps/proofing_gallery/public/${props.gallery.token}/${path}`)
 }
 
-function openItem(item: MediaItem) {
+function openItem(item: MediaItem, event?: MouseEvent) {
 	mobileToolsOpen.value = false
 	if (!item.folder) {
+		activeOpener.value = event?.currentTarget instanceof HTMLElement ? event.currentTarget : null
 		activeIndex.value = mediaItems.value.findIndex(media => media.id === item.id)
 		return
 	}
@@ -515,7 +515,10 @@ function upOneLevel() {
 				{{ collaborationError }}
 			</p>
 			<div class="gallery-toolbar" role="group" :aria-label="t('proofing_gallery', 'Gallery tools')">
-				<label class="gallery-toolbar__search">
+				<span v-if="mobileViewport" class="gallery-toolbar__mobile-summary">
+					{{ currentPath || n('proofing_gallery', '%n file', '%n files', total) }}
+				</span>
+				<label v-if="!mobileViewport" class="gallery-toolbar__search">
 					<span class="visually-hidden">{{ t('proofing_gallery', 'Filter by filename') }}</span>
 					<input
 						v-model="search"
@@ -525,7 +528,7 @@ function upOneLevel() {
 						:placeholder="t('proofing_gallery', 'Filter by filename')"
 						@input="queueSearch">
 				</label>
-				<label class="gallery-toolbar__sort">
+				<label v-if="!mobileViewport" class="gallery-toolbar__sort">
 					<span>{{ t('proofing_gallery', 'Sort') }}</span>
 					<select v-model="sortBy"
 						name="gallerySort"
@@ -536,7 +539,7 @@ function upOneLevel() {
 						<option value="size">{{ t('proofing_gallery', 'File size') }}</option>
 					</select>
 				</label>
-				<button
+				<button v-if="!mobileViewport"
 					class="gallery-toolbar__direction"
 					type="button"
 					:aria-label="t('proofing_gallery', 'Reverse order')"
@@ -557,6 +560,32 @@ function upOneLevel() {
 					:class="{ 'gallery-toolbar__secondary--open': mobileToolsOpen }"
 					:aria-hidden="mobileViewport && !mobileToolsOpen ? 'true' : undefined"
 					:inert="mobileViewport && !mobileToolsOpen">
+					<label v-if="mobileViewport" class="gallery-toolbar__search">
+						<span>{{ t('proofing_gallery', 'Filter by filename') }}</span>
+						<input v-model="search"
+							name="gallerySearch"
+							type="search"
+							:placeholder="t('proofing_gallery', 'Filter by filename')"
+							@input="queueSearch">
+					</label>
+					<label v-if="mobileViewport" class="gallery-toolbar__sort">
+						<span>{{ t('proofing_gallery', 'Sort') }}</span>
+						<select v-model="sortBy"
+							name="gallerySort"
+							:aria-label="t('proofing_gallery', 'Sort gallery')"
+							@change="applyView">
+							<option value="name">{{ t('proofing_gallery', 'Filename') }}</option>
+							<option value="modified">{{ t('proofing_gallery', 'Last changed') }}</option>
+							<option value="size">{{ t('proofing_gallery', 'File size') }}</option>
+						</select>
+					</label>
+					<button v-if="mobileViewport"
+						class="gallery-toolbar__mobile-direction"
+						type="button"
+						:aria-label="t('proofing_gallery', 'Reverse order')"
+						@click="sortDirection = sortDirection === 'asc' ? 'desc' : 'asc'; applyView()">
+						{{ sortDirection === 'asc' ? '↑' : '↓' }} {{ t('proofing_gallery', 'Reverse order') }}
+					</button>
 					<label>
 						<span>{{ t('proofing_gallery', 'Group') }}</span>
 						<select v-model="groupBy"
@@ -595,7 +624,7 @@ function upOneLevel() {
 					{{ layout === 'masonry' ? t('proofing_gallery', 'Masonry') : t('proofing_gallery', 'List') }} ×
 				</button>
 			</div>
-			<div class="public-gallery__summary">
+			<div v-if="!mobileViewport || currentPath" class="public-gallery__summary">
 				<p>
 					<button v-if="currentPath" type="button" @click="upOneLevel">
 						←
@@ -681,12 +710,13 @@ function upOneLevel() {
 						{ 'media-grid--featured': featuredGrid },
 					]"
 					:items="items"
+					:mode="layout"
 					:min-item-width="tileMinWidth"
 					:max-item-width="featuredGrid ? 520 : undefined"
 					:max-columns="featuredGrid ? Math.max(1, mediaItems.length) : undefined"
 					:mobile-item-aspect-ratio="featuredGrid ? 16 / 10 : undefined"
 					:gap="tileGap"
-					:list="layout === 'list'"
+					:item-dimensions="mediaDimensions"
 					:has-more="hasMore"
 					:loading-more="loadingMore"
 					:aria-label="t('proofing_gallery', 'Gallery files')"
@@ -700,7 +730,7 @@ function upOneLevel() {
 								class="media-tile__open"
 								type="button"
 								:aria-label="mediaAccessibleName(item)"
-								@click="openItem(item)">
+								@click="openItem(item, $event)">
 								<ProgressiveImage
 									v-if="item.mimeType.startsWith('image/')"
 									:src="tilePreviewUrl(item)"
@@ -789,6 +819,7 @@ function upOneLevel() {
 			v-if="activeIndex !== null"
 			:media-items="mediaItems"
 			:initial-index="activeIndex"
+			:initial-element="activeOpener"
 			:settings="settings"
 			:collaboration="collaboration"
 			:dimensions="mediaDimensions"
@@ -797,7 +828,7 @@ function upOneLevel() {
 			:stream-url="streamUrl"
 			:download-url="downloadUrl"
 			:selection-export-url="selectionExportUrl"
-			@close="activeIndex = null" />
+			@close="activeIndex = null; activeOpener = null" />
 	</main>
 </template>
 

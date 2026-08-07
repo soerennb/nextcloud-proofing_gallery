@@ -68,7 +68,22 @@
 	padding: 3px;
 }
 
+.gallery-preview__grid--masonry {
+	display: block;
+	columns: 4;
+	column-gap: 3px;
+}
+
+.gallery-preview__grid--masonry > div {
+	break-inside: avoid;
+	margin-bottom: 3px;
+}
+
+.gallery-preview__grid--list { grid-template-columns: 1fr; }
+
 .gallery-preview__viewport--phone .gallery-preview__grid { grid-template-columns: 1fr; gap: 6px; padding: 6px; }
+
+.gallery-preview__viewport--phone .gallery-preview__grid--masonry { columns: 1; }
 
 .gallery-preview__grid > div {
 	position: relative;
@@ -76,6 +91,8 @@
 	aspect-ratio: 4 / 3;
 	background: #1d2026;
 }
+
+.gallery-preview__grid--list > div { height: 72px; aspect-ratio: auto; }
 
 .gallery-preview__grid img {
 	width: 100%;
