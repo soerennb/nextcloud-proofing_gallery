@@ -26,6 +26,7 @@ import LivePushPanel from './LivePushPanel.vue'
 import NotificationPanel from './NotificationPanel.vue'
 import SharingModal from './SharingModal.vue'
 import SelectionManager from './SelectionManager.vue'
+import ReviewWorkflowPanel from './ReviewWorkflowPanel.vue'
 
 type SaveState = 'saved' | 'pending' | 'saving' | 'offline' | 'error' | 'conflict' | 'invalid'
 
@@ -955,6 +956,7 @@ onBeforeUnmount(() => {
 						</div>
 					</div>
 					<GalleryActivity :gallery-id="gallery.id" mode="inbox" />
+					<ReviewWorkflowPanel v-if="gallery.permissions.role === 'owner'" :gallery-id="gallery.id" />
 					<SelectionManager v-if="gallery.permissions.role === 'owner'" :gallery-id="gallery.id" :editable="true" />
 				</section>
 

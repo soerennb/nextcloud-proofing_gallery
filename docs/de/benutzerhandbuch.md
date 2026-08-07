@@ -1,6 +1,6 @@
 # Benutzerhandbuch
 
-Dieses Handbuch beschreibt Proofing Gallery 0.5.0 für Eigentümer und
+Dieses Handbuch beschreibt Proofing Gallery für Eigentümer und
 Galerie-Manager. Welche Funktionen verfügbar sind, kann die
 Nextcloud-Administration einschränken.
 
@@ -73,6 +73,23 @@ beenden den Zugriff auf privates Feedback.
 Kundenbewertungen bleiben von der Eigentümer-Sichtung getrennt. Berechtigte
 Personen können Zusammenfassungen prüfen und eine Übernahme ausdrücklich in
 einer Vorschau bestätigen. XMP wird dadurch nie automatisch verändert.
+
+## Prüfrunden und Nextcloud-Nachverfolgung
+
+Jeder aktive Kundenlink kann einen eigenen Prüfablauf mit optionaler Frist
+haben. Der Gast reicht die aktuelle Runde nach der Identifikation für Feedback
+ein. Der Eigentümer kann freigeben, Änderungen anfordern (dadurch beginnt die
+nächste Runde) oder eine Freigabe erneut öffnen. Dies ist eine
+Workflow-Entscheidung, keine elektronische Signatur oder rechtlich fixierte
+Momentaufnahme.
+
+Unter **Ergebnisse** stehen aktueller Status und nachvollziehbarer
+Rundenverlauf. Sind die jeweiligen Apps verfügbar, lässt sich die Frist in
+einen beschreibbaren Nextcloud-Kalender übernehmen und die Prüfung als
+Deck-Karte anlegen. Die Ressourcen verwenden die Rechte des aktuellen
+Benutzers; Proofing Gallery speichert weder Zugangsdaten noch den öffentlichen
+Link-Token. Context Agent kann den Status lesen und Eigentümerentscheidungen
+nur als bestätigte, idempotente Aktionen anbieten.
 
 ## Downloads und Gast-Uploads
 

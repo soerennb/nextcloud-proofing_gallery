@@ -103,13 +103,15 @@ final class PublicLinkController extends Controller {
 		?string $publicLocale = null,
 		?string $password = null,
 		?string $expiresAt = null,
+		bool $reviewEnabled = false,
+		?string $reviewDueDate = null,
 	): DataResponse {
 		try {
 			return new DataResponse($this->publicLinks->create(
 				$this->galleries->get($this->userId(), $id),
 				PublicLinkConfiguration::fromArray(compact(
 					'name', 'policy', 'startPath', 'viewMode', 'groupDepth', 'minOwnerRating',
-					'publicLocale', 'password', 'expiresAt',
+					'publicLocale', 'password', 'expiresAt', 'reviewEnabled', 'reviewDueDate',
 				)),
 			), Http::STATUS_CREATED);
 		} catch (DoesNotExistException|AuthorizationException) {
@@ -138,6 +140,8 @@ final class PublicLinkController extends Controller {
 		?string $publicLocale = null,
 		?string $password = null,
 		?string $expiresAt = null,
+		bool $reviewEnabled = false,
+		?string $reviewDueDate = null,
 	): DataResponse {
 		try {
 			return new DataResponse($this->publicLinks->update(
@@ -145,7 +149,7 @@ final class PublicLinkController extends Controller {
 				$linkId,
 				PublicLinkConfiguration::fromArray(compact(
 					'name', 'policy', 'startPath', 'viewMode', 'groupDepth', 'minOwnerRating',
-					'publicLocale', 'password', 'expiresAt',
+					'publicLocale', 'password', 'expiresAt', 'reviewEnabled', 'reviewDueDate',
 				)),
 			));
 		} catch (DoesNotExistException|AuthorizationException) {

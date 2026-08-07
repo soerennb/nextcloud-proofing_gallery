@@ -21,7 +21,8 @@ final class IntegrationContractTest extends TestCase {
 
 		$capabilities = (new Capabilities($config, $l10n, $apps))->getCapabilities();
 
-		self::assertSame(1, $capabilities['proofing_gallery']['agent_api_version']);
+		self::assertSame(2, $capabilities['proofing_gallery']['agent_api_version']);
+		self::assertTrue($capabilities['proofing_gallery']['integrations']['review_workflow']);
 		self::assertFalse($capabilities['proofing_gallery']['integrations']['files_sidebar']);
 		self::assertTrue($capabilities['proofing_gallery']['integrations']['context_chat']);
 		self::assertSame('POST', $capabilities['client_integration']['proofing_gallery']['context-menu'][1]['method']);
@@ -42,6 +43,7 @@ final class IntegrationContractTest extends TestCase {
 		self::assertStringNotContainsString('delete_customer_gallery', $source);
 		self::assertStringContainsString('@safe_tool', $source);
 		self::assertStringContainsString('@dangerous_tool', $source);
+		self::assertStringContainsString('decide_gallery_review', $source);
 	}
 
 	public function testFilesMetadataAndContextChatKeepPrivacyBoundary(): void {

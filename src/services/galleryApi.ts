@@ -1,7 +1,7 @@
 import axios from '@nextcloud/axios'
 import { generateOcsUrl, generateUrl } from '@nextcloud/router'
 
-import type { CollectionDocument, CullingXmpReport, Gallery, GalleryPage, GalleryPublicLink, GalleryReadiness, GuestRatingAggregate, GuestRatingPromotion, IndexedMediaPage, InvitationTemplate, LivePushCredential, LivePushOverview, MediaCull, MediaItem, MediaMetadata, MediaPage, MediaVersion, OwnerSelection, PublicLinkPolicy, ShareAuditItem } from '../types'
+import type { CollectionDocument, CullingXmpReport, Gallery, GalleryPage, GalleryPublicLink, GalleryReadiness, GuestRatingAggregate, GuestRatingPromotion, IndexedMediaPage, InvitationTemplate, LivePushCredential, LivePushOverview, MediaCull, MediaItem, MediaMetadata, MediaPage, MediaVersion, OwnerSelection, PublicLinkPolicy, ReviewOverview, ShareAuditItem } from '../types'
 import type { CanonicalGallerySettings, GallerySettings } from '../domain/gallerySettings'
 
 export { uploadGalleryMedia } from './ownerUploadApi.ts'
@@ -87,11 +87,44 @@ export async function savePublicLink(id: number, linkId: number | null, payload:
 	groupDepth: number
 	minOwnerRating: number
 	publicLocale: 'en' | 'de' | null
+	reviewEnabled: boolean
+	reviewDueDate: string | null
 	password?: string | null
 	expiresAt?: string | null
 }): Promise<GalleryPublicLink> {
 	const url = linkId === null ? `${galleriesUrl}/${id}/public-links` : `${galleriesUrl}/${id}/public-links/${linkId}`
 	const { data } = linkId === null ? await axios.post(url, payload) : await axios.put(url, payload)
+	return data
+}
+
+export async function fetchReviewOverview(id: number): Promise<ReviewOverview> {
+	const { data } = await axios.get<ReviewOverview>(`${galleriesUrl}/${id}/reviews`)
+	return data
+}
+
+export async function transitionReview(id: number, linkId: number, action: 'approve' | 'request-changes' | 'reopen'): Promise<ReviewOverview> {
+	const { data } = await axios.post<ReviewOverview>(`${galleriesUrl}/${id}/public-links/${linkId}/review/${action}`)
+	return data
+}
+
+export interface ReviewIntegrationStatus {
+	calendar: { available: boolean; items: Array<{ uri: string; name: string; color: string | null }> }
+	deck: { available: boolean }
+	links: Array<{ linkId: number; provider: 'calendar' | 'deck'; status: string; remote: { url?: string } }>
+}
+
+export async function fetchReviewIntegrations(id: number): Promise<ReviewIntegrationStatus> {
+	const { data } = await axios.get<ReviewIntegrationStatus>(`${galleriesUrl}/${id}/review-integrations`)
+	return data
+}
+
+export async function createReviewCalendarEvent(id: number, linkId: number, calendarUri: string): Promise<ReviewIntegrationStatus> {
+	const { data } = await axios.post<ReviewIntegrationStatus>(`${galleriesUrl}/${id}/public-links/${linkId}/review-integrations/calendar`, { calendarUri })
+	return data
+}
+
+export async function registerReviewDeckCard(id: number, linkId: number, boardId: number, stackId: number, cardId: number): Promise<ReviewIntegrationStatus> {
+	const { data } = await axios.post<ReviewIntegrationStatus>(`${galleriesUrl}/${id}/public-links/${linkId}/review-integrations/deck`, { boardId, stackId, cardId })
 	return data
 }
 

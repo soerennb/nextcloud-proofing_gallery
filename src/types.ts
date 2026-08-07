@@ -1,4 +1,5 @@
 import type { GallerySettings } from './domain/gallerySettings'
+import type { PublicReviewState, ReviewRound } from './publicTypes.ts'
 
 export type GalleryPurpose = 'showcase' | 'delivery' | 'selection' | 'proofing' | 'uploads' | 'custom'
 
@@ -265,11 +266,29 @@ export interface GalleryPublicLink {
 	groupDepth: number
 	minOwnerRating: number
 	publicLocale: 'en' | 'de' | null
+	reviewEnabled: boolean
+	reviewDueDate: string | null
+	review: PublicReviewState
 	createdAt: number
 	updatedAt: number
 	revokedAt: number | null
 	url: string
 	customDomain: { id: number; domain: string; status: 'pending' | 'verified' | 'revoked'; verificationName: string; verificationValue: string } | null
+}
+
+export interface ReviewLinkOverview {
+	linkId: number
+	name: string
+	linkStatus: 'active' | 'revoked'
+	enabled: boolean
+	dueDate: string | null
+	current: ReviewRound | null
+	history: ReviewRound[]
+}
+
+export interface ReviewOverview {
+	items: ReviewLinkOverview[]
+	canEdit: boolean
 }
 
 export interface ShareAuditItem {

@@ -61,6 +61,12 @@ final class AgentController extends OCSController {
 	}
 
 	#[NoAdminRequired]
+	#[ApiRoute(verb: 'GET', url: '/api/v1/agent/galleries/{galleryId}/reviews')]
+	public function reviews(int $galleryId): DataResponse {
+		return $this->respond(fn (): array => $this->read->reviews($this->userId(), $galleryId));
+	}
+
+	#[NoAdminRequired]
 	#[ApiRoute(verb: 'GET', url: '/api/v1/agent/galleries/{galleryId}/media')]
 	public function media(int $galleryId, string $query = '', int $minRating = 0, int $limit = 50, ?string $cursor = null): DataResponse {
 		return $this->respond(fn (): array => $this->read->media($this->userId(), $galleryId, $query, $minRating, $limit, $cursor));
@@ -132,6 +138,12 @@ final class AgentController extends OCSController {
 	#[ApiRoute(verb: 'DELETE', url: '/api/v1/agent/galleries/{galleryId}/managers/{managerId}')]
 	public function removeManager(int $galleryId, int $managerId, string $requestId): DataResponse {
 		return $this->respond(fn (): array => $this->mutations->removeManager($this->userId(), $galleryId, $managerId, $requestId));
+	}
+
+	#[NoAdminRequired]
+	#[ApiRoute(verb: 'POST', url: '/api/v1/agent/galleries/{galleryId}/public-links/{linkId}/review/{transition}')]
+	public function transitionReview(int $galleryId, int $linkId, string $transition, string $requestId): DataResponse {
+		return $this->respond(fn (): array => $this->mutations->transitionReview($this->userId(), $galleryId, $linkId, $transition, $requestId));
 	}
 
 	/**

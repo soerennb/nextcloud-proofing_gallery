@@ -19,6 +19,7 @@ final class IntegrationReadService {
 		private CollectionService $collections,
 		private PresetService $presets,
 		private PublicLinkMapper $publicLinks,
+		private ReviewWorkflowService $reviews,
 		private IURLGenerator $urls,
 	) {
 	}
@@ -78,7 +79,13 @@ final class IntegrationReadService {
 			'selectionCount' => count($selections),
 			'comments' => $comments,
 			'selections' => $selections,
+			'reviews' => $this->reviews->overview($userUid, $galleryId),
 		];
+	}
+
+	/** @return array<string, mixed> */
+	public function reviews(string $userUid, int $galleryId): array {
+		return $this->reviews->overview($userUid, $galleryId);
 	}
 
 	/** @return array<string, mixed> */
@@ -106,6 +113,8 @@ final class IntegrationReadService {
 			'status' => (string)$link->getStatus(),
 			'isPrimary' => (bool)$link->getIsPrimary(),
 			'expiresAt' => null,
+			'reviewEnabled' => (bool)$link->getReviewEnabled(),
+			'reviewDueDate' => $link->getReviewDueDate(),
 		], $this->publicLinks->findForGallery($gallery->getId()));
 		return [
 			'id' => (int)$gallery->getId(),

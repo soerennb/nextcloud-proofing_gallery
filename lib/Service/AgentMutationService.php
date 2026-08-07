@@ -18,6 +18,7 @@ final class AgentMutationService {
 		private ManagerService $managers,
 		private AgentIdempotencyService $idempotency,
 		private IntegrationEventService $events,
+		private ReviewWorkflowService $reviews,
 		private IURLGenerator $urls,
 	) {
 	}
@@ -129,6 +130,12 @@ final class AgentMutationService {
 			$this->events->emit('gallery.access_changed', $galleryId, ['actorUid' => $userUid]);
 			return ['removed' => true];
 		});
+	}
+
+	/** @return array{data: array<string, mixed>, replayed: bool} */
+	public function transitionReview(string $userUid, int $galleryId, int $linkId, string $action, string $requestId): array {
+		$payload = compact('galleryId', 'linkId', 'action');
+		return $this->mutate($userUid, 'review.' . $action . '.' . $linkId, $requestId, $payload, fn (): array => $this->reviews->transition($userUid, $galleryId, $linkId, $action));
 	}
 
 	/**

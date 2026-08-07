@@ -12,6 +12,7 @@ return [
 		['name' => 'Agent#gallery', 'url' => '/api/v1/agent/galleries/{galleryId}', 'verb' => 'GET'],
 		['name' => 'Agent#readiness', 'url' => '/api/v1/agent/galleries/{galleryId}/readiness', 'verb' => 'GET'],
 		['name' => 'Agent#feedback', 'url' => '/api/v1/agent/galleries/{galleryId}/feedback', 'verb' => 'GET'],
+		['name' => 'Agent#reviews', 'url' => '/api/v1/agent/galleries/{galleryId}/reviews', 'verb' => 'GET'],
 		['name' => 'Agent#media', 'url' => '/api/v1/agent/galleries/{galleryId}/media', 'verb' => 'GET'],
 		['name' => 'Agent#presets', 'url' => '/api/v1/agent/presets', 'verb' => 'GET'],
 		['name' => 'Agent#create', 'url' => '/api/v1/agent/galleries', 'verb' => 'POST'],
@@ -24,5 +25,6 @@ return [
 		['name' => 'Agent#complete', 'url' => '/api/v1/agent/galleries/{galleryId}/complete', 'verb' => 'POST'],
 		['name' => 'Agent#saveManager', 'url' => '/api/v1/agent/galleries/{galleryId}/managers', 'verb' => 'PUT'],
 		['name' => 'Agent#removeManager', 'url' => '/api/v1/agent/galleries/{galleryId}/managers/{managerId}', 'verb' => 'DELETE'],
+		['name' => 'Agent#transitionReview', 'url' => '/api/v1/agent/galleries/{galleryId}/public-links/{linkId}/review/{transition}', 'verb' => 'POST'],
 	],
 ];

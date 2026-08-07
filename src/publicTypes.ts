@@ -21,6 +21,25 @@ export interface PublicGallery {
 	token: string
 	settings: GallerySettings
 	initialPage?: PublicGalleryPage
+	review?: PublicReviewState
+}
+
+export type ReviewStatus = 'awaiting_feedback' | 'submitted' | 'changes_requested' | 'approved'
+
+export interface ReviewRound {
+	round: number
+	status: ReviewStatus
+	dueDate: string | null
+	submittedAt: number | null
+	decidedAt: number | null
+	updatedAt: number
+	submittedBy?: string | null
+}
+
+export interface PublicReviewState {
+	enabled: boolean
+	dueDate: string | null
+	current: ReviewRound | null
 }
 
 export interface GuestIdentity {

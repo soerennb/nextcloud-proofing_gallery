@@ -121,7 +121,7 @@ compose exec -T --user www-data sqlite php occ upgrade
 compose exec -T --user www-data sqlite php -r '
 	require "/var/www/html/lib/base.php";
 	$db = \OC::$server->get(\OCP\IDBConnection::class);
-	foreach (["proofing_presets", "proofing_inv_templates", "proofing_notify_subs", "proofing_notify_queue", "proofing_media_index", "proofing_media_cull", "proofing_public_links", "proofing_guest_ratings", "proofing_share_audit", "proofing_video_deriv", "proofing_semantic_idx", "proofing_live_push", "proofing_domains"] as $table) {
+	foreach (["proofing_presets", "proofing_inv_templates", "proofing_notify_subs", "proofing_notify_queue", "proofing_media_index", "proofing_media_cull", "proofing_public_links", "proofing_review_rounds", "proofing_ext_resources", "proofing_guest_ratings", "proofing_share_audit", "proofing_video_deriv", "proofing_semantic_idx", "proofing_live_push", "proofing_domains"] as $table) {
 		$q = $db->getQueryBuilder();
 		$q->select($q->func()->count())->from($table)->executeQuery()->fetchOne();
 	}
@@ -136,7 +136,7 @@ compose exec -T --user www-data sqlite php -r '
 	};
 	$assertLink = static function (string $token, string $status, string $name) use ($db): void {
 		$q = $db->getQueryBuilder();
-		$result = $q->select("status", "is_primary", "name")->from("proofing_public_links")
+		$result = $q->select("status", "is_primary", "name", "review_enabled", "review_due_date")->from("proofing_public_links")
 			->where($q->expr()->eq("token", $q->createNamedParameter($token)))
 			->executeQuery();
 		$rows = $result->fetchAllAssociative();
@@ -146,6 +146,7 @@ compose exec -T --user www-data sqlite php -r '
 		if ((string)$row["status"] !== $status) throw new \RuntimeException("Upgrade scenario {$token}: expected status {$status}, found " . (string)$row["status"]);
 		if (!(bool)$row["is_primary"]) throw new \RuntimeException("Upgrade scenario {$token}: primary flag was not preserved");
 		if ((string)$row["name"] !== $name) throw new \RuntimeException("Upgrade scenario {$token}: expected name {$name}, found " . (string)$row["name"]);
+		if ((bool)$row["review_enabled"] || $row["review_due_date"] !== null) throw new \RuntimeException("Upgrade scenario {$token}: existing links must keep review workflow disabled");
 	};
 	$assertGallery("upgrade-active");
 	$assertGallery("upgrade-archived");

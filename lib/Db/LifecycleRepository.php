@@ -14,6 +14,7 @@ final class LifecycleRepository {
 		'proofing_guest_ratings', 'proofing_share_audit', 'proofing_live_push', 'proofing_domains',
 		'proofing_feedback', 'proofing_comments', 'proofing_annotations', 'proofing_selections',
 		'proofing_managers', 'proofing_semantic_idx', 'proofing_summaries', 'proofing_versions',
+		'proofing_review_rounds', 'proofing_ext_resources', 'proofing_int_outbox',
 	];
 
 	public function __construct(private IDBConnection $db) {

@@ -42,7 +42,7 @@ test('capabilities, Files resolution, and agent idempotency form one current-use
 	const capabilities = await request.get(`${baseURL}/ocs/v2.php/cloud/capabilities?format=json`, { headers })
 	expect(capabilities.ok()).toBe(true)
 	const capabilityBody = await capabilities.json()
-	expect(capabilityBody.ocs.data.capabilities.proofing_gallery.agent_api_version).toBe(1)
+	expect(capabilityBody.ocs.data.capabilities.proofing_gallery.agent_api_version).toBe(2)
 
 	const folder = await request.get(`${baseURL}/ocs/v2.php/apps/proofing_gallery/api/v1/files/open/${fixture.folderId}?format=json`, { headers })
 	expect(folder.ok()).toBe(true)

@@ -11,6 +11,7 @@ const PublicGalleryHeader = defineAsyncComponent(() => import('./components/Publ
 const PublicCompareLightTable = defineAsyncComponent(() => import('./components/PublicCompareLightTable.vue'))
 const PublicStoryGallery = defineAsyncComponent(() => import('./components/PublicStoryGallery.vue'))
 const PublicUploadAction = defineAsyncComponent(() => import('./components/PublicUploadAction.vue'))
+const PublicReviewBar = defineAsyncComponent(() => import('./components/PublicReviewBar.vue'))
 const ProgressiveImage = defineAsyncComponent(() => import('./components/ProgressiveImage.vue'))
 const virtualGridResolved = ref(false)
 const VirtualMediaGrid = defineAsyncComponent(() => import('./components/VirtualMediaGrid.vue').then(module => {
@@ -55,16 +56,15 @@ const compareOpen = ref(false)
 const compareItems = computed(() => compareIds.value.map(id => mediaItems.value.find(item => item.id === id)).filter((item): item is MediaItem => Boolean(item)))
 let collaborationTimer: number | undefined
 const guest = ref<GuestIdentity | null>(null)
-const guestName = ref('')
-const guestEmail = ref('')
+const [guestName, guestEmail] = [ref(''), ref('')]
 const joining = ref(false)
 const collaboration = ref<CollaborationState | null>(null)
 const collaborationError = ref('')
-const selectionName = ref('')
-const selectionMessage = ref('')
+const [selectionName, selectionMessage] = [ref(''), ref('')]
 const savingSelection = ref(false)
 const guestDialogOpen = ref(false)
 const pendingMutation = ref<{ path: string; method: 'POST' | 'PUT' | 'DELETE'; body?: unknown } | null>(null)
+const review = ref(props.gallery.review ?? { enabled: false, dueDate: null, current: null })
 const savedView = loadSavedView()
 const search = ref(savedView?.search ?? '')
 const sortBy = ref(savedView?.sortBy ?? settings.value.navigation?.sortBy ?? 'name')
@@ -912,6 +912,16 @@ function upOneLevel() {
 				{{ t('proofing_gallery', 'Loading…') }}
 			</div>
 		</section>
+
+		<PublicReviewBar v-if="review.enabled"
+			:review="review"
+			:guest="Boolean(guest)"
+			:nonce="nonce"
+			:token="gallery.token"
+			:dialog-open="guestDialogOpen"
+			@identify="guestDialogOpen = true"
+			@updated="review = $event"
+			@error="collaborationError = $event" />
 
 		<div class="public-gallery__footer">
 			<span>{{ title }}</span>

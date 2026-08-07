@@ -1,6 +1,6 @@
 # User guide
 
-This guide describes Proofing Gallery 0.5.0 for gallery owners and managers.
+This guide describes Proofing Gallery for gallery owners and managers.
 The controls available to you can be restricted by your Nextcloud administrator.
 
 ## Create a gallery
@@ -73,6 +73,21 @@ explicit promotion. Client signals never update XMP automatically.
 Selection exports can include paths, owner culling values, client aggregates,
 selection names, or comments. Guests can export only filenames and their own
 rating or decision. Review the UTF-8 CSV preview before downloading or copying it.
+
+## Review rounds and Nextcloud follow-up
+
+Each active client link can have its own review workflow and optional due date.
+The guest submits the current round only after identifying for feedback. The
+gallery owner can approve it, request changes (which opens the next round), or
+reopen an approved result. This is a workflow decision, not an electronic
+signature or a frozen legal snapshot.
+
+Under **Results**, owners see the current state and traceable round history.
+When the corresponding apps are available, a due date can be added to a
+writable Nextcloud Calendar and the review can be created as a Deck card. These
+resources run with the current user's permissions; Proofing Gallery stores no
+credentials or public link token. Context Agent can read this status and offers
+owner decisions only as confirmed, idempotent actions.
 
 ## Downloads and guest uploads
 

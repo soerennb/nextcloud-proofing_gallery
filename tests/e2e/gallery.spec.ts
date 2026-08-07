@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 
-async function state(): Promise<{ galleryId: number, token: string, largeFolderId: number, largeExtension: 'png' | 'webp' }> {
+async function state(): Promise<{ galleryId: number, token: string, folderId: number, largeFolderId: number, largeExtension: 'png' | 'webp' }> {
 	return JSON.parse(await readFile(path.join(process.cwd(), 'test-results-e2e-state.json'), 'utf8'))
 }
 
@@ -247,6 +247,39 @@ test('guest completes an accessible proofing flow', async ({ page, baseURL }) =>
 		// Font rasterization varies slightly between local and hosted Linux runners.
 		maxDiffPixelRatio: 0.03,
 	})
+})
+
+test('guest and owner complete a link-scoped review round', async ({ page, request, baseURL }) => {
+	const fixture = await state()
+	const apiHeaders = { Authorization: `Basic ${Buffer.from('admin:admin').toString('base64')}`, 'OCS-APIRequest': 'true' }
+	const galleries = `${baseURL}/ocs/v2.php/apps/proofing_gallery/api/v1/galleries?format=json`
+	const created = await request.post(galleries, { headers: apiHeaders, data: { folderId: fixture.folderId, title: 'E2E Review rounds', settings: { mode: 'collaboration', publicLocale: 'en' } } })
+	const gallery = await created.json() as { id: number }
+	try {
+		const published = await request.post(`${galleries.replace('?format=json', '')}/${gallery.id}/publish?format=json`, { headers: apiHeaders, data: { allowDownloads: false } })
+		const token = (await published.json() as { gallery: { shareToken: string } }).gallery.shareToken
+		const linksEndpoint = `${galleries.replace('?format=json', '')}/${gallery.id}/public-links?format=json`
+		const links = await request.get(linksEndpoint, { headers: apiHeaders }).then(response => response.json()) as { items: Array<{ id: number; name: string; policy: Record<string, unknown> }> }
+		const link = links.items[0]
+		const dueDate = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10)
+		expect((await request.put(`${linksEndpoint.replace('?format=json', '')}/${link.id}?format=json`, { headers: apiHeaders, data: { name: link.name, policy: link.policy, reviewEnabled: true, reviewDueDate: dueDate } })).ok()).toBe(true)
+
+		await page.setViewportSize({ width: 390, height: 844 })
+		await page.goto(`${baseURL}/s/${token}`)
+		await expect(page.getByText('Review open')).toBeVisible()
+		await page.getByRole('button', { name: 'Submit review' }).click()
+		await page.getByRole('textbox', { name: 'Your name' }).fill('Round Reviewer')
+		await page.getByRole('button', { name: 'Continue' }).click()
+		await expect(page.getByText('Submitted for approval')).toBeVisible()
+		expect(await page.locator('#proofing_gallery_public').evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1)
+
+		const approved = await request.post(`${galleries.replace('?format=json', '')}/${gallery.id}/public-links/${link.id}/review/approve?format=json`, { headers: apiHeaders })
+		expect(approved.ok()).toBe(true)
+		await page.reload()
+		await expect(page.getByText('Approved', { exact: true })).toBeVisible()
+	} finally {
+		await request.delete(`${galleries.replace('?format=json', '')}/${gallery.id}?format=json`, { headers: apiHeaders })
+	}
 })
 
 test('public gallery remains usable on a narrow viewport', async ({ page, baseURL }) => {

@@ -8,6 +8,8 @@ use OCA\ProofingGallery\Db\QueryResult;
 use OCA\ProofingGallery\Db\VideoDerivativeRepository;
 use OCA\ProofingGallery\Db\SemanticIndexRepository;
 use OCA\ProofingGallery\Db\LivePushRepository;
+use OCA\ProofingGallery\Db\IntegrationOutboxRepository;
+use OCA\ProofingGallery\Db\ReviewRoundRepository;
 
 use OCP\App\IAppManager;
 use OCP\DB\QueryBuilder\IQueryBuilder;
@@ -24,6 +26,8 @@ final class HealthService {
 		private VideoTranscodeService $videoTranscodes,
 		private SemanticIndexRepository $semanticIndex,
 		private LivePushRepository $livePush,
+		private IntegrationOutboxRepository $integrationOutbox,
+		private ReviewRoundRepository $reviewRounds,
 	) {
 	}
 
@@ -82,7 +86,28 @@ final class HealthService {
 			'video' => [...$this->videoDerivatives->health(), ...$this->videoTranscodes->availability()],
 			'semantic' => $this->semanticIndex->health(),
 			'livePush' => $this->livePush->health(),
+			'integrations' => [
+				'apps' => $this->integrationApps(),
+				'outbox' => $this->integrationOutbox->health(),
+			],
+			'reviews' => $this->reviewRounds->health(gmdate('Y-m-d')),
 			'cleanup' => $this->cleanupTelemetry->status(),
 		];
+	}
+
+	/** @return array<string, array{installed: bool, version: ?string}> */
+	private function integrationApps(): array {
+		$result = [];
+		foreach ([
+			'related_resources', 'workflowengine', 'context_chat', 'context_agent',
+			'deck', 'calendar', 'notifications',
+		] as $appId) {
+			$installed = $this->apps->isInstalled($appId);
+			$result[$appId] = [
+				'installed' => $installed,
+				'version' => $installed ? ($this->apps->getAppVersion($appId) ?: null) : null,
+			];
+		}
+		return $result;
 	}
 }

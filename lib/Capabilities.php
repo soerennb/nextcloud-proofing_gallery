@@ -24,7 +24,7 @@ final class Capabilities implements ICapability {
 		return [
 			Application::APP_ID => [
 				'api_version' => 1,
-				'agent_api_version' => 1,
+				'agent_api_version' => 2,
 				'integrations' => [
 					'files_actions' => true,
 					'files_sidebar' => $major >= 33,
@@ -35,6 +35,9 @@ final class Capabilities implements ICapability {
 					'flow' => $this->apps->isInstalled('workflowengine'),
 					'context_chat' => $major >= 32 && $this->apps->isInstalled('context_chat'),
 					'context_agent' => true,
+					'review_workflow' => true,
+					'calendar' => $major >= 31 && $this->apps->isInstalled('calendar'),
+					'deck' => $this->apps->isInstalled('deck'),
 				],
 			],
 			'client_integration' => [

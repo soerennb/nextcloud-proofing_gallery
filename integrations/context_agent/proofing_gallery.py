@@ -53,6 +53,12 @@ async def get_tools(nc: AsyncNextcloudApp):
 
 	@tool
 	@safe_tool
+	async def get_gallery_review_rounds(gallery_id: int) -> str:
+		"""List review rounds per client link without exposing public tokens or guest contact details."""
+		return await request("GET", f"/galleries/{gallery_id}/reviews")
+
+	@tool
+	@safe_tool
 	async def search_gallery_media(gallery_id: int, query: str = "", min_rating: int = 0, limit: int = 50, cursor: Optional[str] = None) -> str:
 		"""Search media in an accessible gallery by filename and minimum owner rating."""
 		return await request("GET", f"/galleries/{gallery_id}/media", params={"query": query, "minRating": min_rating, "limit": limit, "cursor": cursor})
@@ -111,12 +117,19 @@ async def get_tools(nc: AsyncNextcloudApp):
 		"""Revoke a manager assignment. This does not delete the user, group, gallery, or media."""
 		return await request("DELETE", f"/galleries/{gallery_id}/managers/{manager_id}", json={"requestId": request_id()})
 
+	@tool
+	@dangerous_tool
+	async def decide_gallery_review(gallery_id: int, link_id: int, action: Literal["approve", "request-changes", "reopen"]) -> str:
+		"""Approve, request changes for, or reopen the current review round. Confirm this owner decision with the user first."""
+		return await request("POST", f"/galleries/{gallery_id}/public-links/{link_id}/review/{action}", json={"requestId": request_id()})
+
 	return [
 		list_customer_galleries, get_customer_gallery, check_gallery_readiness,
-		summarize_gallery_feedback, search_gallery_media, list_gallery_presets,
+		summarize_gallery_feedback, get_gallery_review_rounds, search_gallery_media, list_gallery_presets,
 		create_customer_gallery, rename_customer_gallery, apply_gallery_preset,
 		publish_customer_gallery, unpublish_customer_gallery,
 		set_gallery_workflow_state, grant_gallery_manager, revoke_gallery_manager,
+		decide_gallery_review,
 	]
 
 
@@ -127,4 +140,4 @@ def get_category_name():
 async def is_available(nc: AsyncNextcloudApp):
 	capabilities = await nc.capabilities
 	proofing = capabilities.get("proofing_gallery", {})
-	return proofing.get("agent_api_version", 0) >= 1
+	return proofing.get("agent_api_version", 0) >= 2
