@@ -2,12 +2,19 @@
 <info xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
 	  xsi:noNamespaceSchemaLocation="https://apps.nextcloud.com/schema/apps/info.xsd">
 	<id>proofing_gallery</id>
-	<name>Proofing Gallery</name>
-	<summary>Branded client galleries and collaborative photo proofing</summary>
-	<description><![CDATA[
+	<name lang="en">Proofing Gallery</name>
+	<name lang="de">Proofing Gallery – Kundengalerien</name>
+	<summary lang="en">Branded client galleries and collaborative photo proofing</summary>
+	<summary lang="de">Moderne Kundengalerien für Bildauswahl, Feedback und Freigabe</summary>
+	<description lang="en"><![CDATA[
 Publish existing Nextcloud folders as customizable client galleries.
 Collect likes, workflow states, comments, annotations, and named selections
 without copying or changing original files.
+	]]></description>
+	<description lang="de"><![CDATA[
+Veröffentliche vorhandene Nextcloud-Ordner als individuell gestaltbare
+Kundengalerien. Sammle Favoriten, Bearbeitungsstände, Kommentare, Anmerkungen
+und benannte Auswahlen, ohne Originaldateien zu kopieren oder zu verändern.
 	]]></description>
 	<version>0.7.0</version>
 	<licence>AGPL-3.0-or-later</licence>
