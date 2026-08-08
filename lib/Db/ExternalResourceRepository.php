@@ -20,6 +20,35 @@ final class ExternalResourceRepository {
 			->orderBy('updated_at', 'DESC')->executeQuery());
 	}
 
+	/** @return list<array<string, mixed>> */
+	public function forGalleryProvider(int $galleryId, string $provider): array {
+		$qb = $this->db->getQueryBuilder();
+		return QueryResult::rows($qb->select('*')->from('proofing_ext_resources')
+			->where($qb->expr()->eq('gallery_id', $qb->createNamedParameter($galleryId, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->eq('provider', $qb->createNamedParameter($provider)))
+			->orderBy('id', 'ASC')->executeQuery());
+	}
+
+	/** @return array<string, mixed>|null */
+	public function find(int $galleryId, int $linkId, string $userUid, string $provider): ?array {
+		$qb = $this->db->getQueryBuilder();
+		$row = QueryResult::row($qb->select('*')->from('proofing_ext_resources')
+			->where($qb->expr()->eq('gallery_id', $qb->createNamedParameter($galleryId, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->eq('public_link_id', $qb->createNamedParameter($linkId, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->eq('user_uid', $qb->createNamedParameter($userUid)))
+			->andWhere($qb->expr()->eq('provider', $qb->createNamedParameter($provider)))->executeQuery());
+		return $row === false ? null : $row;
+	}
+
+	public function delete(int $galleryId, int $linkId, string $userUid, string $provider): void {
+		$qb = $this->db->getQueryBuilder();
+		$qb->delete('proofing_ext_resources')
+			->where($qb->expr()->eq('gallery_id', $qb->createNamedParameter($galleryId, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->eq('public_link_id', $qb->createNamedParameter($linkId, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->eq('user_uid', $qb->createNamedParameter($userUid)))
+			->andWhere($qb->expr()->eq('provider', $qb->createNamedParameter($provider)))->executeStatement();
+	}
+
 	/** @param array<string, scalar|null> $remoteData */
 	public function upsert(int $galleryId, int $linkId, string $userUid, string $provider, array $remoteData, int $now): void {
 		$qb = $this->db->getQueryBuilder();

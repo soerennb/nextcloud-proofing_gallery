@@ -1,6 +1,6 @@
 SHELL := /bin/bash
 
-.PHONY: build docs appstore appstore-signed verify-package verify-signed-package test-upgrade watch install lint test test-e2e test-compat dev-up dev-down dev-logs dev-install dev-reset occ studio-up studio-down studio-restart studio-status studio-logs studio-reset studio-occ studio-library-check studio-seed studio-screenshots studio-browser-check
+.PHONY: build docs appstore appstore-signed verify-package verify-signed-package test-upgrade watch install lint test test-e2e test-compat dev-up dev-down dev-logs dev-install dev-reset occ studio-up studio-down studio-restart studio-status studio-logs studio-reset studio-occ studio-migration-status studio-migrate studio-library-check studio-seed studio-screenshots studio-browser-check
 
 install:
 	npm ci
@@ -88,6 +88,12 @@ studio-reset:
 
 studio-occ:
 	./scripts/studio-stack.sh occ $(CMD)
+
+studio-migration-status:
+	./scripts/studio-stack.sh migration-status
+
+studio-migrate:
+	./scripts/studio-stack.sh migrate
 
 studio-library-check:
 	node ./scripts/validate-demo-library.mjs

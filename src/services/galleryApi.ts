@@ -131,7 +131,8 @@ export async function transitionReview(id: number, linkId: number, action: 'appr
 export interface ReviewIntegrationStatus {
 	calendar: { available: boolean; items: Array<{ uri: string; name: string; color: string | null }> }
 	deck: { available: boolean }
-	links: Array<{ linkId: number; provider: 'calendar' | 'deck'; status: string; remote: { url?: string } }>
+	talk: { available: boolean }
+	links: Array<{ linkId: number; provider: 'calendar' | 'deck' | 'talk'; status: string; remote: { url?: string } }>
 }
 
 export async function fetchReviewIntegrations(id: number): Promise<ReviewIntegrationStatus> {
@@ -146,6 +147,16 @@ export async function createReviewCalendarEvent(id: number, linkId: number, cale
 
 export async function registerReviewDeckCard(id: number, linkId: number, boardId: number, stackId: number, cardId: number): Promise<ReviewIntegrationStatus> {
 	const { data } = await axios.post<ReviewIntegrationStatus>(`${galleriesUrl}/${id}/public-links/${linkId}/review-integrations/deck`, { boardId, stackId, cardId })
+	return data
+}
+
+export async function createReviewTalkConversation(id: number, linkId: number): Promise<ReviewIntegrationStatus> {
+	const { data } = await axios.post<ReviewIntegrationStatus>(`${galleriesUrl}/${id}/public-links/${linkId}/review-integrations/talk`)
+	return data
+}
+
+export async function deleteReviewTalkConversation(id: number, linkId: number): Promise<ReviewIntegrationStatus> {
+	const { data } = await axios.delete<ReviewIntegrationStatus>(`${galleriesUrl}/${id}/public-links/${linkId}/review-integrations/talk`)
 	return data
 }
 

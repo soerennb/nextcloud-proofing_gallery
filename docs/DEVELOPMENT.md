@@ -131,6 +131,12 @@ migrations. Use Nextcloud's schema abstraction exclusively and rerun all three
 database engines. Keep controllers thin and put authorization and domain rules
 in services or dedicated domain objects.
 
+The persistent screenshot studio never applies pending app migrations
+implicitly. Inspect it with `./scripts/studio-stack.sh migration-status` and,
+after reviewing the result, apply them explicitly with `./scripts/studio-stack.sh
+migrate`. `studio-stack.sh up` stops when bind-mounted code is newer than the
+persistent database schema.
+
 ## Release
 
 Set the same semantic version in `appinfo/info.xml`, `package.json`, and

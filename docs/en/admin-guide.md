@@ -59,6 +59,9 @@ keeping Files as the authority for file access:
   compatible Nextcloud API are present. Only sanitized gallery metadata is
   indexed. Source files, previews, public tokens, guest identities, comments,
   passwords, and private links are excluded.
+- **Talk** can create one private review room per client link. The current user
+  is its moderator; rooms are never public and can be removed from the review
+  panel. Only Talk's conversation ID and URL are stored.
 
 Context Chat and Projects are optional. Their absence must not affect the core
 gallery application. After enabling or disabling an optional integration,
@@ -90,6 +93,12 @@ for `proofing_gallery`, the failed-jobs list, mail delivery, preview generation,
 and the app's **System status** section. It reports bounded operational counts,
 cleanup health, upload state, video jobs, semantic indices, notifications, and
 preview storage without revealing credentials or user paths.
+
+These checks also appear as native setup checks in Administration settings →
+Overview. On Nextcloud 33 and newer, `/metrics` exports bounded OpenMetrics
+families for lifecycle totals, queues, integration delivery, last cleanup, and
+derivative bytes. They contain no user, gallery, file, path, link, or guest
+identifiers. Restrict access with `openmetrics_allowed_clients`.
 
 Capacity planning includes source files in Files, temporary resumable chunks,
 generated previews, video derivatives, database indices, and accepted uploads.
@@ -173,6 +182,20 @@ independent Nextcloud Files Retention rule on disposable data.
 Disabling the app preserves data and stops app access. Before uninstalling,
 export required selections and feedback and resolve pending uploads. Revoking a
 public link is the fastest first response to a leaked token.
+
+## User migration
+
+Proofing Gallery participates in Nextcloud's User Migration framework. Its
+portable manifest contains folder-backed galleries as unpublished drafts,
+design presets, invitation templates, and personal settings; source folders use
+relative paths. Collection members are exported as user-relative paths and are
+rebuilt after their folder-based source galleries. Unavailable source folders or
+collection members are skipped and reported without publishing a partial gallery.
+
+Imports are additive. Public links, passwords, guests, feedback, managers,
+audit data, branding assets, hero/logo file IDs, and active lifecycle or
+retention rules are not transferred. Missing folders and policy-incompatible
+entries are skipped and reported by the migration frontend.
 
 ## Upgrade and recovery checks
 

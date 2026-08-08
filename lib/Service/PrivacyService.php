@@ -14,6 +14,8 @@ use OCA\ProofingGallery\Http\TemporaryFileResponse;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJobList;
 use OCP\Files\IAppData;
+use OCA\ProofingGallery\Db\ExternalResourceRepository;
+use OCP\Talk\IBroker as TalkBroker;
 
 final class PrivacyService {
 	private const GRACE_SECONDS = 30 * 86400;
@@ -28,6 +30,8 @@ final class PrivacyService {
 		private IJobList $jobs,
 		private IAppData $appData,
 		private \OCP\Security\ICrypto $crypto,
+		private ExternalResourceRepository $externalResources,
+		private TalkBroker $talk,
 	) {
 	}
 
@@ -152,6 +156,7 @@ final class PrivacyService {
 		$progress = json_decode((string)$request['progress'], true);
 		if (!is_array($progress)) $progress = [];
 		if ($stage === 0) {
+			$this->deleteTalkRooms($galleryId);
 			try {
 				$gallery = $this->galleries->find($galleryId);
 				$this->revokeAccess($gallery, (string)$request['requested_by']);
@@ -173,6 +178,18 @@ final class PrivacyService {
 		$complete = $stage - 1 >= count(PurgeRepository::TABLES);
 		$this->repository->advance((int)$request['id'], $stage, $progress, $this->clock->getTime(), $complete);
 		if (!$complete) $this->jobs->add(ContinuePurgeRequestsJob::class);
+	}
+
+	private function deleteTalkRooms(int $galleryId): void {
+		$resources = $this->externalResources->forGalleryProvider($galleryId, 'talk');
+		if ($resources === []) return;
+		if (!$this->talk->hasBackend()) throw new \RuntimeException('Talk backend is unavailable for review-room cleanup');
+		foreach ($resources as $resource) {
+			$remote = json_decode((string)$resource['remote_data'], true, flags: JSON_THROW_ON_ERROR);
+			$conversationId = is_string($remote['conversationId'] ?? null) ? $remote['conversationId'] : '';
+			if ($conversationId !== '') $this->talk->deleteConversation($conversationId);
+			$this->externalResources->delete($galleryId, (int)$resource['public_link_id'], (string)$resource['user_uid'], 'talk');
+		}
 	}
 
 	private function revokeAccess(Gallery $gallery, string $actor): void {

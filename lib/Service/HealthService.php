@@ -18,6 +18,9 @@ use OCP\Files\IAppData;
 use OCP\IDBConnection;
 
 final class HealthService {
+	/** @var array<string, mixed>|null */
+	private ?array $operationalStatus = null;
+
 	public function __construct(
 		private IDBConnection $db,
 		private IAppData $appData,
@@ -44,6 +47,29 @@ final class HealthService {
 	 * }
 	 */
 	public function status(): array {
+		return [
+			...$this->operationalStatus(),
+			'notifications' => [
+				...$this->notificationHealth(),
+				'available' => (bool)$this->apps->isInstalled('notifications'),
+			],
+			'video' => [...$this->videoDerivatives->health(), ...$this->videoTranscodes->availability()],
+			'integrations' => [
+				'apps' => $this->integrationApps(),
+				'outbox' => $this->integrationOutbox->health(),
+			],
+		];
+	}
+
+	/**
+	 * Bounded, request-cached operational data for setup checks and metrics.
+	 * This deliberately avoids external commands and optional-app discovery.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public function operationalStatus(): array {
+		if ($this->operationalStatus !== null) return $this->operationalStatus;
+
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('status', $qb->func()->count('*', 'count'))
 			->from('proofing_uploads')
@@ -65,39 +91,46 @@ final class HealthService {
 		} catch (\OCP\Files\NotFoundException) {
 		}
 
-		$notificationCounts = ['pending' => 0, 'failed' => 0];
-		$qb = $this->db->getQueryBuilder();
-		$qb->select('status', $qb->func()->count('*', 'count'))
-			->from('proofing_native_notify')
-			->where($qb->expr()->in('status', $qb->createNamedParameter(['pending', 'failed'], IQueryBuilder::PARAM_STR_ARRAY)))
-			->andWhere($qb->expr()->eq('active', $qb->createNamedParameter(true, IQueryBuilder::PARAM_BOOL)))
-			->groupBy('status');
-		foreach (QueryResult::rows($qb->executeQuery()) as $row) {
-			$notificationCounts[(string)$row['status']] = (int)$row['count'];
-		}
-
-		return [
+		$this->operationalStatus = [
+			'galleries' => $this->galleryCounts(),
 			'pendingUploads' => $counts['pending'],
 			'awaitingReview' => $counts['awaiting_review'],
 			'previewCacheBytes' => $previewBytes,
-			'notifications' => [
-				'available' => (bool)$this->apps->isInstalled('notifications'),
-				'pending' => $notificationCounts['pending'],
-				'failed' => $notificationCounts['failed'],
-			],
-			'video' => [...$this->videoDerivatives->health(), ...$this->videoTranscodes->availability()],
+			'notifications' => $this->notificationHealth(),
+			'video' => $this->videoDerivatives->health(),
 			'semantic' => $this->semanticIndex->health(),
 			'livePush' => $this->livePush->health(),
-			'integrations' => [
-				'apps' => $this->integrationApps(),
-				'outbox' => $this->integrationOutbox->health(),
-			],
+			'integrations' => ['outbox' => $this->integrationOutbox->health()],
 			'reviews' => $this->reviewRounds->health(gmdate('Y-m-d')),
 			'mediaIndex' => $this->mediaIndexHealth(),
 			'retention' => $this->retention->health(),
 			'backlogs' => $this->backlogs(),
 			'cleanup' => $this->cleanupTelemetry->status(),
 		];
+		return $this->operationalStatus;
+	}
+
+	/** @return array<string, int> */
+	private function galleryCounts(): array {
+		$counts = ['draft' => 0, 'published' => 0, 'archived' => 0];
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('status', $qb->func()->count('*', 'count'))->from('proofing_galleries')->groupBy('status');
+		foreach (QueryResult::rows($qb->executeQuery()) as $row) {
+			$status = (string)$row['status'];
+			if (array_key_exists($status, $counts)) $counts[$status] = (int)$row['count'];
+		}
+		return $counts;
+	}
+
+	/** @return array{pending: int, failed: int} */
+	private function notificationHealth(): array {
+		$counts = ['pending' => 0, 'failed' => 0];
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('status', $qb->func()->count('*', 'count'))->from('proofing_native_notify')
+			->where($qb->expr()->in('status', $qb->createNamedParameter(['pending', 'failed'], IQueryBuilder::PARAM_STR_ARRAY)))
+			->andWhere($qb->expr()->eq('active', $qb->createNamedParameter(true, IQueryBuilder::PARAM_BOOL)))->groupBy('status');
+		foreach (QueryResult::rows($qb->executeQuery()) as $row) $counts[(string)$row['status']] = (int)$row['count'];
+		return $counts;
 	}
 
 	/** @return array{running: int, stalled: int, lastCompletedAt: ?int} */
@@ -156,7 +189,7 @@ final class HealthService {
 		$result = [];
 		foreach ([
 			'related_resources', 'workflowengine', 'context_chat', 'context_agent',
-			'deck', 'calendar', 'notifications',
+			'deck', 'calendar', 'spreed', 'notifications',
 		] as $appId) {
 			$installed = $this->apps->isInstalled($appId);
 			$result[$appId] = [

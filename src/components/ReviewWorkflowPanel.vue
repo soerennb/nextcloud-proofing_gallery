@@ -6,7 +6,7 @@ import { generateUrl } from '@nextcloud/router'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import { computed, onMounted, ref } from 'vue'
 
-import { createReviewCalendarEvent, fetchReviewIntegrations, fetchReviewOverview, registerReviewDeckCard, transitionReview } from '../services/galleryApi.ts'
+import { createReviewCalendarEvent, createReviewTalkConversation, deleteReviewTalkConversation, fetchReviewIntegrations, fetchReviewOverview, registerReviewDeckCard, transitionReview } from '../services/galleryApi.ts'
 import type { ReviewIntegrationStatus } from '../services/galleryApi.ts'
 import type { ReviewLinkOverview, ReviewOverview } from '../types.ts'
 
@@ -42,7 +42,7 @@ async function load() {
 		selectedCalendar.value ||= integrations.value.calendar.items[0]?.uri ?? ''
 		if (integrations.value.deck.available && !deckBoards.value.length) await loadDeck()
 	} catch {
-		integrations.value = { calendar: { available: false, items: [] }, deck: { available: false }, links: [] }
+		integrations.value = { calendar: { available: false, items: [] }, deck: { available: false }, talk: { available: false }, links: [] }
 	}
 }
 
@@ -74,7 +74,17 @@ async function addDeck(link: ReviewLinkOverview) {
 	} catch { showError(t('proofing_gallery', 'The Deck card could not be created.')) } finally { busyLink.value = null }
 }
 
-function linked(linkId: number, provider: 'calendar' | 'deck') { return integrations.value?.links.find(item => item.linkId === linkId && item.provider === provider) }
+function linked(linkId: number, provider: 'calendar' | 'deck' | 'talk') { return integrations.value?.links.find(item => item.linkId === linkId && item.provider === provider) }
+
+async function toggleTalk(link: ReviewLinkOverview) {
+	busyLink.value = link.linkId
+	try {
+		integrations.value = linked(link.linkId, 'talk')
+			? await deleteReviewTalkConversation(props.galleryId, link.linkId)
+			: await createReviewTalkConversation(props.galleryId, link.linkId)
+		showSuccess(t('proofing_gallery', linked(link.linkId, 'talk') ? 'Private Talk room created.' : 'Talk room removed.'))
+	} catch { showError(t('proofing_gallery', 'The Talk room could not be changed.')) } finally { busyLink.value = null }
+}
 
 async function transition(link: ReviewLinkOverview, action: 'approve' | 'request-changes' | 'reopen') {
 	busyLink.value = link.linkId
@@ -159,6 +169,12 @@ onMounted(load)
 						:disabled="busyLink === link.linkId"
 						@click="addDeck(link)">
 						{{ t('proofing_gallery', 'Create Deck card') }}
+					</NcButton>
+					<a v-if="linked(link.linkId, 'talk')?.remote.url" :href="linked(link.linkId, 'talk')?.remote.url" target="_blank">{{ t('proofing_gallery', 'Open Talk room') }}</a><NcButton v-if="integrations?.talk.available"
+						variant="tertiary"
+						:disabled="busyLink === link.linkId"
+						@click="toggleTalk(link)">
+						{{ linked(link.linkId, 'talk') ? t('proofing_gallery', 'Remove Talk room') : t('proofing_gallery', 'Create private Talk room') }}
 					</NcButton>
 				</div>
 				<details v-if="link.history.length > 1">

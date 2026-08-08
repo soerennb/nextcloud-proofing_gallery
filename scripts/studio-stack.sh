@@ -34,6 +34,11 @@ wait_for_nextcloud() {
 	done
 }
 
+show_migration_status() {
+	run_compose exec -T --user www-data nextcloud php \
+		/var/www/html/custom_apps/proofing_gallery/scripts/check-migrations.php
+}
+
 case "${action}" in
 	up)
 		run_compose up -d
@@ -41,6 +46,10 @@ case "${action}" in
 		run_compose exec -T --user www-data nextcloud php occ app:enable proofing_gallery
 		run_compose exec -T --user www-data nextcloud php occ app:disable firstrunwizard
 		run_compose exec -T --user www-data nextcloud php occ background:cron
+		if ! show_migration_status; then
+			echo "Studio schema is not current. Run '$0 migrate' explicitly before using it." >&2
+			exit 3
+		fi
 		echo "Studio ready at http://127.0.0.1:${NEXTCLOUD_PORT}"
 		;;
 	down)
@@ -63,6 +72,24 @@ case "${action}" in
 		wait_for_nextcloud
 		run_compose exec -T --user www-data nextcloud php occ "$@"
 		;;
+	migration-status)
+		wait_for_nextcloud
+		show_migration_status
+		;;
+	migrate)
+		wait_for_nextcloud
+		if show_migration_status; then
+			echo "Studio schema is already current."
+			exit 0
+		fi
+		echo "Applying pending Proofing Gallery migrations to the local studio instance..."
+		run_compose exec -T --user www-data nextcloud php occ app:disable proofing_gallery || true
+		run_compose exec -T --user www-data nextcloud php occ config:app:set proofing_gallery installed_version --value=0.0.0
+		run_compose exec -T --user www-data nextcloud php occ app:enable proofing_gallery
+		run_compose restart nextcloud cron
+		wait_for_nextcloud
+		show_migration_status
+		;;
 	reset)
 		if [[ "${CONFIRM_STUDIO_RESET:-}" != "yes" ]]; then
 			echo "This removes only the proofing-gallery-studio containers and volumes." >&2
@@ -72,7 +99,7 @@ case "${action}" in
 		run_compose down --volumes --remove-orphans
 		;;
 	*)
-		echo "Usage: $0 {up|down|restart|status|logs|occ|reset}" >&2
+		echo "Usage: $0 {up|down|restart|status|logs|occ|migration-status|migrate|reset}" >&2
 		exit 2
 		;;
 esac

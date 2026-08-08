@@ -46,6 +46,10 @@ use OCP\WorkflowEngine\Events\RegisterEntitiesEvent;
 use OCP\WorkflowEngine\Events\RegisterOperationsEvent;
 use OCP\User\Events\UserDeletedEvent;
 use OCP\Group\Events\GroupDeletedEvent;
+use OCA\ProofingGallery\SetupCheck\BackgroundJobsCheck;
+use OCA\ProofingGallery\SetupCheck\RuntimeDependenciesCheck;
+use OCA\ProofingGallery\SetupCheck\SchemaReadinessCheck;
+use OCA\ProofingGallery\UserMigration\ProofingGalleryMigrator;
 
 final class Application extends App implements IBootstrap {
 	public const APP_ID = 'proofing_gallery';
@@ -61,6 +65,10 @@ final class Application extends App implements IBootstrap {
 		$context->registerDashboardWidget(GalleryAttentionWidget::class);
 		$context->registerPublicShareTemplateProvider(PublicShareTemplateProvider::class);
 		$context->registerNotifierService(Notifier::class);
+		$context->registerSetupCheck(SchemaReadinessCheck::class);
+		$context->registerSetupCheck(BackgroundJobsCheck::class);
+		$context->registerSetupCheck(RuntimeDependenciesCheck::class);
+		$context->registerUserMigrator(ProofingGalleryMigrator::class);
 		$context->registerServiceAlias(CollectionAnchorReferences::class, GalleryMapper::class);
 		$context->registerEventListener(FileCacheUpdated::class, MediaIndexCacheListener::class);
 		$context->registerEventListener(NodeAddedToCache::class, MediaIndexCacheListener::class);

@@ -13,6 +13,7 @@ use OCP\Calendar\IManager as CalendarManager;
 use OCP\Constants;
 use OCP\IURLGenerator;
 use OCP\IUserManager;
+use OCP\Talk\IBroker as TalkBroker;
 
 final class ReviewIntegrationService {
 	public function __construct(
@@ -24,6 +25,7 @@ final class ReviewIntegrationService {
 		private IUserManager $users,
 		private IURLGenerator $urls,
 		private ITimeFactory $clock,
+		private TalkBroker $talk,
 	) {
 	}
 
@@ -35,6 +37,7 @@ final class ReviewIntegrationService {
 		return [
 			'calendar' => ['available' => $calendarAvailable, 'items' => $calendarAvailable ? $this->calendarList($userUid) : []],
 			'deck' => ['available' => $user !== null && $this->apps->isEnabledForUser('deck', $user)],
+			'talk' => ['available' => $this->talkAvailable($user)],
 			'links' => array_map(static fn (array $row): array => [
 				'linkId' => (int)$row['public_link_id'], 'provider' => (string)$row['provider'],
 				'status' => (string)$row['sync_status'], 'remote' => json_decode((string)$row['remote_data'], true, flags: JSON_THROW_ON_ERROR),
@@ -69,6 +72,38 @@ final class ReviewIntegrationService {
 		return $this->status($userUid, $galleryId);
 	}
 
+	/** @return array<string, mixed> */
+	public function createTalkConversation(string $userUid, int $galleryId, int $linkId): array {
+		$gallery = $this->access->edit($userUid, $galleryId);
+		$link = $this->link($galleryId, $linkId);
+		$user = $this->users->get($userUid) ?? throw new \InvalidArgumentException('User not found');
+		if (!$this->talkAvailable($user)) throw new \InvalidArgumentException('Talk is unavailable');
+		if ($this->resources->find($galleryId, $linkId, $userUid, 'talk') !== null) return $this->status($userUid, $galleryId);
+		$options = $this->talk->newConversationOptions()->setPublic(false);
+		if ($link->getReviewDueDate() !== null && method_exists($options, 'setMeetingDate')) {
+			$start = new \DateTimeImmutable($link->getReviewDueDate() . ' 09:00:00');
+			$options->setMeetingDate($start, $start->modify('+1 hour'));
+		}
+		$conversation = $this->talk->createConversation('Review: ' . $gallery->getTitle() . ' — ' . $link->getName(), [$user], $options);
+		$this->resources->upsert($galleryId, $linkId, $userUid, 'talk', [
+			'conversationId' => $conversation->getId(), 'url' => $conversation->getAbsoluteUrl(),
+		], $this->clock->getTime());
+		return $this->status($userUid, $galleryId);
+	}
+
+	/** @return array<string, mixed> */
+	public function deleteTalkConversation(string $userUid, int $galleryId, int $linkId): array {
+		$this->access->edit($userUid, $galleryId);
+		$this->link($galleryId, $linkId);
+		$resource = $this->resources->find($galleryId, $linkId, $userUid, 'talk');
+		if ($resource === null) return $this->status($userUid, $galleryId);
+		$remote = json_decode((string)$resource['remote_data'], true, flags: JSON_THROW_ON_ERROR);
+		$conversationId = is_string($remote['conversationId'] ?? null) ? $remote['conversationId'] : '';
+		if ($conversationId !== '' && $this->talk->hasBackend()) $this->talk->deleteConversation($conversationId);
+		$this->resources->delete($galleryId, $linkId, $userUid, 'talk');
+		return $this->status($userUid, $galleryId);
+	}
+
 	/** @return list<array{uri: string, name: string, color: ?string}> */
 	private function calendarList(string $userUid): array {
 		$result = [];
@@ -94,5 +129,10 @@ final class ReviewIntegrationService {
 
 	private function internalUrl(int $galleryId): string {
 		return $this->urls->linkToRouteAbsolute('proofing_gallery.page.index') . '#gallery/' . $galleryId . '/feedback';
+	}
+
+	private function talkAvailable(?\OCP\IUser $user): bool {
+		if ($user === null || !$this->apps->isEnabledForUser('spreed', $user) || !$this->talk->hasBackend()) return false;
+		return !method_exists($this->talk, 'isAllowedToCreateConversations') || $this->talk->isAllowedToCreateConversations();
 	}
 }

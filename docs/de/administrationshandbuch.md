@@ -57,6 +57,9 @@ Dateiberechtigungen aus Files bleiben dabei immer maßgeblich:
   Nextcloud-API automatisch angebunden. Indexiert werden nur bereinigte
   Galeriemetadaten. Quelldateien, Vorschauen, öffentliche Tokens, Gastidentitäten,
   Kommentare, Passwörter und private Links bleiben ausgeschlossen.
+- **Talk** kann pro Kundenlink einen privaten Review-Raum erstellen. Der
+  aktuelle Benutzer ist Moderator; der Raum wird nie öffentlich und lässt sich
+  im Review-Bereich entfernen. Gespeichert werden nur ID und URL.
 
 Context Chat und Projekte sind optional. Fehlen sie, muss die Kernanwendung
 uneingeschränkt weiterarbeiten. Leere nach dem Aktivieren oder Deaktivieren
@@ -94,6 +97,13 @@ Berücksichtige bei der Kapazitätsplanung Originale in Files, fortsetzbare
 Uploadteile, Vorschauen, Videoderivate, Datenbankindizes und angenommene Uploads.
 Bereinigung wirkt verzögert; halte Reserve für unterbrochene Aufträge vor. Für
 Feedback und Upload-Eingang müssen Datenbank und Appdata konsistent gesichert sein.
+
+Dieselben Prüfungen erscheinen als native Setup-Checks unter
+Administrationseinstellungen → Übersicht. Ab Nextcloud 33 stellt `/metrics`
+begrenzte OpenMetrics-Werte zu Galerie-Lebenszyklen, Warteschlangen,
+Integrationszustand, letzter Bereinigung und Ableitungsgröße bereit. Sie
+enthalten keine Nutzer-, Galerie-, Datei-, Pfad-, Link- oder Gastkennungen. Der
+Zugriff sollte mit `openmetrics_allowed_clients` eingeschränkt werden.
 
 ## Videoverarbeitung
 
@@ -172,6 +182,19 @@ Nextcloud-Retention-Regel zuerst mit entbehrlichen Daten.
 Deaktivieren bewahrt Daten und beendet App-Zugriff. Exportiere vor Deinstallation
 benötigte Auswahlen und kläre offene Uploads. Bei einem bekannt gewordenen Token
 ist das Widerrufen des öffentlichen Links die schnellste Sofortmaßnahme.
+
+## Benutzermigration
+
+Über Nextclouds Benutzermigrations-Framework werden ordnerbasierte Galerien als
+unveröffentlichte Entwürfe, Designvorlagen, Einladungsvorlagen und persönliche
+Einstellungen übertragen. Ordner werden über relative Pfade aufgelöst. Der
+Import ist additiv. Öffentliche Links, Passwörter, Gäste, Feedback, Freigaben,
+Auditdaten, Branding-Dateien, instanzgebundene Datei-IDs und aktive
+Aufbewahrungsregeln werden nicht übertragen. Sammlungen und Einträge mit
+Collection-Mitglieder werden als nutzerrelative Pfade exportiert und nach ihren
+ordnerbasierten Quellgalerien neu aufgebaut. Fehlende Quellordner oder nicht mehr
+verfügbare Collection-Mitglieder werden gemeldet und sicher übersprungen, ohne
+eine unvollständige Galerie zu veröffentlichen.
 
 ## Prüfung nach Upgrade und Wiederherstellung
 

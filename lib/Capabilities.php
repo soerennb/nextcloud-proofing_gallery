@@ -38,6 +38,7 @@ final class Capabilities implements ICapability {
 					'review_workflow' => true,
 					'calendar' => $major >= 31 && $this->apps->isInstalled('calendar'),
 					'deck' => $this->apps->isInstalled('deck'),
+					'talk' => $this->apps->isInstalled('spreed'),
 				],
 			],
 			'client_integration' => [

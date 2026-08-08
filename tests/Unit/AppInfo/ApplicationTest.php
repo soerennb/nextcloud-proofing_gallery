@@ -13,5 +13,9 @@ final class ApplicationTest extends TestCase {
 		self::assertNotFalse($info);
 		self::assertSame('proofing_gallery', (string)$info->id);
 		self::assertSame('Proofing Gallery', (string)$info->name);
+		self::assertCount(5, $info->openmetrics->exporter);
+		$exporters = [];
+		foreach ($info->openmetrics->exporter as $exporter) $exporters[] = (string)$exporter;
+		self::assertContains('OCA\\ProofingGallery\\OpenMetrics\\GalleryTotalMetric', $exporters);
 	}
 }
