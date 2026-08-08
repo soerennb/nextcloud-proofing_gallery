@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.8.0 — 2026-08-08
 
+- keep large custom-domain histories bounded with status-scoped cursor pages,
+  server-side search, responsive incremental loading, and in-place operations
 - register periodic maintenance through Nextcloud app metadata so application
   requests no longer reset cron timestamps or trigger daily jobs repeatedly
 - make schema-dependent lifecycle and gallery-list backfills resumable after

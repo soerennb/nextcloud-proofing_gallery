@@ -1,35 +1,48 @@
 <script setup lang="ts">
 import axios from '@nextcloud/axios'
 import { showError, showSuccess } from '@nextcloud/dialogs'
-import { getLanguage, t } from '@nextcloud/l10n'
+import { t } from '@nextcloud/l10n'
 import { generateOcsUrl } from '@nextcloud/router'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import NcSettingsSection from '@nextcloud/vue/components/NcSettingsSection'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { documentation } from 'virtual:proofing-documentation'
+import { computed, onBeforeUnmount, onMounted, ref, toRaw, watch } from 'vue'
 
 import { adminSettingsCategoryPath, normalizeAdminSettingsCategory } from '../domain/adminSettingsNavigation.ts'
 import type { AdminSettingsCategory as Category } from '../domain/adminSettingsNavigation.ts'
-import type { AdminSettingsState } from '../types/adminSettings.ts'
+import type { AdminDomain, AdminDomainPage, AdminSettingsState } from '../types/adminSettings.ts'
+import AdminDocumentation from './AdminDocumentation.vue'
 import SettingsSaveBar from './SettingsSaveBar.vue'
 
 const props = defineProps<{ initialState: AdminSettingsState }>()
+function clone<T>(value: T): T { return structuredClone(toRaw(value)) }
 const category = ref<Category>(normalizeAdminSettingsCategory(window.location.hash))
-const saved = ref(structuredClone(props.initialState))
-const draft = ref(structuredClone(props.initialState))
+const saved = ref(clone(props.initialState))
+const draft = ref(clone(props.initialState))
 const saving = ref(false)
 const refreshing = ref(false)
 const refreshedAt = ref<number | null>(null)
-const documentationLanguage = ref<'de' | 'en'>(getLanguage().toLowerCase().startsWith('de') ? 'de' : 'en')
+const domains = ref<AdminDomain[]>([])
+const domainTotal = ref(0)
+const domainCursor = ref<string | null>(null)
+const domainStatus = ref<'active' | 'pending' | 'verified' | 'revoked' | 'all'>('active')
+const domainSearchInput = ref('')
+const domainSearch = ref('')
+const domainsLoading = ref(false)
+const domainsLoadingMore = ref(false)
+const domainsLoaded = ref(false)
+const domainError = ref('')
+const domainActionId = ref<number | null>(null)
 const dirty = computed(() => JSON.stringify(draft.value) !== JSON.stringify(saved.value))
 const settings = computed(() => draft.value.instanceSettings)
 const policies = computed(() => draft.value.policies)
 const defaults = computed(() => draft.value.galleryDefaults)
 const features = computed(() => settings.value.features)
 const semanticHttps = computed(() => settings.value.semantic.provider === 'https')
+let domainRequest = 0
+let domainSearchTimer: ReturnType<typeof setTimeout> | null = null
 
 const categories: Array<{ id: Category; label: string; description: string }> = [
 	{ id: 'general', label: t('proofing_gallery', 'General'), description: t('proofing_gallery', 'Access, features and defaults') },
@@ -67,13 +80,16 @@ function groupString(key: string) { return (settings.value.access[key] ?? []).jo
 function setGroups(key: string, value: string | number) { settings.value.access[key] = String(value).split(',').map(item => item.trim()).filter(Boolean) }
 function scaledPolicy(key: string, scale: number) { return Math.round(policies.value[key] / scale) }
 function setScaledPolicy(key: string, scale: number, value: string | number) { policies.value[key] = Number(value) * scale }
-function discard() { draft.value = structuredClone(saved.value) }
+function discard() { draft.value = clone(saved.value) }
 
 function setCategory(next: Category, historyMode: 'push' | 'replace' = 'push') {
 	category.value = next
 	const path = adminSettingsCategoryPath(next)
 	if (window.location.hash !== path) history[historyMode === 'push' ? 'pushState' : 'replaceState'](null, '', path)
-	if (next === 'operations') refreshStatus()
+	if (next === 'operations') {
+		refreshStatus()
+		if (!domainsLoaded.value) refreshDomains(false)
+	}
 }
 
 function syncCategoryFromHistory() {
@@ -88,13 +104,43 @@ async function refreshStatus() {
 		draft.value.health = data.health
 		draft.value.coreSharing = data.coreSharing
 		draft.value.retentionConfiguration = data.retentionConfiguration
-		saved.value.health = structuredClone(data.health)
-		saved.value.coreSharing = structuredClone(data.coreSharing)
-		saved.value.retentionConfiguration = structuredClone(data.retentionConfiguration)
+		saved.value.health = clone(data.health)
+		saved.value.coreSharing = clone(data.coreSharing)
+		saved.value.retentionConfiguration = clone(data.retentionConfiguration)
 		refreshedAt.value = Date.now()
 	} catch {
 		showError(t('proofing_gallery', 'System status could not be refreshed.'))
 	} finally { refreshing.value = false }
+}
+
+async function refreshDomains(append: boolean) {
+	if (append && (!domainCursor.value || domainsLoadingMore.value)) return
+	const request = ++domainRequest
+	if (append) domainsLoadingMore.value = true
+	else domainsLoading.value = true
+	domainError.value = ''
+	try {
+		const { data } = await axios.get<AdminDomainPage>(generateOcsUrl('/apps/proofing_gallery/api/v1/admin/domains'), {
+			params: {
+				limit: 50,
+				cursor: append ? domainCursor.value : undefined,
+				status: domainStatus.value,
+				search: domainSearch.value || undefined,
+			},
+		})
+		if (request !== domainRequest) return
+		domains.value = append ? [...domains.value, ...data.items] : data.items
+		domainTotal.value = data.total
+		domainCursor.value = data.nextCursor
+		domainsLoaded.value = true
+	} catch {
+		if (request === domainRequest) domainError.value = t('proofing_gallery', 'Custom domains could not be loaded.')
+	} finally {
+		if (request === domainRequest) {
+			domainsLoading.value = false
+			domainsLoadingMore.value = false
+		}
+	}
 }
 
 async function save() {
@@ -108,7 +154,7 @@ async function save() {
 		}
 		const { data } = await axios.put<AdminSettingsState>(generateOcsUrl('/apps/proofing_gallery/api/v1/admin/settings'), payload)
 		draft.value = { ...draft.value, ...data }
-		saved.value = structuredClone(draft.value)
+		saved.value = clone(draft.value)
 		showSuccess(t('proofing_gallery', 'Settings saved.'))
 	} catch {
 		showError(t('proofing_gallery', 'Settings could not be saved.'))
@@ -125,19 +171,56 @@ async function deleteSemanticIndex() {
 
 async function domainAction(id: number, action: 'verify' | 'revoke') {
 	if (action === 'revoke' && !window.confirm(t('proofing_gallery', 'Revoke this custom domain?'))) return
+	domainActionId.value = id
 	try {
 		const endpoint = generateOcsUrl(`/apps/proofing_gallery/api/v1/admin/domains/${id}`)
-		if (action === 'verify') await axios.post(`${endpoint}/verify`)
-		else await axios.delete(endpoint)
-		window.location.reload()
-	} catch { showError(t('proofing_gallery', 'The domain action could not be completed.')) }
+		if (action === 'verify') {
+			const { data } = await axios.post<AdminDomain>(`${endpoint}/verify`)
+			if (domainStatus.value === 'pending') {
+				domains.value = domains.value.filter(domain => domain.id !== id)
+				domainTotal.value = Math.max(0, domainTotal.value - 1)
+			} else {
+				domains.value = domains.value.map(domain => domain.id === id ? data : domain)
+			}
+			showSuccess(t('proofing_gallery', 'Domain verified.'))
+		} else {
+			await axios.delete(endpoint)
+			if (domainStatus.value === 'all') {
+				domains.value = domains.value.map(domain => domain.id === id ? { ...domain, status: 'revoked' } : domain)
+			} else {
+				domains.value = domains.value.filter(domain => domain.id !== id)
+				domainTotal.value = Math.max(0, domainTotal.value - 1)
+			}
+			showSuccess(t('proofing_gallery', 'Domain revoked.'))
+		}
+	} catch { showError(t('proofing_gallery', 'The domain action could not be completed. Check DNS and HTTPS, then try again.')) } finally { domainActionId.value = null }
 }
+
+function domainStatusLabel(status: AdminDomain['status']): string {
+	return status === 'pending'
+		? t('proofing_gallery', 'Pending')
+		: status === 'verified' ? t('proofing_gallery', 'Verified') : t('proofing_gallery', 'Revoked')
+}
+
+watch(domainStatus, () => {
+	if (category.value === 'operations') refreshDomains(false)
+})
+watch(domainSearchInput, value => {
+	if (domainSearchTimer) clearTimeout(domainSearchTimer)
+	domainSearchTimer = setTimeout(() => {
+		domainSearch.value = value.trim()
+		if (category.value === 'operations') refreshDomains(false)
+	}, 300)
+})
 
 onMounted(() => {
 	window.addEventListener('popstate', syncCategoryFromHistory)
 	setCategory(category.value, 'replace')
 })
-onBeforeUnmount(() => window.removeEventListener('popstate', syncCategoryFromHistory))
+onBeforeUnmount(() => {
+	window.removeEventListener('popstate', syncCategoryFromHistory)
+	if (domainSearchTimer) clearTimeout(domainSearchTimer)
+})
 </script>
 
 <template>
@@ -266,29 +349,46 @@ onBeforeUnmount(() => window.removeEventListener('popstate', syncCategoryFromHis
 					</NcNoteCard>
 				</NcSettingsSection>
 				<NcSettingsSection :name="t('proofing_gallery', 'Custom gallery domains')" :description="t('proofing_gallery', 'Approve only domains whose DNS challenge and HTTPS endpoint both validate.')">
-					<p v-if="!draft.customDomains.length" class="admin-empty">
+					<div class="admin-domain-toolbar">
+						<NcTextField v-model="domainSearchInput" name="proofing-domain-search" :label="t('proofing_gallery', 'Search domains, galleries or links')" />
+						<label>{{ t('proofing_gallery', 'Status') }}<select v-model="domainStatus" name="proofing-domain-status">
+							<option value="active">{{ t('proofing_gallery', 'Active') }}</option>
+							<option value="pending">{{ t('proofing_gallery', 'Pending') }}</option>
+							<option value="verified">{{ t('proofing_gallery', 'Verified') }}</option>
+							<option value="revoked">{{ t('proofing_gallery', 'Revoked') }}</option>
+							<option value="all">{{ t('proofing_gallery', 'All') }}</option>
+						</select></label>
+					</div>
+					<p class="admin-domain-summary" aria-live="polite">
+						{{ domainsLoading ? t('proofing_gallery', 'Loading domains…') : t('proofing_gallery', '{shown} of {total} domains', { shown: domains.length, total: domainTotal }) }}
+					</p>
+					<NcNoteCard v-if="domainError" type="error">
+						{{ domainError }} <NcButton variant="tertiary" @click="refreshDomains(false)">
+							{{ t('proofing_gallery', 'Try again') }}
+						</NcButton>
+					</NcNoteCard>
+					<p v-else-if="domainsLoaded && !domainsLoading && !domains.length" class="admin-empty">
 						{{ t('proofing_gallery', 'No custom domains requested.') }}
-					</p><article v-for="domain in draft.customDomains" :key="domain.id" class="admin-domain">
-						<div><strong>{{ domain.domain }}</strong><span>{{ domain.galleryTitle }} · {{ domain.linkName }}</span><code>{{ domain.verificationName }} TXT {{ domain.verificationValue }}</code></div><span>{{ domain.status }}</span><div>
-							<NcButton v-if="domain.status !== 'revoked'" @click="domainAction(domain.id, 'verify')">
+					</p><article v-for="domain in domains" :key="domain.id" class="admin-domain">
+						<div><strong>{{ domain.domain }}</strong><span>{{ domain.galleryTitle }} · {{ domain.linkName }}</span><code>{{ domain.verificationName }} TXT {{ domain.verificationValue }}</code></div><span>{{ domainStatusLabel(domain.status) }}</span><div>
+							<NcButton v-if="domain.status !== 'revoked'" :disabled="domainActionId === domain.id" @click="domainAction(domain.id, 'verify')">
 								{{ t('proofing_gallery', 'Verify DNS and TLS') }}
-							</NcButton><NcButton v-if="domain.status !== 'revoked'" variant="tertiary" @click="domainAction(domain.id, 'revoke')">
+							</NcButton><NcButton v-if="domain.status !== 'revoked'"
+								variant="tertiary"
+								:disabled="domainActionId === domain.id"
+								@click="domainAction(domain.id, 'revoke')">
 								{{ t('proofing_gallery', 'Revoke') }}
 							</NcButton>
 						</div>
 					</article>
-				</NcSettingsSection>
-				<NcSettingsSection :name="t('proofing_gallery', 'Administrator documentation')" :description="t('proofing_gallery', 'Operational guidance is bundled with the app and remains available offline.')">
-					<div class="admin-documentation__languages">
-						<NcButton :variant="documentationLanguage === 'en' ? 'primary' : 'tertiary'" @click="documentationLanguage = 'en'">
-							English
-						</NcButton><NcButton :variant="documentationLanguage === 'de' ? 'primary' : 'tertiary'" @click="documentationLanguage = 'de'">
-							Deutsch
+					<div v-if="domainCursor" class="admin-domain-pagination">
+						<NcButton variant="tertiary" :disabled="domainsLoadingMore" @click="refreshDomains(true)">
+							{{ domainsLoadingMore ? t('proofing_gallery', 'Loading…') : t('proofing_gallery', 'Load more') }}
 						</NcButton>
 					</div>
-					<!-- Repository-owned Markdown is compiled with raw HTML disabled. -->
-					<!-- eslint-disable-next-line vue/no-v-html -->
-					<div class="admin-documentation" v-html="documentation[documentationLanguage].admin" />
+				</NcSettingsSection>
+				<NcSettingsSection :name="t('proofing_gallery', 'Administrator documentation')" :description="t('proofing_gallery', 'Operational guidance is bundled with the app and remains available offline.')">
+					<AdminDocumentation />
 				</NcSettingsSection>
 			</template>
 		</div>

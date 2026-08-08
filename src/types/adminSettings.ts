@@ -26,14 +26,22 @@ export interface AdminSettingsState {
 		retention: { assigned: number; failed: number }
 		backlogs: { purges: { scheduled: number; running: number; due: number; oldestExecuteAfter: number | null }; lifecycleDue: number; expiredGuests: number; mediaFolders: number }
 	}
-	customDomains: Array<{
-		id: number
-		domain: string
-		galleryTitle?: string
-		linkName?: string
-		verificationName: string
-		verificationValue: string
-		status: string
-	}>
 	retentionConfiguration: { enabled: boolean; systemTagId: string; availableTags: Array<{ id: string; name: string }> }
+}
+
+export interface AdminDomain {
+	id: number
+	domain: string
+	galleryTitle?: string
+	linkName?: string
+	verificationName: string
+	verificationValue: string
+	status: 'pending' | 'verified' | 'revoked'
+	lastError?: string | null
+}
+
+export interface AdminDomainPage {
+	items: AdminDomain[]
+	total: number
+	nextCursor: string | null
 }

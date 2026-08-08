@@ -98,9 +98,10 @@ cleanup() {
 }
 trap cleanup EXIT
 
-if [[ ! -f "${archive}" ]]; then
-	"${repo_dir}/scripts/build-appstore.sh"
-fi
+# Always rebuild the candidate. A package left by an earlier version can make
+# Nextcloud correctly skip migrations while the test appears to exercise the
+# current checkout.
+"${repo_dir}/scripts/build-appstore.sh"
 
 if [[ "${upgrade_from_ref}" != "verified release archive" ]]; then
 	install -d "${app_source}"

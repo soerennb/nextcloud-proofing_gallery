@@ -306,6 +306,7 @@ test('Live Push credentials are upload-only, independently rotated and revoked',
 test('custom domains require administrator DNS and HTTPS verification and revoke safely', async ({ request, baseURL }) => {
 	const stable = await state()
 	const adminSettings = `${baseURL}/ocs/v2.php/apps/proofing_gallery/api/v1/admin/settings?format=json`
+	const adminDomains = `${baseURL}/ocs/v2.php/apps/proofing_gallery/api/v1/admin/domains?format=json`
 	const domains = `${baseURL}/ocs/v2.php/apps/proofing_gallery/api/v1/galleries/${stable.galleryId}/domains?format=json`
 	const links = `${baseURL}/ocs/v2.php/apps/proofing_gallery/api/v1/galleries/${stable.galleryId}/public-links?format=json`
 	const original = await request.get(adminSettings, { headers: apiHeaders }).then(response => response.json()) as {
@@ -323,13 +324,23 @@ test('custom domains require administrator DNS and HTTPS verification and revoke
 		expect((await request.post(domains, {
 			headers: { ...apiHeaders, 'Content-Type': 'application/json' }, data: { publicLinkId: link!.id, domain: 'gallery.invalid' },
 		})).status()).toBe(422)
+		const requestedDomain = `gallery-${Date.now()}.example.com`
 		const requested = await request.post(domains, {
-			headers: { ...apiHeaders, 'Content-Type': 'application/json' }, data: { publicLinkId: link!.id, domain: `gallery-${Date.now()}.example.com` },
+			headers: { ...apiHeaders, 'Content-Type': 'application/json' }, data: { publicLinkId: link!.id, domain: requestedDomain },
 		})
 		expect(requested.status()).toBe(201)
 		const mapping = await requested.json() as { id: number; status: string; verificationName: string; verificationValue: string }
 		domainId = mapping.id
 		expect(mapping).toEqual(expect.objectContaining({ status: 'pending', verificationName: expect.stringMatching(/^_proofing-gallery\./), verificationValue: expect.stringMatching(/^proofing-gallery-verification=/) }))
+		const pendingPage = await request.get(`${adminDomains}&status=pending&search=${encodeURIComponent(requestedDomain)}&limit=1`, { headers: apiHeaders })
+		expect(pendingPage.status()).toBe(200)
+		expect(await pendingPage.json()).toEqual(expect.objectContaining({
+			items: [expect.objectContaining({ id: domainId, domain: requestedDomain, status: 'pending' })],
+			total: 1,
+			nextCursor: null,
+		}))
+		expect((await request.get(`${adminDomains}&status=unknown`, { headers: apiHeaders })).status()).toBe(422)
+		expect((await request.get(`${adminDomains}&cursor=not-a-cursor`, { headers: apiHeaders })).status()).toBe(422)
 		expect((await request.post(`${baseURL}/ocs/v2.php/apps/proofing_gallery/api/v1/admin/domains/${domainId}/verify?format=json`, { headers: apiHeaders })).status()).toBe(422)
 		const anonymousRequest = await requestFactory.newContext()
 		expect((await anonymousRequest.post(`${baseURL}/ocs/v2.php/apps/proofing_gallery/api/v1/admin/domains/${domainId}/verify?format=json`, {
@@ -337,6 +348,11 @@ test('custom domains require administrator DNS and HTTPS verification and revoke
 		})).status()).toBe(401)
 		await anonymousRequest.dispose()
 		expect((await request.delete(`${baseURL}/ocs/v2.php/apps/proofing_gallery/api/v1/admin/domains/${domainId}?format=json`, { headers: apiHeaders })).status()).toBe(204)
+		const revokedPage = await request.get(`${adminDomains}&status=revoked&search=${encodeURIComponent(requestedDomain)}`, { headers: apiHeaders })
+		expect(revokedPage.status()).toBe(200)
+		expect(await revokedPage.json()).toEqual(expect.objectContaining({
+			items: expect.arrayContaining([expect.objectContaining({ id: domainId, status: 'revoked' })]),
+		}))
 		domainId = null
 		expect((await request.get(`${baseURL}/apps/proofing_gallery/domain`)).status()).toBe(404)
 	} finally {
@@ -846,7 +862,9 @@ test('notification and invitation controls stay understandable and responsive', 
 	await page.getByRole('textbox', { name: 'Password' }).fill('admin')
 	await page.getByRole('button', { name: 'Log in', exact: true }).click()
 	await page.getByRole('button', { name: /^E2E Gallery (?:Presentation|Proofing)/ }).click()
-	await page.getByRole('navigation', { name: 'Gallery settings' }).getByRole('button', { name: 'Share', exact: true }).click()
+	const settingsNavigation = page.getByRole('navigation', { name: 'Gallery settings' })
+	await settingsNavigation.locator('summary').click()
+	await settingsNavigation.getByRole('button', { name: 'Team', exact: true }).click()
 	await expect(page.getByRole('heading', { name: 'Notifications' })).toBeVisible()
 	await expect(page.getByRole('checkbox', { name: 'Nextcloud notification center' })).toBeChecked()
 	await page.getByText('Email digest', { exact: true }).click()
@@ -866,7 +884,7 @@ test('notification and invitation controls stay understandable and responsive', 
 	await expect(page.getByText('Notification subscription removed.')).toBeVisible()
 
 	await page.setViewportSize({ width: 1280, height: 900 })
-	await page.getByRole('button', { name: 'Share', exact: true }).click()
+	await page.locator('.settings-header__actions').getByRole('button', { name: 'Share', exact: true }).click()
 	await expect(page.getByRole('heading', { name: 'Email invitation' })).toBeVisible()
 	await page.getByRole('textbox', { name: 'Template name' }).fill(templateName)
 	await page.getByRole('textbox', { name: 'Personal message (optional)' }).fill('<b>Hello {gallery}</b> — {owner}\n{url}')
