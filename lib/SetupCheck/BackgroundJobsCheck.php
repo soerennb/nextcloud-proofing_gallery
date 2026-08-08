@@ -32,10 +32,18 @@ final class BackgroundJobsCheck implements ISetupCheck {
 		$cleanup = $status['cleanup'];
 		$backlogs = $status['backlogs'];
 		$outbox = $status['integrations']['outbox'];
+		$maintenance = $status['maintenance'];
+		$backfillStates = array_column($maintenance['backfills'], 'status');
+		if ($maintenance['periodicJobs']['missing'] !== [] || $maintenance['periodicJobs']['duplicates'] !== []) {
+			return SetupResult::error($this->l10n->t('Proofing Gallery background jobs are not registered completely.'), self::DOCS);
+		}
+		if (in_array('error', $backfillStates, true)) {
+			return SetupResult::error($this->l10n->t('Proofing Gallery has a failed data projection that will be retried.'), self::DOCS);
+		}
 		if ($cleanup['state'] === 'failed' || $outbox['dead'] > 0) {
 			return SetupResult::error($this->l10n->t('Proofing Gallery has failed background work that requires attention.'), self::DOCS);
 		}
-		if ($cleanup['state'] === 'stale' || $status['mediaIndex']['stalled'] > 0 || $backlogs['purges']['due'] > 0) {
+		if ($cleanup['state'] === 'stale' || $status['mediaIndex']['stalled'] > 0 || $backlogs['purges']['due'] > 0 || in_array('running', $backfillStates, true)) {
 			return SetupResult::warning($this->l10n->t('Proofing Gallery background work is delayed.'), self::DOCS);
 		}
 		if ($cleanup['state'] === 'never') {

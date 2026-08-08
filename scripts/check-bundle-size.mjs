@@ -37,9 +37,9 @@ const publicGzipSize = await eagerGzipSize(publicEntry)
 // The shared gallery header and lazy review-workflow entry point add small
 // eager loader metadata and scoped collaboration-delta merging while keeping
 // lightbox and workflow interaction code outside first paint.
-// zlib output differs by a few bytes across the supported Node 24 patch line.
-// Keep a sub-0.4-KiB tolerance while preserving the 57 KiB performance target.
-const publicGzipBudget = 57 * 1024 + 384
+// Owner-facing localization additions are shared with the public bootstrap.
+// Keep a fixed 58 KiB ceiling so incremental growth remains visible in CI.
+const publicGzipBudget = 58 * 1024
 
 if (rawSize > rawBudget) {
 	throw new Error(`Owner entry ${rawSize} bytes exceeds ${rawBudget}-byte raw budget`)

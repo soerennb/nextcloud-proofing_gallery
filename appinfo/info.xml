@@ -69,12 +69,24 @@ und benannte Auswahlen, ohne Originaldateien zu kopieren oder zu verändern.
 		<exporter>OCA\ProofingGallery\OpenMetrics\CleanupSuccessMetric</exporter>
 		<exporter>OCA\ProofingGallery\OpenMetrics\DerivativeBytesMetric</exporter>
 	</openmetrics>
+	<background-jobs>
+		<job>OCA\ProofingGallery\BackgroundJob\PurgeGuestsJob</job>
+		<job>OCA\ProofingGallery\BackgroundJob\CleanupGalleryDataJob</job>
+		<job>OCA\ProofingGallery\BackgroundJob\SendNotificationDigestsJob</job>
+		<job>OCA\ProofingGallery\BackgroundJob\RevalidateCustomDomainsJob</job>
+		<job>OCA\ProofingGallery\BackgroundJob\DispatchIntegrationOutboxJob</job>
+		<job>OCA\ProofingGallery\BackgroundJob\ProcessPurgeRequestsJob</job>
+	</background-jobs>
 	<repair-steps>
 		<install>
 			<step>OCA\ProofingGallery\RepairStep\InitFilesMetadata</step>
+			<step>OCA\ProofingGallery\RepairStep\NormalizeBackgroundJobs</step>
+			<step>OCA\ProofingGallery\RepairStep\ScheduleProjectionBackfills</step>
 		</install>
 		<post-migration>
 			<step>OCA\ProofingGallery\RepairStep\InitFilesMetadata</step>
+			<step>OCA\ProofingGallery\RepairStep\NormalizeBackgroundJobs</step>
+			<step>OCA\ProofingGallery\RepairStep\ScheduleProjectionBackfills</step>
 		</post-migration>
 	</repair-steps>
 	<settings>

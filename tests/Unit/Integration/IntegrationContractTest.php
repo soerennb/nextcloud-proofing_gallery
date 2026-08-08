@@ -26,6 +26,9 @@ final class IntegrationContractTest extends TestCase {
 		self::assertTrue($capabilities['proofing_gallery']['integrations']['review_workflow']);
 		self::assertFalse($capabilities['proofing_gallery']['integrations']['files_sidebar']);
 		self::assertTrue($capabilities['proofing_gallery']['integrations']['context_chat']);
+		self::assertFalse($capabilities['proofing_gallery']['integrations']['context_agent']);
+		self::assertSame('experimental', $capabilities['proofing_gallery']['integrations']['context_agent_maturity']);
+		self::assertSame('stable', $capabilities['proofing_gallery']['integrations']['agent_api_maturity']);
 		self::assertFalse($capabilities['proofing_gallery']['integrations']['talk']);
 		self::assertSame('POST', $capabilities['client_integration']['proofing_gallery']['context-menu'][1]['method']);
 	}
@@ -46,6 +49,7 @@ final class IntegrationContractTest extends TestCase {
 		self::assertIsString($source);
 		self::assertStringContainsString('setPublic(false)', $source);
 		self::assertStringContainsString('deleteConversation($conversationId)', $source);
+		self::assertStringContainsString('deleteConversation($conversation->getId())', $source);
 		self::assertStringNotContainsString('getShareToken()', $source);
 		$privacy = file_get_contents(__DIR__ . '/../../../lib/Service/PrivacyService.php');
 		self::assertIsString($privacy);

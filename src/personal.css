@@ -32,14 +32,9 @@
 
 .notification-events { display: grid; gap: 4px; padding-top: 10px; border-top: 1px solid var(--color-border); }
 
-.personal-actions { position: fixed; z-index: 100; inset: auto 24px 20px auto; display: flex; align-items: center; gap: 7px; padding: 8px 8px 8px 16px; border: 1px solid var(--color-border-maxcontrast); border-radius: 10px; background: color-mix(in srgb, var(--color-main-background) 94%, transparent); box-shadow: 0 12px 42px var(--color-box-shadow); backdrop-filter: blur(18px); }
-
-.personal-actions span { margin-inline-end: 8px; font-weight: 600; }
 @media (max-width: 700px) {
 	#proofing-gallery-personal { max-width: 100%; padding: 0 16px 100px; }
 	.personal-fields, .personal-fields--two, .notification-groups { grid-template-columns: 1fr; }
 	.personal-folder { align-items: stretch; flex-wrap: wrap; }
 	.personal-folder > div { width: 100%; }
-	.personal-actions { inset-inline: 8px; bottom: 8px; }
-	.personal-actions span { margin-inline-end: auto; }
 }

@@ -321,7 +321,7 @@ kbd { padding: 2px 6px; border: 1px solid var(--color-border-maxcontrast); borde
 
 .culling-toolbar__primary { display: flex; min-height: 50px; align-items: center; gap: 4px; padding: 5px 10px; }
 
-.culling-toolbar__primary :deep(.button-vue) { color: #f5f7fa; }
+.culling-toolbar__primary :is(.button-vue, .button-vue__wrapper, .button-vue__text) { color: #f5f7fa !important; }
 
 .culling-toolbar__secondary {
 	position: absolute;
@@ -381,6 +381,19 @@ kbd { padding: 2px 6px; border: 1px solid var(--color-border-maxcontrast); borde
 .culling-workspace--focus .culling-toolbar { position: relative; inset: auto; width: 100%; max-width: none; opacity: 1; }
 
 .culling-workspace--focus .culling-stage { height: 100%; }
+
+.culling-workspace--chrome-hidden,
+.culling-workspace--focus.culling-workspace--chrome-hidden {
+	grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.culling-workspace--chrome-hidden > :is(.culling-header, .culling-toolbar, .shortcut-sheet, .xmp-sync, .guest-signal),
+.culling-workspace--chrome-hidden .culling-loupe__controls,
+.culling-workspace--chrome-hidden .culling-selection { display: none; }
+
+.culling-workspace--chrome-hidden .culling-loupe { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+
+.culling-workspace--chrome-hidden .culling-loupe__image { cursor: pointer; }
 
 @keyframes darkroom-image-in { from { opacity: .55; } }
 

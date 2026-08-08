@@ -5,14 +5,6 @@ declare(strict_types=1);
 namespace OCA\ProofingGallery\AppInfo;
 
 use OCA\ProofingGallery\Share\PublicShareTemplateProvider;
-use OCA\ProofingGallery\BackgroundJob\PurgeGuestsJob;
-use OCA\ProofingGallery\BackgroundJob\CleanupGalleryDataJob;
-use OCA\ProofingGallery\BackgroundJob\SendNotificationDigestsJob;
-use OCA\ProofingGallery\BackgroundJob\RevalidateCustomDomainsJob;
-use OCA\ProofingGallery\BackgroundJob\DispatchIntegrationOutboxJob;
-use OCA\ProofingGallery\BackgroundJob\BackfillLifecycleScheduleJob;
-use OCA\ProofingGallery\BackgroundJob\BackfillGalleryListProjectionJob;
-use OCA\ProofingGallery\BackgroundJob\ProcessPurgeRequestsJob;
 use OCA\ProofingGallery\Listener\PrincipalDeletionListener;
 use OCA\ProofingGallery\Db\GalleryMapper;
 use OCA\ProofingGallery\Notification\Notifier;
@@ -25,8 +17,6 @@ use OCA\ProofingGallery\Dashboard\GalleryAttentionWidget;
 use OCA\ProofingGallery\Reference\GalleryReferenceProvider;
 use OCA\ProofingGallery\Search\GallerySearchProvider;
 use OCA\Files\Event\LoadAdditionalScriptsEvent;
-use OCP\BackgroundJob\IJobList;
-use OCP\IConfig;
 use OCP\AppFramework\App;
 use OCP\AppFramework\Bootstrap\IBootContext;
 use OCP\AppFramework\Bootstrap\IBootstrap;
@@ -90,18 +80,5 @@ final class Application extends App implements IBootstrap {
 		$context->injectFn(static function (IProviderManager $providers): void {
 			$providers->registerResourceProvider(GalleryResourceProvider::class);
 		});
-		$context->getServerContainer()->get(IJobList::class)->add(PurgeGuestsJob::class);
-		$context->getServerContainer()->get(IJobList::class)->add(CleanupGalleryDataJob::class);
-		$context->getServerContainer()->get(IJobList::class)->add(SendNotificationDigestsJob::class);
-		$context->getServerContainer()->get(IJobList::class)->add(RevalidateCustomDomainsJob::class);
-		$context->getServerContainer()->get(IJobList::class)->add(DispatchIntegrationOutboxJob::class);
-		$context->getServerContainer()->get(IJobList::class)->add(ProcessPurgeRequestsJob::class);
-		$config = $context->getServerContainer()->get(IConfig::class);
-		if ($config->getAppValue(self::APP_ID, BackfillLifecycleScheduleJob::COMPLETE_CONFIG_KEY, '') === '') {
-			$context->getServerContainer()->get(IJobList::class)->add(BackfillLifecycleScheduleJob::class, ['afterId' => 0]);
-		}
-		if ($config->getAppValue(self::APP_ID, BackfillGalleryListProjectionJob::STATE_CONFIG_KEY, '') === '') {
-			$context->getServerContainer()->get(IJobList::class)->add(BackfillGalleryListProjectionJob::class, ['afterId' => 0]);
-		}
 	}
 }

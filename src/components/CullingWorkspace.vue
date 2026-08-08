@@ -6,10 +6,11 @@ import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import { cullingShortcut } from '../domain/cullingShortcuts.ts'
+import { defaultCullState, effectiveCullingFilmstripPlacement } from '../domain/cullingWorkspace.ts'
 import { fetchGuestRatings, fetchIndexedMedia, fetchMediaCulling, fetchSemanticStatus, fetchUserPreferences, ownerPreviewUrl, previewGuestRatingPromotion, promoteGuestRatings, rebuildGalleryMediaIndex, rebuildSemanticIndex, searchSemanticMedia, synchronizeCullingXmp, updateMediaCulling, updateUserPreferences } from '../services/galleryApi.ts'
 import type { CullColor, CullingXmpReport, CullPick, Gallery, GuestRatingAggregate, GuestRatingPromotion, IndexedMediaItem, MediaCull, UserPreferences } from '../types.ts'
 import CullingFilmstrip from './CullingFilmstrip.vue'
-import ProgressiveImage from './ProgressiveImage.vue'
+import CullingLoupe from './CullingLoupe.vue'
 
 const props = defineProps<{ gallery: Gallery }>()
 const emit = defineEmits<{ exit: [] }>()
@@ -62,26 +63,13 @@ const semanticProvider = ref<'disabled' | 'local' | 'https'>('disabled')
 const filmstripPlacement = ref<UserPreferences['cullingFilmstripPlacement']>('auto')
 const filmstripSize = ref(112)
 const focusMode = ref(false)
+const chromeVisible = ref(true)
 const secondaryToolsOpen = ref(false)
 const browserFullscreen = ref(false)
 const viewportWidth = ref(typeof window === 'undefined' ? 1280 : window.innerWidth)
-let pointerStart: { x: number; y: number } | null = null
 let controller: AbortController | undefined
 
-function defaultState(fileId: number): MediaCull {
-	return {
-		fileId,
-		rating: 0,
-		color: 'none',
-		pick: 'none',
-		source: 'app',
-		revision: 0,
-		sourceEtag: null,
-		sidecarEtag: null,
-		updatedAt: 0,
-	}
-}
-const stateFor = (fileId: number) => states.value[fileId] ?? defaultState(fileId)
+const stateFor = (fileId: number) => states.value[fileId] ?? defaultCullState(fileId)
 const filteredItems = computed(() => items.value.filter(item => {
 	const state = stateFor(item.id)
 	return (ratingFilter.value < 0 || state.rating === ratingFilter.value)
@@ -91,11 +79,7 @@ const filteredItems = computed(() => items.value.filter(item => {
 }))
 const activeIndex = computed(() => filteredItems.value.findIndex(item => item.id === activeId.value))
 const activeItem = computed(() => activeIndex.value < 0 ? null : filteredItems.value[activeIndex.value])
-const effectiveFilmstripPlacement = computed<'side' | 'bottom'>(() => {
-	if (filmstripPlacement.value === 'bottom') return 'bottom'
-	if (filmstripPlacement.value === 'side') return viewportWidth.value >= 900 ? 'side' : 'bottom'
-	return viewportWidth.value >= 1180 ? 'side' : 'bottom'
-})
+const effectiveFilmstripPlacement = computed(() => effectiveCullingFilmstripPlacement(filmstripPlacement.value, viewportWidth.value))
 const targetIds = computed(() => selectedIds.value.length ? selectedIds.value : activeId.value === null ? [] : [activeId.value])
 const progress = computed(() => {
 	const reviewed = items.value.filter(item => {
@@ -285,7 +269,7 @@ async function mutate(changes: Partial<Pick<MediaCull, 'rating' | 'color' | 'pic
 async function reloadStates(ids: number[]) {
 	try {
 		const fresh = await fetchMediaCulling(props.gallery.id, ids)
-		const replacements = Object.fromEntries(ids.map(id => [id, defaultState(id)]))
+		const replacements = Object.fromEntries(ids.map(id => [id, defaultCullState(id)]))
 		states.value = { ...states.value, ...replacements, ...Object.fromEntries(fresh.map(state => [state.fileId, state])) }
 	} catch { /* The optimistic rollback remains visible and retryable. */ }
 }
@@ -404,23 +388,7 @@ function moveActive(delta: number) {
 	activeId.value = filteredItems.value[next].id
 }
 
-function updateViewportWidth() {
-	viewportWidth.value = window.innerWidth
-}
-
-function onPointerStart(event: PointerEvent) {
-	if (event.pointerType === 'mouse') return
-	pointerStart = { x: event.clientX, y: event.clientY }
-}
-
-function onPointerEnd(event: PointerEvent) {
-	if (!pointerStart || event.pointerType === 'mouse') return
-	const dx = event.clientX - pointerStart.x
-	const dy = event.clientY - pointerStart.y
-	pointerStart = null
-	if (Math.abs(dx) < 52 || Math.abs(dx) <= Math.abs(dy) * 1.25) return
-	moveActive(dx < 0 ? 1 : -1)
-}
+function updateViewportWidth() { viewportWidth.value = window.innerWidth }
 
 async function toggleBrowserFullscreen() {
 	if (document.fullscreenElement) await document.exitFullscreen()
@@ -470,7 +438,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-	<section class="culling-workspace" :class="{ 'culling-workspace--focus': focusMode }" aria-labelledby="culling-title">
+	<section class="culling-workspace" :class="{ 'culling-workspace--focus': focusMode, 'culling-workspace--chrome-hidden': !chromeVisible }" aria-labelledby="culling-title">
 		<header class="culling-header">
 			<div class="culling-header__identity">
 				<button type="button"
@@ -680,67 +648,17 @@ onBeforeUnmount(() => {
 		</div>
 		<template v-else>
 			<div class="culling-stage" :class="`culling-stage--${effectiveFilmstripPlacement}`" :style="{ '--filmstrip-size': `${filmstripSize}px` }">
-				<section v-if="activeItem" class="culling-loupe" :aria-label="t('proofing_gallery', 'Focused photo')">
-					<div class="culling-loupe__image"
-						@pointerdown="onPointerStart"
-						@pointerup="onPointerEnd"
-						@pointercancel="pointerStart = null">
-						<ProgressiveImage :key="activeItem.id"
-							:src="ownerPreviewUrl(gallery.id, activeItem.id, 1600, 1100)"
-							:alt="activeItem.name"
-							priority />
-						<span v-if="stateFor(activeItem.id).pick !== 'none'" class="decision-badge" :class="`decision-badge--${stateFor(activeItem.id).pick}`">{{ stateFor(activeItem.id).pick === 'pick' ? 'PICK' : 'REJECT' }}</span>
-					</div>
-					<div class="culling-loupe__controls">
-						<div><strong>{{ activeItem.name }}</strong><small>{{ activeItem.relativePath }}</small></div>
-						<div class="culling-navigation" :aria-label="t('proofing_gallery', 'Photo navigation')">
-							<button type="button"
-								:disabled="activeIndex <= 0"
-								:aria-label="t('proofing_gallery', 'Previous photo')"
-								@click="moveActive(-1)">
-								←
-							</button>
-							<span>{{ activeIndex + 1 }} / {{ filteredItems.length }}</span>
-							<button type="button"
-								:disabled="activeIndex >= filteredItems.length - 1"
-								:aria-label="t('proofing_gallery', 'Next photo')"
-								@click="moveActive(1)">
-								→
-							</button>
-						</div>
-						<div class="rating-buttons" :aria-label="t('proofing_gallery', 'Set rating')">
-							<button v-for="rating in 6"
-								:key="rating - 1"
-								type="button"
-								:class="{ active: stateFor(activeItem.id).rating === rating - 1 }"
-								:aria-label="t('proofing_gallery', '{rating} stars', { rating: rating - 1 })"
-								@click="mutate({ rating: rating - 1 })">
-								{{ rating - 1 || '–' }}<span v-if="rating > 1">★</span>
-							</button>
-						</div>
-						<div class="decision-buttons">
-							<button type="button"
-								:class="{ active: stateFor(activeItem.id).pick === 'pick' }"
-								:aria-label="t('proofing_gallery', 'Pick')"
-								@click="mutate({ pick: stateFor(activeItem.id).pick === 'pick' ? 'none' : 'pick' })">
-								✓ {{ t('proofing_gallery', 'Pick') }}
-							</button><button type="button"
-								:class="{ active: stateFor(activeItem.id).pick === 'reject' }"
-								:aria-label="t('proofing_gallery', 'Reject')"
-								@click="mutate({ pick: stateFor(activeItem.id).pick === 'reject' ? 'none' : 'reject' })">
-								× {{ t('proofing_gallery', 'Reject') }}
-							</button>
-						</div>
-						<div class="color-buttons" :aria-label="t('proofing_gallery', 'Set color label')">
-							<button v-for="color in colors"
-								:key="color.value"
-								type="button"
-								:class="[`color-${color.value}`, { active: stateFor(activeItem.id).color === color.value }]"
-								:aria-label="color.label"
-								@click="mutate({ color: color.value })" />
-						</div>
-					</div>
-				</section>
+				<CullingLoupe
+					v-if="activeItem"
+					:item="activeItem"
+					:state="stateFor(activeItem.id)"
+					:index="activeIndex"
+					:count="filteredItems.length"
+					:preview-url="ownerPreviewUrl(gallery.id, activeItem.id, 1600, 1100)"
+					:colors="colors"
+					@navigate="moveActive"
+					@mutate="mutate"
+					@toggle-chrome="chromeVisible = !chromeVisible" />
 				<CullingFilmstrip
 					:items="filteredItems"
 					:states="states"
@@ -755,7 +673,6 @@ onBeforeUnmount(() => {
 					@select="toggleSelected"
 					@load-more="loadPage(false)" />
 			</div>
-
 			<div class="culling-selection">
 				<span>{{ t('proofing_gallery', '{visible} visible · {loaded} of {total} loaded', { visible: filteredItems.length, loaded: items.length, total }) }}</span><span v-if="selectedIds.length">{{ t('proofing_gallery', '{count} selected', { count: selectedIds.length }) }} <button type="button" @click="selectedIds = []">{{ t('proofing_gallery', 'Clear') }}</button></span>
 			</div>
@@ -766,4 +683,4 @@ onBeforeUnmount(() => {
 	</section>
 </template>
 
-<style scoped src="./styles/CullingWorkspace.css"></style>
+<style src="./styles/CullingWorkspace.css"></style>

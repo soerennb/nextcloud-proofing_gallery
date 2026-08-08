@@ -33,6 +33,7 @@ final class HealthService {
 		private IntegrationOutboxRepository $integrationOutbox,
 		private ReviewRoundRepository $reviewRounds,
 		private RetentionRepository $retention,
+		private BackgroundMaintenanceHealthService $maintenance,
 	) {
 	}
 
@@ -106,6 +107,7 @@ final class HealthService {
 			'retention' => $this->retention->health(),
 			'backlogs' => $this->backlogs(),
 			'cleanup' => $this->cleanupTelemetry->status(),
+			'maintenance' => $this->maintenance->status(),
 		];
 		return $this->operationalStatus;
 	}

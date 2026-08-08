@@ -29,6 +29,7 @@ product demos, and App Store screenshots, use the separate persistent studio:
 
 ```bash
 make studio-up
+make studio-doctor
 make studio-library-check
 make studio-seed
 make studio-browser-check
@@ -40,6 +41,14 @@ It uses an isolated Compose project and named volumes, serves only on
 Defaults are `studio` / `studio-demo`; local overrides belong in the ignored
 `.env.studio`. `studio-reset` removes only studio volumes and requires
 `CONFIRM_STUDIO_RESET=yes`.
+
+The disposable development stack intentionally follows current image tags;
+use `make dev-pull` to refresh it. The persistent Studio reads reviewed
+linux/amd64 digests from `.env.studio.images`. `make studio-refresh` pulls and
+recreates those containers while preserving volumes. It never applies pending
+app migrations: inspect them with `make studio-migration-status`, apply them
+explicitly with `make studio-migrate`, then use `make studio-doctor` to inspect
+image provenance, versions, schema state, projection progress, and cron jobs.
 
 Generated demo images live in the ignored `.local/demo-library/` directory.
 Their prompts, dimensions, provenance, and checksums are versioned in
@@ -141,9 +150,11 @@ persistent database schema.
 
 Set the same semantic version in `appinfo/info.xml`, `package.json`, and
 `package-lock.json`, update the changelog, then run `make verify-package`.
-Run `make test-upgrade` as well when a release adds database migrations; it
-verifies the previous 0.2 Beta.3 schema and a preserved gallery against the
-current App Store artifact in an isolated Nextcloud 34 instance.
+Run `make test-upgrade` as well when a release adds database migrations. The
+release gate downloads the published 0.7.0 package and `SHA256SUMS`, verifies
+the checksum, and tests preserved galleries against the current package in an
+isolated Nextcloud 34 instance without importing the sanitized public Git
+history into the internal repository.
 Signing is performed afterward with the maintainer's Nextcloud certificate and
 private key outside this repository. `make appstore` remains the credential-free
 unsigned build. Once the official certificate is available, use

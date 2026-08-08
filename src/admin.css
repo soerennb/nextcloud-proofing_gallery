@@ -84,9 +84,7 @@
 
 .admin-documentation code { overflow-wrap: anywhere; }
 
-.admin-settings__save { position: fixed; z-index: 100; inset: auto 24px 20px auto; display: flex; align-items: center; gap: 7px; padding: 8px 8px 8px 16px; border: 1px solid var(--color-border-maxcontrast); border-radius: 10px; background: color-mix(in srgb, var(--color-main-background) 94%, transparent); box-shadow: 0 12px 42px var(--color-box-shadow); backdrop-filter: blur(18px); }
-
-.admin-settings__save span { margin-inline-end: 8px; font-weight: 600; }
+.admin-status-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-bottom: 12px; color: var(--color-text-maxcontrast); font-size: 12px; }
 
 @media (max-width: 760px) {
 	#proofing-gallery-admin { padding: 0 16px 100px; }
@@ -99,10 +97,5 @@
 	.admin-facts div:nth-child(n) { padding: 8px 0; border: 0; border-bottom: 1px solid var(--color-border); }
 	.admin-domain { grid-template-columns: 1fr; }
 	.admin-domain > div:last-child { flex-wrap: wrap; }
-	.admin-settings__save { inset-inline: 8px; bottom: 8px; }
-	.admin-settings__save span { margin-inline-end: auto; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.admin-settings__save { backdrop-filter: none; }
+	.admin-status-actions { justify-content: space-between; }
 }

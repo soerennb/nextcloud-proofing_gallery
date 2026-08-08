@@ -170,7 +170,54 @@
 	color: var(--color-main-text);
 }
 
-.settings-tabs .settings-tabs__advanced { margin-inline-start: auto; color: var(--color-main-text); }
+.settings-more {
+	position: relative;
+	margin-inline-start: auto;
+}
+
+.settings-more > summary {
+	display: flex;
+	min-height: 44px;
+	align-items: center;
+	gap: 7px;
+	border-bottom: 2px solid transparent;
+	color: var(--color-main-text);
+	font-weight: 600;
+	cursor: pointer;
+	list-style: none;
+}
+
+.settings-more > summary::-webkit-details-marker { display: none; }
+
+.settings-more > summary::after { content: '⌄'; font-size: 14px; }
+
+.settings-more--active > summary { border-bottom-color: var(--color-primary-element); }
+
+.settings-more > div {
+	position: absolute;
+	z-index: 30;
+	inset: calc(100% + 5px) 0 auto auto;
+	display: grid;
+	min-width: 190px;
+	padding: 5px;
+	border: 1px solid var(--color-border-maxcontrast);
+	border-radius: 8px;
+	background: var(--color-main-background);
+	box-shadow: 0 2px 8px rgb(0 0 0 / 12%);
+}
+
+.settings-more > div button {
+	min-height: 40px;
+	padding: 0 10px;
+	border: 0;
+	border-radius: 6px;
+	background: transparent;
+	color: var(--color-main-text);
+	text-align: start;
+}
+
+.settings-more > div button:hover,
+.settings-more > div button[aria-current='page'] { background: var(--color-background-hover); }
 
 .settings-content {
 	padding-top: 28px;

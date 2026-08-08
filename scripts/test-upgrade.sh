@@ -17,10 +17,44 @@ project_name="pg-upgrade-${database}-$$"
 app_source="${upgrade_root}/proofing_gallery"
 expected_version="$(php -r '$xml=simplexml_load_file($argv[1]); echo (string)$xml->version;' "${repo_dir}/appinfo/info.xml")"
 upgrade_from_ref="${UPGRADE_FROM_REF:-}"
+upgrade_from_archive_url="${UPGRADE_FROM_ARCHIVE_URL:-}"
+upgrade_from_checksums_url="${UPGRADE_FROM_CHECKSUMS_URL:-}"
 previous_version=""
 baseline_has_legacy_repair="false"
 
-if [[ -n "${upgrade_from_ref}" ]]; then
+if [[ -n "${upgrade_from_archive_url}" ]]; then
+	if [[ -z "${upgrade_from_checksums_url}" ]]; then
+		echo "UPGRADE_FROM_CHECKSUMS_URL is required with UPGRADE_FROM_ARCHIVE_URL." >&2
+		exit 2
+	fi
+	baseline_archive="${upgrade_root}/baseline.tar.gz"
+	baseline_checksums="${upgrade_root}/SHA256SUMS"
+	curl --fail --location --silent --show-error "${upgrade_from_archive_url}" --output "${baseline_archive}"
+	curl --fail --location --silent --show-error "${upgrade_from_checksums_url}" --output "${baseline_checksums}"
+	baseline_name="$(basename "${upgrade_from_archive_url%%\?*}")"
+	expected_checksum="$(awk -v name="${baseline_name}" '$2 == name || $2 == "*" name { print $1; exit }' "${baseline_checksums}")"
+	if [[ ! "${expected_checksum}" =~ ^[0-9a-fA-F]{64}$ ]]; then
+		echo "No checksum for ${baseline_name} was found in the released SHA256SUMS." >&2
+		exit 2
+	fi
+	actual_checksum="$(sha256sum "${baseline_archive}" | awk '{print $1}')"
+	if [[ "${actual_checksum,,}" != "${expected_checksum,,}" ]]; then
+		echo "Released upgrade baseline checksum does not match." >&2
+		exit 2
+	fi
+	if tar -tzf "${baseline_archive}" | grep -Eq '(^|/)\.\.(/|$)|^/'; then
+		echo "Released upgrade baseline contains unsafe paths." >&2
+		exit 2
+	fi
+	tar -xzf "${baseline_archive}" -C "${upgrade_root}"
+	if [[ ! -f "${app_source}/appinfo/info.xml" ]]; then
+		echo "Released upgrade baseline does not contain proofing_gallery/appinfo/info.xml." >&2
+		exit 2
+	fi
+	previous_version="$(php -r '$xml=simplexml_load_file($argv[1]); echo (string)$xml->version;' "${app_source}/appinfo/info.xml")"
+	upgrade_from_ref="verified release archive"
+	[[ -f "${app_source}/lib/Migration/Version000118Date20260806.php" ]] && baseline_has_legacy_repair="true"
+elif [[ -n "${upgrade_from_ref}" ]]; then
 	previous_version="$(git -C "${repo_dir}" show "${upgrade_from_ref}:appinfo/info.xml" \
 		| php -r '$xml=simplexml_load_string(stream_get_contents(STDIN)); echo (string)$xml->version;')"
 else
@@ -35,12 +69,23 @@ else
 	done < <(git -C "${repo_dir}" tag --merged HEAD --sort=-version:refname --list 'v[0-9]*')
 fi
 
+if [[ "${UPGRADE_VERIFY_BASELINE_ONLY:-0}" == "1" ]]; then
+	if [[ -z "${upgrade_from_ref}" || -z "${previous_version}" ]]; then
+		echo "No upgrade baseline was selected for verification." >&2
+		rm -rf -- "${upgrade_root}"
+		exit 2
+	fi
+	echo "Verified released upgrade baseline ${previous_version} (${upgrade_from_ref})."
+	rm -rf -- "${upgrade_root}"
+	exit 0
+fi
+
 if [[ -z "${upgrade_from_ref}" || "${previous_version}" == "${expected_version}" ]]; then
-	echo "No earlier app version is available for the upgrade test; set UPGRADE_FROM_REF explicitly." >&2
+	echo "No earlier app version is available for the upgrade test; set a release archive URL or UPGRADE_FROM_REF explicitly." >&2
 	exit 2
 fi
 
-if git -C "${repo_dir}" cat-file -e "${upgrade_from_ref}:lib/Migration/Version000118Date20260806.php" 2>/dev/null; then
+if [[ "${upgrade_from_ref}" != "verified release archive" ]] && git -C "${repo_dir}" cat-file -e "${upgrade_from_ref}:lib/Migration/Version000118Date20260806.php" 2>/dev/null; then
 	baseline_has_legacy_repair="true"
 fi
 
@@ -57,8 +102,10 @@ if [[ ! -f "${archive}" ]]; then
 	"${repo_dir}/scripts/build-appstore.sh"
 fi
 
-install -d "${app_source}"
-git -C "${repo_dir}" archive "${upgrade_from_ref}" | tar -x -C "${app_source}"
+if [[ "${upgrade_from_ref}" != "verified release archive" ]]; then
+	install -d "${app_source}"
+	git -C "${repo_dir}" archive "${upgrade_from_ref}" | tar -x -C "${app_source}"
+fi
 
 compose() {
 	COMPOSE_PROJECT_NAME="${project_name}" APP_SOURCE="${app_source}" NEXTCLOUD_VERSION=34 \
@@ -162,7 +209,7 @@ compose exec -T --user www-data "${service}" php -r '
 	$assertLink("upgrade-archived-token", "suspended", "Primary link");
 	$assertLink("upgrade-existing-token", "active", "Existing link");
 	$health = \OC::$server->get(\OCA\ProofingGallery\Service\HealthService::class)->status();
-	if (!isset($health["backlogs"]["purges"], $health["retention"]["assigned"])) {
+	if (!isset($health["backlogs"]["purges"], $health["retention"]["assigned"], $health["maintenance"]["periodicJobs"], $health["maintenance"]["backfills"])) {
 		throw new \RuntimeException("Operational health diagnostics are incomplete after the upgrade");
 	}
 '

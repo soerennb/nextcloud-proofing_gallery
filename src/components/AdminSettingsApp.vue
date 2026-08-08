@@ -8,17 +8,21 @@ import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwit
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import NcSettingsSection from '@nextcloud/vue/components/NcSettingsSection'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { documentation } from 'virtual:proofing-documentation'
 
+import { adminSettingsCategoryPath, normalizeAdminSettingsCategory } from '../domain/adminSettingsNavigation.ts'
+import type { AdminSettingsCategory as Category } from '../domain/adminSettingsNavigation.ts'
 import type { AdminSettingsState } from '../types/adminSettings.ts'
+import SettingsSaveBar from './SettingsSaveBar.vue'
 
 const props = defineProps<{ initialState: AdminSettingsState }>()
-type Category = 'general' | 'media' | 'security' | 'operations'
-const category = ref<Category>('general')
+const category = ref<Category>(normalizeAdminSettingsCategory(window.location.hash))
 const saved = ref(structuredClone(props.initialState))
 const draft = ref(structuredClone(props.initialState))
 const saving = ref(false)
+const refreshing = ref(false)
+const refreshedAt = ref<number | null>(null)
 const documentationLanguage = ref<'de' | 'en'>(getLanguage().toLowerCase().startsWith('de') ? 'de' : 'en')
 const dirty = computed(() => JSON.stringify(draft.value) !== JSON.stringify(saved.value))
 const settings = computed(() => draft.value.instanceSettings)
@@ -65,6 +69,34 @@ function scaledPolicy(key: string, scale: number) { return Math.round(policies.v
 function setScaledPolicy(key: string, scale: number, value: string | number) { policies.value[key] = Number(value) * scale }
 function discard() { draft.value = structuredClone(saved.value) }
 
+function setCategory(next: Category, historyMode: 'push' | 'replace' = 'push') {
+	category.value = next
+	const path = adminSettingsCategoryPath(next)
+	if (window.location.hash !== path) history[historyMode === 'push' ? 'pushState' : 'replaceState'](null, '', path)
+	if (next === 'operations') refreshStatus()
+}
+
+function syncCategoryFromHistory() {
+	setCategory(normalizeAdminSettingsCategory(window.location.hash), 'replace')
+}
+
+async function refreshStatus() {
+	if (refreshing.value) return
+	refreshing.value = true
+	try {
+		const { data } = await axios.get<AdminSettingsState>(generateOcsUrl('/apps/proofing_gallery/api/v1/admin/settings'))
+		draft.value.health = data.health
+		draft.value.coreSharing = data.coreSharing
+		draft.value.retentionConfiguration = data.retentionConfiguration
+		saved.value.health = structuredClone(data.health)
+		saved.value.coreSharing = structuredClone(data.coreSharing)
+		saved.value.retentionConfiguration = structuredClone(data.retentionConfiguration)
+		refreshedAt.value = Date.now()
+	} catch {
+		showError(t('proofing_gallery', 'System status could not be refreshed.'))
+	} finally { refreshing.value = false }
+}
+
 async function save() {
 	if (!dirty.value || saving.value) return
 	saving.value = true
@@ -100,6 +132,12 @@ async function domainAction(id: number, action: 'verify' | 'revoke') {
 		window.location.reload()
 	} catch { showError(t('proofing_gallery', 'The domain action could not be completed.')) }
 }
+
+onMounted(() => {
+	window.addEventListener('popstate', syncCategoryFromHistory)
+	setCategory(category.value, 'replace')
+})
+onBeforeUnmount(() => window.removeEventListener('popstate', syncCategoryFromHistory))
 </script>
 
 <template>
@@ -112,7 +150,7 @@ async function domainAction(id: number, action: 'verify' | 'revoke') {
 				:key="item.id"
 				type="button"
 				:aria-current="category === item.id ? 'page' : undefined"
-				@click="category = item.id">
+				@click="setCategory(item.id)">
 				<strong>{{ item.label }}</strong><span>{{ item.description }}</span>
 			</button>
 		</nav>
@@ -209,6 +247,12 @@ async function domainAction(id: number, action: 'verify' | 'revoke') {
 
 			<template v-else>
 				<NcSettingsSection :name="t('proofing_gallery', 'System status')" :description="t('proofing_gallery', 'Start with conditions that need an administrator’s attention.')">
+					<div class="admin-status-actions">
+						<span>{{ refreshedAt ? t('proofing_gallery', 'Updated {time}', { time: new Date(refreshedAt).toLocaleTimeString() }) : t('proofing_gallery', 'Status from page load') }}</span>
+						<NcButton variant="tertiary" :disabled="refreshing" @click="refreshStatus">
+							{{ refreshing ? t('proofing_gallery', 'Refreshing…') : t('proofing_gallery', 'Refresh status') }}
+						</NcButton>
+					</div>
 					<NcNoteCard :type="draft.health.cleanup.state === 'healthy' ? 'success' : 'warning'">
 						<strong>{{ t('proofing_gallery', 'Background cleanup') }}</strong><p>{{ draft.health.cleanup.state }} · {{ draft.health.cleanup.lastRunAt ? new Date(draft.health.cleanup.lastRunAt * 1000).toLocaleString() : t('proofing_gallery', 'Not run yet') }}</p>
 					</NcNoteCard><NcNoteCard :type="draft.health.integrations.outbox.pending > 0 ? 'warning' : 'success'">
@@ -249,12 +293,9 @@ async function domainAction(id: number, action: 'verify' | 'revoke') {
 			</template>
 		</div>
 
-		<footer v-if="dirty" class="admin-settings__save">
-			<span>{{ t('proofing_gallery', 'Unsaved changes') }}</span><NcButton :disabled="saving" @click="discard">
-				{{ t('proofing_gallery', 'Discard') }}
-			</NcButton><NcButton variant="primary" :disabled="saving" @click="save">
-				{{ saving ? t('proofing_gallery', 'Saving…') : t('proofing_gallery', 'Save changes') }}
-			</NcButton>
-		</footer>
+		<SettingsSaveBar :visible="dirty"
+			:saving="saving"
+			@discard="discard"
+			@save="save" />
 	</div>
 </template>

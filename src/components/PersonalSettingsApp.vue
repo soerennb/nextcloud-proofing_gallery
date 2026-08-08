@@ -9,6 +9,8 @@ import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import NcSettingsSection from '@nextcloud/vue/components/NcSettingsSection'
 import { computed, ref } from 'vue'
 
+import SettingsSaveBar from './SettingsSaveBar.vue'
+
 interface NotificationChannel { enabled: boolean; events: string[]; frequency?: string }
 interface PersonalPreferences {
 	defaultPurpose: string | null
@@ -123,12 +125,9 @@ async function save() {
 			</div>
 		</NcSettingsSection>
 
-		<footer v-if="dirty" class="personal-actions">
-			<span>{{ t('proofing_gallery', 'Unsaved changes') }}</span><NcButton :disabled="saving" @click="discard">
-				{{ t('proofing_gallery', 'Discard') }}
-			</NcButton><NcButton variant="primary" :disabled="saving" @click="save">
-				{{ saving ? t('proofing_gallery', 'Saving…') : t('proofing_gallery', 'Save changes') }}
-			</NcButton>
-		</footer>
+		<SettingsSaveBar :visible="dirty"
+			:saving="saving"
+			@discard="discard"
+			@save="save" />
 	</div>
 </template>

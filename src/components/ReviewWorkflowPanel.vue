@@ -66,12 +66,20 @@ async function addCalendar(link: ReviewLinkOverview) {
 async function addDeck(link: ReviewLinkOverview) {
 	if (!selectedBoard.value || !selectedStack.value) return
 	busyLink.value = link.linkId
+	let createdCard: { boardId: number; stackId: number; cardId: number } | null = null
 	try {
 		const due = link.dueDate ? `${link.dueDate}T17:00:00.000Z` : null
 		const { data } = await axios.post<{ id: number }>(generateUrl(`/apps/deck/api/v1.0/boards/${selectedBoard.value}/stacks/${selectedStack.value}/cards`), { title: link.name, type: 'plain', order: 999, description: t('proofing_gallery', 'Client review for gallery #{id}', { id: props.galleryId }), duedate: due }, { headers: { 'OCS-APIRequest': 'true' } })
+		createdCard = { boardId: selectedBoard.value, stackId: selectedStack.value, cardId: data.id }
 		integrations.value = await registerReviewDeckCard(props.galleryId, link.linkId, selectedBoard.value, selectedStack.value, data.id)
+		createdCard = null
 		showSuccess(t('proofing_gallery', 'Review card created in Deck.'))
-	} catch { showError(t('proofing_gallery', 'The Deck card could not be created.')) } finally { busyLink.value = null }
+	} catch {
+		if (createdCard) {
+			await axios.delete(generateUrl(`/apps/deck/api/v1.0/boards/${createdCard.boardId}/stacks/${createdCard.stackId}/cards/${createdCard.cardId}`), { headers: { 'OCS-APIRequest': 'true' } }).catch(() => undefined)
+		}
+		showError(t('proofing_gallery', 'The Deck card could not be created.'))
+	} finally { busyLink.value = null }
 }
 
 function linked(linkId: number, provider: 'calendar' | 'deck' | 'talk') { return integrations.value?.links.find(item => item.linkId === linkId && item.provider === provider) }
@@ -126,7 +134,7 @@ onMounted(load)
 		</div>
 		<div v-else-if="!enabledLinks.length" class="review-panel__empty">
 			<strong>{{ t('proofing_gallery', 'No review round is active') }}</strong>
-			<span>{{ t('proofing_gallery', 'Enable review rounds on a client link in Access.') }}</span>
+			<span>{{ t('proofing_gallery', 'Enable review rounds on a client link in Share.') }}</span>
 		</div>
 		<div v-else class="review-panel__list">
 			<div v-if="integrations?.calendar.available || integrations?.deck.available" class="review-panel__integrations">

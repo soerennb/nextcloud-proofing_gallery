@@ -14,6 +14,36 @@ async function state(): Promise<{ galleryId: number, token: string, folderId: nu
 	return JSON.parse(await readFile(path.join(process.cwd(), 'test-results-e2e-state.json'), 'utf8'))
 }
 
+test('installed Nextcloud collaboration apps are discovered @ecosystem', async ({ request, baseURL }) => {
+	test.skip(process.env.E2E_ECOSYSTEM !== '1', 'Set E2E_ECOSYSTEM=1 with Calendar, Deck, and Talk installed')
+	const stable = await state()
+	const response = await request.get(`${baseURL}/ocs/v2.php/apps/proofing_gallery/api/v1/galleries/${stable.galleryId}/review-integrations?format=json`, { headers: apiHeaders })
+	expect(response.status()).toBe(200)
+	const integrations = await response.json() as { calendar: { available: boolean }; deck: { available: boolean }; talk: { available: boolean } }
+	expect(integrations.calendar.available).toBe(true)
+	expect(integrations.deck.available).toBe(true)
+	expect(integrations.talk.available).toBe(true)
+})
+
+test('application boot does not reset periodic background-job timestamps', async ({ request, baseURL }) => {
+	const listJobs = async () => {
+		const result = await execFileAsync('docker', [
+			'compose', 'exec', '-T', '--user', 'www-data', 'nextcloud', 'php', 'occ', 'background-job:list', '--output=json',
+		], { cwd: process.cwd() })
+		return JSON.parse(result.stdout) as Array<{ id: number; class: string; last_run: number }>
+	}
+	const jobClass = 'OCA\\ProofingGallery\\BackgroundJob\\CleanupGalleryDataJob'
+	const before = (await listJobs()).find(item => item.class === jobClass)
+	expect(before).toBeDefined()
+	for (let index = 0; index < 5; index++) {
+		expect((await request.get(`${baseURL}/apps/proofing_gallery/`)).status()).toBeLessThan(500)
+	}
+	const after = (await listJobs()).find(item => item.class === jobClass)
+	expect(after).toBeDefined()
+	expect(after!.id).toBe(before!.id)
+	expect(after!.last_run).toBe(before!.last_run)
+})
+
 test('archiving suspends native and app access and restore keeps the token', async ({ request, baseURL }) => {
 	const stable = await state()
 	const galleries = `${baseURL}/ocs/v2.php/apps/proofing_gallery/api/v1/galleries`
@@ -68,6 +98,40 @@ test('archiving suspends native and app access and restore keeps the token', asy
 
 	await request.delete(`${galleries}/${galleryId}/publish?format=json`, { headers: apiHeaders })
 	await request.delete(`${galleries}/${galleryId}?format=json`, { headers: apiHeaders })
+})
+
+test('scheduled privacy purge removes app data but preserves original files', async ({ request, baseURL }) => {
+	test.setTimeout(120_000)
+	const stable = await state()
+	const galleries = `${baseURL}/ocs/v2.php/apps/proofing_gallery/api/v1/galleries`
+	const created = await request.post(`${galleries}?format=json`, {
+		headers: { ...apiHeaders, 'Content-Type': 'application/json' },
+		data: { folderId: stable.folderId, title: `E2E Purge ${Date.now()}` },
+	})
+	expect(created.status()).toBe(201)
+	const galleryId = (await created.json() as { id: number }).id
+	await request.post(`${galleries}/${galleryId}/publish?format=json`, { headers: apiHeaders })
+	expect((await request.delete(`${galleries}/${galleryId}?format=json`, { headers: apiHeaders })).status()).toBe(200)
+	const scheduled = await request.post(`${galleries}/${galleryId}/privacy/purge?format=json`, { headers: apiHeaders })
+	expect(scheduled.status()).toBe(201)
+	const requestId = (await scheduled.json() as { id: number }).id
+
+	const php = 'require "/var/www/html/lib/base.php"; $db=\\OC::$server->get(\\OCP\\IDBConnection::class); $q=$db->getQueryBuilder(); $q->update("proofing_purge_requests")->set("execute_after", $q->createNamedParameter(0, \\OCP\\DB\\QueryBuilder\\IQueryBuilder::PARAM_INT))->where($q->expr()->eq("id", $q->createNamedParameter((int)$argv[1], \\OCP\\DB\\QueryBuilder\\IQueryBuilder::PARAM_INT)))->executeStatement();'
+	await execFileAsync('docker', ['compose', 'exec', '-T', '--user', 'www-data', 'nextcloud', 'php', '-r', php, String(requestId)], { cwd: process.cwd() })
+
+	for (let iteration = 0; iteration < 50; iteration++) {
+		const list = await execFileAsync('docker', ['compose', 'exec', '-T', '--user', 'www-data', 'nextcloud', 'php', 'occ', 'background-job:list', '--output=json'], { cwd: process.cwd() })
+		const jobs = JSON.parse(list.stdout) as Array<{ id: number; class: string }>
+		const job = jobs.find(item => item.class.endsWith(iteration === 0 ? 'ProcessPurgeRequestsJob' : 'ContinuePurgeRequestsJob'))
+		if (!job) {
+			if (iteration === 0) throw new Error('Purge worker is not registered')
+			break
+		}
+		await execFileAsync('docker', ['compose', 'exec', '-T', '--user', 'www-data', 'nextcloud', 'php', 'occ', 'background-job:execute', '--force-execute', String(job.id)], { cwd: process.cwd() })
+	}
+
+	expect((await request.get(`${galleries}/${galleryId}?format=json`, { headers: apiHeaders })).status()).toBe(404)
+	expect((await request.get(`${baseURL}/remote.php/dav/files/admin/ProofingGalleryE2E/proof.png`, { headers: apiHeaders })).status()).toBe(200)
 })
 
 test('source cache refreshes and a missing published source recovers without changing its token', async ({ request, baseURL }) => {
@@ -355,9 +419,16 @@ test('administrator policies reject out-of-range API values and health remains a
 	await expect(page.getByRole('heading', { name: 'Media search' })).toBeVisible()
 	await expect(page.getByLabel('Provider')).toHaveValue('disabled')
 	await page.getByRole('button', { name: /^Operations/ }).click()
+	await expect(page).toHaveURL(/#proofing-gallery\/operations$/)
 	await expect(page.getByRole('heading', { name: 'System status' })).toBeVisible()
+	const refreshResponse = page.waitForResponse(response => response.request().method() === 'GET' && response.url().includes('/api/v1/admin/settings'))
+	await page.getByRole('button', { name: 'Refresh status' }).click()
+	expect((await refreshResponse).status()).toBe(200)
 	await expect(page.getByText('Background cleanup')).toBeVisible()
 	await expect(page.getByRole('heading', { name: 'Custom gallery domains' })).toBeVisible()
+	await page.getByRole('button', { name: /^Security/ }).click()
+	await page.goBack()
+	await expect(page.getByRole('heading', { name: 'System status' })).toBeVisible()
 	const adminStyles = page.locator('link[rel="stylesheet"][href*="proofing_gallery-admin"]')
 	await expect(adminStyles).toHaveCount(1)
 	let violations = await new AxeBuilder({ page }).include('#proofing-gallery-admin').analyze()
@@ -395,6 +466,12 @@ test('photographer preferences persist through the personal settings API and pag
 		await page.getByRole('button', { name: 'Log in', exact: true }).click()
 		await expect(page.locator('#proofing-gallery-personal').getByRole('heading', { name: 'Proofing Gallery' })).toBeVisible()
 		await expect(page.getByLabel('Preferred purpose')).toHaveValue('selection')
+		await page.getByLabel('Preferred purpose').selectOption('delivery')
+		await expect(page.locator('.settings-save-bar')).toBeVisible()
+		await page.setViewportSize({ width: 390, height: 844 })
+		expect(await page.locator('#proofing-gallery-personal').evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1)
+		await page.getByRole('button', { name: 'Discard' }).click()
+		await expect(page.locator('.settings-save-bar')).toHaveCount(0)
 		await context.close()
 	} finally {
 		await request.put(endpoint, {
@@ -769,7 +846,7 @@ test('notification and invitation controls stay understandable and responsive', 
 	await page.getByRole('textbox', { name: 'Password' }).fill('admin')
 	await page.getByRole('button', { name: 'Log in', exact: true }).click()
 	await page.getByRole('button', { name: /^E2E Gallery (?:Presentation|Proofing)/ }).click()
-	await page.getByRole('button', { name: 'Deliver', exact: true }).click()
+	await page.getByRole('navigation', { name: 'Gallery settings' }).getByRole('button', { name: 'Share', exact: true }).click()
 	await expect(page.getByRole('heading', { name: 'Notifications' })).toBeVisible()
 	await expect(page.getByRole('checkbox', { name: 'Nextcloud notification center' })).toBeChecked()
 	await page.getByText('Email digest', { exact: true }).click()

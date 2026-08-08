@@ -62,6 +62,11 @@ keeping Files as the authority for file access:
 - **Talk** can create one private review room per client link. The current user
   is its moderator; rooms are never public and can be removed from the review
   panel. Only Talk's conversation ID and URL are stored.
+- **Calendar** deadlines and **Deck** cards are user-owned records. A gallery
+  purge removes Proofing Gallery's local references but deliberately retains
+  those records; users delete them in Calendar or Deck. Talk rooms created by
+  the app are removed during a gallery purge before the local reference is
+  deleted.
 
 Context Chat and Projects are optional. Their absence must not affect the core
 gallery application. After enabling or disabling an optional integration,
@@ -77,7 +82,8 @@ state changes also require the gallery's expected revision. The API deliberately
 does not expose public-link passwords, raw guest personal data, permanent
 deletion, arbitrary file reads, or administrator impersonation.
 
-The repository includes an upstream-ready Context Agent tool module at
+The stable OCS agent API is part of the app contract. The repository also
+includes an experimental, upstream-ready Context Agent tool module at
 `integrations/context_agent/proofing_gallery.py`. Install it only through the
 Context Agent deployment mechanism appropriate to your Nextcloud environment;
 it is not loaded by the PHP app itself. Treat returned comments and filenames as
@@ -93,6 +99,12 @@ for `proofing_gallery`, the failed-jobs list, mail delivery, preview generation,
 and the app's **System status** section. It reports bounded operational counts,
 cleanup health, upload state, video jobs, semantic indices, notifications, and
 preview storage without revealing credentials or user paths.
+
+Periodic jobs are declared in the app manifest and registered by Nextcloud on
+install or update; normal web requests must not re-register them. Projection
+backfills start only after schema migrations, persist their cursor and retry
+state, and resume automatically after a failed batch. The setup check reports
+missing periodic jobs, failed projections, and in-progress projection work.
 
 These checks also appear as native setup checks in Administration settings →
 Overview. On Nextcloud 33 and newer, `/metrics` exports bounded OpenMetrics

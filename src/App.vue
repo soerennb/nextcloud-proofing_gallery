@@ -11,6 +11,8 @@ import NcTextField from '@nextcloud/vue/components/NcTextField'
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import GalleryList from './components/GalleryList.vue'
+import { toGalleryListItem } from './domain/galleryListItem.ts'
+import { galleryWorkspacePath, normalizeGalleryWorkspace } from './domain/gallerySettingsOptions.ts'
 import { archiveGallery, fetchGallery, fetchGalleryPage, restoreGallery } from './services/galleryApi.ts'
 import type { Gallery, GalleryListItem } from './types.ts'
 
@@ -18,6 +20,12 @@ const CreateGalleryModal = defineAsyncComponent(() => import('./components/Creat
 const GallerySettings = defineAsyncComponent(() => import('./components/GallerySettings.vue'))
 const HelpView = defineAsyncComponent(() => import('./components/HelpView.vue'))
 const SharingModal = defineAsyncComponent(() => import('./components/SharingModal.vue'))
+
+const initialGalleryRoute = window.location.hash.match(/^#gallery\/(\d+)(?:\/([^/]+))?/)
+if (initialGalleryRoute) {
+	const canonicalRoute = galleryWorkspacePath(Number(initialGalleryRoute[1]), normalizeGalleryWorkspace(initialGalleryRoute[2]))
+	if (window.location.hash !== canonicalRoute) history.replaceState(null, '', canonicalRoute)
+}
 
 const galleries = ref<GalleryListItem[]>([])
 const loading = ref(true)
@@ -121,6 +129,21 @@ async function selectGallery(gallery: Gallery | GalleryListItem) {
 	}
 }
 
+async function syncRouteFromHash() {
+	const match = window.location.hash.match(/^#gallery\/(\d+)(?:\/([^/]+))?/)
+	if (!match) return
+	const galleryId = Number(match[1])
+	const canonicalRoute = galleryWorkspacePath(galleryId, normalizeGalleryWorkspace(match[2]))
+	if (window.location.hash !== canonicalRoute) history.replaceState(null, '', canonicalRoute)
+	helpOpen.value = false
+	if (selectedGallery.value?.id === galleryId) return
+	try {
+		selectedGallery.value = await fetchGallery(galleryId)
+	} catch {
+		notify('error', t('proofing_gallery', 'Gallery details could not be loaded.')).catch(() => {})
+	}
+}
+
 async function openShare(gallery: GalleryListItem) {
 	try {
 		shareGallery.value = await fetchGallery(gallery.id)
@@ -143,25 +166,7 @@ function updateSelected(gallery: Gallery) {
 	}
 	const index = galleries.value.findIndex(item => item.id === gallery.id)
 	if (index !== -1) {
-		galleries.value[index] = toListItem(gallery)
-	}
-}
-
-function toListItem(gallery: Gallery): GalleryListItem {
-	return {
-		id: gallery.id,
-		title: gallery.title,
-		status: gallery.status,
-		mode: gallery.settings.mode,
-		sourceType: gallery.sourceType,
-		purpose: gallery.purpose,
-		workflowState: gallery.workflowState,
-		createdAt: gallery.createdAt,
-		updatedAt: gallery.updatedAt,
-		heroFileId: gallery.settings.presentation.heroFileId,
-		lifecycleNextAt: gallery.lifecycleNextAt ?? null,
-		mediaSummary: gallery.mediaSummary,
-		permissions: gallery.permissions,
+		galleries.value[index] = toGalleryListItem(gallery)
 	}
 }
 
@@ -202,9 +207,13 @@ watch(search, () => {
 watch([modeFilter, sourceFilter, statusFilter, gallerySort], () => load())
 onMounted(() => {
 	load()
+	window.addEventListener('hashchange', syncRouteFromHash)
 	mobileViewportQuery.addEventListener('change', onMobileViewportChange)
 })
-onBeforeUnmount(() => mobileViewportQuery.removeEventListener('change', onMobileViewportChange))
+onBeforeUnmount(() => {
+	window.removeEventListener('hashchange', syncRouteFromHash)
+	mobileViewportQuery.removeEventListener('change', onMobileViewportChange)
+})
 
 function onMobileViewportChange(event: MediaQueryListEvent) {
 	mobileViewport.value = event.matches

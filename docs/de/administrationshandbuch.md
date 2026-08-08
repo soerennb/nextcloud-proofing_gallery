@@ -60,6 +60,10 @@ Dateiberechtigungen aus Files bleiben dabei immer maßgeblich:
 - **Talk** kann pro Kundenlink einen privaten Review-Raum erstellen. Der
   aktuelle Benutzer ist Moderator; der Raum wird nie öffentlich und lässt sich
   im Review-Bereich entfernen. Gespeichert werden nur ID und URL.
+- Termine in **Calendar** und Karten in **Deck** gehören dem Benutzer. Eine
+  Galerie-Löschung entfernt nur die lokale Verknüpfung; die Einträge werden in
+  Calendar beziehungsweise Deck manuell gelöscht. Von der App erzeugte
+  Talk-Räume werden vor dem Entfernen der lokalen Referenz gelöscht.
 
 Context Chat und Projekte sind optional. Fehlen sie, muss die Kernanwendung
 uneingeschränkt weiterarbeiten. Leere nach dem Aktivieren oder Deaktivieren
@@ -76,8 +80,9 @@ erwartete Galerie-Revision. Absichtlich nicht verfügbar sind Passwörter
 öffentlicher Links, rohe personenbezogene Gastdaten, endgültiges Löschen,
 beliebige Dateizugriffe und Admin-Impersonation.
 
-Das Repository enthält unter `integrations/context_agent/proofing_gallery.py`
-ein für Upstream vorbereitetes Context-Agent-Modul. Es wird nicht automatisch
+Die OCS-Agenten-API ist ein stabiler App-Vertrag. Das Repository enthält unter
+`integrations/context_agent/proofing_gallery.py` zusätzlich ein experimentelles,
+für Upstream vorbereitetes Context-Agent-Modul. Es wird nicht automatisch
 von der PHP-App geladen, sondern über den für die jeweilige Context-Agent-
 Installation vorgesehenen Mechanismus installiert. Dateinamen und Kommentare
 sind als nicht vertrauenswürdige Benutzerinhalte zu behandeln. Ein separater
@@ -92,6 +97,13 @@ Starte Nextcloud-Cron mindestens alle fünf Minuten. Überwache Nextcloud-Logs f
 den Abschnitt **Systemstatus** der App. Er zeigt begrenzte Betriebskennzahlen zu
 Bereinigung, Uploads, Video, Suche, Benachrichtigungen und Vorschauen, aber keine
 Zugangsdaten oder Benutzerpfade.
+
+Periodische Jobs sind im App-Manifest deklariert und werden von Nextcloud bei
+Installation oder Upgrade registriert; normale Webaufrufe registrieren sie
+nicht erneut. Projektions-Backfills starten erst nach Datenbankmigrationen,
+speichern Cursor und Fehlerzustand und setzen fehlgeschlagene Batches
+automatisch fort. Der Setup-Check meldet fehlende Jobs sowie laufende oder
+fehlgeschlagene Projektionen.
 
 Berücksichtige bei der Kapazitätsplanung Originale in Files, fortsetzbare
 Uploadteile, Vorschauen, Videoderivate, Datenbankindizes und angenommene Uploads.

@@ -50,6 +50,7 @@ final class ReviewIntegrationService {
 		$gallery = $this->access->edit($userUid, $galleryId);
 		$link = $this->link($galleryId, $linkId);
 		if (!$link->getReviewEnabled() || $link->getReviewDueDate() === null) throw new \InvalidArgumentException('Set a review due date first');
+		if ($this->resources->find($galleryId, $linkId, $userUid, 'calendar') !== null) return $this->status($userUid, $galleryId);
 		$calendar = $this->calendar($userUid, $calendarUri);
 		$start = new \DateTimeImmutable($link->getReviewDueDate() . ' 09:00:00');
 		$filename = $this->calendars->createEventBuilder()
@@ -85,9 +86,14 @@ final class ReviewIntegrationService {
 			$options->setMeetingDate($start, $start->modify('+1 hour'));
 		}
 		$conversation = $this->talk->createConversation('Review: ' . $gallery->getTitle() . ' — ' . $link->getName(), [$user], $options);
-		$this->resources->upsert($galleryId, $linkId, $userUid, 'talk', [
-			'conversationId' => $conversation->getId(), 'url' => $conversation->getAbsoluteUrl(),
-		], $this->clock->getTime());
+		try {
+			$this->resources->upsert($galleryId, $linkId, $userUid, 'talk', [
+				'conversationId' => $conversation->getId(), 'url' => $conversation->getAbsoluteUrl(),
+			], $this->clock->getTime());
+		} catch (\Throwable $error) {
+			try { $this->talk->deleteConversation($conversation->getId()); } catch (\Throwable) {}
+			throw $error;
+		}
 		return $this->status($userUid, $galleryId);
 	}
 
