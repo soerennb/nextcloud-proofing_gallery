@@ -38,6 +38,6 @@ final class UploadLockServiceTest extends TestCase {
 		$service = new UploadLockService($provider);
 
 		$this->expectException(UploadBusyException::class);
-		$service->immediately('upload/three', 'Upload three', static fn (): null => null);
+		$service->immediately('upload/three', 'Upload three', static fn () => null);
 	}
 }
