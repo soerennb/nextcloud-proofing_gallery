@@ -125,7 +125,7 @@ onMounted(() => requestAnimationFrame(() => centerActive()))
 
 @media (max-width: 760px) {
 	.public-filmstrip {
-		inset: auto 8px max(8px, env(safe-area-inset-bottom));
+		inset: auto 8px calc(68px + env(safe-area-inset-bottom));
 		height: 76px;
 	}
 }

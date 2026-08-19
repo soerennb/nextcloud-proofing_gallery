@@ -151,12 +151,13 @@ final class MediaIndexService {
 		string $sortBy = 'name',
 		string $sortDirection = 'asc',
 		int $minOwnerRating = 0,
+		int $offset = 0,
 	): array {
 		$query = MediaIndexQuery::fromInput($gallery->getId(), $gallery->getOwnerUid(), $limit, $pathPrefix, $search, $sortBy, $sortDirection, $minOwnerRating);
 		$pageQuery = $query->withLimit($query->limit + 1);
 		[$afterValue, $afterFileId, $cursorDirection] = $this->cursors->decode($cursor, $query);
 		$before = $cursorDirection === 'previous';
-		$entries = $this->index->page($pageQuery, $afterValue, $afterFileId, $before);
+		$entries = $this->index->page($pageQuery, $afterValue, $afterFileId, $before, $cursor === null ? $offset : 0);
 		$hasMore = count($entries) > $query->limit;
 		if ($hasMore) {
 			if ($before) array_shift($entries);
@@ -177,12 +178,25 @@ final class MediaIndexService {
 		$last = $entries === [] ? null : $entries[array_key_last($entries)];
 		return [
 			'items' => $items,
-			'previousCursor' => $first === null || (!$before && $cursor === null) || ($before && !$hasMore)
+			'previousCursor' => $first === null || (!$before && $cursor === null && $offset === 0) || ($before && !$hasMore)
 				? null : $this->cursors->encode($first, $query, 'previous'),
 			'nextCursor' => $last === null || (!$before && !$hasMore)
 				? null : $this->cursors->encode($last, $query, 'next'),
 			'total' => $this->index->countFiltered($query),
 		];
+	}
+
+	public function positionOf(
+		Gallery $gallery,
+		int $fileId,
+		string $pathPrefix = '',
+		string $search = '',
+		string $sortBy = 'name',
+		string $sortDirection = 'asc',
+		int $minOwnerRating = 0,
+	): ?int {
+		$query = MediaIndexQuery::fromInput($gallery->getId(), $gallery->getOwnerUid(), 1, $pathPrefix, $search, $sortBy, $sortDirection, $minOwnerRating);
+		return $this->index->positionOf($query, $fileId);
 	}
 
 	/** @return array{groups: array<string, int>, indexed: int, limit: int, limitReached: bool, complete: bool, state: string, lastIndexedAt: ?int} */

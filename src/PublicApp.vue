@@ -5,8 +5,10 @@ import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, r
 
 import { calculateMediaLayout } from './domain/mediaGridLayout.ts'
 import { mergeCollaborationState } from './domain/collaboration.ts'
+import { PUBLIC_GALLERY_PAGE_SIZE, readPublicGalleryLocation, writePublicGalleryLocation } from './domain/publicGalleryNavigation.ts'
+import { continuationStorageKey, loadPublicGalleryCompareIds, loadPublicGalleryContinuation, loadPublicGallerySavedView, viewStorageKey } from './domain/publicGalleryPreferences.ts'
 import type { CollaborationState, GuestIdentity, MediaItem, PublicGallery, PublicGalleryPage } from './publicTypes.ts'
-
+const PublicGalleryControls = defineAsyncComponent(() => import('./components/PublicGalleryControls.vue'))
 const PublicLightbox = defineAsyncComponent(() => import('./components/PublicLightbox.vue'))
 const PublicGalleryHeader = defineAsyncComponent(() => import('./components/PublicGalleryHeader.vue'))
 const PublicCompareLightTable = defineAsyncComponent(() => import('./components/PublicCompareLightTable.vue'))
@@ -14,6 +16,7 @@ const PublicStoryGallery = defineAsyncComponent(() => import('./components/Publi
 const PublicGuestIdentity = defineAsyncComponent(() => import('./components/PublicGuestIdentity.vue'))
 const PublicReviewBar = defineAsyncComponent(() => import('./components/PublicReviewBar.vue'))
 const ProgressiveImage = defineAsyncComponent(() => import('./components/ProgressiveImage.vue'))
+const PublicMediaListDetails = defineAsyncComponent(() => import('./components/PublicMediaListDetails.vue'))
 const virtualGridResolved = ref(false)
 const VirtualMediaGrid = defineAsyncComponent(() => import('./components/VirtualMediaGrid.vue').then(module => {
 	virtualGridResolved.value = true
@@ -24,16 +27,13 @@ const props = defineProps<{ gallery: PublicGallery }>()
 const items = ref<MediaItem[]>(props.gallery.initialPage?.items ?? [])
 const total = ref(props.gallery.initialPage?.total ?? 0)
 const loading = ref(!props.gallery.initialPage)
-const loadingMore = ref(false)
 const error = ref(false)
 const currentPath = ref(props.gallery.initialPage?.path ?? '')
-const nextCursor = ref(props.gallery.initialPage?.nextCursor ?? null)
 const groups = ref(props.gallery.initialPage?.groups ?? {})
 const indexState = ref(props.gallery.initialPage?.indexState ?? null)
 const scope = ref(props.gallery.initialPage?.scope ?? null)
 const settings = ref(props.gallery.initialPage?.gallery.settings ?? props.gallery.settings)
 const title = ref(props.gallery.initialPage?.gallery.title ?? props.gallery.title)
-const hasMore = computed(() => scope.value?.viewMode === 'recursive' ? nextCursor.value !== null : items.value.length < total.value)
 const selectedItems = computed(() => mediaItems.value.filter(item => selectedIds.value.includes(item.id)))
 const canDownloadSelection = computed(() => ['selection', 'all'].includes(
 	settings.value.delivery?.downloadScope ?? (settings.value.allowDownloads ? 'all' : 'none'),
@@ -52,7 +52,7 @@ const headerLogoUrl = computed(() => settings.value.presentation.logoFileId || s
 const activeIndex = ref<number | null>(null)
 const activeOpener = ref<HTMLElement | null>(null)
 const selectedIds = ref<number[]>([])
-const compareIds = ref<number[]>(loadCompareIds())
+const compareIds = ref<number[]>(loadPublicGalleryCompareIds(props.gallery.token))
 const compareOpen = ref(false)
 const compareItems = computed(() => compareIds.value.map(id => mediaItems.value.find(item => item.id === id)).filter((item): item is MediaItem => Boolean(item)))
 let collaborationTimer: number | undefined
@@ -67,22 +67,35 @@ const savingSelection = ref(false)
 const guestDialogOpen = ref(false)
 const pendingMutation = ref<{ path: string; method: 'POST' | 'PUT' | 'DELETE'; body?: unknown } | null>(null)
 const review = ref(props.gallery.review ?? { enabled: false, dueDate: null, current: null })
-const savedView = loadSavedView()
-const search = ref(savedView?.search ?? '')
-const sortBy = ref(savedView?.sortBy ?? settings.value.navigation?.sortBy ?? 'name')
-const sortDirection = ref(savedView?.sortDirection ?? settings.value.navigation?.sortDirection ?? 'asc')
-const groupBy = ref(savedView?.groupBy === 'folder' && !settings.value.navigation?.recursive
-	? settings.value.navigation?.groupBy ?? 'none'
-	: savedView?.groupBy ?? settings.value.navigation?.groupBy ?? 'none')
+const savedView = loadPublicGallerySavedView(props.gallery.token)
 const savedLayout = localStorage.getItem(`proofing-gallery-layout:${props.gallery.token}`)
-const layout = ref<'grid' | 'masonry' | 'list' | 'story'>(
+const fallbackLayout = (
 	savedView?.layout === 'grid' || savedView?.layout === 'masonry' || savedView?.layout === 'list' || savedView?.layout === 'story'
 		? savedView.layout
 		: savedLayout === 'grid' || savedLayout === 'masonry' || savedLayout === 'list' || savedLayout === 'story'
 			? savedLayout
-			: settings.value.presentation?.layout ?? settings.value.appearance.layout ?? 'grid',
+			: settings.value.presentation?.layout ?? settings.value.appearance.layout ?? 'grid'
 )
-const mobileToolsOpen = ref(false)
+const initialLocation = readPublicGalleryLocation(new URL(window.location.href), {
+	search: savedView?.search ?? '',
+	sortBy: savedView?.sortBy ?? settings.value.navigation?.sortBy ?? 'name',
+	sortDirection: savedView?.sortDirection ?? settings.value.navigation?.sortDirection ?? 'asc',
+	groupBy: savedView?.groupBy === 'folder' && !settings.value.navigation?.recursive
+		? settings.value.navigation?.groupBy ?? 'none'
+		: savedView?.groupBy ?? settings.value.navigation?.groupBy ?? 'none',
+	layout: fallbackLayout,
+})
+currentPath.value = initialLocation.path
+const search = ref(initialLocation.search)
+const sortBy = ref(initialLocation.sortBy)
+const sortDirection = ref(initialLocation.sortDirection)
+const groupBy = ref(initialLocation.groupBy)
+const layout = ref<'grid' | 'masonry' | 'list' | 'story'>(initialLocation.layout)
+const currentPage = ref(initialLocation.page)
+const pageCount = ref(props.gallery.initialPage?.pageCount ?? Math.max(1, Math.ceil(total.value / PUBLIC_GALLERY_PAGE_SIZE)))
+const activePanel = ref<'search' | 'view' | 'pages' | 'download' | null>(null)
+const bottomBarHidden = ref(sessionStorage.getItem(`proofing-gallery-bar:${props.gallery.token}`) === 'hidden')
+const bottomBarManual = ref(bottomBarHidden.value)
 const mediaDimensions = ref<Record<number, { width: number; height: number }>>({})
 const mobileViewportQuery = window.matchMedia('(max-width: 640px)')
 const mobileViewport = ref(mobileViewportQuery.matches)
@@ -90,10 +103,30 @@ const viewportWidth = ref(window.innerWidth)
 const nonce = ref(sessionStorage.getItem(`proofing-gallery-nonce:${props.gallery.token}`) ?? '')
 let searchTimer: number | undefined
 let scrollTimer: number | undefined
-const continuation = ref(loadContinuation())
+let lastScrollY = window.scrollY
+let scrollIntent = 0
+let applyingHistory = false
+const continuation = ref(loadPublicGalleryContinuation(props.gallery.token))
 const continueVisible = ref(Boolean(continuation.value && continuation.value.scrollY > 240))
 let pageController: AbortController | undefined
 const activeFilterCount = computed(() => Number(groupBy.value !== 'none') + Number(layout.value !== 'grid'))
+const downloadScope = computed(() => settings.value.delivery?.downloadScope ?? (settings.value.allowDownloads ? 'all' : 'none'))
+function galleryControlProps() {
+	return {
+		total: total.value,
+		page: currentPage.value,
+		pageCount: pageCount.value,
+		mobile: mobileViewport.value,
+		panel: activePanel.value,
+		barHidden: bottomBarHidden.value,
+		activeFilterCount: activeFilterCount.value,
+		canFolderGroup: scope.value?.viewMode === 'recursive',
+		hasStory: Boolean(settings.value.presentation.story.sections.length),
+		downloadScope: downloadScope.value,
+		selectedCount: selectedIds.value.length,
+		contactSheet: settings.value.delivery?.contactSheet !== false,
+	}
+}
 const tileGap = computed(() => settings.value.presentation?.tileGap === 'tight' ? 2 : settings.value.presentation?.tileGap === 'wide' ? 16 : 8)
 const tileMinWidth = computed(() => settings.value.presentation?.tileSize === 'large' ? 320 : settings.value.presentation?.tileSize === 'small' ? 170 : 230)
 const targetRowHeight = computed(() => settings.value.presentation?.tileSize === 'large' ? 280 : settings.value.presentation?.tileSize === 'small' ? 150 : 210)
@@ -115,7 +148,7 @@ const gridPlaceholderStyle = computed(() => {
 })
 
 watch([layout, sortBy, sortDirection, groupBy, search], () => {
-	localStorage.setItem(`proofing-gallery-view:${props.gallery.token}`, JSON.stringify({
+	localStorage.setItem(viewStorageKey(props.gallery.token), JSON.stringify({
 		layout: layout.value,
 		sortBy: sortBy.value,
 		sortDirection: sortDirection.value,
@@ -125,15 +158,19 @@ watch([layout, sortBy, sortDirection, groupBy, search], () => {
 })
 
 onMounted(() => {
-	if (props.gallery.initialPage && !savedView) {
-		deferCollaborationInitialization()
-	} else {
-		loadPage(0).then(() => deferCollaborationInitialization())
-	}
+	const initialPage = props.gallery.initialPage
+	const initialMatches = initialPage
+		&& currentPage.value === (initialPage.page ?? 1)
+		&& currentPath.value === initialPage.path
+		&& !savedView
+		&& !initialLocation.photoId
+	if (initialMatches) deferCollaborationInitialization()
+	else loadPage(currentPage.value, initialLocation.photoId).then(() => deferCollaborationInitialization())
 	document.addEventListener('visibilitychange', onVisibilityChange)
 	mobileViewportQuery.addEventListener('change', onMobileViewportChange)
 	window.addEventListener('resize', onViewportResize, { passive: true })
-	window.addEventListener('scroll', rememberScroll, { passive: true })
+	window.addEventListener('scroll', onWindowScroll, { passive: true })
+	window.addEventListener('popstate', onHistoryChange)
 })
 onBeforeUnmount(() => {
 	document.removeEventListener('visibilitychange', onVisibilityChange)
@@ -142,42 +179,88 @@ onBeforeUnmount(() => {
 	window.clearInterval(collaborationTimer)
 	window.clearTimeout(searchTimer)
 	window.clearTimeout(scrollTimer)
-	window.removeEventListener('scroll', rememberScroll)
+	window.removeEventListener('scroll', onWindowScroll)
+	window.removeEventListener('popstate', onHistoryChange)
 	pageController?.abort()
 })
 
 function onMobileViewportChange(event: MediaQueryListEvent) {
 	mobileViewport.value = event.matches
-	if (!event.matches) mobileToolsOpen.value = false
+	if (!event.matches) {
+		activePanel.value = null
+		bottomBarHidden.value = false
+	}
 }
 
 function onViewportResize() {
 	viewportWidth.value = window.innerWidth
 }
 
-function loadSavedView(): {
-	layout: 'grid' | 'masonry' | 'list' | 'story'
-	sortBy: 'name' | 'modified' | 'size'
-	sortDirection: 'asc' | 'desc'
-	groupBy: 'none' | 'type' | 'folder'
-	search: string
-} | null {
-	try {
-		const value = JSON.parse(localStorage.getItem(`proofing-gallery-view:${props.gallery.token}`) ?? 'null') as Record<string, unknown> | null
-		if (!value
-			|| !['grid', 'masonry', 'list', 'story'].includes(String(value.layout))
-			|| !['name', 'modified', 'size'].includes(String(value.sortBy))
-			|| !['asc', 'desc'].includes(String(value.sortDirection))
-			|| !['none', 'type', 'folder'].includes(String(value.groupBy))) return null
-		return {
-			layout: value.layout as 'grid' | 'masonry' | 'list' | 'story',
-			sortBy: value.sortBy as 'name' | 'modified' | 'size',
-			sortDirection: value.sortDirection as 'asc' | 'desc',
-			groupBy: value.groupBy as 'none' | 'type' | 'folder',
-			search: typeof value.search === 'string' ? value.search.slice(0, 120) : '',
-		}
-	} catch {
-		return null
+function locationState(photoId: number | null = null) {
+	return {
+		page: currentPage.value,
+		path: currentPath.value,
+		search: search.value,
+		sortBy: sortBy.value,
+		sortDirection: sortDirection.value,
+		groupBy: groupBy.value,
+		layout: layout.value,
+		photoId,
+	}
+}
+
+function updateLocation(mode: 'push' | 'replace', photoId: number | null = null, state: Record<string, unknown> = {}) {
+	const url = writePublicGalleryLocation(new URL(window.location.href), locationState(photoId))
+	window.history[mode === 'push' ? 'pushState' : 'replaceState'](state, '', url)
+}
+
+async function onHistoryChange() {
+	applyingHistory = true
+	activePanel.value = null
+	const location = readPublicGalleryLocation(new URL(window.location.href), locationState())
+	const reload = location.page !== currentPage.value
+		|| location.path !== currentPath.value
+		|| location.search !== search.value
+		|| location.sortBy !== sortBy.value
+		|| location.sortDirection !== sortDirection.value
+		|| location.groupBy !== groupBy.value
+	currentPage.value = location.page
+	currentPath.value = location.path
+	search.value = location.search
+	sortBy.value = location.sortBy
+	sortDirection.value = location.sortDirection
+	groupBy.value = location.groupBy
+	layout.value = location.layout
+	if (reload) await loadPage(location.page, location.photoId)
+	else if (location.photoId) openPhotoFromLocation(location.photoId)
+	else {
+		activeIndex.value = null
+		activeOpener.value = null
+	}
+	applyingHistory = false
+}
+
+function setPanel(panel: 'search' | 'view' | 'pages' | 'download' | null) {
+	if (panel === null && activePanel.value !== null && window.history.state?.proofingGalleryPanel) {
+		window.history.back()
+		return
+	}
+	activePanel.value = panel
+	if (panel !== null) {
+		bottomBarHidden.value = false
+		if (!window.history.state?.proofingGalleryPanel) window.history.pushState({ proofingGalleryPanel: panel }, '', window.location.href)
+	}
+}
+
+function toggleBottomBar() {
+	if (bottomBarHidden.value) {
+		bottomBarManual.value = false
+		bottomBarHidden.value = false
+		sessionStorage.removeItem(`proofing-gallery-bar:${props.gallery.token}`)
+	} else {
+		bottomBarManual.value = true
+		bottomBarHidden.value = true
+		sessionStorage.setItem(`proofing-gallery-bar:${props.gallery.token}`, 'hidden')
 	}
 }
 
@@ -185,23 +268,22 @@ function deferCollaborationInitialization() {
 	requestAnimationFrame(() => requestAnimationFrame(() => initializeCollaboration()))
 }
 
-async function loadPage(offset: number) {
-	if (offset > 0 && loadingMore.value) return
-	if (offset === 0) pageController?.abort()
+async function loadPage(page: number, focusId: number | null = null) {
+	pageController?.abort()
 	const controller = new AbortController()
 	pageController = controller
-	offset === 0 ? loading.value = true : loadingMore.value = true
+	loading.value = true
 	try {
 		const query = new URLSearchParams({
-			limit: '60',
-			offset: String(offset),
+			limit: String(PUBLIC_GALLERY_PAGE_SIZE),
+			page: String(Math.max(1, page)),
 			path: currentPath.value,
 			search: search.value,
 			sortBy: sortBy.value,
 			sortDirection: sortDirection.value,
 			groupBy: groupBy.value,
 		})
-		if (offset > 0 && nextCursor.value) query.set('cursor', nextCursor.value)
+		if (focusId) query.set('focusId', String(focusId))
 		const response = await fetch(publicEndpoint(`gallery?${query}`), {
 			credentials: 'same-origin',
 			headers: { Accept: 'application/json' },
@@ -211,54 +293,63 @@ async function loadPage(offset: number) {
 			throw new Error('Gallery request failed')
 		}
 		const payload = await response.json() as PublicGalleryPage
-		applyGalleryPage(payload, offset > 0)
-		if (offset === 0) await nextTick()
+		applyGalleryPage(payload)
+		await nextTick()
+		if (focusId) openPhotoFromLocation(focusId)
 	} catch (exception) {
 		if (exception instanceof DOMException && exception.name === 'AbortError') return
 		error.value = true
 	} finally {
 		if (pageController === controller) {
 			loading.value = false
-			loadingMore.value = false
 		}
 	}
 }
 
-function applyGalleryPage(payload: PublicGalleryPage, append: boolean) {
-	items.value = append ? [...items.value, ...payload.items] : payload.items
+function applyGalleryPage(payload: PublicGalleryPage) {
+	items.value = payload.items
 	total.value = payload.total
 	settings.value = payload.gallery.settings
 	title.value = payload.gallery.title
 	currentPath.value = payload.path
-	nextCursor.value = payload.nextCursor
+	currentPage.value = payload.page
+	pageCount.value = payload.pageCount
 	groups.value = payload.groups
 	indexState.value = payload.indexState
 	scope.value = payload.scope
 }
 
-function rememberScroll() {
+function onWindowScroll() {
+	const delta = window.scrollY - lastScrollY
+	lastScrollY = window.scrollY
+	if (mobileViewport.value && activePanel.value === null && !bottomBarManual.value) {
+		if (delta > 0) scrollIntent = Math.max(0, scrollIntent) + delta
+		else if (delta < 0) scrollIntent = Math.min(0, scrollIntent) + delta
+		if (window.scrollY <= 8 || scrollIntent <= -20) {
+			bottomBarHidden.value = false
+			scrollIntent = 0
+		} else if (scrollIntent >= 40) {
+			bottomBarHidden.value = true
+			scrollIntent = 0
+		}
+	}
 	window.clearTimeout(scrollTimer)
 	scrollTimer = window.setTimeout(() => {
-		const value = { scrollY: window.scrollY, fileId: activeIndex.value === null ? continuation.value?.fileId ?? null : mediaItems.value[activeIndex.value]?.id ?? null, path: currentPath.value }
+		const value = { scrollY: window.scrollY, fileId: activeIndex.value === null ? continuation.value?.fileId ?? null : mediaItems.value[activeIndex.value]?.id ?? null, path: currentPath.value, page: currentPage.value }
 		continuation.value = value
-		localStorage.setItem(continuationStorageKey(), JSON.stringify(value))
+		localStorage.setItem(continuationStorageKey(props.gallery.token), JSON.stringify(value))
 	}, 80)
 }
 
-function continuationStorageKey(): string { return `proofing-gallery-continuation:${props.gallery.token}` }
-function loadContinuation(): { scrollY: number; fileId: number | null; path: string } | null {
-	try {
-		const saved = JSON.parse(localStorage.getItem(`proofing-gallery-continuation:${props.gallery.token}`) ?? 'null') as Record<string, unknown> | null
-		return saved && Number.isFinite(saved.scrollY) ? { scrollY: Number(saved.scrollY), fileId: Number.isInteger(saved.fileId) ? Number(saved.fileId) : null, path: typeof saved.path === 'string' ? saved.path : '' } : null
-	} catch { return null }
-}
 async function continueViewing() {
 	const saved = continuation.value
 	if (!saved) return
 	continueVisible.value = false
-	if (saved.path !== currentPath.value) {
+	if (saved.path !== currentPath.value || saved.page !== currentPage.value) {
 		currentPath.value = saved.path
-		await loadPage(0)
+		currentPage.value = saved.page
+		updateLocation('replace', saved.fileId)
+		await loadPage(saved.page, saved.fileId)
 		await nextTick()
 	}
 	requestAnimationFrame(() => window.scrollTo({ top: saved.scrollY, behavior: 'smooth' }))
@@ -271,14 +362,8 @@ async function continueViewing() {
 	}
 }
 async function shareGallery() {
-	const data = { title: title.value, text: title.value, url: window.location.href }
-	try {
-		if (navigator.share) await navigator.share(data)
-		else await navigator.clipboard.writeText(data.url)
-	} catch (error) {
-		if (error instanceof DOMException && error.name === 'AbortError') return
-		await navigator.clipboard?.writeText(data.url)
-	}
+	const { sharePublicGallery } = await import('./domain/publicGalleryActions.ts')
+	await sharePublicGallery(title.value)
 }
 
 async function initializeCollaboration() {
@@ -402,12 +487,35 @@ async function performMutation(path: string, method: 'POST' | 'PUT' | 'DELETE', 
 
 function applyView() {
 	error.value = false
-	loadPage(0)
+	currentPage.value = 1
+	updateLocation('push')
+	loadPage(1)
 }
 
 function queueSearch() {
 	window.clearTimeout(searchTimer)
-	searchTimer = window.setTimeout(applyView, 250)
+	searchTimer = window.setTimeout(() => {
+		currentPage.value = 1
+		updateLocation('replace')
+		loadPage(1)
+	}, 250)
+}
+
+async function navigateToPage(page: number) {
+	const target = Math.max(1, Math.min(pageCount.value, page))
+	if (target === currentPage.value) {
+		setPanel(null)
+		const grid = document.querySelector<HTMLElement>('.media-grid-shell')
+		if (grid) window.scrollTo({ top: grid.getBoundingClientRect().top + window.scrollY - 16, behavior: 'smooth' })
+		return
+	}
+	activePanel.value = null
+	currentPage.value = target
+	updateLocation('push')
+	await loadPage(target)
+	await nextTick()
+	const grid = document.querySelector<HTMLElement>('.media-grid-shell')
+	if (grid) window.scrollTo({ top: grid.getBoundingClientRect().top + window.scrollY - 16, behavior: 'smooth' })
 }
 
 async function saveSelection() {
@@ -441,34 +549,6 @@ function itemRatio(item: MediaItem): number {
 	return item.mimeType.startsWith('video/') ? 16 / 9 : 4 / 3
 }
 
-function formatFileSize(bytes: number): string {
-	if (!Number.isFinite(bytes) || bytes < 1024) return `${Math.max(0, bytes)} B`
-	const units = ['KB', 'MB', 'GB', 'TB']
-	let value = bytes / 1024
-	let unit = units[0]
-	for (let index = 1; value >= 1024 && index < units.length; index++) {
-		value /= 1024
-		unit = units[index]
-	}
-	return `${new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(value)} ${unit}`
-}
-
-function mediaOrientation(width: number, height: number): string {
-	if (width <= 0 || height <= 0) return ''
-	if (width === height) return t('proofing_gallery', 'Square')
-	return width > height ? t('proofing_gallery', 'Landscape') : t('proofing_gallery', 'Portrait')
-}
-
-function mediaListDetails(item: MediaItem): string {
-	if (item.folder) return t('proofing_gallery', 'Folder')
-	const width = item.width ?? item.metadata?.width ?? mediaDimensions.value[item.id]?.width ?? 0
-	const height = item.height ?? item.metadata?.height ?? mediaDimensions.value[item.id]?.height ?? 0
-	const orientation = mediaOrientation(width, height)
-	const dimensions = width > 0 && height > 0 ? `${width} × ${height}` : ''
-	const type = item.mimeType.split('/').at(-1)?.toUpperCase() ?? item.mimeType
-	return [orientation, dimensions, type, formatFileSize(item.size)].filter(Boolean).join(' · ')
-}
-
 function rememberDimensions(item: MediaItem, event: Event) {
 	const image = event.currentTarget as HTMLImageElement
 	if (!image.naturalWidth || !image.naturalHeight) return
@@ -476,13 +556,6 @@ function rememberDimensions(item: MediaItem, event: Event) {
 		...mediaDimensions.value,
 		[item.id]: { width: image.naturalWidth, height: image.naturalHeight },
 	}
-}
-
-function resetViewFilters() {
-	groupBy.value = 'none'
-	layout.value = 'grid'
-	mobileToolsOpen.value = false
-	applyView()
 }
 
 function assetUrl(kind: 'logo' | 'hero'): string {
@@ -501,6 +574,12 @@ function selectionUrl(kind: 'download/selection' | 'contact-sheet'): string {
 	return publicEndpoint(`${kind}?fileIds=${selectedIds.value.join(',')}`)
 }
 
+async function startDownload(url: string, newTab = false) {
+	const { triggerPublicDownload } = await import('./domain/publicGalleryActions.ts')
+	triggerPublicDownload(url, newTab)
+	activePanel.value = null
+}
+
 function selectionExportUrl(selectionId: string, format: 'csv' | 'plain' | 'search', fields: string[] = []): string {
 	const url = new URL(publicEndpoint(`collaboration/selections/${selectionId}/export`), window.location.origin)
 	url.searchParams.set('format', format)
@@ -512,13 +591,6 @@ function toggleSelection(item: MediaItem) {
 	selectedIds.value = selectedIds.value.includes(item.id)
 		? selectedIds.value.filter(id => id !== item.id)
 		: [...selectedIds.value, item.id]
-}
-
-function loadCompareIds(): number[] {
-	try {
-		const stored = JSON.parse(localStorage.getItem(`proofing-gallery-compare:${props.gallery.token}`) ?? '[]')
-		return Array.isArray(stored) ? stored.filter(Number.isInteger).slice(0, 4) : []
-	} catch { return [] }
 }
 
 function toggleCompare(item: MediaItem) {
@@ -538,17 +610,39 @@ function publicEndpoint(path: string): string {
 }
 
 function openItem(item: MediaItem, event?: MouseEvent) {
-	mobileToolsOpen.value = false
+	activePanel.value = null
 	if (!item.folder) {
 		activeOpener.value = event?.currentTarget instanceof HTMLElement ? event.currentTarget : null
 		activeIndex.value = mediaItems.value.findIndex(media => media.id === item.id)
-		continuation.value = { scrollY: window.scrollY, fileId: item.id, path: currentPath.value }
-		localStorage.setItem(continuationStorageKey(), JSON.stringify(continuation.value))
+		continuation.value = { scrollY: window.scrollY, fileId: item.id, path: currentPath.value, page: currentPage.value }
+		localStorage.setItem(continuationStorageKey(props.gallery.token), JSON.stringify(continuation.value))
+		updateLocation('push', item.id, { proofingGalleryPhoto: true })
 		return
 	}
 	currentPath.value = [currentPath.value, item.name].filter(Boolean).join('/')
+	currentPage.value = 1
 	error.value = false
-	loadPage(0)
+	updateLocation('push')
+	loadPage(1)
+}
+
+function openPhotoFromLocation(fileId: number) {
+	const index = mediaItems.value.findIndex(item => item.id === fileId)
+	if (index < 0) return
+	activeIndex.value = index
+}
+
+function onLightboxActive(item: MediaItem) {
+	if (!applyingHistory) updateLocation('replace', item.id, { proofingGalleryPhoto: true })
+}
+
+function closeLightbox() {
+	if (!applyingHistory && new URL(window.location.href).searchParams.has('photo')) {
+		window.history.back()
+		return
+	}
+	activeIndex.value = null
+	activeOpener.value = null
 }
 
 function mediaAccessibleName(item: MediaItem): string {
@@ -574,8 +668,10 @@ function groupLabel(group: string | undefined): string {
 
 function upOneLevel() {
 	currentPath.value = currentPath.value.split('/').slice(0, -1).join('/')
+	currentPage.value = 1
 	error.value = false
-	loadPage(0)
+	updateLocation('push')
+	loadPage(1)
 }
 </script>
 
@@ -619,112 +715,24 @@ function upOneLevel() {
 			<p v-if="collaborationError" class="collaboration-error" role="status">
 				{{ collaborationError }}
 			</p>
-			<div class="gallery-toolbar" role="group" :aria-label="t('proofing_gallery', 'Gallery tools')">
-				<span v-if="mobileViewport" class="gallery-toolbar__mobile-summary">
-					{{ currentPath || n('proofing_gallery', '%n file', '%n files', total) }}
-				</span>
-				<label v-if="!mobileViewport" class="gallery-toolbar__search">
-					<span class="visually-hidden">{{ t('proofing_gallery', 'Filter by filename') }}</span>
-					<input
-						v-model="search"
-						name="gallerySearch"
-						type="search"
-						:aria-label="t('proofing_gallery', 'Filter by filename')"
-						:placeholder="t('proofing_gallery', 'Filter by filename')"
-						@input="queueSearch">
-				</label>
-				<label v-if="!mobileViewport" class="gallery-toolbar__sort">
-					<span>{{ t('proofing_gallery', 'Sort') }}</span>
-					<select v-model="sortBy"
-						name="gallerySort"
-						:aria-label="t('proofing_gallery', 'Sort gallery')"
-						@change="applyView">
-						<option value="name">{{ t('proofing_gallery', 'Filename') }}</option>
-						<option value="modified">{{ t('proofing_gallery', 'Last changed') }}</option>
-						<option value="size">{{ t('proofing_gallery', 'File size') }}</option>
-					</select>
-				</label>
-				<button v-if="!mobileViewport"
-					class="gallery-toolbar__direction"
-					type="button"
-					:aria-label="t('proofing_gallery', 'Reverse order')"
-					@click="sortDirection = sortDirection === 'asc' ? 'desc' : 'asc'; applyView()">
-					{{ sortDirection === 'asc' ? '↑' : '↓' }}
-				</button>
-				<button
-					class="gallery-toolbar__more"
-					type="button"
-					:aria-expanded="mobileToolsOpen"
-					aria-controls="proofing-gallery-view-tools"
-					@click="mobileToolsOpen = !mobileToolsOpen">
-					{{ t('proofing_gallery', 'Filter & view') }}<span v-if="activeFilterCount">{{ activeFilterCount }}</span>
-				</button>
-				<button class="gallery-toolbar__share" type="button" @click="shareGallery">
-					{{ t('proofing_gallery', 'Share') }}
-				</button>
-				<div v-if="mobileToolsOpen" class="gallery-toolbar__backdrop" aria-hidden="true" />
-				<div id="proofing-gallery-view-tools"
-					class="gallery-toolbar__secondary"
-					:class="{ 'gallery-toolbar__secondary--open': mobileToolsOpen }"
-					:aria-hidden="mobileViewport && !mobileToolsOpen ? 'true' : undefined"
-					:inert="mobileViewport && !mobileToolsOpen">
-					<label v-if="mobileViewport" class="gallery-toolbar__search">
-						<span>{{ t('proofing_gallery', 'Filter by filename') }}</span>
-						<input v-model="search"
-							name="gallerySearch"
-							type="search"
-							:placeholder="t('proofing_gallery', 'Filter by filename')"
-							@input="queueSearch">
-					</label>
-					<label v-if="mobileViewport" class="gallery-toolbar__sort">
-						<span>{{ t('proofing_gallery', 'Sort') }}</span>
-						<select v-model="sortBy"
-							name="gallerySort"
-							:aria-label="t('proofing_gallery', 'Sort gallery')"
-							@change="applyView">
-							<option value="name">{{ t('proofing_gallery', 'Filename') }}</option>
-							<option value="modified">{{ t('proofing_gallery', 'Last changed') }}</option>
-							<option value="size">{{ t('proofing_gallery', 'File size') }}</option>
-						</select>
-					</label>
-					<button v-if="mobileViewport"
-						class="gallery-toolbar__mobile-direction"
-						type="button"
-						:aria-label="t('proofing_gallery', 'Reverse order')"
-						@click="sortDirection = sortDirection === 'asc' ? 'desc' : 'asc'; applyView()">
-						{{ sortDirection === 'asc' ? '↑' : '↓' }} {{ t('proofing_gallery', 'Reverse order') }}
-					</button>
-					<label>
-						<span>{{ t('proofing_gallery', 'Group') }}</span>
-						<select v-model="groupBy"
-							name="galleryGroup"
-							:aria-label="t('proofing_gallery', 'Group gallery')"
-							@change="applyView">
-							<option value="none">{{ t('proofing_gallery', 'None') }}</option>
-							<option value="type">{{ t('proofing_gallery', 'File type') }}</option>
-							<option v-if="scope?.viewMode === 'recursive'" value="folder">{{ t('proofing_gallery', 'Folder') }}</option>
-						</select>
-					</label>
-					<label>
-						<span>{{ t('proofing_gallery', 'View') }}</span>
-						<select v-model="layout" name="galleryLayout" :aria-label="t('proofing_gallery', 'Gallery view')">
-							<option value="grid">{{ t('proofing_gallery', 'Grid') }}</option>
-							<option value="masonry">{{ t('proofing_gallery', 'Masonry') }}</option>
-							<option value="list">{{ t('proofing_gallery', 'List') }}</option>
-							<option v-if="settings.presentation.story.sections.length" value="story">{{ t('proofing_gallery', 'Story') }}</option>
-						</select>
-					</label>
-					<button v-if="settings.mode === 'collaboration' && !guest" type="button" @click="guestDialogOpen = true; mobileToolsOpen = false">
-						{{ t('proofing_gallery', 'Identify for feedback') }}
-					</button>
-					<button v-if="activeFilterCount" type="button" @click="resetViewFilters">
-						{{ t('proofing_gallery', 'Reset') }}
-					</button>
-					<button v-if="mobileViewport" type="button" @click="mobileToolsOpen = false">
-						{{ t('proofing_gallery', 'Close view options') }}
-					</button>
-				</div>
-			</div>
+			<PublicGalleryControls
+				key="gallery-chrome"
+				v-model:search="search"
+				v-model:sort-by="sortBy"
+				v-model:sort-direction="sortDirection"
+				v-model:group-by="groupBy"
+				v-model:layout="layout"
+				v-bind="galleryControlProps()"
+				hide-pager
+				@apply="applyView"
+				@search="queueSearch"
+				@share="shareGallery"
+				@navigate="navigateToPage"
+				@update:panel="setPanel"
+				@toggle-bar="toggleBottomBar"
+				@select-downloads="setPanel(null)"
+				@download-selection="startDownload(selectionUrl('download/selection'))"
+				@contact-sheet="startDownload(selectionUrl('contact-sheet'), true)" />
 			<div v-if="activeFilterCount" class="gallery-filter-chips" :aria-label="t('proofing_gallery', 'Gallery tools')">
 				<button v-if="groupBy !== 'none'" type="button" @click="groupBy = 'none'; applyView()">
 					{{ groupBy === 'folder' ? t('proofing_gallery', 'Folder') : t('proofing_gallery', 'File type') }} ×
@@ -818,7 +826,7 @@ function upOneLevel() {
 
 			<div v-else-if="error" class="public-gallery__message" role="alert">
 				<h2>{{ t('proofing_gallery', 'The gallery could not be loaded') }}</h2>
-				<button type="button" @click="loadPage(0)">
+				<button type="button" @click="loadPage(currentPage)">
 					{{ t('proofing_gallery', 'Try again') }}
 				</button>
 			</div>
@@ -850,10 +858,7 @@ function upOneLevel() {
 					photographic
 					:gap="tileGap"
 					:item-dimensions="mediaDimensions"
-					:has-more="hasMore"
-					:loading-more="loadingMore"
-					:aria-label="t('proofing_gallery', 'Gallery files')"
-					@load-more="loadPage(items.length)">
+					:aria-label="t('proofing_gallery', 'Gallery files')">
 					<template #default="{ item, index }">
 						<article
 							class="media-tile"
@@ -875,7 +880,7 @@ function upOneLevel() {
 								<span v-else class="media-tile__video" aria-hidden="true">▶</span>
 								<span v-if="layout === 'list'" class="media-tile__details" aria-hidden="true">
 									<strong v-if="settings.presentation?.showFilenames ?? settings.showFilenames">{{ item.name }}</strong>
-									<span>{{ mediaListDetails(item) }}</span>
+									<span><PublicMediaListDetails :item="item" :dimensions="mediaDimensions" /></span>
 								</span>
 								<span v-else-if="settings.presentation?.showFilenames ?? settings.showFilenames" class="media-tile__name" aria-hidden="true">
 									{{ item.name }}
@@ -911,9 +916,17 @@ function upOneLevel() {
 				</VirtualMediaGrid>
 			</div>
 
-			<div v-if="loadingMore" class="public-gallery__more" role="status">
-				{{ t('proofing_gallery', 'Loading…') }}
-			</div>
+			<PublicGalleryControls
+				key="gallery-pager"
+				v-model:search="search"
+				v-model:sort-by="sortBy"
+				v-model:sort-direction="sortDirection"
+				v-model:group-by="groupBy"
+				v-model:layout="layout"
+				v-bind="galleryControlProps()"
+				hide-chrome
+				@navigate="navigateToPage"
+				@update:panel="setPanel" />
 		</section>
 
 		<PublicReviewBar v-if="review.enabled"
@@ -985,7 +998,8 @@ function upOneLevel() {
 			:selection-export-url="selectionExportUrl"
 			:compare-ids="compareIds"
 			@toggle-compare="toggleCompare"
-			@close="activeIndex = null; activeOpener = null" />
+			@active-change="onLightboxActive"
+			@close="closeLightbox" />
 		<PublicCompareLightTable v-if="compareOpen"
 			:items="compareItems"
 			:preview-url="previewUrl"

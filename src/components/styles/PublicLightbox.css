@@ -64,6 +64,8 @@
 
 .lightbox-nav--next { inset-inline-end: 12px; }
 
+.lightbox-chrome-handle { position: absolute; z-index: 8; inset: auto 12px 12px auto; display: grid; width: 44px; height: 44px; place-items: center; border: 1px solid rgb(255 255 255 / 24%); border-radius: 7px; background: #0c0e11; color: #fff; font-size: 20px; pointer-events: auto; }
+
 .lightbox-shell--filmstrip-side .lightbox-nav--next { inset-inline-end: 100px; }
 
 .lightbox-nav:disabled {
@@ -243,6 +245,7 @@
 	.guest-rating__stars span { grid-column: 1 / -1; margin-inline-end: 0; }
 	.guest-rating__stars button { width: 100%; min-width: 0; padding-inline: 0; }
 	.lightbox-touch-hint { bottom: calc(96px + env(safe-area-inset-bottom)); max-width: calc(100% - 32px); text-align: center; white-space: nowrap; }
+	.lightbox-chrome-handle { bottom: calc(10px + env(safe-area-inset-bottom)); }
 }
 
 @media (max-width: 640px) {

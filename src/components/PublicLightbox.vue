@@ -10,6 +10,7 @@ import { normalizeAnnotationPoint } from '../domain/collaboration.ts'
 import type { GallerySettings } from '../domain/gallerySettings.ts'
 import type { CollaborationState, MediaItem } from '../publicTypes.ts'
 import PublicLightboxFilmstrip from './PublicLightboxFilmstrip.vue'
+import PublicLightboxMobileActions from './PublicLightboxMobileActions.vue'
 
 type MediaDimensions = Record<number, { width: number; height: number }>
 
@@ -27,32 +28,19 @@ const props = defineProps<{
 	selectionExportUrl(selectionId: string, format: 'csv' | 'plain' | 'search', fields?: string[]): string
 	compareIds: number[]
 }>()
-const emit = defineEmits<{ close: []; 'toggle-compare': [item: MediaItem] }>()
+const emit = defineEmits<{ close: []; 'toggle-compare': [item: MediaItem]; 'active-change': [item: MediaItem] }>()
 
 const activeIndex = ref(props.initialIndex)
 const activeItem = computed(() => props.mediaItems[activeIndex.value] ?? null)
-const activeComments = computed(() => props.collaboration?.comments.filter(
-	comment => comment.fileId === activeItem.value?.id && comment.deletedAt === null,
-) ?? [])
-const canDownloadIndividual = computed(() => !props.settings.delivery
-	? props.settings.allowDownloads
-	: ['individual', 'all'].includes(props.settings.delivery.downloadScope))
-const enabledColorLabels = computed(() => props.settings.review
-	? props.settings.review.colorLabels.filter((_, index) => props.settings.review.colorEnabled[index])
-	: props.settings.colorLabels)
+const activeComments = computed(() => props.collaboration?.comments.filter(comment => comment.fileId === activeItem.value?.id && comment.deletedAt === null) ?? [])
+const canDownloadIndividual = computed(() => !props.settings.delivery ? props.settings.allowDownloads : ['individual', 'all'].includes(props.settings.delivery.downloadScope))
+const enabledColorLabels = computed(() => props.settings.review ? props.settings.review.colorLabels.filter((_, index) => props.settings.review.colorEnabled[index]) : props.settings.colorLabels)
 const activeGuestRating = computed(() => props.collaboration?.ratings?.find(value => value.fileId === activeItem.value?.id)
 	?? { rating: 0, pick: 'none' as const })
 
-const shell = ref<HTMLElement | null>(null)
-const closeButton = ref<HTMLButtonElement | null>(null)
-const annotationHost = ref<HTMLElement | null>(null)
-const feedbackOpen = ref(false)
-const metadataOpen = ref(false)
-const slideshow = ref(false)
-const shortcutsOpen = ref(false)
-const touchHint = ref(false)
-const chromeVisible = ref(true)
-const fullscreen = ref(Boolean(document.fullscreenElement))
+const shell = ref<HTMLElement | null>(null), closeButton = ref<HTMLButtonElement | null>(null), annotationHost = ref<HTMLElement | null>(null)
+const feedbackOpen = ref(false), metadataOpen = ref(false), slideshow = ref(false), shortcutsOpen = ref(false)
+const touchHint = ref(false), chromeVisible = ref(true), fullscreen = ref(Boolean(document.fullscreenElement))
 const filmstripSessionKey = `proofing-gallery-filmstrip:${window.location.pathname}`
 const guestFilmstripHidden = ref(sessionStorage.getItem(filmstripSessionKey) === 'hidden')
 const viewportWidth = ref(window.innerWidth)
@@ -89,11 +77,8 @@ const hasPublicMetadata = computed(() => {
 })
 
 let pswp: PhotoSwipe | null = null
-let slideshowTimer: number | undefined
-let hintTimer: number | undefined
-let chromeTimer: number | undefined
-let lastTouchPointerUpAt = 0
-let lastChromeToggleAt = 0
+let slideshowTimer: number | undefined, hintTimer: number | undefined, chromeTimer: number | undefined
+let lastTouchPointerUpAt = 0, lastChromeToggleAt = 0
 let previousBodyOverflow = ''
 let previouslyFocused: HTMLElement | null = null
 let unmounting = false
@@ -140,7 +125,7 @@ onMounted(async () => {
 		arrowNext: false,
 		paddingFn: () => ({
 			top: 64,
-			bottom: props.mediaItems.length > 1 && filmstripPlacement.value === 'bottom' ? (window.innerWidth <= 640 ? 94 : 108) : 18,
+			bottom: window.innerWidth <= 760 ? (props.mediaItems.length > 1 && filmstripPlacement.value === 'bottom' ? 154 : 70) : props.mediaItems.length > 1 && filmstripPlacement.value === 'bottom' ? 108 : 18,
 			left: window.innerWidth <= 640 ? 8 : 72,
 			right: window.innerWidth > 760 && (feedbackOpen.value || metadataOpen.value) ? 392 : filmstripPlacement.value === 'side' ? 104 : window.innerWidth <= 640 ? 8 : 72,
 		}),
@@ -148,6 +133,7 @@ onMounted(async () => {
 	pswp.on('change', () => {
 		if (!pswp) return
 		activeIndex.value = pswp.currIndex
+		if (activeItem.value) emit('active-change', activeItem.value)
 		feedbackOpen.value = false
 		metadataOpen.value = false
 		marking.value = false
@@ -556,6 +542,25 @@ async function saveEditedComment(commentId: number) {
 				</button>
 			</div>
 		</header>
+		<PublicLightboxMobileActions
+			:item="activeItem"
+			:can-download="canDownloadIndividual"
+			:collaboration="settings.mode === 'collaboration'"
+			:feedback-open="feedbackOpen"
+			:has-metadata="hasPublicMetadata"
+			:metadata-open="metadataOpen"
+			:compared="compareIds.includes(activeItem.id)"
+			:download-url="downloadUrl"
+			@feedback="feedbackOpen = !feedbackOpen; metadataOpen = false"
+			@info="metadataOpen = !metadataOpen; feedbackOpen = false"
+			@compare="emit('toggle-compare', activeItem)" />
+		<button v-if="!chromeVisible"
+			class="lightbox-chrome-handle"
+			type="button"
+			:aria-label="t('proofing_gallery', 'Show photo controls')"
+			@click="wakeChrome">
+			⌃
+		</button>
 
 		<button v-if="mediaItems.length > 1"
 			class="lightbox-nav lightbox-nav--previous"

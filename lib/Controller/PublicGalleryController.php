@@ -52,7 +52,7 @@ final class PublicGalleryController extends ResolvedPublicShareController {
 	#[NoCSRFRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/public/{token}/gallery')]
 	public function gallery(
-		int $limit = 60,
+		int $limit = 48,
 		int $offset = 0,
 		string $path = '',
 		string $search = '',
@@ -60,10 +60,12 @@ final class PublicGalleryController extends ResolvedPublicShareController {
 		string $sortDirection = '',
 		string $groupBy = '',
 		?string $cursor = null,
+		?int $page = null,
+		?int $focusId = null,
 	): JSONResponse {
 		try {
 			$result = $this->galleryData->page($this->publicContext(), new PublicGalleryQuery(
-				$limit, $offset, $path, $search, $sortBy, $sortDirection, $groupBy, $cursor,
+				$limit, $offset, $path, $search, $sortBy, $sortDirection, $groupBy, $cursor, $page, $focusId,
 			));
 			$this->shareAudit->record($this->resolvedPublicLink(), 'view');
 			return new JSONResponse($result);

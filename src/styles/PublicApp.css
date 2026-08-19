@@ -608,6 +608,10 @@
 
 .continuation-banner button { min-height: 34px; border: 1px solid var(--gallery-border); border-radius: 2px; background: transparent; color: inherit; cursor: pointer; }
 
+@media (max-width: 640px) {
+	.continuation-banner { z-index: 35; bottom: calc(72px + env(safe-area-inset-bottom)); }
+}
+
 .public-gallery__message {
 	padding: 100px 20px;
 	text-align: center;

@@ -7,7 +7,7 @@ import './public-shell.css'
 
 import PublicApp from './PublicApp.vue'
 import type { GallerySettings } from './domain/gallerySettings'
-import type { PublicReviewState } from './publicTypes.ts'
+import type { PublicGalleryPage, PublicReviewState } from './publicTypes.ts'
 
 interface PublicGalleryState {
 	id: number
@@ -15,14 +15,7 @@ interface PublicGalleryState {
 	token: string
 	path: string
 	settings: GallerySettings
-	initialPage: {
-		gallery: { id: number; title: string; settings: GallerySettings }
-		items: Array<{ id: number; name: string; mimeType: string; size: number; modifiedAt: number; etag: string; folder: boolean }>
-		total: number
-		limit: number
-		offset: number
-		path: string
-	}
+	initialPage: PublicGalleryPage
 	review?: PublicReviewState
 }
 
