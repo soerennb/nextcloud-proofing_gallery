@@ -1,6 +1,14 @@
 import { loadState } from '@nextcloud/initial-state'
 import { register, setLanguage, setLocale, unregister } from '@nextcloud/l10n'
+import { IonicVue } from '@ionic/vue'
 import { createApp } from 'vue'
+import '@ionic/vue/css/core.css'
+import '@ionic/vue/css/normalize.css'
+import '@ionic/vue/css/structure.css'
+import '@ionic/vue/css/typography.css'
+import '@ionic/vue/css/palettes/dark.system.css'
+import '@ionic/vue/css/palettes/dark.class.css'
+import '@fontsource-variable/geist/wght.css'
 import '@fontsource-variable/manrope/wght.css'
 import '@fontsource-variable/newsreader/wght.css'
 import './public-shell.css'
@@ -39,7 +47,10 @@ async function mount() {
 	}
 	document.body.classList.add('proofing-gallery-public-page')
 	document.documentElement.classList.add('proofing-gallery-public-page')
-	createApp(PublicApp, { gallery: state }).mount('#proofing_gallery_public')
+	document.title = state.title
+	const app = createApp(PublicApp, { gallery: state })
+	app.use(IonicVue)
+	app.mount('#proofing_gallery_public')
 	const serverPreview = document.querySelector<HTMLElement>('#proofing-gallery-server-preview')
 	serverPreview?.remove()
 }

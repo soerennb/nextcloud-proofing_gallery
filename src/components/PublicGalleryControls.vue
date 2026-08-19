@@ -1,23 +1,35 @@
 <script setup lang="ts">
-import {
-	mdiChevronDown,
-	mdiChevronLeft,
-	mdiChevronRight,
-	mdiChevronUp,
-	mdiClose,
-	mdiDownloadOutline,
-	mdiFolderMultipleImage,
-	mdiImageMultipleOutline,
-	mdiMagnify,
-	mdiShareVariantOutline,
-	mdiSortAscending,
-	mdiTuneVariant,
-} from '@mdi/js'
+/* eslint-disable vue/no-deprecated-slot-attribute -- Ionic Vue maps Web Component slots through the slot attribute. */
 import { n, t } from '@nextcloud/l10n'
-import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
+import {
+	IonActionSheet,
+	IonButton,
+	IonButtons,
+	IonIcon,
+	IonInput,
+	IonItem,
+	IonLabel,
+	IonList,
+	IonModal,
+	IonSearchbar,
+	IonSegment,
+	IonSegmentButton,
+	IonSelect,
+	IonSelectOption,
+	IonTextarea,
+	IonToolbar,
+} from '@ionic/vue'
+import {
+	closeOutline,
+	downloadOutline,
+	gridOutline,
+	imagesOutline,
+	optionsOutline,
+	swapVerticalOutline,
+} from 'ionicons/icons'
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 
-type Panel = 'search' | 'view' | 'pages' | 'download' | null
+type Panel = 'menu' | 'search' | 'view' | 'pages' | 'download' | 'selection' | null
 type Layout = 'grid' | 'masonry' | 'list' | 'story'
 
 const props = withDefaults(defineProps<{
@@ -26,202 +38,232 @@ const props = withDefaults(defineProps<{
 	pageCount: number
 	mobile: boolean
 	panel: Panel
-	barHidden: boolean
-	activeFilterCount: number
 	canFolderGroup: boolean
 	hasStory: boolean
 	downloadScope: 'none' | 'individual' | 'selection' | 'all'
 	selectedCount: number
 	contactSheet: boolean
+	canSelect: boolean
+	canCompare: boolean
+	canSaveSelection: boolean
+	savingSelection: boolean
+	theme: 'auto' | 'light' | 'dark'
 	hideChrome?: boolean
-	hidePager?: boolean
-}>(), { hideChrome: false, hidePager: false })
+}>(), { hideChrome: false })
 
 const search = defineModel<string>('search', { required: true })
 const sortBy = defineModel<'name' | 'modified' | 'size'>('sortBy', { required: true })
 const sortDirection = defineModel<'asc' | 'desc'>('sortDirection', { required: true })
 const groupBy = defineModel<'none' | 'type' | 'folder'>('groupBy', { required: true })
 const layout = defineModel<Layout>('layout', { required: true })
+const selectionName = defineModel<string>('selectionName', { required: true })
+const selectionMessage = defineModel<string>('selectionMessage', { required: true })
 
 const emit = defineEmits<{
 	apply: []
 	search: []
-	share: []
 	navigate: [page: number]
 	'update:panel': [panel: Panel]
-	'toggle-bar': []
 	'select-downloads': []
+	'download-gallery': []
 	'download-selection': []
 	'contact-sheet': []
+	'start-selection': []
+	'compare-selection': []
+	'save-selection': []
 }>()
 
-const searchInput = useTemplateRef<HTMLInputElement>('searchInput')
+const searchInput = useTemplateRef<InstanceType<typeof IonSearchbar>>('searchInput')
 const canDownloadSelection = computed(() => ['selection', 'all'].includes(props.downloadScope))
+const actionSheetClass = computed(() => ['gallery-action-sheet', `proofing-action-sheet--${props.theme}`])
 const jumpPage = ref(props.page)
 const pageNumbers = computed(() => {
 	if (props.pageCount <= 7) return Array.from({ length: props.pageCount }, (_, index) => index + 1)
 	const values = new Set([1, props.pageCount, props.page - 1, props.page, props.page + 1])
 	return [...values].filter(value => value >= 1 && value <= props.pageCount).sort((left, right) => left - right)
 })
+const menuButtons = computed(() => props.selectedCount > 0
+	? [
+			...(canDownloadSelection.value ? [{ text: t('proofing_gallery', 'Download ZIP'), handler: () => emit('download-selection') }] : []),
+			...(props.contactSheet ? [{ text: t('proofing_gallery', 'Print contact sheet'), handler: () => emit('contact-sheet') }] : []),
+			...(props.canCompare ? [{ text: t('proofing_gallery', 'Compare'), handler: () => emit('compare-selection') }] : []),
+			...(props.canSaveSelection ? [{ text: t('proofing_gallery', 'Save selection'), handler: () => emit('update:panel', 'selection') }] : []),
+			{ text: t('proofing_gallery', 'Cancel'), role: 'cancel' },
+		]
+	: [
+			...(props.canSelect ? [{ text: t('proofing_gallery', 'Select'), handler: () => emit('start-selection') }] : []),
+			{ text: t('proofing_gallery', 'Display'), handler: () => emit('update:panel', 'view') },
+			...(props.downloadScope === 'all' ? [{ text: t('proofing_gallery', 'Download entire gallery'), icon: downloadOutline, handler: () => emit('download-gallery') }] : []),
+			...(props.downloadScope !== 'none' ? [{ text: props.downloadScope === 'all' ? t('proofing_gallery', 'More download options') : t('proofing_gallery', 'Download'), handler: () => emit('update:panel', 'download') }] : []),
+			{ text: t('proofing_gallery', 'Cancel'), role: 'cancel' },
+		])
 
 watch(() => props.panel, async panel => {
 	if (panel !== 'search') return
 	await nextTick()
-	searchInput.value?.focus()
+	const searchbar = searchInput.value?.$el as HTMLElement & { setFocus?: () => Promise<void> }
+	await searchbar?.setFocus?.()
 })
 watch(() => props.page, page => { jumpPage.value = page })
-
-function setPanel(panel: Exclude<Panel, null>) {
-	emit('update:panel', props.panel === panel ? null : panel)
-}
 
 function navigateToInputPage() {
 	emit('navigate', Math.max(1, Math.min(props.pageCount, Math.round(jumpPage.value))))
 }
+
+function dismissMenu() {
+	if (props.panel === 'menu') emit('update:panel', null)
+}
 </script>
 
 <template>
-	<div v-if="!hideChrome && !mobile"
-		class="gallery-commandbar"
-		role="group"
-		:aria-label="t('proofing_gallery', 'Gallery tools')">
-		<label class="gallery-commandbar__search">
-			<NcIconSvgWrapper :path="mdiMagnify" :size="20" aria-hidden="true" />
-			<span class="visually-hidden">{{ t('proofing_gallery', 'Filter by filename') }}</span>
-			<input v-model="search"
-				name="gallerySearch"
-				type="search"
-				:placeholder="t('proofing_gallery', 'Search photos')"
-				@input="emit('search')">
-		</label>
-		<label><span>{{ t('proofing_gallery', 'Sort') }}</span><select v-model="sortBy" name="gallerySort" @change="emit('apply')"><option value="name">{{ t('proofing_gallery', 'Filename') }}</option><option value="modified">{{ t('proofing_gallery', 'Last changed') }}</option><option value="size">{{ t('proofing_gallery', 'File size') }}</option></select></label>
-		<button type="button" :aria-label="t('proofing_gallery', 'Reverse order')" @click="sortDirection = sortDirection === 'asc' ? 'desc' : 'asc'; emit('apply')">
-			<NcIconSvgWrapper :path="mdiSortAscending" :size="20" :class="{ 'icon-reversed': sortDirection === 'desc' }" />
-		</button>
-		<label><span>{{ t('proofing_gallery', 'Group') }}</span><select v-model="groupBy" name="galleryGroup" @change="emit('apply')"><option value="none">{{ t('proofing_gallery', 'None') }}</option><option value="type">{{ t('proofing_gallery', 'File type') }}</option><option v-if="canFolderGroup" value="folder">{{ t('proofing_gallery', 'Folder') }}</option></select></label>
-		<label><span>{{ t('proofing_gallery', 'View') }}</span><select v-model="layout" name="galleryLayout" @change="emit('apply')"><option value="grid">{{ t('proofing_gallery', 'Grid') }}</option><option value="masonry">{{ t('proofing_gallery', 'Masonry') }}</option><option value="list">{{ t('proofing_gallery', 'List') }}</option><option v-if="hasStory" value="story">{{ t('proofing_gallery', 'Story') }}</option></select></label>
-		<button class="gallery-commandbar__share" type="button" @click="emit('share')">
-			<NcIconSvgWrapper :path="mdiShareVariantOutline" :size="20" /><span>{{ t('proofing_gallery', 'Share') }}</span>
-		</button>
-	</div>
+	<IonActionSheet v-if="!hideChrome"
+		:is-open="panel === 'menu'"
+		:css-class="actionSheetClass"
+		:header="t('proofing_gallery', 'Gallery options')"
+		:buttons="menuButtons"
+		@did-dismiss="dismissMenu" />
+	<IonModal v-if="!hideChrome && panel !== 'menu'"
+		:is-open="panel !== null"
+		class="gallery-sheet"
+		:initial-breakpoint="mobile ? 0.72 : 1"
+		:breakpoints="mobile ? [0, 0.42, 0.72, 1] : [0, 1]"
+		:handle="mobile"
+		@did-dismiss="emit('update:panel', null)">
+		<div class="gallery-sheet__content">
+			<IonToolbar>
+				<strong>{{ panel === 'search' ? t('proofing_gallery', 'Search photos') : panel === 'view' ? t('proofing_gallery', 'Display') : panel === 'pages' ? t('proofing_gallery', 'Choose page') : panel === 'selection' ? t('proofing_gallery', 'Save selection') : t('proofing_gallery', 'Download') }}</strong>
+				<IonButtons slot="end">
+					<IonButton :aria-label="t('proofing_gallery', 'Close')" @click="emit('update:panel', null)">
+						<IonIcon slot="icon-only" :icon="closeOutline" />
+					</IonButton>
+				</IonButtons>
+			</IonToolbar>
 
-	<nav v-if="!hidePager && pageCount > 1" class="gallery-pagination" :aria-label="t('proofing_gallery', 'Gallery pages')">
-		<button type="button"
-			:disabled="page <= 1"
-			:aria-label="t('proofing_gallery', 'Previous page')"
-			@click="emit('navigate', page - 1)">
-			<NcIconSvgWrapper :path="mdiChevronLeft" :size="20" /><span>{{ t('proofing_gallery', 'Previous') }}</span>
-		</button>
-		<div v-if="!mobile" class="gallery-pagination__numbers">
-			<template v-for="(value, index) in pageNumbers" :key="value">
-				<span v-if="index > 0 && value - pageNumbers[index - 1] > 1" aria-hidden="true">…</span>
-				<button type="button" :aria-current="value === page ? 'page' : undefined" @click="emit('navigate', value)">
-					{{ value }}
-				</button>
-			</template>
-		</div>
-		<button v-else
-			type="button"
-			class="gallery-pagination__current"
-			@click="setPanel('pages')">
-			{{ t('proofing_gallery', 'Page {page} of {pages}', { page, pages: pageCount }) }}
-		</button>
-		<button type="button"
-			:disabled="page >= pageCount"
-			:aria-label="t('proofing_gallery', 'Next page')"
-			@click="emit('navigate', page + 1)">
-			<span>{{ t('proofing_gallery', 'Next') }}</span><NcIconSvgWrapper :path="mdiChevronRight" :size="20" />
-		</button>
-	</nav>
+			<div v-if="panel === 'search'" class="gallery-sheet__section">
+				<IonSearchbar ref="searchInput"
+					v-model="search"
+					:placeholder="t('proofing_gallery', 'Search photos')"
+					@ion-input="emit('search')" />
+			</div>
 
-	<template v-if="!hideChrome && mobile">
-		<button class="gallery-mobile-bar__handle"
-			:class="{ 'gallery-mobile-bar__handle--raised': !barHidden }"
-			type="button"
-			:aria-label="barHidden ? t('proofing_gallery', 'Show gallery controls') : t('proofing_gallery', 'Hide gallery controls')"
-			@click="emit('toggle-bar')">
-			<NcIconSvgWrapper :path="barHidden ? mdiChevronUp : mdiChevronDown" :size="20" />
-		</button>
-		<nav class="gallery-mobile-bar" :class="{ 'gallery-mobile-bar--hidden': barHidden }" :aria-label="t('proofing_gallery', 'Gallery navigation')">
-			<button type="button" @click="setPanel('pages')">
-				<NcIconSvgWrapper :path="mdiImageMultipleOutline" :size="21" /><span>{{ pageCount > 1 ? `${page}/${pageCount}` : t('proofing_gallery', 'Photos') }}</span>
-			</button>
-			<button type="button" @click="setPanel('search')">
-				<NcIconSvgWrapper :path="mdiMagnify" :size="21" /><span>{{ t('proofing_gallery', 'Search') }}</span>
-			</button>
-			<button type="button" @click="setPanel('view')">
-				<NcIconSvgWrapper :path="mdiTuneVariant" :size="21" /><span>{{ t('proofing_gallery', 'View') }}<b v-if="activeFilterCount">{{ activeFilterCount }}</b></span>
-			</button>
-			<button v-if="downloadScope !== 'none'" type="button" @click="setPanel('download')">
-				<NcIconSvgWrapper :path="mdiDownloadOutline" :size="21" /><span>{{ t('proofing_gallery', 'Download') }}</span>
-			</button>
-			<button type="button" @click="emit('share')">
-				<NcIconSvgWrapper :path="mdiShareVariantOutline" :size="21" /><span>{{ t('proofing_gallery', 'Share') }}</span>
-			</button>
-		</nav>
+			<div v-else-if="panel === 'view'" class="gallery-sheet__section gallery-sheet__display">
+				<IonLabel>{{ t('proofing_gallery', 'Layout') }}</IonLabel>
+				<IonSegment v-model="layout">
+					<IonSegmentButton value="grid">
+						<IonIcon :icon="gridOutline" /><IonLabel>{{ t('proofing_gallery', 'Grid') }}</IonLabel>
+					</IonSegmentButton>
+					<IonSegmentButton value="masonry">
+						<IonIcon :icon="imagesOutline" /><IonLabel>{{ t('proofing_gallery', 'Masonry') }}</IonLabel>
+					</IonSegmentButton>
+					<IonSegmentButton value="list">
+						<IonIcon :icon="optionsOutline" /><IonLabel>{{ t('proofing_gallery', 'List') }}</IonLabel>
+					</IonSegmentButton>
+					<IonSegmentButton v-if="hasStory" value="story">
+						<IonLabel>{{ t('proofing_gallery', 'Story') }}</IonLabel>
+					</IonSegmentButton>
+				</IonSegment>
+				<IonList inset>
+					<IonItem>
+						<IonSelect v-model="sortBy"
+							:label="t('proofing_gallery', 'Sort')"
+							label-placement="stacked"
+							interface="popover"
+							@ion-change="emit('apply')">
+							<IonSelectOption value="name">
+								{{ t('proofing_gallery', 'Filename') }}
+							</IonSelectOption><IonSelectOption value="modified">
+								{{ t('proofing_gallery', 'Last changed') }}
+							</IonSelectOption><IonSelectOption value="size">
+								{{ t('proofing_gallery', 'File size') }}
+							</IonSelectOption>
+						</IonSelect>
+					</IonItem>
+					<IonItem button @click="sortDirection = sortDirection === 'asc' ? 'desc' : 'asc'; emit('apply')">
+						<IonIcon slot="start" :icon="swapVerticalOutline" /><IonLabel>{{ sortDirection === 'asc' ? t('proofing_gallery', 'Ascending') : t('proofing_gallery', 'Descending') }}</IonLabel>
+					</IonItem>
+					<IonItem>
+						<IonSelect v-model="groupBy"
+							:label="t('proofing_gallery', 'Group')"
+							label-placement="stacked"
+							interface="popover"
+							@ion-change="emit('apply')">
+							<IonSelectOption value="none">
+								{{ t('proofing_gallery', 'None') }}
+							</IonSelectOption><IonSelectOption value="type">
+								{{ t('proofing_gallery', 'File type') }}
+							</IonSelectOption><IonSelectOption v-if="canFolderGroup" value="folder">
+								{{ t('proofing_gallery', 'Folder') }}
+							</IonSelectOption>
+						</IonSelect>
+					</IonItem>
+				</IonList>
+			</div>
 
-		<div v-if="panel"
-			class="gallery-sheet-backdrop"
-			role="presentation"
-			@click.self="emit('update:panel', null)">
-			<section class="gallery-sheet"
-				role="dialog"
-				aria-modal="true"
-				:aria-label="panel === 'search' ? t('proofing_gallery', 'Search photos') : panel === 'view' ? t('proofing_gallery', 'View options') : panel === 'pages' ? t('proofing_gallery', 'Choose page') : t('proofing_gallery', 'Download')">
-				<header>
-					<span class="gallery-sheet__handle" aria-hidden="true" /><strong>{{ panel === 'search' ? t('proofing_gallery', 'Search photos') : panel === 'view' ? t('proofing_gallery', 'View options') : panel === 'pages' ? t('proofing_gallery', 'Choose page') : t('proofing_gallery', 'Download') }}</strong><button type="button" :aria-label="t('proofing_gallery', 'Close')" @click="emit('update:panel', null)">
-						<NcIconSvgWrapper :path="mdiClose" :size="22" />
-					</button>
-				</header>
-				<div v-if="panel === 'search'" class="gallery-sheet__search">
-					<label><span>{{ t('proofing_gallery', 'Filename') }}</span><input ref="searchInput"
-						v-model="search"
-						name="gallerySearchMobile"
-						type="search"
-						:placeholder="t('proofing_gallery', 'Search photos')"
-						@input="emit('search')"></label>
-				</div>
-				<div v-else-if="panel === 'view'" class="gallery-sheet__fields">
-					<label><span>{{ t('proofing_gallery', 'Sort') }}</span><select v-model="sortBy" name="gallerySortMobile" @change="emit('apply')"><option value="name">{{ t('proofing_gallery', 'Filename') }}</option><option value="modified">{{ t('proofing_gallery', 'Last changed') }}</option><option value="size">{{ t('proofing_gallery', 'File size') }}</option></select></label>
-					<button type="button" @click="sortDirection = sortDirection === 'asc' ? 'desc' : 'asc'; emit('apply')">
-						<NcIconSvgWrapper :path="mdiSortAscending" :size="20" :class="{ 'icon-reversed': sortDirection === 'desc' }" />{{ t('proofing_gallery', 'Reverse order') }}
-					</button>
-					<label><span>{{ t('proofing_gallery', 'Group') }}</span><select v-model="groupBy" name="galleryGroupMobile" @change="emit('apply')"><option value="none">{{ t('proofing_gallery', 'None') }}</option><option value="type">{{ t('proofing_gallery', 'File type') }}</option><option v-if="canFolderGroup" value="folder">{{ t('proofing_gallery', 'Folder') }}</option></select></label>
-					<label><span>{{ t('proofing_gallery', 'View') }}</span><select v-model="layout" name="galleryLayoutMobile" @change="emit('apply')"><option value="grid">{{ t('proofing_gallery', 'Grid') }}</option><option value="masonry">{{ t('proofing_gallery', 'Masonry') }}</option><option value="list">{{ t('proofing_gallery', 'List') }}</option><option v-if="hasStory" value="story">{{ t('proofing_gallery', 'Story') }}</option></select></label>
-				</div>
-				<div v-else-if="panel === 'pages'" class="gallery-sheet__pages">
-					<p>{{ n('proofing_gallery', '%n photo', '%n photos', total) }}</p>
-					<button v-for="value in pageNumbers"
+			<div v-else-if="panel === 'pages'" class="gallery-sheet__section gallery-sheet__pages">
+				<p>{{ n('proofing_gallery', '%n photo', '%n photos', total) }}</p>
+				<div>
+					<IonButton v-for="value in pageNumbers"
 						:key="value"
-						type="button"
-						:aria-current="value === page ? 'page' : undefined"
+						:fill="value === page ? 'solid' : 'outline'"
 						@click="emit('navigate', value)">
-						{{ t('proofing_gallery', 'Page {page}', { page: value }) }}
-					</button>
-					<form @submit.prevent="navigateToInputPage">
-						<label><span>{{ t('proofing_gallery', 'Go to page') }}</span><input v-model.number="jumpPage"
-							type="number"
-							inputmode="numeric"
-							min="1"
-							:max="pageCount"></label><button type="submit">
-								{{ t('proofing_gallery', 'Go') }}
-							</button>
-					</form>
+						{{ value }}
+					</IonButton>
 				</div>
-				<div v-else class="gallery-sheet__downloads">
-					<button v-if="canDownloadSelection && selectedCount === 0" type="button" @click="emit('select-downloads')">
-						<NcIconSvgWrapper :path="mdiImageMultipleOutline" :size="21" /><span><strong>{{ t('proofing_gallery', 'Choose photos') }}</strong><small>{{ t('proofing_gallery', 'Select photos across pages, then download them together.') }}</small></span>
-					</button>
-					<button v-if="canDownloadSelection && selectedCount > 0" type="button" @click="emit('download-selection')">
-						<NcIconSvgWrapper :path="mdiDownloadOutline" :size="21" /><span><strong>{{ n('proofing_gallery', 'Download %n selected photo', 'Download %n selected photos', selectedCount) }}</strong><small>{{ t('proofing_gallery', 'ZIP archive') }}</small></span>
-					</button>
-					<button v-if="contactSheet && selectedCount > 0" type="button" @click="emit('contact-sheet')">
-						<NcIconSvgWrapper :path="mdiFolderMultipleImage" :size="21" /><span><strong>{{ t('proofing_gallery', 'Create contact sheet') }}</strong><small>{{ t('proofing_gallery', 'Printable PDF') }}</small></span>
-					</button>
-				</div>
-			</section>
+				<form @submit.prevent="navigateToInputPage">
+					<IonInput v-model.number="jumpPage"
+						type="number"
+						inputmode="numeric"
+						:label="t('proofing_gallery', 'Go to page')"
+						label-placement="stacked"
+						:min="1"
+						:max="pageCount" /><IonButton type="submit">
+							{{ t('proofing_gallery', 'Go') }}
+						</IonButton>
+				</form>
+			</div>
+
+			<div v-else-if="panel === 'selection'" class="gallery-sheet__section">
+				<IonList inset>
+					<IonItem>
+						<IonInput v-model="selectionName"
+							:label="t('proofing_gallery', 'Selection name')"
+							label-placement="stacked"
+							:maxlength="120" />
+					</IonItem>
+					<IonItem>
+						<IonTextarea v-model="selectionMessage"
+							:label="t('proofing_gallery', 'Message (optional)')"
+							label-placement="stacked"
+							:maxlength="2000"
+							auto-grow />
+					</IonItem>
+				</IonList>
+				<IonButton expand="block"
+					:disabled="savingSelection || !selectionName.trim()"
+					@click="emit('save-selection')">
+					{{ savingSelection ? t('proofing_gallery', 'Saving…') : t('proofing_gallery', 'Save selection') }}
+				</IonButton>
+			</div>
+
+			<IonList v-else inset class="gallery-sheet__downloads">
+				<IonItem v-if="downloadScope === 'all'" button @click="emit('download-gallery')">
+					<IonIcon slot="start" :icon="downloadOutline" /><IonLabel><strong>{{ t('proofing_gallery', 'Download entire gallery') }}</strong><p>{{ t('proofing_gallery', 'Original files in one ZIP archive') }}</p></IonLabel>
+				</IonItem>
+				<IonItem v-if="downloadScope === 'individual'" lines="none">
+					<IonIcon slot="start" :icon="imagesOutline" /><IonLabel><strong>{{ t('proofing_gallery', 'Open a photo to download it') }}</strong></IonLabel>
+				</IonItem>
+				<IonItem v-if="canDownloadSelection && selectedCount === 0" button @click="emit('select-downloads')">
+					<IonIcon slot="start" :icon="imagesOutline" /><IonLabel><strong>{{ t('proofing_gallery', 'Choose photos') }}</strong><p>{{ t('proofing_gallery', 'Select photos across pages, then download them together.') }}</p></IonLabel>
+				</IonItem>
+				<IonItem v-if="canDownloadSelection && selectedCount > 0" button @click="emit('download-selection')">
+					<IonIcon slot="start" :icon="downloadOutline" /><IonLabel><strong>{{ n('proofing_gallery', 'Download %n selected photo', 'Download %n selected photos', selectedCount) }}</strong><p>{{ t('proofing_gallery', 'ZIP archive') }}</p></IonLabel>
+				</IonItem>
+				<IonItem v-if="contactSheet && selectedCount > 0" button @click="emit('contact-sheet')">
+					<IonIcon slot="start" :icon="imagesOutline" /><IonLabel><strong>{{ t('proofing_gallery', 'Create contact sheet') }}</strong><p>{{ t('proofing_gallery', 'Printable PDF') }}</p></IonLabel>
+				</IonItem>
+			</IonList>
 		</div>
-	</template>
+	</IonModal>
 </template>
 
 <style scoped src="./styles/PublicGalleryControls.css"></style>

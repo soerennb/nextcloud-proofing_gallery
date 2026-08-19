@@ -186,6 +186,25 @@ final class MediaIndexService {
 		];
 	}
 
+	/** @return ?list<array{file_id: int, relative_path: string, mime_type: string}> */
+	public function downloadableRows(Gallery $gallery, string $pathPrefix, int $minOwnerRating): ?array {
+		$summary = $this->summary($gallery, $pathPrefix, '', 'none', 1, $minOwnerRating);
+		if (!$summary['complete']) return null;
+		$query = MediaIndexQuery::fromInput(
+			$gallery->getId(), $gallery->getOwnerUid(), 1, $pathPrefix, '', 'name', 'asc', $minOwnerRating,
+		);
+		$rows = [];
+		$afterFileId = 0;
+		do {
+			$batch = $this->index->groupingRows($query, $afterFileId, 1000);
+			foreach ($batch as $row) {
+				$rows[] = $row;
+				$afterFileId = $row['file_id'];
+			}
+		} while (count($batch) === 1000);
+		return $rows;
+	}
+
 	public function positionOf(
 		Gallery $gallery,
 		int $fileId,

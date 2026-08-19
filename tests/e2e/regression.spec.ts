@@ -757,7 +757,7 @@ test('owner presets preserve gallery identity and explicit public language', asy
 
 		await page.goto(`${baseURL}/s/${token}`)
 		await expect(page.locator('html')).toHaveAttribute('lang', 'de')
-		await expect(page.getByText(/^\d+ Datei(?:en)?$/)).toBeVisible()
+		await expect(page.getByText(/^\d+ Foto(?:s)?$/)).toBeVisible()
 
 		const collection = await request.post(`${galleries}?format=json`, {
 			headers: { ...apiHeaders, 'Content-Type': 'application/json' },
