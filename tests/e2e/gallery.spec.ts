@@ -304,6 +304,37 @@ test('owner can move through the focused gallery workspace', async ({ browser, b
 	await context.close()
 })
 
+test('owner duplicate uploads open the native conflict dialog on desktop and mobile', async ({ browser, baseURL }) => {
+	const context = await browser.newContext({ viewport: { width: 1280, height: 900 } })
+	const page = await context.newPage()
+	await login(page, baseURL)
+	await page.getByRole('button', { name: /^E2E Gallery/ }).click()
+	await page.getByRole('button', { name: 'Photos', exact: true }).click()
+	const upload = page.getByLabel('Choose files to upload')
+	const duplicate = {
+		name: 'proof.png',
+		mimeType: 'image/png',
+		buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64'),
+	}
+
+	await upload.setInputFiles(duplicate)
+	let dialog = page.getByRole('dialog', { name: /file conflict/ })
+	await expect(dialog).toBeVisible()
+	await expect(dialog.getByText('Which files do you want to keep?')).toBeVisible()
+	await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+	await expect(dialog).toHaveCount(0)
+
+	await page.setViewportSize({ width: 390, height: 844 })
+	await upload.setInputFiles(duplicate)
+	dialog = page.getByRole('dialog', { name: /file conflict/ })
+	await expect(dialog).toBeVisible()
+	expect(await dialog.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1)
+	const accessibility = await new AxeBuilder({ page }).include('[role="dialog"]').analyze()
+	expect(accessibility.violations).toEqual([])
+	await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+	await context.close()
+})
+
 test('guest completes an accessible proofing flow', async ({ page, baseURL }) => {
 	const { token } = await state()
 	await page.setViewportSize({ width: 1280, height: 900 })

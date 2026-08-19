@@ -18,6 +18,7 @@ final class FolderService {
 		private MediaMetadataService $metadata,
 		private MediaTypePolicy $mediaTypes,
 		private UploadLockService $uploadLocks,
+		private MediaCleanupService $cleanup,
 	) {
 	}
 
@@ -54,17 +55,17 @@ final class FolderService {
 		throw new FolderAccessException('Media file was not found in the gallery');
 	}
 
-	public function uploadMedia(string $userId, int $folderId, string $path, string $filename, string $temporaryPath, string $conflict = 'fail', ?string $declaredMimeType = null): ?MediaItem {
+	public function uploadMedia(string $userId, int $folderId, string $path, string $filename, string $temporaryPath, string $conflict = 'fail', ?string $declaredMimeType = null, ?int $expectedFileId = null, ?string $expectedEtag = null): ?MediaItem {
 		$path = trim($path, '/');
 		$lockScope = hash('sha256', $userId . "\0" . $folderId . "\0" . $path);
 		return $this->uploadLocks->wait(
 			'proofing-gallery/media-upload-destination/' . $lockScope,
 			'Proofing Gallery media upload destination',
-			fn (): ?MediaItem => $this->uploadMediaLocked($userId, $folderId, $path, $filename, $temporaryPath, $conflict, $declaredMimeType),
+			fn (): ?MediaItem => $this->uploadMediaLocked($userId, $folderId, $path, $filename, $temporaryPath, $conflict, $declaredMimeType, $expectedFileId, $expectedEtag),
 		);
 	}
 
-	private function uploadMediaLocked(string $userId, int $folderId, string $path, string $filename, string $temporaryPath, string $conflict, ?string $declaredMimeType): ?MediaItem {
+	private function uploadMediaLocked(string $userId, int $folderId, string $path, string $filename, string $temporaryPath, string $conflict, ?string $declaredMimeType, ?int $expectedFileId, ?string $expectedEtag): ?MediaItem {
 		$root = $this->resolveFolder($userId, $folderId);
 		$target = $this->folderAt($root, $path);
 		$filename = $this->safeName($filename);
@@ -88,26 +89,47 @@ final class FolderService {
 			}
 			$committedName = $filename;
 			$existing = null;
+			if (!$target->nodeExists($committedName) && $conflict === 'overwrite' && $expectedFileId !== null) {
+				throw new \OCA\ProofingGallery\Exception\UploadConflictException('The existing file changed after conflict resolution');
+			}
 			if ($target->nodeExists($committedName)) {
 				if ($conflict === 'skip') {
 					$file->delete();
 					return null;
 				}
-				if ($conflict === 'overwrite') $existing = $target->get($committedName);
+				if ($conflict === 'overwrite') {
+					$existing = $target->get($committedName);
+					if (!$existing instanceof File) throw new FolderAccessException('A folder with this name cannot be replaced');
+					if (($expectedFileId !== null && (int)$existing->getId() !== $expectedFileId)
+						|| ($expectedEtag !== null && $existing->getEtag() !== $expectedEtag)) {
+						throw new \OCA\ProofingGallery\Exception\UploadConflictException('The existing file changed after conflict resolution');
+					}
+				}
 				elseif ($conflict === 'rename') $committedName = $this->conflictFreeName($target, $committedName);
 				else throw new FolderAccessException('The filename already exists');
 			}
 			$backup = null;
+			$sidecar = $existing instanceof File ? $this->sidecarFor($existing) : null;
+			$sidecarBackup = null;
 			try {
 				if ($existing !== null) {
 					$backupName = '.' . $committedName . '.replaced-' . bin2hex(random_bytes(8));
 					$existing->move($target->getPath() . '/' . $backupName);
 					$backup = $existing;
+					if ($sidecar !== null) {
+						$sidecar->move($target->getPath() . '/.' . $sidecar->getName() . '.replaced-' . bin2hex(random_bytes(8)));
+						$sidecarBackup = $sidecar;
+					}
 				}
 				$file->move($target->getPath() . '/' . $committedName);
+				if ($backup !== null) $this->cleanup->purge((int)$backup->getId());
 				$backup?->delete();
+				$sidecarBackup?->delete();
 			} catch (\Throwable $exception) {
+				try { if ($file->getName() === $committedName) $file->move($target->getPath() . '/' . $temporaryName); } catch (\Throwable) {}
 				try { $backup?->move($target->getPath() . '/' . $committedName); } catch (\Throwable) {}
+				try { $sidecarBackup?->move($target->getPath() . '/' . pathinfo($committedName, PATHINFO_FILENAME) . '.xmp'); } catch (\Throwable) {}
+				if ($exception instanceof \OCA\ProofingGallery\Exception\UploadConflictException) throw $exception;
 				throw new FolderAccessException('The uploaded file could not be committed safely', previous: $exception);
 			}
 			return $this->mediaItem($file);
@@ -115,6 +137,21 @@ final class FolderService {
 			try { if ($file->getName() === $temporaryName) $file->delete(); } catch (\Throwable) {}
 			throw $exception;
 		}
+	}
+
+	/** @param list<string> $filenames
+	 * @return array<string, MediaItem>
+	 */
+	public function uploadConflicts(string $userId, int $folderId, string $path, array $filenames): array {
+		$root = $this->resolveFolder($userId, $folderId);
+		$target = $this->folderAt($root, trim($path, '/'));
+		$result = [];
+		foreach (array_slice(array_values(array_unique($filenames)), 0, 1000) as $filename) {
+			if (!is_string($filename)) throw new \InvalidArgumentException('Invalid upload filename');
+			$name = $this->safeName($filename);
+			if ($target->nodeExists($name)) $result[$name] = $this->mediaItem($target->get($name));
+		}
+		return $result;
 	}
 
 	private function conflictFreeName(Folder $folder, string $filename): string {
@@ -160,8 +197,10 @@ final class FolderService {
 		if (!$node->isDeletable() || ($sidecar !== null && !$sidecar->isDeletable())) {
 			throw new FolderAccessException('The item cannot be deleted');
 		}
+		$fileIds = $this->fileIdsForCleanup($node);
 		$node->delete();
 		$sidecar?->delete();
+		foreach ($fileIds as $fileId) $this->cleanup->purge($fileId);
 	}
 
 	/** @param list<int> $nodeIds */
@@ -176,8 +215,10 @@ final class FolderService {
 		}
 		foreach ($nodes as $node) {
 			$sidecar = $this->sidecarFor($node);
+			$fileIds = $this->fileIdsForCleanup($node);
 			$node->delete();
 			$sidecar?->delete();
+			foreach ($fileIds as $fileId) $this->cleanup->purge($fileId);
 		}
 		return count($nodes);
 	}
@@ -216,6 +257,15 @@ final class FolderService {
 		}
 
 		throw new FolderAccessException('Image file was not found or is not readable');
+	}
+
+	/** @return list<int> */
+	private function fileIdsForCleanup(Node $node): array {
+		if ($node instanceof File) return $this->isSupported($node) ? [(int)$node->getId()] : [];
+		if (!$node instanceof Folder) return [];
+		$ids = [];
+		foreach ($node->getDirectoryListing() as $child) array_push($ids, ...$this->fileIdsForCleanup($child));
+		return $ids;
 	}
 
 	public function listMedia(

@@ -6,6 +6,7 @@ namespace OCA\ProofingGallery\Tests\Unit\Service;
 
 use OCA\ProofingGallery\Service\FolderService;
 use OCA\ProofingGallery\Service\MediaMetadataService;
+use OCA\ProofingGallery\Service\MediaCleanupService;
 use OCA\ProofingGallery\Service\EmbeddedMetadataExtractor;
 use OCA\ProofingGallery\Service\PolicyService;
 use OCA\ProofingGallery\Service\MediaTypePolicy;
@@ -13,9 +14,11 @@ use OCA\ProofingGallery\Service\UploadLockService;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
+use OCP\Files\IAppData;
 use OCP\Files\Node;
 use OCP\FilesMetadata\IFilesMetadataManager;
 use OCP\IConfig;
+use OCP\IDBConnection;
 use OCP\Lock\ILockingProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -72,11 +75,28 @@ final class FolderServiceTest extends TestCase {
 		$this->service([])->listMedia('owner', 42, sortBy: 'rating');
 	}
 
+	public function testFindsOnlyExactUploadConflictsInDestination(): void {
+		$service = $this->service([
+			$this->file(1, 'proof.jpg', 'image/jpeg'),
+			$this->folder(2, 'proofs'),
+		]);
+
+		$conflicts = $service->uploadConflicts('owner', 42, '', ['missing.jpg', 'proof.jpg', 'proofs']);
+
+		self::assertSame(['proof.jpg', 'proofs'], array_keys($conflicts));
+		self::assertSame(1, $conflicts['proof.jpg']->id);
+		self::assertTrue($conflicts['proofs']->folder);
+	}
+
 	/** @param list<Node> $nodes */
 	private function service(array $nodes): FolderService {
 		$current = $this->createMock(Folder::class);
 		$current->method('isReadable')->willReturn(true);
 		$current->method('getDirectoryListing')->willReturn($nodes);
+		$byName = [];
+		foreach ($nodes as $node) $byName[$node->getName()] = $node;
+		$current->method('nodeExists')->willReturnCallback(static fn (string $name): bool => isset($byName[$name]));
+		$current->method('get')->willReturnCallback(static fn (string $name): Node => $byName[$name]);
 
 		$userFolder = $this->createMock(Folder::class);
 		$userFolder->method('getById')->with(42)->willReturn([$current]);
@@ -92,7 +112,8 @@ final class FolderServiceTest extends TestCase {
 		);
 
 		$provider = $this->createMock(ILockingProvider::class);
-		return new FolderService($root, $metadata, new MediaTypePolicy(), new UploadLockService($provider));
+		$cleanup = new MediaCleanupService($this->createMock(IDBConnection::class), $this->createMock(IAppData::class));
+		return new FolderService($root, $metadata, new MediaTypePolicy(), new UploadLockService($provider), $cleanup);
 	}
 
 	private function file(int $id, string $name, string $mime, int $modifiedAt = 1_700_000_000): File {

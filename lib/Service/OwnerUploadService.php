@@ -38,6 +38,8 @@ final class OwnerUploadService {
 		int $size,
 		string $path,
 		string $conflict,
+		?int $expectedFileId = null,
+		?string $expectedEtag = null,
 	): array {
 		$this->assertGallery($gallery, $ownerUid);
 		$filename = $this->safeFilename($filename);
@@ -58,6 +60,8 @@ final class OwnerUploadService {
 			'size' => $size,
 			'path' => $path,
 			'conflict' => $conflict,
+			'expectedFileId' => $expectedFileId,
+			'expectedEtag' => $expectedEtag,
 			'createdAt' => $this->clock->getTime(),
 			'updatedAt' => $this->clock->getTime(),
 		];
@@ -68,6 +72,29 @@ final class OwnerUploadService {
 			$folder->delete();
 			throw $exception;
 		}
+		return $this->response($folder, $manifest);
+	}
+
+	/** @param list<string> $filenames
+	 * @return array<string, MediaItem>
+	 */
+	public function conflicts(Gallery $gallery, string $ownerUid, string $path, array $filenames): array {
+		$this->assertGallery($gallery, $ownerUid);
+		$path = trim($path, '/');
+		if (in_array('..', explode('/', $path), true)) throw new InvalidArgumentException('Invalid upload path');
+		if (count($filenames) > 1000) throw new InvalidArgumentException('Select no more than 1000 files');
+		return $this->folders->uploadConflicts($ownerUid, $gallery->getFolderId(), $path, $filenames);
+	}
+
+	/** @return array<string, mixed> */
+	public function updateResolution(Gallery $gallery, string $ownerUid, string $uploadId, string $conflict, ?int $expectedFileId, ?string $expectedEtag): array {
+		if (!in_array($conflict, ['fail', 'rename', 'overwrite', 'skip'], true)) throw new InvalidArgumentException('Unknown conflict strategy');
+		[$folder, $manifest] = $this->session($gallery, $ownerUid, $uploadId);
+		$manifest['conflict'] = $conflict;
+		$manifest['expectedFileId'] = $expectedFileId;
+		$manifest['expectedEtag'] = $expectedEtag;
+		$manifest['updatedAt'] = $this->clock->getTime();
+		$folder->getFile('manifest.json')->putContent(json_encode($manifest, JSON_THROW_ON_ERROR));
 		return $this->response($folder, $manifest);
 	}
 
@@ -132,6 +159,8 @@ final class OwnerUploadService {
 				$temporaryPath,
 				(string)$manifest['conflict'],
 				(string)$manifest['mimeType'],
+				isset($manifest['expectedFileId']) ? (int)$manifest['expectedFileId'] : null,
+				isset($manifest['expectedEtag']) && is_string($manifest['expectedEtag']) ? $manifest['expectedEtag'] : null,
 			);
 		} finally {
 			@unlink($temporaryPath);

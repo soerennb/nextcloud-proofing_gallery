@@ -11,6 +11,7 @@ use OCA\ProofingGallery\BackgroundJob\RebuildMediaIndexJob;
 use OCA\ProofingGallery\Exception\AuthorizationException;
 use OCA\ProofingGallery\Exception\FolderAccessException;
 use OCA\ProofingGallery\Exception\UploadBusyException;
+use OCA\ProofingGallery\Exception\UploadConflictException;
 use OCA\ProofingGallery\Service\GalleryService;
 use OCA\ProofingGallery\Service\MediaSummaryService;
 use OCA\ProofingGallery\Service\OwnerUploadService;
@@ -39,8 +40,17 @@ final class OwnerUploadController extends Controller {
 
 	#[NoAdminRequired]
 	#[ApiRoute(verb: 'POST', url: '/api/v1/galleries/{id}/owner-uploads')]
-	public function initiate(int $id, string $filename, string $mimeType, int $size, string $path = '', string $conflict = 'fail'): DataResponse {
-		return $this->respond(fn () => $this->uploads->initiate($this->galleries->get($this->userId(), $id), $this->userId(), $filename, $mimeType, $size, $path, $conflict), Http::STATUS_CREATED);
+	public function initiate(int $id, string $filename, string $mimeType, int $size, string $path = '', string $conflict = 'fail', ?int $expectedFileId = null, ?string $expectedEtag = null): DataResponse {
+		return $this->respond(fn () => $this->uploads->initiate($this->galleries->get($this->userId(), $id), $this->userId(), $filename, $mimeType, $size, $path, $conflict, $expectedFileId, $expectedEtag), Http::STATUS_CREATED);
+	}
+
+	/** @param list<string> $filenames */
+	#[NoAdminRequired]
+	#[ApiRoute(verb: 'POST', url: '/api/v1/galleries/{id}/owner-upload-conflicts')]
+	public function conflicts(int $id, array $filenames, string $path = ''): DataResponse {
+		return $this->respond(fn () => ['conflicts' => $this->uploads->conflicts(
+			$this->galleries->get($this->userId(), $id), $this->userId(), $path, $filenames,
+		)]);
 	}
 
 	#[NoAdminRequired]
@@ -58,6 +68,14 @@ final class OwnerUploadController extends Controller {
 			$this->uploads->putChunk($this->galleries->get($this->userId(), $id), $this->userId(), $uploadId, $index, $content);
 			return [];
 		});
+	}
+
+	#[NoAdminRequired]
+	#[ApiRoute(verb: 'PUT', url: '/api/v1/galleries/{id}/owner-uploads/{uploadId}/resolution')]
+	public function resolution(int $id, string $uploadId, string $conflict, ?int $expectedFileId = null, ?string $expectedEtag = null): DataResponse {
+		return $this->respond(fn () => $this->uploads->updateResolution(
+			$this->galleries->get($this->userId(), $id), $this->userId(), $uploadId, $conflict, $expectedFileId, $expectedEtag,
+		));
 	}
 
 	#[NoAdminRequired]
@@ -83,6 +101,8 @@ final class OwnerUploadController extends Controller {
 			return new DataResponse(['message' => 'Gallery not found'], Http::STATUS_NOT_FOUND);
 		} catch (UploadBusyException|LockedException $exception) {
 			return new DataResponse(['code' => 'upload_busy', 'message' => $exception->getMessage()], Http::STATUS_LOCKED, ['Retry-After' => '1']);
+		} catch (UploadConflictException $exception) {
+			return new DataResponse(['code' => 'upload_conflict', 'message' => $exception->getMessage()], Http::STATUS_CONFLICT);
 		} catch (InvalidArgumentException|FolderAccessException $exception) {
 			return new DataResponse(['message' => $exception->getMessage()], Http::STATUS_UNPROCESSABLE_ENTITY);
 		}

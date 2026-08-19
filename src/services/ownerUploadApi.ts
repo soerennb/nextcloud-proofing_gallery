@@ -16,6 +16,13 @@ interface UploadBusyResponse {
 	headers?: Record<string, string | undefined>
 }
 
+export type UploadConflictStrategy = 'rename' | 'overwrite' | 'skip'
+export interface UploadResolution {
+	conflict: UploadConflictStrategy
+	expectedFileId?: number
+	expectedEtag?: string
+}
+
 const galleriesUrl = generateOcsUrl('/apps/proofing_gallery/api/v1/galleries')
 
 export async function uploadGalleryMedia(
@@ -23,20 +30,19 @@ export async function uploadGalleryMedia(
 	file: File,
 	path = '',
 	onProgress?: (loaded: number, total: number) => void,
-): Promise<MediaItem> {
-	const storageKey = `proofing-gallery:owner-upload:${galleryId}:${path}:${file.name}:${file.size}:${file.lastModified}`
-	let session = await resumeSession(galleryId, storageKey)
-	if (session === null) {
-		session = (await axios.post<OwnerUploadSession>(`${galleriesUrl}/${galleryId}/owner-uploads`, {
-			filename: file.name,
-			mimeType: file.type || 'application/octet-stream',
-			size: file.size,
-			path,
-			conflict: 'rename',
-		})).data
-		window.localStorage.setItem(storageKey, session.id)
-	}
+	resolution: UploadResolution = { conflict: 'rename' },
+	resolveStaleConflict?: () => Promise<UploadResolution | null>,
+): Promise<MediaItem | null> {
+	const resolutionKey = `${resolution.conflict}:${resolution.expectedFileId ?? ''}:${resolution.expectedEtag ?? ''}`
+	const storageKey = `proofing-gallery:owner-upload:${galleryId}:${path}:${file.name}:${file.size}:${file.lastModified}:${resolutionKey}`
+	const session = await getOrCreateSession(galleryId, storageKey, file, path, resolution)
+	await uploadChunks(galleryId, session, file, onProgress)
+	const data = await finalizeResolvedUpload(galleryId, session.id, resolveStaleConflict)
+	window.localStorage.removeItem(storageKey)
+	return data.item ?? null
+}
 
+async function uploadChunks(galleryId: number, session: OwnerUploadSession, file: File, onProgress?: (loaded: number, total: number) => void): Promise<void> {
 	const uploaded = new Set(session.uploadedChunks)
 	let completedBytes = 0
 	for (let index = 0; index < session.chunks; index++) {
@@ -56,10 +62,25 @@ export async function uploadGalleryMedia(
 		onProgress?.(completedBytes, file.size)
 	}
 
-	const data = await finalizeUpload(galleryId, session.id)
-	window.localStorage.removeItem(storageKey)
-	if (!data.item) throw new Error('Upload was skipped')
-	return data.item
+}
+
+async function finalizeResolvedUpload(galleryId: number, uploadId: string, resolveStaleConflict?: () => Promise<UploadResolution | null>): Promise<{ status: 'completed' | 'skipped'; item?: MediaItem }> {
+	for (;;) {
+		try {
+			return await finalizeUpload(galleryId, uploadId)
+		} catch (error) {
+			const response = (error as { response?: UploadBusyResponse }).response
+			if (response?.status !== 409 || response.data?.code !== 'upload_conflict' || !resolveStaleConflict) throw error
+			const updated = await resolveStaleConflict()
+			if (updated === null) throw error
+			await axios.put(`${galleriesUrl}/${galleryId}/owner-uploads/${uploadId}/resolution`, updated)
+		}
+	}
+}
+
+export async function fetchOwnerUploadConflicts(galleryId: number, filenames: string[], path = ''): Promise<Record<string, MediaItem>> {
+	const { data } = await axios.post<{ conflicts: Record<string, MediaItem> }>(`${galleriesUrl}/${galleryId}/owner-upload-conflicts`, { filenames, path })
+	return data.conflicts
 }
 
 async function finalizeUpload(galleryId: number, uploadId: string): Promise<{ status: 'completed' | 'skipped'; item?: MediaItem }> {
@@ -87,4 +108,18 @@ async function resumeSession(galleryId: number, storageKey: string): Promise<Own
 		window.localStorage.removeItem(storageKey)
 		return null
 	}
+}
+
+async function getOrCreateSession(galleryId: number, storageKey: string, file: File, path: string, resolution: UploadResolution): Promise<OwnerUploadSession> {
+	const resumed = await resumeSession(galleryId, storageKey)
+	if (resumed !== null) return resumed
+	const session = (await axios.post<OwnerUploadSession>(`${galleriesUrl}/${galleryId}/owner-uploads`, {
+		filename: file.name,
+		mimeType: file.type || 'application/octet-stream',
+		size: file.size,
+		path,
+		...resolution,
+	})).data
+	window.localStorage.setItem(storageKey, session.id)
+	return session
 }
