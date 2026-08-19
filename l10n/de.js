@@ -1191,6 +1191,7 @@ OC.L10N.register("proofing_gallery", {
   "Upload new version": "Neue Version hochladen",
   "Upload only": "Nur Upload",
   "Upload permanently deleted.": "Upload wurde endgültig gelöscht.",
+  "Upload sessions could not be prepared. No pending files were uploaded.": "Die Upload-Sitzungen konnten nicht vorbereitet werden. Es wurden keine ausstehenden Dateien hochgeladen.",
   "Uploaded": "Hochgeladen",
   "Uploading…": "Wird hochgeladen …",
   "Uploads": "Uploads",

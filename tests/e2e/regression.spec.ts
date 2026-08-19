@@ -270,21 +270,19 @@ test('parallel owner uploads commit with conflict-free names', async ({ request,
 		})
 		galleryId = (await created.json() as { id: number }).id
 		const uploads = `${galleries}/${galleryId}/owner-uploads`
-		const sessions = await Promise.all(Array.from({ length: 3 }, async () => {
-			const initiated = await request.post(`${uploads}?format=json`, {
-				headers: { ...apiHeaders, 'Content-Type': 'application/json' },
-				data: { filename: 'parallel-proof.png', mimeType: 'image/png', size: image.length, conflict: 'rename' },
-			})
-			expect(initiated.status()).toBe(201)
-			const session = await initiated.json() as { id: string }
-			expect((await request.put(`${uploads}/${session.id}/chunks/0?format=json`, {
-				headers: { ...apiHeaders, 'Content-Type': 'application/octet-stream' },
-				data: image,
-			})).status()).toBe(200)
-			return session
-		}))
+		const initiated = await request.post(`${uploads}/batch?format=json`, {
+			headers: { ...apiHeaders, 'Content-Type': 'application/json' },
+			data: { uploads: Array.from({ length: 3 }, () => ({ filename: 'parallel-proof.png', mimeType: 'image/png', size: image.length, conflict: 'rename' })) },
+		})
+		expect(initiated.status()).toBe(201)
+		const sessions = (await initiated.json() as { uploads: Array<{ id: string; state: string }> }).uploads
+		expect(sessions).toHaveLength(3)
+		expect(sessions.every(session => session.state === 'pending')).toBe(true)
 
-		const finalized = await Promise.all(sessions.map(session => request.post(`${uploads}/${session.id}/finalize?format=json`, { headers: apiHeaders })))
+		const finalized = await Promise.all(sessions.map(session => request.put(`${uploads}/${session.id}/content?format=json`, {
+			headers: { ...apiHeaders, 'Content-Type': 'application/octet-stream' },
+			data: image,
+		})))
 		expect(finalized.map(response => response.status())).toEqual([200, 200, 200])
 		const items = await Promise.all(finalized.map(response => response.json() as Promise<{ item: { id: number; name: string } }>))
 		fileIds.push(...items.map(result => result.item.id))

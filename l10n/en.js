@@ -1191,6 +1191,7 @@ OC.L10N.register("proofing_gallery", {
   "Upload new version": "Upload new version",
   "Upload only": "Upload only",
   "Upload permanently deleted.": "Upload permanently deleted.",
+  "Upload sessions could not be prepared. No pending files were uploaded.": "Upload sessions could not be prepared. No pending files were uploaded.",
   "Uploaded": "Uploaded",
   "Uploading…": "Uploading…",
   "Uploads": "Uploads",

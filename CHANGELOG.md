@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- speed up multi-file owner uploads with batched session creation, parallel
+  direct streaming for small files, capability-aware browser concurrency, and
+  destination locks limited to the final conflict-safe commit
+
 ## 0.8.1 — 2026-08-18
 
 - allow owner, guest, direct, and Live Push uploads to finalize concurrently by

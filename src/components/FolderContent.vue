@@ -7,8 +7,8 @@ import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
-import { bulkGalleryMedia, createGalleryFolder, deleteGalleryMedia, fetchGalleryMedia, fetchMediaMetadata, fetchMediaVersions, indexGalleryMetadata, ownerMediaDownloadUrl, ownerPreviewUrl, renameGalleryMedia, replaceGalleryMedia, restoreMediaVersion, updateMediaMetadata, uploadGalleryMedia } from '../services/galleryApi.ts'
-import type { UploadResolution } from '../services/galleryApi.ts'
+import { bulkGalleryMedia, createGalleryFolder, deleteGalleryMedia, fetchGalleryMedia, fetchMediaMetadata, fetchMediaVersions, indexGalleryMetadata, ownerMediaDownloadUrl, ownerPreviewUrl, ownerUploadConcurrency, prepareOwnerUploadSessions, renameGalleryMedia, replaceGalleryMedia, restoreMediaVersion, updateMediaMetadata, uploadGalleryMedia } from '../services/galleryApi.ts'
+import type { OwnerUploadSession, UploadResolution } from '../services/galleryApi.ts'
 import { resolveOwnerUploadSelection } from '../services/uploadConflictResolver.ts'
 import type { Gallery, MediaItem, MediaMetadata, MediaVersion } from '../types.ts'
 import ProgressiveImage from './ProgressiveImage.vue'
@@ -26,7 +26,7 @@ const sortDirection = ref<'asc' | 'desc'>('asc')
 const loading = ref(false)
 const loadingMore = ref(false)
 const uploading = ref(false)
-type UploadQueueItem = { id: string; file: File; progress: number; state: 'waiting' | 'uploading' | 'done' | 'skipped' | 'failed'; attempts: number; resolution: UploadResolution }
+type UploadQueueItem = { id: string; file: File; progress: number; state: 'waiting' | 'uploading' | 'done' | 'skipped' | 'failed'; attempts: number; resolution: UploadResolution; session?: OwnerUploadSession }
 const uploadQueue = ref<UploadQueueItem[]>([])
 const fileInput = ref<HTMLInputElement | null>(null)
 const replacementInput = ref<HTMLInputElement | null>(null)
@@ -250,33 +250,41 @@ async function upload(event: Event) {
 		resolution: resolutions.get(file) ?? { conflict: 'rename' },
 	}))
 	const pending = uploadQueue.value.filter(item => item.state === 'waiting')
-	let cursor = 0
-	const worker = async () => {
-		while (cursor < pending.length) {
-			const item = pending[cursor++]
-			item.state = 'uploading'
-			while (item.attempts < 3 && item.state !== 'done' && item.state !== 'skipped') {
-				item.attempts++
-				try {
-					const uploaded = await uploadGalleryMedia(props.gallery.id, item.file, path.value, (loaded, total) => {
-						item.progress = Math.min(100, Math.round(loaded / Math.max(1, total) * 100))
-					}, item.resolution, async () => {
-						const updated = await resolveOwnerUploadSelection(props.gallery, path.value, [item.file])
-						const resolution = updated?.get(item.file) ?? null
-						if (resolution !== null) item.resolution = resolution
-						return resolution
-					})
-					item.progress = uploaded === null ? 0 : 100
-					item.state = uploaded === null ? 'skipped' : 'done'
-				} catch {
-					if (item.attempts >= 3) item.state = 'failed'
-					else await new Promise(resolve => setTimeout(resolve, 500 * 2 ** (item.attempts - 1)))
+	try {
+		const sessions = pending.length === 0
+			? []
+			: await prepareOwnerUploadSessions(props.gallery.id, pending.map(item => ({
+					file: item.file,
+					path: path.value,
+					resolution: item.resolution,
+				})))
+		pending.forEach((item, index) => item.session = sessions[index])
+		let cursor = 0
+		const worker = async () => {
+			while (cursor < pending.length) {
+				const item = pending[cursor++]
+				item.state = 'uploading'
+				while (item.attempts < 3 && item.state !== 'done' && item.state !== 'skipped') {
+					item.attempts++
+					try {
+						const uploaded = await uploadGalleryMedia(props.gallery.id, item.file, path.value, (loaded, total) => {
+							item.progress = Math.min(100, Math.round(loaded / Math.max(1, total) * 100))
+						}, item.resolution, async () => {
+							const updated = await resolveOwnerUploadSelection(props.gallery, path.value, [item.file])
+							const resolution = updated?.get(item.file) ?? null
+							if (resolution !== null) item.resolution = resolution
+							return resolution
+						}, item.session)
+						item.progress = uploaded === null ? 0 : 100
+						item.state = uploaded === null ? 'skipped' : 'done'
+					} catch {
+						if (item.attempts >= 3) item.state = 'failed'
+						else await new Promise(resolve => setTimeout(resolve, 500 * 2 ** (item.attempts - 1)))
+					}
 				}
 			}
 		}
-	}
-	try {
-		await Promise.all(Array.from({ length: Math.min(3, pending.length) }, worker))
+		await Promise.all(Array.from({ length: Math.min(ownerUploadConcurrency(), pending.length) }, worker))
 		const uploaded = uploadQueue.value.filter(item => item.state === 'done').length
 		const replaced = uploadQueue.value.filter(item => item.state === 'done' && item.resolution.conflict === 'overwrite').length
 		const skipped = uploadQueue.value.filter(item => item.state === 'skipped').length
@@ -287,6 +295,9 @@ async function upload(event: Event) {
 		if (failed > 0) showError(t('proofing_gallery', '{count} files need attention. You can retry them individually.', { count: failed }))
 		emit('changed')
 		await load()
+	} catch {
+		pending.filter(item => item.state !== 'done' && item.state !== 'skipped').forEach(item => item.state = 'failed')
+		showError(t('proofing_gallery', 'Upload sessions could not be prepared. No pending files were uploaded.'))
 	} finally {
 		uploading.value = false
 		input.value = ''
@@ -297,6 +308,9 @@ async function retryUpload(item: UploadQueueItem) {
 	item.state = 'uploading'
 	item.attempts = 0
 	try {
+		if (!item.session) {
+			item.session = (await prepareOwnerUploadSessions(props.gallery.id, [{ file: item.file, path: path.value, resolution: item.resolution }]))[0]
+		}
 		const uploaded = await uploadGalleryMedia(props.gallery.id, item.file, path.value, (loaded, total) => {
 			item.progress = Math.min(100, Math.round(loaded / Math.max(1, total) * 100))
 		}, item.resolution, async () => {
@@ -304,7 +318,7 @@ async function retryUpload(item: UploadQueueItem) {
 			const resolution = updated?.get(item.file) ?? null
 			if (resolution !== null) item.resolution = resolution
 			return resolution
-		})
+		}, item.session)
 		item.state = uploaded === null ? 'skipped' : 'done'
 		item.progress = uploaded === null ? 0 : 100
 		emit('changed')

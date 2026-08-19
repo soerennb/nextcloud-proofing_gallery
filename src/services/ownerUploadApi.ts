@@ -3,11 +3,14 @@ import { generateOcsUrl } from '@nextcloud/router'
 
 import type { MediaItem } from '../types.ts'
 
-interface OwnerUploadSession {
+export interface OwnerUploadSession {
 	id: string
+	state: 'pending' | 'staged' | 'completed'
 	chunkSize: number
 	chunks: number
 	uploadedChunks: number[]
+	status?: 'completed' | 'skipped'
+	item?: MediaItem
 }
 
 interface UploadBusyResponse {
@@ -25,6 +28,43 @@ export interface UploadResolution {
 
 const galleriesUrl = generateOcsUrl('/apps/proofing_gallery/api/v1/galleries')
 
+interface NextcloudRuntime {
+	appConfig?: { files?: { max_chunk_size?: number | string } }
+	getCapabilities?: () => { files?: { chunked_upload?: { max_parallel_count?: number } } }
+}
+
+function storageKey(galleryId: number, path: string, file: File, resolution: UploadResolution): string {
+	const resolutionKey = `${resolution.conflict}:${resolution.expectedFileId ?? ''}:${resolution.expectedEtag ?? ''}`
+	return `proofing-gallery:owner-upload:${galleryId}:${path}:${file.name}:${file.size}:${file.lastModified}:${resolutionKey}`
+}
+
+export async function prepareOwnerUploadSessions(
+	galleryId: number,
+	uploads: Array<{ file: File; path?: string; resolution: UploadResolution }>,
+): Promise<OwnerUploadSession[]> {
+	const payload = uploads.map(({ file, path = '', resolution }) => ({
+		filename: file.name,
+		mimeType: file.type || 'application/octet-stream',
+		size: file.size,
+		path,
+		...resolution,
+		uploadId: window.localStorage.getItem(storageKey(galleryId, path, file, resolution)) ?? undefined,
+	}))
+	const { data } = await axios.post<{ uploads: OwnerUploadSession[] }>(`${galleriesUrl}/${galleryId}/owner-uploads/batch`, { uploads: payload })
+	if (data.uploads.length !== uploads.length) throw new Error('Upload session response is incomplete')
+	data.uploads.forEach((session, index) => {
+		const entry = uploads[index]
+		window.localStorage.setItem(storageKey(galleryId, entry.path ?? '', entry.file, entry.resolution), session.id)
+	})
+	return data.uploads
+}
+
+export function ownerUploadConcurrency(): number {
+	const runtime = (window as typeof window & { OC?: NextcloudRuntime }).OC
+	const configured = Number(runtime?.getCapabilities?.().files?.chunked_upload?.max_parallel_count)
+	return Number.isFinite(configured) && configured > 0 ? Math.min(8, Math.max(2, Math.floor(configured))) : 5
+}
+
 export async function uploadGalleryMedia(
 	galleryId: number,
 	file: File,
@@ -32,14 +72,99 @@ export async function uploadGalleryMedia(
 	onProgress?: (loaded: number, total: number) => void,
 	resolution: UploadResolution = { conflict: 'rename' },
 	resolveStaleConflict?: () => Promise<UploadResolution | null>,
+	preparedSession?: OwnerUploadSession,
 ): Promise<MediaItem | null> {
-	const resolutionKey = `${resolution.conflict}:${resolution.expectedFileId ?? ''}:${resolution.expectedEtag ?? ''}`
-	const storageKey = `proofing-gallery:owner-upload:${galleryId}:${path}:${file.name}:${file.size}:${file.lastModified}:${resolutionKey}`
-	const session = await getOrCreateSession(galleryId, storageKey, file, path, resolution)
+	const key = storageKey(galleryId, path, file, resolution)
+	const session = preparedSession ?? await getOrCreateSession(galleryId, key, file, path, resolution)
+	if (session.state === 'completed') {
+		window.localStorage.removeItem(key)
+		return session.item ?? null
+	}
+	if (preparedSession !== undefined && shouldStreamDirectly(file)) {
+		const data = await uploadContentResolved(galleryId, session, file, onProgress, resolveStaleConflict)
+		window.localStorage.removeItem(key)
+		return data.item ?? null
+	}
 	await uploadChunks(galleryId, session, file, onProgress)
 	const data = await finalizeResolvedUpload(galleryId, session.id, resolveStaleConflict)
-	window.localStorage.removeItem(storageKey)
+	window.localStorage.removeItem(key)
 	return data.item ?? null
+}
+
+function shouldStreamDirectly(file: File): boolean {
+	const runtime = (window as typeof window & { OC?: NextcloudRuntime }).OC
+	const configured = Number(runtime?.appConfig?.files?.max_chunk_size)
+	if (configured === 0 && runtime?.appConfig?.files?.max_chunk_size !== undefined) return true
+	const threshold = Number.isFinite(configured) && configured > 0
+		? Math.max(configured, 5 * 1024 * 1024)
+		: 10 * 1024 * 1024
+	return file.size < threshold
+}
+
+async function uploadContentResolved(
+	galleryId: number,
+	session: OwnerUploadSession,
+	file: File,
+	onProgress?: (loaded: number, total: number) => void,
+	resolveStaleConflict?: () => Promise<UploadResolution | null>,
+): Promise<{ status: 'completed' | 'skipped'; item?: MediaItem }> {
+	const url = `${galleriesUrl}/${galleryId}/owner-uploads/${session.id}/content`
+	let body: Blob | null = session.state === 'staged' ? null : file
+	let busyAttempts = 0
+	for (;;) {
+		try {
+			const result = (await axios.put<{ status: 'completed' | 'skipped'; item?: MediaItem }>(url, body, {
+				headers: { 'Content-Type': 'application/octet-stream' },
+				onUploadProgress: event => {
+					if (body !== null) onProgress?.(event.loaded, file.size)
+				},
+			})).data
+			session.state = 'completed'
+			session.status = result.status
+			session.item = result.item
+			return result
+		} catch (error) {
+			const response = (error as { response?: UploadBusyResponse }).response
+			if (isStaleUploadConflict(response) && resolveStaleConflict) {
+				const updated = await resolveStaleConflict()
+				if (updated === null) throw error
+				await axios.put(`${galleriesUrl}/${galleryId}/owner-uploads/${session.id}/resolution`, updated)
+				session.state = 'staged'
+				body = null
+				continue
+			}
+			const current = await statusAfterUncertainContent(galleryId, session.id)
+			if (current?.state === 'completed') {
+				Object.assign(session, current)
+				return { status: current.status ?? 'completed', item: current.item }
+			}
+			if (current?.state === 'staged') {
+				session.state = 'staged'
+				body = null
+				if (shouldRetryStagedUpload(response, busyAttempts++)) {
+					await new Promise(resolve => setTimeout(resolve, 250))
+					continue
+				}
+			}
+			throw error
+		}
+	}
+}
+
+function isStaleUploadConflict(response?: UploadBusyResponse): boolean {
+	return response?.status === 409 && response.data?.code === 'upload_conflict'
+}
+
+function shouldRetryStagedUpload(response: UploadBusyResponse | undefined, attempts: number): boolean {
+	return response?.status === 423 && attempts < 3
+}
+
+async function statusAfterUncertainContent(galleryId: number, uploadId: string): Promise<OwnerUploadSession | null> {
+	try {
+		return (await axios.get<OwnerUploadSession>(`${galleriesUrl}/${galleryId}/owner-uploads/${uploadId}`)).data
+	} catch {
+		return null
+	}
 }
 
 async function uploadChunks(galleryId: number, session: OwnerUploadSession, file: File, onProgress?: (loaded: number, total: number) => void): Promise<void> {

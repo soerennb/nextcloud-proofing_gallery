@@ -88,6 +88,65 @@ final class FolderServiceTest extends TestCase {
 		self::assertTrue($conflicts['proofs']->folder);
 	}
 
+	public function testStagesTheCompleteFileBeforeAcquiringTheDestinationLock(): void {
+		$staged = false;
+		$stagingName = '';
+		$currentName = '';
+		$file = $this->createMock(File::class);
+		$file->method('getId')->willReturn(91);
+		$file->method('getName')->willReturnCallback(static function () use (&$currentName): string { return $currentName; });
+		$file->method('getMimeType')->willReturn('image/png');
+		$file->method('getSize')->willReturn(3);
+		$file->method('getMTime')->willReturn(1_700_000_000);
+		$file->method('getEtag')->willReturn('staged-etag');
+		$file->method('move')->willReturnCallback(static function (string $destination) use (&$currentName): void {
+			$currentName = basename($destination);
+		});
+
+		$target = $this->createMock(Folder::class);
+		$target->method('isReadable')->willReturn(true);
+		$target->method('isUpdateable')->willReturn(true);
+		$target->method('getPath')->willReturn('/owner/files/gallery');
+		$target->method('nodeExists')->willReturnCallback(static function (string $name) use (&$staged, &$stagingName): bool {
+			return $staged && $name === $stagingName;
+		});
+		$target->method('newFile')->willReturnCallback(static function (string $name) use (&$staged, &$stagingName, &$currentName, $file): File {
+			$staged = true;
+			$stagingName = $name;
+			$currentName = $name;
+			return $file;
+		});
+		$target->method('get')->willReturn($file);
+
+		$userFolder = $this->createMock(Folder::class);
+		$userFolder->method('getById')->with(42)->willReturn([$target]);
+		$root = $this->createMock(IRootFolder::class);
+		$root->method('getUserFolder')->with('owner')->willReturn($userFolder);
+		$provider = $this->createMock(ILockingProvider::class);
+		$provider->expects(self::once())->method('acquireLock')->willReturnCallback(static function () use (&$staged): void {
+			self::assertTrue($staged, 'The destination lock must be acquired after the full file was staged');
+		});
+		$provider->expects(self::once())->method('releaseLock');
+		$policies = new PolicyService($this->createMock(IConfig::class));
+		$service = new FolderService(
+			$root,
+			new MediaMetadataService($this->createMock(IFilesMetadataManager::class), $policies, new EmbeddedMetadataExtractor($policies)),
+			new MediaTypePolicy(),
+			new UploadLockService($provider),
+			new MediaCleanupService($this->createMock(IDBConnection::class), $this->createMock(IAppData::class)),
+		);
+		$temporaryPath = tempnam(sys_get_temp_dir(), 'proofing-test-');
+		self::assertIsString($temporaryPath);
+		file_put_contents($temporaryPath, 'png');
+		try {
+			$item = $service->uploadMedia('owner', 42, '', 'proof.png', $temporaryPath, 'rename');
+		} finally {
+			unlink($temporaryPath);
+		}
+
+		self::assertSame('proof.png', $item?->name);
+	}
+
 	/** @param list<Node> $nodes */
 	private function service(array $nodes): FolderService {
 		$current = $this->createMock(Folder::class);
