@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { n, t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { createGesture } from '@ionic/core'
 import type {Gesture, GestureDetail} from '@ionic/core'
 import { IonAlert, IonApp, IonContent, IonLoading, IonPage } from '@ionic/vue'
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -185,6 +184,7 @@ watch([layout, sortBy, sortDirection, groupBy, search], () => {
 })
 
 onMounted(async () => {
+	const { createGesture } = await import('@ionic/core')
 	const contentElement = contentRef.value?.$el as HTMLElement & { getScrollElement?: () => Promise<HTMLElement> }
 	scrollElement.value = await contentElement?.getScrollElement?.() ?? null
 	if (scrollElement.value) {
