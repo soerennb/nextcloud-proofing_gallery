@@ -52,7 +52,7 @@ The automation removes unreachable sanitizer objects before review. Never
 cherry-pick internal commits, reuse internal tags, or force-push public history.
 
 ```bash
-PRIVATE_AUTHOR_EMAIL="historical@example.com current@example.com" \
+PRIVATE_AUTHOR_EMAIL="historical-author-mail current-author-mail" \
 PRIVATE_CONTENT_PATTERN="..." \
 PUBLIC_COMMIT_MESSAGE="release: prepare X.Y.Z" \
 	./scripts/prepare-incremental-public-history.sh /tmp/proofing-gallery-public-a
