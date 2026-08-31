@@ -201,9 +201,17 @@
 
 .guest-rating__stars span { margin-inline-end: auto; font-size: 12px; font-weight: 700; }
 
-.guest-rating button { min-width: 38px; padding-inline: 8px; background: var(--ion-background-color); }
+.guest-rating button { display: inline-flex; min-width: 38px; align-items: center; justify-content: center; padding-inline: 8px; background: var(--ion-background-color); transition: background 120ms ease, color 120ms ease, box-shadow 120ms ease; }
 
 .guest-rating button[aria-pressed='true'] { background: var(--gallery-accent); color: #fff; }
+
+.guest-rating__decision button:first-child { --btn-accent: #1eaf73; }
+
+.guest-rating__decision button:last-child { --btn-accent: #e03b51; }
+
+.guest-rating button:hover:not([aria-pressed='true']) { background: color-mix(in srgb, var(--btn-accent, var(--gallery-accent)) 14%, var(--ion-background-color)); color: color-mix(in srgb, var(--btn-accent, var(--gallery-accent)) 55%, var(--ion-text-color)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--btn-accent, var(--gallery-accent)) 45%, transparent); }
+
+.guest-star--filled { color: #f1be3d; }
 
 .guest-rating small, .comment-list small, .saved-selections small { color: var(--ion-color-medium); }
 

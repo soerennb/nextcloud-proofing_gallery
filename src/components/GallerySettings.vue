@@ -4,6 +4,12 @@ import { t } from '@nextcloud/l10n'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import { AnimatePresence, motion, useReducedMotion } from 'motion-v'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import AlertCircleIcon from 'vue-material-design-icons/AlertCircle.vue'
+import CheckAllIcon from 'vue-material-design-icons/CheckAll.vue'
+import CheckIcon from 'vue-material-design-icons/Check.vue'
+import CheckboxBlankCircleOutlineIcon from 'vue-material-design-icons/CheckboxBlankCircleOutline.vue'
+import DotsHorizontalIcon from 'vue-material-design-icons/DotsHorizontal.vue'
+import RefreshIcon from 'vue-material-design-icons/Refresh.vue'
 
 import { canonicalGallerySettings } from '../domain/gallerySettings.ts'
 import { availableGalleryWorkspaces, galleryWorkspaceFromReadinessAction, galleryWorkspacePath, normalizeGalleryWorkspace, galleryPurposeLabels as purposeLabels } from '../domain/gallerySettingsOptions.ts'
@@ -412,7 +418,10 @@ onBeforeUnmount(() => {
 					<span class="purpose-name">{{ purposeLabels[gallery.purpose] }}</span>
 					<details class="readiness-popover">
 						<summary :aria-label="t('proofing_gallery', 'Project readiness')">
-							<span :class="{ ready: publishReady }" aria-hidden="true">{{ publishReady ? '✓' : '!' }}</span>
+							<span :class="{ ready: publishReady }" aria-hidden="true">
+								<CheckIcon v-if="publishReady" :size="14" />
+								<AlertCircleIcon v-else :size="14" />
+							</span>
 							{{ publishReady ? t('proofing_gallery', 'Ready') : t('proofing_gallery', '{count} open', { count: readiness.filter(item => !item.ready).length }) }}
 						</summary>
 						<div class="readiness-popover__panel">
@@ -420,7 +429,10 @@ onBeforeUnmount(() => {
 							<ul>
 								<li v-for="item in readiness" :key="item.label" :class="{ ready: item.ready }">
 									<button type="button" @click="setTab(item.action)">
-										<span aria-hidden="true">{{ item.ready ? '✓' : '○' }}</span>{{ item.label }}
+										<span aria-hidden="true">
+											<CheckIcon v-if="item.ready" :size="14" />
+											<CheckboxBlankCircleOutlineIcon v-else :size="14" />
+										</span>{{ item.label }}
 									</button>
 								</li>
 							</ul>
@@ -433,7 +445,11 @@ onBeforeUnmount(() => {
 					:data-state="saveState"
 					role="status"
 					aria-live="polite">
-					<span aria-hidden="true">{{ saveState === 'saved' ? '✓' : saveState === 'saving' ? '↻' : '•' }}</span>
+					<span aria-hidden="true" class="save-indicator__glyph">
+						<CheckAllIcon v-if="saveState === 'saved'" :size="16" />
+						<RefreshIcon v-else-if="saveState === 'saving'" :size="16" class="save-indicator__spin" />
+						<DotsHorizontalIcon v-else :size="16" />
+					</span>
 					{{ saveStateLabel }}
 				</div>
 				<NcButton v-if="gallery.permissions.canManageAccess" @click="openSharing">

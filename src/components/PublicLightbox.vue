@@ -29,6 +29,9 @@ import type PhotoSwipe from 'photoswipe'
 import type { SlideData } from 'photoswipe'
 import 'photoswipe/style.css'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import CloseIcon from 'vue-material-design-icons/Close.vue'
+import StarIcon from 'vue-material-design-icons/Star.vue'
+import StarOutlineIcon from 'vue-material-design-icons/StarOutline.vue'
 
 import { normalizeAnnotationPoint } from '../domain/collaboration.ts'
 import type { GallerySettings } from '../domain/gallerySettings.ts'
@@ -275,7 +278,7 @@ function toSlideData(item: MediaItem, index: number): SlideData {
 				? t('proofing_gallery', 'This video is being prepared. Reload the gallery in a moment.')
 				: t('proofing_gallery', 'This video cannot be played in this browser.')
 			return {
-				html: `<div class="proofing-video-state" role="status"><span aria-hidden="true">▶</span><p>${escapeHtml(message)}</p></div>`,
+				html: `<div class="proofing-video-state" role="status"><span aria-hidden="true"><svg width="42" height="42" viewBox="0 0 24 24"><path fill="currentColor" d="M8,5.14V19.14L19,12.14L8,5.14Z"/></svg></span><p>${escapeHtml(message)}</p></div>`,
 				width: 1280,
 				height: 720,
 			}
@@ -713,7 +716,9 @@ async function saveEditedComment(commentId: number) {
 								:aria-pressed="activeGuestRating.rating === rating - 1"
 								:aria-label="n('proofing_gallery', '%n star', '%n stars', rating - 1)"
 								@click="setGuestRating(rating - 1)">
-								{{ rating === 1 ? '×' : '★' }}
+								<CloseIcon v-if="rating === 1" :size="16" />
+								<StarIcon v-else-if="activeGuestRating.rating >= rating - 1" class="guest-star--filled" :size="18" />
+								<StarOutlineIcon v-else :size="18" />
 							</button>
 						</div>
 						<div v-if="settings.review?.pick" class="guest-rating__decision">

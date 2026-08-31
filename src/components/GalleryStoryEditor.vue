@@ -3,6 +3,8 @@ import { t } from '@nextcloud/l10n'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import { computed, ref } from 'vue'
+import CheckIcon from 'vue-material-design-icons/Check.vue'
+import PlusIcon from 'vue-material-design-icons/Plus.vue'
 
 import type { GalleryStorySection } from '../domain/gallerySettings.ts'
 import type { MediaItem } from '../types.ts'
@@ -122,7 +124,10 @@ function dropSection(targetIndex: number) {
 					:title="assignedIds.has(item.id) && !section.mediaIds.includes(item.id) ? t('proofing_gallery', 'Already used in another section') : item.name"
 					@click="toggleMedia(index, item.id)">
 					<img :src="previewUrl(item.id, 160, 120)" :alt="item.name">
-					<span>{{ section.mediaIds.includes(item.id) ? '✓' : '+' }}</span>
+					<span aria-hidden="true">
+						<CheckIcon v-if="section.mediaIds.includes(item.id)" :size="14" />
+						<PlusIcon v-else :size="14" />
+					</span>
 				</button>
 			</div>
 		</article>
