@@ -28,7 +28,11 @@ const VirtualMediaGrid = defineAsyncComponent(() => import('./components/Virtual
 	return module
 }))
 
-const props = defineProps<{ gallery: PublicGallery }>()
+const props = defineProps<{
+	gallery: PublicGallery
+	/** Overrides public endpoint resolution, e.g. for the design preview iframe. */
+	endpointResolver?: (path: string) => string
+}>()
 const items = ref<MediaItem[]>(props.gallery.initialPage?.items ?? [])
 const total = ref(props.gallery.initialPage?.total ?? 0)
 const loading = ref(!props.gallery.initialPage)
@@ -172,6 +176,17 @@ const gridPlaceholderStyle = computed(() => {
 	})
 	return { minHeight: `${grid.totalHeight}px` }
 })
+
+// The gallery prop is immutable on the public page; the design preview
+// iframe mutates it to stream unsaved settings changes into the app.
+watch(() => props.gallery, gallery => {
+	const page = gallery.initialPage
+	if (!page) return
+	items.value = page.items
+	total.value = page.total
+	settings.value = page.gallery.settings ?? gallery.settings
+	title.value = page.gallery.title ?? gallery.title
+}, { deep: true })
 
 watch([layout, sortBy, sortDirection, groupBy, search], () => {
 	sessionStorage.setItem(layoutSessionStorageKey(props.gallery.token), layout.value)
@@ -608,14 +623,7 @@ async function startDownload(url: string, newTab = false) {
 	activePanel.value = null
 }
 
-type GalleryDownloadStatus = {
-	available: boolean
-	reason: 'empty' | 'too_many_files' | 'too_large' | 'index_incomplete' | null
-	fileCount: number
-	totalBytes: number
-	maxFiles: number
-	maxBytes: number
-}
+type GalleryDownloadStatus = { available: boolean, reason: 'empty' | 'too_many_files' | 'too_large' | 'index_incomplete' | null, fileCount: number, totalBytes: number, maxFiles: number, maxBytes: number }
 
 async function downloadEntireGallery() {
 	activePanel.value = null
@@ -682,7 +690,9 @@ function toggleCompare(item: MediaItem) {
 }
 
 function publicEndpoint(path: string): string {
-	return generateUrl(`/apps/proofing_gallery/public/${props.gallery.token}/${path}`)
+	return props.endpointResolver
+		? props.endpointResolver(path)
+		: generateUrl(`/apps/proofing_gallery/public/${props.gallery.token}/${path}`)
 }
 
 function openItem(item: MediaItem, event?: MouseEvent) {

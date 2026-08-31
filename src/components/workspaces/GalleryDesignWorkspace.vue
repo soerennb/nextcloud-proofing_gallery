@@ -19,7 +19,6 @@ import GalleryStoryEditor from '../GalleryStoryEditor.vue'
 const props = defineProps<{
 	gallery: Gallery
 	media: MediaItem[]
-	previewMedia: MediaItem[]
 	previewOpen: boolean
 }>()
 const emit = defineEmits<{
@@ -134,7 +133,7 @@ function previewUrl(fileId: number, width = 560, height = 360): string {
 		<GalleryDesignPreview :gallery="gallery"
 			:title="title"
 			:settings="settings"
-			:media="previewMedia"
+			:media="media"
 			:expanded="previewOpen"
 			@close="emit('update:preview-open', false)" />
 	</section>

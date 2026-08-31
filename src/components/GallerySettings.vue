@@ -532,7 +532,6 @@ onBeforeUnmount(() => {
 					v-model:settings="draft.settings"
 					:gallery="gallery"
 					:media="storyMedia"
-					:preview-media="previewMedia"
 					:preview-open="designPreviewOpen"
 					@choose-image="chooseImage"
 					@update:preview-open="designPreviewOpen = $event" />
