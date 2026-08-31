@@ -1230,7 +1230,6 @@ OC.L10N.register("proofing_gallery", {
   "Updating…": "Wird aktualisiert …",
   "Upload": "Hochladen",
   "Upload accepted into the gallery.": "Upload wurde in die Galerie übernommen.",
-  "Upload and organize the files clients see. Changes are applied to the source folder in Nextcloud.": "Laden Sie die für Ihre Kundschaft sichtbaren Dateien hoch und organisieren Sie sie. Änderungen werden direkt im Nextcloud-Quellordner angewendet.",
   "Upload could not be accepted.": "Upload konnte nicht übernommen werden.",
   "Upload could not be deleted.": "Upload konnte nicht gelöscht werden.",
   "Upload failed": "Upload fehlgeschlagen",

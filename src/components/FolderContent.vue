@@ -439,10 +439,7 @@ onBeforeUnmount(() => {
 <template>
 	<section class="folder-workspace">
 		<header class="folder-workspace__header">
-			<div>
-				<h2>{{ t('proofing_gallery', 'Gallery files') }}</h2>
-				<p>{{ t('proofing_gallery', 'Upload and organize the files clients see. Changes are applied to the source folder in Nextcloud.') }}</p>
-			</div>
+			<h2>{{ t('proofing_gallery', 'Gallery files') }}</h2>
 			<div class="folder-workspace__actions">
 				<input ref="fileInput"
 					class="visually-hidden"
@@ -451,10 +448,11 @@ onBeforeUnmount(() => {
 					accept="image/*,video/*"
 					multiple
 					@change="upload">
-				<NcButton :disabled="uploading" @click="fileInput?.click()">
+				<NcButton :disabled="uploading"
+					:title="t('proofing_gallery', 'Interrupted uploads resume when you select the same files again.')"
+					@click="fileInput?.click()">
 					{{ uploading ? t('proofing_gallery', 'Uploading…') : t('proofing_gallery', 'Upload files') }}
 				</NcButton>
-				<small class="upload-resume-hint">{{ t('proofing_gallery', 'Interrupted uploads resume when you select the same files again.') }}</small>
 				<NcButton variant="tertiary" @click="addFolder">
 					{{ t('proofing_gallery', 'New folder') }}
 				</NcButton>
@@ -474,25 +472,26 @@ onBeforeUnmount(() => {
 			</li>
 		</ul>
 
-		<nav class="breadcrumbs" :aria-label="t('proofing_gallery', 'Current folder')">
-			<button type="button" @click="path = ''; load()">
-				{{ t('proofing_gallery', 'Gallery root') }}
-			</button>
-			<span v-for="(crumb, index) in crumbs" :key="`${crumb}-${index}`" class="breadcrumb-part">
-				<span>/</span><button type="button" @click="openCrumb(index)">{{ crumb }}</button>
-			</span>
-		</nav>
-
-		<div class="folder-toolbar">
-			<NcTextField v-model="search" type="search" :label="t('proofing_gallery', 'Search this folder')" />
-			<label><span>{{ t('proofing_gallery', 'Sort') }}</span><select v-model="sortBy" :aria-label="t('proofing_gallery', 'Sort files')"><option value="name">{{ t('proofing_gallery', 'Name') }}</option><option value="modified">{{ t('proofing_gallery', 'Modified') }}</option><option value="size">{{ t('proofing_gallery', 'Size') }}</option><option value="capturedAt">{{ t('proofing_gallery', 'Captured') }}</option></select></label>
-			<NcButton variant="tertiary" :aria-label="t('proofing_gallery', 'Reverse file order')" @click="sortDirection = sortDirection === 'asc' ? 'desc' : 'asc'">
-				{{ sortDirection === 'asc' ? '↑' : '↓' }}
-			</NcButton>
-			<span>{{ total }}</span>
-			<NcButton variant="tertiary" :aria-expanded="metadataFiltersOpen" @click="metadataFiltersOpen = !metadataFiltersOpen">
-				{{ t('proofing_gallery', 'Metadata filters') }}
-			</NcButton>
+		<div class="folder-toolbar-row">
+			<nav class="breadcrumbs" :aria-label="t('proofing_gallery', 'Current folder')">
+				<button type="button" @click="path = ''; load()">
+					{{ t('proofing_gallery', 'Gallery root') }}
+				</button>
+				<span v-for="(crumb, index) in crumbs" :key="`${crumb}-${index}`" class="breadcrumb-part">
+					<span>/</span><button type="button" @click="openCrumb(index)">{{ crumb }}</button>
+				</span>
+			</nav>
+			<div class="folder-toolbar">
+				<NcTextField v-model="search" type="search" :label="t('proofing_gallery', 'Search this folder')" />
+				<label><span>{{ t('proofing_gallery', 'Sort') }}</span><select v-model="sortBy" :aria-label="t('proofing_gallery', 'Sort files')"><option value="name">{{ t('proofing_gallery', 'Name') }}</option><option value="modified">{{ t('proofing_gallery', 'Modified') }}</option><option value="size">{{ t('proofing_gallery', 'Size') }}</option><option value="capturedAt">{{ t('proofing_gallery', 'Captured') }}</option></select></label>
+				<NcButton variant="tertiary" :aria-label="t('proofing_gallery', 'Reverse file order')" @click="sortDirection = sortDirection === 'asc' ? 'desc' : 'asc'">
+					{{ sortDirection === 'asc' ? '↑' : '↓' }}
+				</NcButton>
+				<span>{{ total }}</span>
+				<NcButton variant="tertiary" :aria-expanded="metadataFiltersOpen" @click="metadataFiltersOpen = !metadataFiltersOpen">
+					{{ t('proofing_gallery', 'Metadata filters') }}
+				</NcButton>
+			</div>
 		</div>
 		<div v-if="metadataFiltersOpen" class="metadata-filters">
 			<label><span>{{ t('proofing_gallery', 'Captured from') }}</span><input v-model="capturedFrom" type="date"></label>
