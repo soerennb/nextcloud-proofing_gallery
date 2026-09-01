@@ -16,7 +16,7 @@ final class PurgeRepository {
 		'proofing_notify_subs', 'proofing_int_outbox', 'proofing_events', 'proofing_uploads',
 		'proofing_live_push', 'proofing_retention_log', 'proofing_media_scan_queue', 'proofing_media_scans', 'proofing_media_index',
 		'proofing_semantic_idx', 'proofing_versions', 'proofing_ext_resources',
-		'proofing_collection_items', 'proofing_collections', 'proofing_summaries', 'proofing_guests',
+		'proofing_collection_items', 'proofing_collections', 'proofing_event_recipients', 'proofing_summaries', 'proofing_guests',
 		'proofing_managers', 'proofing_galleries',
 	];
 

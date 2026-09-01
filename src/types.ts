@@ -267,6 +267,7 @@ export interface GalleryPublicLink {
 	primary: boolean
 	policy: PublicLinkPolicy
 	startPath: string
+	allowedRoots?: string[]
 	viewMode: 'folder' | 'recursive'
 	groupDepth: number
 	minOwnerRating: number

@@ -14,6 +14,8 @@ final class PublicLinkConfiguration {
 		public readonly string $name,
 		public readonly PublicLinkPolicy $policy,
 		public readonly string $startPath,
+		/** @var list<string> */
+		public readonly array $allowedRoots,
 		public readonly string $viewMode,
 		public readonly int $groupDepth,
 		public readonly int $minOwnerRating,
@@ -37,6 +39,12 @@ final class PublicLinkConfiguration {
 			throw new InvalidArgumentException('Image annotations require comments');
 		}
 		$startPath = self::string($input['startPath'] ?? '', 'Public link start path');
+		$allowedRoots = $input['allowedRoots'] ?? [];
+		if (!is_array($allowedRoots) || array_filter($allowedRoots, static fn (mixed $root): bool => !is_string($root)) !== []) {
+			throw new InvalidArgumentException('Public link allowed roots must be a list of paths');
+		}
+		$allowedRoots = array_values(array_unique($allowedRoots));
+		if (count($allowedRoots) > 32) throw new InvalidArgumentException('A public link may contain at most 32 allowed roots');
 		$viewMode = self::string($input['viewMode'] ?? 'folder', 'Public link view mode');
 		$groupDepth = self::int($input['groupDepth'] ?? 0, 'Public link group depth');
 		$minOwnerRating = self::int($input['minOwnerRating'] ?? 0, 'Minimum owner rating');
@@ -53,7 +61,7 @@ final class PublicLinkConfiguration {
 		return new self(
 			$name,
 			$policy,
-			$startPath,
+			$startPath, $allowedRoots,
 			$viewMode,
 			$groupDepth,
 			$minOwnerRating,
@@ -66,8 +74,13 @@ final class PublicLinkConfiguration {
 	}
 
 	public function withStartPath(string $startPath): self {
+		return $this->withScope($startPath, $this->allowedRoots);
+	}
+
+	/** @param list<string> $allowedRoots */
+	public function withScope(string $startPath, array $allowedRoots): self {
 		return new self(
-			$this->name, $this->policy, $startPath, $this->viewMode, $this->groupDepth,
+			$this->name, $this->policy, $startPath, $allowedRoots, $this->viewMode, $this->groupDepth,
 			$this->minOwnerRating, $this->publicLocale, $this->password, $this->expiresAt,
 			$this->reviewEnabled, $this->reviewDueDate,
 		);

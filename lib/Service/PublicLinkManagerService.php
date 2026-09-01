@@ -44,6 +44,7 @@ final class PublicLinkManagerService {
 		private CapabilityPolicyService $capabilities,
 		private GalleryReadinessService $readiness,
 		private ReviewWorkflowService $reviews,
+		private PublicLinkAnchorService $anchors,
 	) {
 	}
 
@@ -60,19 +61,27 @@ final class PublicLinkManagerService {
 		$this->assertLinkManagementAllowed($gallery, $config, true);
 		$this->primaryLinks->assertBelowLimit($gallery);
 		$config = $this->validateScope($gallery, $config);
+		$anchor = $config->allowedRoots === [] ? null : $this->anchors->create($gallery->getOwnerUid());
 		$share = $this->newShare($gallery);
-		$this->applyShare($share, $gallery, $config, true);
-		$share = $this->shareManager->createShare($share);
+		try {
+			$this->applyShare($share, $gallery, $config, true, $anchor);
+			$share = $this->shareManager->createShare($share);
+		} catch (\Throwable $exception) {
+			if ($anchor !== null) $this->deleteAnchor($anchor, $exception);
+			throw $exception;
+		}
 		$now = $this->clock->getTime();
 		$link = new PublicLink();
 		$link->setGalleryId($gallery->getId());
 		$link->setCoreShareId((int)$share->getId());
+		$link->setScopeAnchorId($anchor?->getId());
 		$link->setToken($share->getToken());
 		$link->setName($config->name);
 		$link->setStatus('active');
 		$link->setIsPrimary(false);
 		$link->setPolicy(json_encode($config->policy, JSON_THROW_ON_ERROR));
 		$link->setStartPath($config->startPath);
+		$link->setAllowedRootList($config->allowedRoots);
 		$link->setViewMode($config->viewMode);
 		$link->setGroupDepth($config->groupDepth);
 		$link->setMinOwnerRating($config->minOwnerRating);
@@ -91,6 +100,7 @@ final class PublicLinkManagerService {
 			} catch (\Throwable $compensation) {
 				$this->logCompensationFailure('delete a newly created public share', $compensation, $exception);
 			}
+			if ($anchor !== null) $this->deleteAnchor($anchor, $exception);
 			throw $exception;
 		}
 	}
@@ -104,11 +114,20 @@ final class PublicLinkManagerService {
 		$config = $this->validateScope($gallery, $config);
 		$share = $this->shareManager->getShareByToken($link->getToken());
 		$snapshot = $this->shareSnapshot($share);
-		$this->applyShare($share, $gallery, $config, false);
-		$this->shareManager->updateShare($share);
+		$oldAnchor = $link->getScopeAnchorId() === null ? null : $this->anchors->resolve($gallery->getOwnerUid(), $link->getScopeAnchorId());
+		$newAnchor = $config->allowedRoots === [] ? null : ($oldAnchor ?? $this->anchors->create($gallery->getOwnerUid()));
+		try {
+			$this->applyShare($share, $gallery, $config, false, $newAnchor);
+			$this->shareManager->updateShare($share);
+		} catch (\Throwable $exception) {
+			if ($oldAnchor === null && $newAnchor !== null) $this->deleteAnchor($newAnchor, $exception);
+			throw $exception;
+		}
 		$link->setName($config->name);
 		$link->setPolicy(json_encode($config->policy, JSON_THROW_ON_ERROR));
 		$link->setStartPath($config->startPath);
+		$link->setAllowedRootList($config->allowedRoots);
+		$link->setScopeAnchorId($newAnchor?->getId());
 		$link->setViewMode($config->viewMode);
 		$link->setGroupDepth($config->groupDepth);
 		$link->setMinOwnerRating($config->minOwnerRating);
@@ -119,11 +138,13 @@ final class PublicLinkManagerService {
 		try {
 			$link = $this->links->update($link);
 			$this->reviews->synchronize($link);
-			return $this->present($link);
 		} catch (\Throwable $exception) {
 			$this->compensateShare($share, $snapshot, $exception);
+			if ($oldAnchor === null && $newAnchor !== null) $this->deleteAnchor($newAnchor, $exception);
 			throw $exception;
 		}
+		if ($oldAnchor !== null && $newAnchor === null) $this->deleteAnchor($oldAnchor);
+		return $this->present($link);
 	}
 
 	/** @return array<string, mixed> */
@@ -158,6 +179,10 @@ final class PublicLinkManagerService {
 			}
 			$this->audit->record($link, 'revoke', actorUid: $actorUid);
 			$link->setStatus('revoked');
+			if ($link->getScopeAnchorId() !== null) {
+				$this->deleteAnchor($this->anchors->resolve($gallery->getOwnerUid(), $link->getScopeAnchorId()));
+				$link->setScopeAnchorId(null);
+			}
 			$link->setRevokedAt($this->clock->getTime());
 			$link->setUpdatedAt($this->clock->getTime());
 			$link = $this->links->update($link);
@@ -190,11 +215,28 @@ final class PublicLinkManagerService {
 	private function validateScope(Gallery $gallery, PublicLinkConfiguration $config): PublicLinkConfiguration {
 		$startPath = $this->scopes->normalize($config->startPath);
 		$root = $this->folders->resolveFolder($gallery->getOwnerUid(), $gallery->getFolderId());
+		$allowedRoots = [];
+		foreach ($config->allowedRoots as $candidate) {
+			$path = $this->scopes->normalize($candidate);
+			if ($path === '') throw new \InvalidArgumentException('Event delivery roots cannot expose the gallery root');
+			$node = $root->get($path);
+			if (!$node instanceof Folder || !$root->isSubNode($node)) throw new \InvalidArgumentException('Allowed event folder not found');
+			$allowedRoots[] = $path;
+		}
+		$allowedRoots = array_values(array_unique($allowedRoots));
+		foreach ($allowedRoots as $index => $candidate) {
+			foreach (array_slice($allowedRoots, $index + 1) as $other) {
+				if (str_starts_with($candidate . '/', $other . '/') || str_starts_with($other . '/', $candidate . '/')) {
+					throw new \InvalidArgumentException('Allowed event folders cannot contain one another');
+				}
+			}
+		}
+		if ($allowedRoots !== [] && $config->viewMode !== 'folder') throw new \InvalidArgumentException('Multi-folder links use folder view');
 		if ($startPath !== '') {
 			$node = $root->get($startPath);
 			if (!$node instanceof Folder || !$root->isSubNode($node)) throw new \InvalidArgumentException('Public link start folder not found');
 		}
-		return $config->withStartPath($startPath);
+		return $config->withScope($allowedRoots === [] ? $startPath : '', $allowedRoots);
 	}
 
 	private function assertLinkManagementAllowed(Gallery $gallery, PublicLinkConfiguration $config, bool $creating): void {
@@ -217,9 +259,10 @@ final class PublicLinkManagerService {
 		return $share;
 	}
 
-	private function applyShare(IShare $share, Gallery $gallery, PublicLinkConfiguration $config, bool $creating): void {
+	private function applyShare(IShare $share, Gallery $gallery, PublicLinkConfiguration $config, bool $creating, ?Folder $anchor = null): void {
 		$root = $this->folders->resolveFolder($gallery->getOwnerUid(), $gallery->getFolderId());
-		$share->setNode($config->startPath === '' ? $root : $root->get($config->startPath));
+		if ($config->allowedRoots !== [] && $anchor === null) throw new \LogicException('Multi-folder links require a native share anchor');
+		$share->setNode($config->allowedRoots !== [] ? $anchor : ($config->startPath === '' ? $root : $root->get($config->startPath)));
 		$share->setLabel($gallery->getTitle() . ' · ' . $config->name);
 		$share->setPermissions(Constants::PERMISSION_READ);
 		$share->setHideDownload(!$config->policy->downloadScope->allowsIndividual());
@@ -260,5 +303,17 @@ final class PublicLinkManagerService {
 			'exception' => $compensation,
 			'originalException' => $original,
 		]);
+	}
+
+	private function deleteAnchor(Folder $anchor, ?\Throwable $original = null): void {
+		try {
+			$this->anchors->delete($anchor);
+		} catch (\Throwable $exception) {
+			$this->logger->error('Failed to delete an unused public link anchor', [
+				'app' => Application::APP_ID,
+				'exception' => $exception,
+				'originalException' => $original,
+			]);
+		}
 	}
 }

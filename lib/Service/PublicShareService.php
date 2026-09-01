@@ -39,6 +39,7 @@ final class PublicShareService {
 		private PreviewWarmService $previewWarm,
 		private IDBConnection $db,
 		private LifecycleScheduleService $lifecycleSchedule,
+		private PublicLinkAnchorService $linkAnchors,
 	) {
 	}
 
@@ -138,6 +139,15 @@ final class PublicShareService {
 		foreach ($this->publicLinks->list($gallery) as $link) {
 			if ($link->getStatus() !== 'active') continue;
 			$this->shareManager->deleteShare($this->shareManager->getShareByToken($link->getToken()));
+			if ($link->getScopeAnchorId() !== null) {
+				try {
+					$this->linkAnchors->delete($this->linkAnchors->resolve($gallery->getOwnerUid(), $link->getScopeAnchorId()));
+				} catch (\Throwable) {
+					// The native share is already gone. Orphan reconciliation can remove
+					// an anchor whose best-effort cleanup failed.
+				}
+				$link->setScopeAnchorId(null);
+			}
 			$this->publicLinks->markRevoked($link);
 		}
 		$gallery->setShareToken(null);

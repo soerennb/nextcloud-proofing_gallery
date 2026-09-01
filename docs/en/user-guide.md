@@ -15,6 +15,22 @@ A folder gallery references one existing folder. A collection combines files
 from several folder galleries without copying them. Collection sources must
 belong to the same owner, and collections cannot accept guest uploads.
 
+## Deliver a volume event privately
+
+For schools, sports events, and other jobs with many recipients, keep shared
+photos and each participant's photos in separate subfolders of one project
+folder. Choose **Event or series folder** when creating the project, publish the
+gallery, then open **Deliver → Private event deliveries**.
+
+Mark common folders as **Shared** and personal folders as **Private recipient**.
+Proofing Gallery previews the complete assignment before it creates any links.
+Each recipient link exposes the shared folders plus exactly one personal folder;
+files stay in Nextcloud and are never copied. Folder names provide initial
+recipient names, or import a CSV containing `folder`, `name`, and optional
+`email`, `locale`, and `pin` columns. Optional generated PINs are displayed for
+the photographer to communicate securely. Email addresses are encrypted at
+rest, and invitations are sent individually so failures can be retried.
+
 ## Work through a project
 
 The gallery workspace separates the common tasks:

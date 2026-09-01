@@ -6,6 +6,7 @@ import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwit
 import type { GallerySettings } from '../../domain/gallerySettings.ts'
 import type { Gallery } from '../../types.ts'
 import PublicLinkManager from '../PublicLinkManager.vue'
+import EventDeliveryManager from '../EventDeliveryManager.vue'
 
 defineProps<{ gallery: Gallery }>()
 const emit = defineEmits<{ 'open-sharing': []; updated: [gallery: Gallery] }>()
@@ -22,6 +23,7 @@ const settings = defineModel<GallerySettings>('settings', { required: true })
 			{{ gallery.shareToken ? t('proofing_gallery', 'Invitation and primary link') : t('proofing_gallery', 'Publish gallery') }}
 		</NcButton>
 		<PublicLinkManager v-if="gallery.shareToken" :gallery="gallery" @gallery-updated="emit('updated', $event)" />
+		<EventDeliveryManager v-if="gallery.sourceType === 'folder'" :gallery="gallery" />
 		<div class="settings-subsection">
 			<h3>{{ t('proofing_gallery', 'Delivery and navigation') }}</h3>
 			<div class="option-grid">

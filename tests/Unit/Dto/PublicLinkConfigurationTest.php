@@ -11,6 +11,12 @@ use OCA\ProofingGallery\Dto\PublicLinkConfiguration;
 use PHPUnit\Framework\TestCase;
 
 final class PublicLinkConfigurationTest extends TestCase {
+	public function testMultiRootScopeIsParsedWithoutChangingLegacyStartPath(): void {
+		$config = PublicLinkConfiguration::fromArray(['name' => 'Anna', 'allowedRoots' => ['Allgemein', 'Anna']]);
+
+		self::assertSame(['Allgemein', 'Anna'], $config->allowedRoots);
+		self::assertSame('', $config->startPath);
+	}
 	public function testNormalizesAndTypesPublicLinkInput(): void {
 		$config = PublicLinkConfiguration::fromArray([
 			'name' => ' Client review ',

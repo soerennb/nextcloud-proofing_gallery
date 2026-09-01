@@ -26,7 +26,7 @@ const purposes: Array<{ id: Exclude<GalleryPurpose, 'custom'>; title: string; de
 
 const step = ref<1 | 2>(1)
 const purpose = ref<Exclude<GalleryPurpose, 'custom'>>('delivery')
-const sourceMode = ref<'existing' | 'new' | 'collection'>('existing')
+const sourceMode = ref<'existing' | 'new' | 'collection' | 'event'>('existing')
 const title = ref('')
 const folderId = ref<number | null>(null)
 const folderName = ref('')
@@ -39,6 +39,8 @@ const presets = ref<GalleryPreset[]>([])
 const presetMode = ref<'inherit' | 'instance' | 'preset'>('inherit')
 const presetId = ref<number | null>(null)
 const rememberPreset = ref(false)
+const usesExistingFolder = computed(() => sourceMode.value === 'existing' || sourceMode.value === 'event')
+const projectSourceMode = computed(() => sourceMode.value === 'event' ? 'existing' : sourceMode.value)
 
 onMounted(async () => {
 	try {
@@ -66,7 +68,7 @@ onMounted(async () => {
 const canSubmit = computed(() => title.value.trim() !== '' && !saving.value
 	&& (presetMode.value !== 'preset' || presetId.value !== null) && (
 	sourceMode.value === 'collection'
-		|| (sourceMode.value === 'existing' && folderId.value !== null)
+	|| (usesExistingFolder.value && folderId.value !== null)
 		|| (sourceMode.value === 'new' && parentFolderId.value !== null && newFolderName.value.trim() !== '')
 ))
 
@@ -124,8 +126,8 @@ async function submit() {
 		const gallery = await createProject({
 			title: title.value.trim(),
 			purpose: purpose.value,
-			sourceMode: sourceMode.value,
-			folderId: sourceMode.value === 'existing' ? folderId.value : null,
+			sourceMode: projectSourceMode.value,
+			folderId: usesExistingFolder.value ? folderId.value : null,
 			parentFolderId: sourceMode.value === 'new' ? parentFolderId.value : null,
 			folderName: sourceMode.value === 'new' ? newFolderName.value.trim() : undefined,
 			designPreset: selectedDesignPreset(),
@@ -210,12 +212,13 @@ function updateOpen(open: boolean) {
 					<legend>{{ t('proofing_gallery', 'Where are the photos?') }}</legend>
 					<div class="source-options">
 						<label :class="{ selected: sourceMode === 'existing' }"><input v-model="sourceMode" type="radio" value="existing"><strong>{{ t('proofing_gallery', 'Existing folder') }}</strong><span>{{ t('proofing_gallery', 'Use photos already stored in Nextcloud.') }}</span></label>
+						<label :class="{ selected: sourceMode === 'event' }"><input v-model="sourceMode" type="radio" value="event"><strong>{{ t('proofing_gallery', 'Event or series folder') }}</strong><span>{{ t('proofing_gallery', 'Create private participant deliveries from its subfolders.') }}</span></label>
 						<label :class="{ selected: sourceMode === 'new' }"><input v-model="sourceMode" type="radio" value="new"><strong>{{ t('proofing_gallery', 'New project folder') }}</strong><span>{{ t('proofing_gallery', 'Create the folder here and upload next.') }}</span></label>
 						<label :class="{ selected: sourceMode === 'collection' }"><input v-model="sourceMode" type="radio" value="collection"><strong>{{ t('proofing_gallery', 'Curated collection') }}</strong><span>{{ t('proofing_gallery', 'Combine files from several galleries.') }}</span></label>
 					</div>
 				</fieldset>
 
-				<button v-if="sourceMode === 'existing'"
+				<button v-if="sourceMode === 'existing' || sourceMode === 'event'"
 					class="folder-choice"
 					type="button"
 					@click="chooseFolder('source')">
@@ -313,7 +316,7 @@ function updateOpen(open: boolean) {
 
 .source-setup legend { margin-bottom: 10px; font-weight: 650; }
 
-.source-options { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--color-border); border-radius: 8px; overflow: hidden; }
+.source-options { display: grid; grid-template-columns: repeat(2, 1fr); border: 1px solid var(--color-border); border-radius: 8px; overflow: hidden; }
 
 .source-options label { display: grid; gap: 5px; min-height: 112px; padding: 16px; border-inline-end: 1px solid var(--color-border); cursor: pointer; }
 

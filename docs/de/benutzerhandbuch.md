@@ -17,6 +17,23 @@ Eine Ordnergalerie verweist auf einen vorhandenen Ordner. Eine Sammlung fasst
 Dateien aus mehreren eigenen Ordnergalerien ohne Kopien zusammen. Sammlungen
 können keine Gast-Uploads empfangen.
 
+## Serien-Events privat ausliefern
+
+Für Einschulungen, Sportveranstaltungen und andere Aufträge mit vielen
+Empfängern liegen gemeinsame Fotos und die Fotos jedes Teilnehmers in getrennten
+Unterordnern eines Projektordners. Wähle beim Erstellen **Event- oder
+Serienordner**, veröffentliche die Galerie und öffne anschließend **Ausliefern →
+Private Event-Ausgaben**.
+
+Markiere allgemeine Ordner als **Gemeinsam** und persönliche Ordner als
+**Privater Empfänger**. Proofing Gallery zeigt vor der Link-Erstellung die
+vollständige Zuordnung. Jeder Empfängerlink gibt die gemeinsamen Ordner und
+genau einen persönlichen Ordner frei; Dateien werden weder verschoben noch
+kopiert. Ordnernamen dienen als Empfängervorschlag. Optional kann eine CSV mit
+den Spalten `folder`, `name`, `email`, `locale` und `pin` importiert werden.
+Individuelle PINs sind optional, E-Mail-Adressen werden verschlüsselt gespeichert
+und fehlgeschlagene Einladungen können einzeln wiederholt werden.
+
 ## Projekt bearbeiten
 
 Der Arbeitsbereich ist nach Aufgaben gegliedert:

@@ -138,6 +138,7 @@ export async function savePublicLink(id: number, linkId: number | null, payload:
 	name: string
 	policy: PublicLinkPolicy
 	startPath: string
+	allowedRoots?: string[]
 	viewMode: 'folder' | 'recursive'
 	groupDepth: number
 	minOwnerRating: number
