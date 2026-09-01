@@ -8,6 +8,7 @@ use InvalidArgumentException;
 use OCA\ProofingGallery\Db\CollaborationRepository;
 use OCA\ProofingGallery\Db\Gallery;
 use OCA\ProofingGallery\Db\Guest;
+use OCA\ProofingGallery\Domain\CollaborationReadScope;
 use OCA\ProofingGallery\Domain\FeedbackVisibility;
 use OCA\ProofingGallery\Domain\GalleryMode;
 use OCA\ProofingGallery\Dto\GallerySettings;
@@ -36,10 +37,12 @@ final class CollaborationService {
 	 * @return array<string, mixed> */
 	public function state(Gallery $gallery, ?Guest $guest, int $cursor, array $visibleFileIds = []): array {
 		$settings = $this->settings($gallery);
-		$visibleGuestId = $settings->review->visibility === FeedbackVisibility::Private ? $guest?->getId() : null;
+		$scope = $settings->review->visibility === FeedbackVisibility::Collaborative
+			? CollaborationReadScope::all()
+			: ($guest === null ? CollaborationReadScope::none() : CollaborationReadScope::guest($guest->getId()));
 		$visibleFileIds = array_values(array_unique(array_filter(array_map('intval', $visibleFileIds), static fn (int $id): bool => $id > 0)));
 		if (count($visibleFileIds) > 200) throw new InvalidArgumentException('Too many visible media IDs');
-		$state = $this->repository->state($gallery->getId(), $visibleGuestId, $cursor, $visibleFileIds);
+		$state = $this->repository->state($gallery->getId(), $scope, $cursor, $visibleFileIds);
 		if (($state['unchanged'] ?? false) === true) return ['unchanged' => true, 'cursor' => $cursor];
 		$feedback = $state['feedback'];
 		$comments = $state['comments'];
@@ -62,7 +65,7 @@ final class CollaborationService {
 			'payload' => json_decode($row['payload'], true, flags: JSON_THROW_ON_ERROR),
 			'createdAt' => (int)$row['created_at'],
 		], $state['events']);
-		$nextCursor = $cursor;
+		$nextCursor = $scope->isEmpty() ? 0 : $cursor;
 		foreach ($events as $event) {
 			$nextCursor = max($nextCursor, (int)$event['id']);
 		}
@@ -386,13 +389,26 @@ final class CollaborationService {
 		if ($name === '' || mb_strlen($name) > 120 || !in_array($status, ['open', 'completed'], true)) {
 			throw new InvalidArgumentException('Invalid selection name or status');
 		}
-		if (!$this->repository->updateSelection($gallery->getId(), $publicId, $name, $status, $this->clock->getTime())) {
+		$selection = $this->repository->selection($gallery->getId(), $publicId);
+		if ($selection === null) throw new InvalidArgumentException('Selection not found');
+		$now = $this->clock->getTime();
+		if (!$this->repository->updateSelection($gallery->getId(), $publicId, $name, $status, $now)) {
 			throw new InvalidArgumentException('Selection not found');
 		}
+		$this->repository->insertOwnerEvent(
+			$gallery->getId(), (int)$selection['guest_id'], $gallery->getOwnerUid(),
+			'selection.updated', ['selectionId' => $publicId], $now,
+		);
 	}
 
 	public function deleteOwnerSelection(Gallery $gallery, string $publicId): void {
+		$selection = $this->repository->selection($gallery->getId(), $publicId);
+		if ($selection === null) throw new InvalidArgumentException('Selection not found');
 		if (!$this->repository->deleteSelection($gallery->getId(), $publicId)) throw new InvalidArgumentException('Selection not found');
+		$this->repository->insertOwnerEvent(
+			$gallery->getId(), (int)$selection['guest_id'], $gallery->getOwnerUid(),
+			'selection.deleted', ['selectionId' => $publicId, 'deleted' => true], $this->clock->getTime(),
+		);
 	}
 
 	private function settings(Gallery $gallery): GallerySettings {

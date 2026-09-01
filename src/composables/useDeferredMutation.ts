@@ -11,9 +11,14 @@ export function useDeferredMutation(
 	perform: (path: string, method: PendingMutation['method'], body?: unknown) => Promise<boolean>,
 ) {
 	let pending: PendingMutation | null = null
+	let completing = false
 
 	function mutate(path: string, method: PendingMutation['method'], body?: unknown): Promise<boolean> {
 		if (ready()) return perform(path, method, body)
+		return defer(path, method, body)
+	}
+
+	function defer(path: string, method: PendingMutation['method'], body?: unknown): Promise<boolean> {
 		pending?.resolve(false)
 		return new Promise(resolve => {
 			pending = { path, method, body, resolve }
@@ -25,7 +30,12 @@ export function useDeferredMutation(
 		const current = pending
 		if (!current) return
 		pending = null
-		current.resolve(await perform(current.path, current.method, current.body))
+		completing = true
+		try {
+			current.resolve(await perform(current.path, current.method, current.body))
+		} finally {
+			completing = false
+		}
 	}
 
 	function cancel() {
@@ -34,5 +44,5 @@ export function useDeferredMutation(
 		current?.resolve(false)
 	}
 
-	return { mutate, complete, cancel, hasPending: () => pending !== null }
+	return { mutate, defer, complete, cancel, hasPending: () => pending !== null, isCompleting: () => completing }
 }

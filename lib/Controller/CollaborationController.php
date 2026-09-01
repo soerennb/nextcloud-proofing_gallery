@@ -25,6 +25,9 @@ use OCP\IRequest;
 use OCP\ISession;
 
 final class CollaborationController extends ResolvedPublicShareController {
+	/** @var array<int, bool> */
+	private array $allowedFiles = [];
+
 	public function __construct(
 		IRequest $request,
 		ISession $session,
@@ -44,7 +47,11 @@ final class CollaborationController extends ResolvedPublicShareController {
 	#[FrontpageRoute(verb: 'GET', url: '/public/{token}/collaboration')]
 	public function state(int $cursor = 0, string $fileIds = ''): JSONResponse {
 		$visibleFileIds = $fileIds === '' ? [] : array_map('intval', array_filter(explode(',', $fileIds)));
-		$state = $this->collaboration->state($this->resolvedGallery(), $this->optionalGuest(), $cursor, $visibleFileIds);
+		try {
+			$state = $this->collaboration->state($this->resolvedGallery(), $this->optionalGuest(), $cursor, $visibleFileIds);
+		} catch (InvalidArgumentException $exception) {
+			return new JSONResponse(['message' => $exception->getMessage()], Http::STATUS_UNPROCESSABLE_ENTITY);
+		}
 		if (($state['unchanged'] ?? false) === true) return new JSONResponse($state);
 		$features = $this->effectiveStateFeatures($state['policy']['features'] ?? []);
 		$ratingEnabled = $this->ratingEnabled();
@@ -81,6 +88,7 @@ final class CollaborationController extends ResolvedPublicShareController {
 			if ($feature !== null && !$features[$feature]) return false;
 			if (isset($event['payload']['fileId']) && !$this->allowsFile((int)$event['payload']['fileId'])) return false;
 			if ($feature === 'selections' && isset($event['payload']['selectionId'])) {
+				if ($type === 'selection.deleted') return true;
 				return isset($visibleSelectionIds[(string)$event['payload']['selectionId']]);
 			}
 			return true;
@@ -100,7 +108,7 @@ final class CollaborationController extends ResolvedPublicShareController {
 	#[AnonRateLimit(limit: 600, period: 3600)]
 	#[FrontpageRoute(verb: 'PUT', url: '/public/{token}/collaboration/media/{fileId}/rating')]
 	public function setRating(int $fileId, int $rating = 0, string $pick = 'none'): JSONResponse {
-		if (!$this->ratingEnabled()) return new JSONResponse(['message' => 'Guest ratings are disabled for this link'], Http::STATUS_FORBIDDEN);
+		if (!$this->ratingEnabled()) return new JSONResponse(['code' => 'policy_denied', 'message' => 'Guest ratings are disabled for this link'], Http::STATUS_FORBIDDEN);
 		if (!$this->allowsFile($fileId)) return new JSONResponse(['message' => 'Media not found'], Http::STATUS_NOT_FOUND);
 		try {
 			$guest = $this->guests->authenticate($this->resolvedGallery(), $this->request->getCookie(GuestService::COOKIE_NAME), $this->request->getHeader('X-Proofing-Nonce'));
@@ -114,8 +122,11 @@ final class CollaborationController extends ResolvedPublicShareController {
 			$this->shareAudit->record($this->resolvedPublicLink(), 'feedback', $guest->getId(), fileId: $fileId);
 			return new JSONResponse($value);
 		} catch (DoesNotExistException) {
-			return new JSONResponse(['message' => 'Guest session required'], Http::STATUS_UNAUTHORIZED);
+			return new JSONResponse(['code' => 'guest_session_required', 'message' => 'Guest session required'], Http::STATUS_UNAUTHORIZED);
 		} catch (InvalidArgumentException $exception) {
+			if ($exception->getMessage() === 'Invalid request nonce') {
+				return new JSONResponse(['code' => 'invalid_nonce', 'message' => $exception->getMessage()], Http::STATUS_FORBIDDEN);
+			}
 			return new JSONResponse(['message' => $exception->getMessage()], Http::STATUS_UNPROCESSABLE_ENTITY);
 		}
 	}
@@ -151,7 +162,7 @@ final class CollaborationController extends ResolvedPublicShareController {
 	public function addComment(int $fileId, string $body, ?array $annotation = null): JSONResponse {
 		if (!$this->allowsFile($fileId)) return new JSONResponse(['message' => 'Media not found'], Http::STATUS_NOT_FOUND);
 		if ($annotation !== null && !$this->policy()['annotations']) {
-			return new JSONResponse(['message' => 'Image annotations are disabled for this link'], Http::STATUS_FORBIDDEN);
+			return new JSONResponse(['code' => 'policy_denied', 'message' => 'Image annotations are disabled for this link'], Http::STATUS_FORBIDDEN);
 		}
 		return $this->mutation('comments', fn (Guest $guest): array => [
 			'id' => $this->collaboration->addComment($this->resolvedGallery(), $guest, $fileId, $body, $annotation),
@@ -208,7 +219,7 @@ final class CollaborationController extends ResolvedPublicShareController {
 	#[NoCSRFRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/public/{token}/collaboration/selections/{selectionId}/export')]
 	public function exportSelection(string $selectionId, string $format = 'csv', string $fields = ''): Response {
-		if (!$this->policy()['export']) return new JSONResponse(['message' => 'Export is disabled for this link'], Http::STATUS_FORBIDDEN);
+		if (!$this->policy()['export']) return new JSONResponse(['code' => 'policy_denied', 'message' => 'Export is disabled for this link'], Http::STATUS_FORBIDDEN);
 		try {
 			$guest = $this->guests->authenticate(
 				$this->resolvedGallery(),
@@ -256,7 +267,7 @@ final class CollaborationController extends ResolvedPublicShareController {
 
 	/** @param Http::STATUS_OK|Http::STATUS_CREATED $status */
 	private function mutation(string $feature, callable $callback, int $status = Http::STATUS_OK): JSONResponse {
-		if (!$this->policy()[$feature]) return new JSONResponse(['message' => 'This action is disabled for this link'], Http::STATUS_FORBIDDEN);
+		if (!$this->policy()[$feature]) return new JSONResponse(['code' => 'policy_denied', 'message' => 'This action is disabled for this link'], Http::STATUS_FORBIDDEN);
 		try {
 			$guest = $this->guests->authenticate(
 				$this->resolvedGallery(),
@@ -264,9 +275,9 @@ final class CollaborationController extends ResolvedPublicShareController {
 				$this->request->getHeader('X-Proofing-Nonce'),
 			);
 		} catch (DoesNotExistException) {
-			return new JSONResponse(['message' => 'Guest session required'], Http::STATUS_UNAUTHORIZED);
+			return new JSONResponse(['code' => 'guest_session_required', 'message' => 'Guest session required'], Http::STATUS_UNAUTHORIZED);
 		} catch (InvalidArgumentException) {
-			return new JSONResponse(['message' => 'Invalid request nonce'], Http::STATUS_FORBIDDEN);
+			return new JSONResponse(['code' => 'invalid_nonce', 'message' => 'Invalid request nonce'], Http::STATUS_FORBIDDEN);
 		}
 		try {
 			return new JSONResponse($callback($guest), $status);
@@ -309,7 +320,7 @@ final class CollaborationController extends ResolvedPublicShareController {
 	}
 
 	private function allowsFile(int $fileId): bool {
-		return $this->publicMedia->allows($this->publicContext(), $fileId);
+		return $this->allowedFiles[$fileId] ??= $this->publicMedia->allows($this->publicContext(), $fileId);
 	}
 
 	private function resolvedPublicLink(): PublicLink {

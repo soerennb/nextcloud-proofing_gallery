@@ -1,5 +1,5 @@
 import type PhotoSwipe from 'photoswipe'
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 
 import type { GallerySettings } from '../domain/gallerySettings.ts'
@@ -49,6 +49,20 @@ describe('public lightbox annotation state', () => {
 		expect(annotations.draft.value).toBeNull()
 		annotations.destroy()
 		expect(container.querySelector('.proofing-annotation-layer')).toBeNull()
+		shell.remove()
+	})
+
+	it('restores focus after cancelling from the keyboard composer', async () => {
+		const trigger = document.createElement('button')
+		document.body.append(trigger)
+		trigger.focus()
+		const { annotations, shell } = setup()
+		annotations.startKeyboard()
+		expect(annotations.handleKeyboard(new KeyboardEvent('keydown', { key: 'Enter' }))).toBe(true)
+		annotations.cancel()
+		await nextTick()
+		expect(document.activeElement).toBe(trigger)
+		trigger.remove()
 		shell.remove()
 	})
 

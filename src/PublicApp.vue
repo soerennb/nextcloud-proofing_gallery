@@ -6,7 +6,6 @@ import { IonAlert, IonApp, IonContent, IonLoading, IonPage } from '@ionic/vue'
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import { calculateMediaLayout } from './domain/mediaGridLayout.ts'
-import { mergeCollaborationState } from './domain/collaboration.ts'
 import { contrastRgb, hexRgb, mixHex, readableText } from './domain/galleryTheme.ts'
 import { PUBLIC_GALLERY_PAGE_SIZE, readPublicGalleryLocation, writePublicGalleryLocation } from './domain/publicGalleryNavigation.ts'
 import { continuationStorageKey, layoutSessionStorageKey, loadPublicGalleryCompareIds, loadPublicGalleryContinuation, loadPublicGallerySavedView, loadPublicGallerySessionLayout, viewStorageKey } from './domain/publicGalleryPreferences.ts'
@@ -14,6 +13,7 @@ import { serialTask } from './domain/serialTask.ts'
 import { galleryTitleMode } from './domain/galleryTitlePresentation.ts'
 import type { CollaborationState, GuestIdentity, MediaItem, PublicGallery, PublicGalleryPage } from './publicTypes.ts'
 import { useDeferredMutation } from './composables/useDeferredMutation.ts'
+import { usePublicCollaborationIdentity } from './composables/usePublicCollaborationIdentity.ts'
 const PublicGalleryControls = defineAsyncComponent(() => import('./components/PublicGalleryControls.vue'))
 const PublicLightbox = defineAsyncComponent(() => import('./components/PublicLightbox.vue'))
 const PublicGalleryHeader = defineAsyncComponent(() => import('./components/PublicGalleryHeader.vue'))
@@ -80,11 +80,9 @@ const compareIds = ref<number[]>(settings.value.mode === 'collaboration' ? loadP
 const compareOpen = ref(false)
 const compareItems = computed(() => compareIds.value.map(id => mediaItems.value.find(item => item.id === id)).filter((item): item is MediaItem => Boolean(item)))
 let collaborationTimer: number | undefined
-const guest = ref<GuestIdentity | null>(null)
+const { guest, collaboration, hydratedIds: collaborationHydratedIds, nonce, saveNonce, clearIdentity } = usePublicCollaborationIdentity(props.gallery.token)
 const [guestName, guestEmail] = [ref(''), ref('')]
 const joining = ref(false)
-const collaboration = ref<CollaborationState | null>(null)
-const collaborationHydratedIds = new Set<number>()
 const collaborationError = ref('')
 const galleryDownloadBusy = ref(false)
 const galleryDownloadError = ref('')
@@ -122,7 +120,6 @@ const mediaDimensions = ref<Record<number, { width: number; height: number }>>({
 const mobileViewportQuery = window.matchMedia('(max-width: 640px)')
 const mobileViewport = ref(mobileViewportQuery.matches)
 const viewportWidth = ref(window.innerWidth)
-const nonce = ref(sessionStorage.getItem(`proofing-gallery-nonce:${props.gallery.token}`) ?? '')
 let searchTimer: number | undefined
 let scrollTimer: number | undefined
 const contentRef = ref<InstanceType<typeof IonContent> | null>(null)
@@ -366,6 +363,7 @@ function applyGalleryPage(payload: PublicGalleryPage) {
 	groups.value = payload.groups
 	indexState.value = payload.indexState
 	scope.value = payload.scope
+	if (collaboration.value !== null && settings.value.mode === 'collaboration') void loadCollaboration()
 }
 
 function onContentScroll(event: CustomEvent<{ scrollTop: number }>) {
@@ -448,8 +446,7 @@ async function joinCollaboration() {
 			throw new Error(payload.message || t('proofing_gallery', 'Could not start review session'))
 		}
 		guest.value = payload.guest
-		nonce.value = payload.nonce
-		sessionStorage.setItem(`proofing-gallery-nonce:${props.gallery.token}`, payload.nonce)
+		saveNonce(payload.nonce)
 		await loadCollaboration()
 		guestDialogOpen.value = false
 		if (deferredMutation.hasPending()) await deferredMutation.complete()
@@ -475,6 +472,7 @@ async function performCollaborationLoad() {
 		if (!response.ok) throw response
 		const payload = await response.json() as CollaborationState | { unchanged: true; cursor: number }
 		if (!('unchanged' in payload)) {
+			const { mergeCollaborationState } = await import('./domain/collaboration.ts')
 			collaboration.value = collaboration.value === null ? payload : mergeCollaborationState(collaboration.value, payload, hydration ? unhydratedIds : [])
 			for (const id of unhydratedIds) collaborationHydratedIds.add(id)
 		}
@@ -509,7 +507,11 @@ async function performMutation(path: string, method: 'POST' | 'PUT' | 'DELETE', 
 		body: body === undefined ? undefined : JSON.stringify(body),
 	})
 	if (!response.ok) {
-		const payload = await response.json() as { message?: string }
+		const payload = await response.json() as { code?: string; message?: string }
+		if (!deferredMutation.isCompleting() && (response.status === 401 || payload.code === 'invalid_nonce')) {
+			clearIdentity()
+			return deferredMutation.defer(path, method, body)
+		}
 		collaborationError.value = payload.message || t('proofing_gallery', 'The review change could not be saved.')
 		return false
 	}

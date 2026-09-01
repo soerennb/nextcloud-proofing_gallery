@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\ProofingGallery\Db;
 
 use InvalidArgumentException;
+use OCA\ProofingGallery\Domain\CollaborationReadScope;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
 
@@ -26,7 +27,14 @@ final class CollaborationRepository {
 	 * }
 	 * @param list<int> $visibleFileIds
 	 */
-	public function state(int $galleryId, ?int $guestId, int $cursor, array $visibleFileIds = []): array {
+	public function state(int $galleryId, CollaborationReadScope $scope, int $cursor, array $visibleFileIds = []): array {
+		if ($scope->isEmpty()) {
+			return [
+				'feedback' => [], 'comments' => [], 'selections' => [], 'events' => [],
+				'unchanged' => false, 'delta' => false,
+			];
+		}
+		$guestId = $scope->guestId();
 		$events = $this->events($galleryId, $guestId, $cursor);
 		if ($cursor > 0 && $events === []) {
 			return ['feedback' => [], 'comments' => [], 'selections' => [], 'events' => [], 'unchanged' => true];
@@ -360,11 +368,21 @@ final class CollaborationRepository {
 
 	/** @param array<string, mixed> $payload */
 	public function insertEvent(int $galleryId, int $guestId, string $type, array $payload, int $now): int {
+		return $this->insertActorEvent($galleryId, $guestId, null, $type, $payload, $now);
+	}
+
+	/** @param array<string, mixed> $payload */
+	public function insertOwnerEvent(int $galleryId, int $guestId, string $actorUid, string $type, array $payload, int $now): int {
+		return $this->insertActorEvent($galleryId, $guestId, $actorUid, $type, $payload, $now);
+	}
+
+	/** @param array<string, mixed> $payload */
+	private function insertActorEvent(int $galleryId, int $guestId, ?string $actorUid, string $type, array $payload, int $now): int {
 		$qb = $this->db->getQueryBuilder();
 		$qb->insert('proofing_events')->values([
 			'gallery_id' => $qb->createNamedParameter($galleryId, IQueryBuilder::PARAM_INT),
 			'guest_id' => $qb->createNamedParameter($guestId, IQueryBuilder::PARAM_INT),
-			'actor_uid' => $qb->createNamedParameter(null),
+			'actor_uid' => $qb->createNamedParameter($actorUid),
 			'event_type' => $qb->createNamedParameter($type),
 			'payload' => $qb->createNamedParameter(json_encode($payload, JSON_THROW_ON_ERROR)),
 			'created_at' => $qb->createNamedParameter($now, IQueryBuilder::PARAM_INT),

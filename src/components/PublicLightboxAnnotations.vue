@@ -43,8 +43,21 @@ const composerStyle = computed(() => {
 })
 
 watch(() => props.composerOpen, value => {
-	if (value) nextTick(() => textarea.value?.focus())
+	if (value) {
+		nextTick(() => {
+			requestAnimationFrame(() => textarea.value?.focus())
+			window.setTimeout(() => textarea.value?.focus(), 350)
+		})
+	}
 })
+
+function onComposerKeydown(event: KeyboardEvent) {
+	event.stopPropagation()
+	if (event.key !== 'Escape') return
+	event.preventDefault()
+	emit('cancel')
+}
+
 </script>
 
 <template>
@@ -56,7 +69,6 @@ watch(() => props.composerOpen, value => {
 			:class="{ 'annotation-marker--selected': selectedCommentId === marker.comment.id }"
 			:style="{ left: `${marker.annotation.x / 100}%`, top: `${marker.annotation.y / 100}%` }"
 			:aria-label="t('proofing_gallery', 'Open point comment {number}', { number: marker.number })"
-			:aria-controls="`point-comment-${marker.comment.id}`"
 			@pointerdown.stop
 			@click.stop="emit('select', marker.comment.id)">
 			{{ marker.number }}
@@ -76,7 +88,7 @@ watch(() => props.composerOpen, value => {
 		class="annotation-composer"
 		:style="composerStyle"
 		@submit.prevent="emit('submit')"
-		@keydown.stop>
+		@keydown="onComposerKeydown">
 		<strong>{{ t('proofing_gallery', 'Point comment {number}', { number: markers.length + 1 }) }}</strong>
 		<textarea ref="textarea"
 			:value="body"
@@ -100,7 +112,7 @@ watch(() => props.composerOpen, value => {
 </template>
 
 <style scoped>
-.annotation-marker { position: absolute; z-index: 2; display: grid; width: 28px; height: 28px; padding: 0; border: 2px solid #fff; border-radius: 50%; background: var(--gallery-accent); box-shadow: 0 0 0 3px rgb(0 0 0 / 66%); color: #fff; font-size: 12px; font-weight: 750; line-height: 1; place-items: center; pointer-events: auto; transform: translate(-50%, -50%) scale(var(--annotation-marker-scale, 1)); transform-origin: center; }
+.annotation-marker { position: absolute; z-index: 2; display: grid; width: 28px; height: 28px; padding: 0; border: 2px solid #fff; border-radius: 50%; background: var(--gallery-accent); box-shadow: 0 0 0 3px rgb(0 0 0 / 66%); color: var(--ion-color-primary-contrast); font-size: 12px; font-weight: 750; line-height: 1; place-items: center; pointer-events: auto; transform: translate(-50%, -50%) scale(var(--annotation-marker-scale, 1)); transform-origin: center; }
 
 .annotation-marker--selected { box-shadow: 0 0 0 4px #fff, 0 0 0 7px var(--gallery-accent); }
 
@@ -114,9 +126,9 @@ watch(() => props.composerOpen, value => {
 
 .annotation-composer > div { display: flex; gap: 8px; }
 
-.annotation-composer button { min-height: 38px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--gallery-accent); color: #fff; font: inherit; font-weight: 650; }
+.annotation-composer button { min-height: 38px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--gallery-accent); color: var(--ion-color-primary-contrast); font: inherit; font-weight: 650; }
 
-.annotation-composer button:last-child { background: rgb(255 255 255 / 12%); }
+.annotation-composer button:last-child { background: rgb(255 255 255 / 12%); color: #fff; }
 
 .annotation-composer button:disabled { cursor: not-allowed; opacity: .55; }
 

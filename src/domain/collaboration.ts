@@ -63,13 +63,17 @@ export function mergeCollaborationState(current: CollaborationState, incoming: C
 	}
 	const comments = [...current.comments.filter(comment => !hydratedIds.includes(comment.fileId) && !incoming.comments.some(value => value.id === comment.id)), ...incoming.comments]
 		.sort((left, right) => left.createdAt - right.createdAt || left.id - right.id)
+	const deletedSelectionIds = new Set((incoming.events ?? [])
+		.filter(event => event.type === 'selection.deleted')
+		.map(event => event.payload.selectionId)
+		.filter((id): id is string => Boolean(id)))
 	return {
 		...incoming,
 		likes: replaceRecord(current.likes, incoming.likes),
 		colors: replaceRecord(current.colors, incoming.colors),
 		colorStates: replaceRecord(current.colorStates, incoming.colorStates),
 		comments,
-		selections: [...current.selections.filter(selection => !incoming.selections.some(value => value.id === selection.id)), ...incoming.selections],
+		selections: [...current.selections.filter(selection => !deletedSelectionIds.has(selection.id) && !incoming.selections.some(value => value.id === selection.id)), ...incoming.selections],
 		ratings: [...current.ratings.filter(rating => !affected.has(rating.fileId)), ...incoming.ratings],
 		cursor: Math.max(current.cursor, incoming.cursor),
 	}

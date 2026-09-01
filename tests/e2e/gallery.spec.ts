@@ -253,7 +253,7 @@ test('owner can move through the focused gallery workspace', async ({ browser, b
 	await expect(cullingSave).toHaveText('Saved')
 	await page.getByRole('button', { name: 'Pick', exact: true }).click()
 	await page.getByRole('button', { name: 'Undo', exact: true }).click()
-	await expect(page.getByText('Last culling change undone.')).toBeVisible()
+	await expect(page.locator('.toastify.toast-success').filter({ hasText: 'Last culling change undone.' })).toBeVisible()
 	await page.getByRole('button', { name: 'Tools', exact: true }).click()
 	await page.getByRole('button', { name: 'XMP sync', exact: true }).click()
 	await expect(page.getByRole('heading', { name: 'Resolve App and XMP' })).toBeVisible()
@@ -373,12 +373,22 @@ test('guest completes an accessible proofing flow', async ({ page, baseURL }) =>
 	await page.getByRole('button', { name: 'Close feedback' }).click()
 
 	await lightbox.getByRole('button', { name: 'Feedback', exact: true }).click()
-	await page.getByRole('button', { name: 'Add point comment' }).click()
+	const addPointComment = page.getByRole('button', { name: 'Add point comment' })
+	await addPointComment.click()
 	await expect(page.getByRole('status')).toContainText('Move the point with the arrow keys')
 	await page.keyboard.press('ArrowRight')
 	await page.keyboard.press('Escape')
 	await expect(page.getByRole('status')).toHaveCount(0)
 	await expect(pointMarker).toHaveCount(1)
+	await lightbox.getByRole('button', { name: 'Feedback', exact: true }).click()
+	await page.getByRole('button', { name: 'Add point comment' }).click()
+	await page.keyboard.press('Enter')
+	await expect(page.getByRole('textbox', { name: 'Point comment' })).toBeFocused()
+	await page.keyboard.press('Escape')
+	await expect(page.getByRole('textbox', { name: 'Point comment' })).toHaveCount(0)
+	await expect(lightbox).toBeFocused()
+	const lightboxAccessibility = await new AxeBuilder({ page }).include('.lightbox-shell').analyze()
+	expect(lightboxAccessibility.violations).toEqual([])
 
 	await lightbox.getByRole('button', { name: 'Feedback', exact: true }).click()
 	await page.locator('ion-modal.lightbox-feedback-sheet .feedback-actions > button').click()
@@ -411,6 +421,76 @@ test('guest completes an accessible proofing flow', async ({ page, baseURL }) =>
 		// Font rasterization varies slightly between local and hosted Linux runners.
 		maxDiffPixelRatio: 0.03,
 	})
+})
+
+test('private collaboration state never discloses another guest feedback', async ({ browser, request, baseURL }) => {
+	const fixture = await state()
+	const apiHeaders = { Authorization: `Basic ${Buffer.from('admin:admin').toString('base64')}`, 'OCS-APIRequest': 'true' }
+	const galleries = `${baseURL}/ocs/v2.php/apps/proofing_gallery/api/v1/galleries`
+	const createdResponse = await request.post(`${galleries}?format=json`, {
+		headers: apiHeaders,
+		data: { folderId: fixture.folderId, title: 'E2E Private collaboration', settings: { mode: 'collaboration', feedbackVisibility: 'private', publicLocale: 'en' } },
+	})
+	expect(createdResponse.ok()).toBe(true)
+	const created = await createdResponse.json() as { id: number }
+	try {
+		const media = await request.get(`${galleries}/${created.id}/media?format=json&limit=100`, { headers: apiHeaders }).then(response => response.json()) as { items: Array<{ id: number; name: string }> }
+		const fileId = media.items.find(item => item.name === 'proof.png')?.id
+		expect(fileId).toBeTruthy()
+		const published = await request.post(`${galleries}/${created.id}/publish?format=json`, { headers: apiHeaders, data: { allowDownloads: false } }).then(response => response.json()) as { gallery: { shareToken: string } }
+		const publicUrl = `${baseURL}/s/${published.gallery.shareToken}`
+
+		const firstContext = await browser.newContext()
+		const firstPage = await firstContext.newPage()
+		await firstPage.goto(publicUrl)
+		const firstState = await firstPage.evaluate(async fileId => {
+			const base = location.pathname.replace(/^\/s\//, '/apps/proofing_gallery/public/')
+			const session = await fetch(`${base}/session`, {
+				method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ displayName: 'Private guest A' }),
+			}).then(response => response.json()) as { nonce: string }
+			const comment = await fetch(`${base}/collaboration/media/${fileId}/comments`, {
+				method: 'POST', credentials: 'same-origin',
+				headers: { 'Content-Type': 'application/json', 'X-Proofing-Nonce': session.nonce },
+				body: JSON.stringify({ body: 'Guest A private note' }),
+			})
+			const state = await fetch(`${base}/collaboration?fileIds=${fileId}`).then(response => response.json())
+			return { commentStatus: comment.status, state }
+		}, fileId!)
+		expect(firstState.commentStatus).toBe(201)
+		expect(firstState.state.comments).toHaveLength(1)
+		await firstContext.close()
+
+		const anonymousContext = await browser.newContext()
+		const anonymousPage = await anonymousContext.newPage()
+		await anonymousPage.goto(publicUrl)
+		const anonymous = await anonymousPage.evaluate(async fileId => {
+			const base = location.pathname.replace(/^\/s\//, '/apps/proofing_gallery/public/')
+			const response = await fetch(`${base}/collaboration?fileIds=${fileId}`)
+			const excessive = await fetch(`${base}/collaboration?fileIds=${Array.from({ length: 201 }, (_, index) => index + 1).join(',')}`)
+			return { state: await response.json(), excessiveStatus: excessive.status }
+		}, fileId!)
+		expect(anonymous.state).toMatchObject({ likes: {}, colors: {}, colorStates: {}, comments: [], selections: [], events: [], ratings: [], cursor: 0 })
+		expect(anonymous.excessiveStatus).toBe(422)
+		await anonymousContext.close()
+
+		const secondContext = await browser.newContext()
+		const secondPage = await secondContext.newPage()
+		await secondPage.goto(publicUrl)
+		const secondState = await secondPage.evaluate(async fileId => {
+			const base = location.pathname.replace(/^\/s\//, '/apps/proofing_gallery/public/')
+			await fetch(`${base}/session`, {
+				method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ displayName: 'Private guest B' }),
+			})
+			return fetch(`${base}/collaboration?fileIds=${fileId}`).then(response => response.json())
+		}, fileId!)
+		expect(secondState.comments).toEqual([])
+		expect(secondState.events).toEqual([])
+		await secondContext.close()
+	} finally {
+		await request.delete(`${galleries}/${created.id}?format=json`, { headers: apiHeaders })
+	}
 })
 
 test('guest and owner complete a link-scoped review round', async ({ page, request, baseURL }) => {

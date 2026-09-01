@@ -596,7 +596,7 @@ async function saveEditedComment(commentId: number) {
 			fill="solid"
 			:aria-label="t('proofing_gallery', 'Show photo controls')"
 			@click="wakeChrome">
-			<IonIcon slot="icon-only" :icon="chevronBackOutline" />
+			<IonIcon slot="icon-only" :icon="chevronBackOutline" aria-hidden="true" />
 		</IonButton>
 
 		<IonButton v-if="mediaItems.length > 1"
@@ -605,7 +605,7 @@ async function saveEditedComment(commentId: number) {
 			:disabled="!canStepPrevious"
 			:aria-label="t('proofing_gallery', 'Previous')"
 			@click="step(-1)">
-			<IonIcon slot="icon-only" :icon="chevronBackOutline" />
+			<IonIcon slot="icon-only" :icon="chevronBackOutline" aria-hidden="true" />
 		</IonButton>
 		<IonButton v-if="mediaItems.length > 1"
 			class="lightbox-nav lightbox-nav--next"
@@ -613,7 +613,7 @@ async function saveEditedComment(commentId: number) {
 			:disabled="!canStepNext"
 			:aria-label="t('proofing_gallery', 'Next')"
 			@click="step(1)">
-			<IonIcon slot="icon-only" :icon="chevronForwardOutline" />
+			<IonIcon slot="icon-only" :icon="chevronForwardOutline" aria-hidden="true" />
 		</IonButton>
 
 		<Transition name="touch-hint">
@@ -654,7 +654,7 @@ async function saveEditedComment(commentId: number) {
 					<IonTitle>{{ t('proofing_gallery', 'Keyboard shortcuts') }}</IonTitle>
 					<IonButtons slot="end">
 						<IonButton :aria-label="t('proofing_gallery', 'Close')" @click="shortcutsOpen = false">
-							<IonIcon slot="icon-only" :icon="closeOutline" />
+							<IonIcon slot="icon-only" :icon="closeOutline" aria-hidden="true" />
 						</IonButton>
 					</IonButtons>
 				</IonToolbar>
@@ -676,7 +676,7 @@ async function saveEditedComment(commentId: number) {
 					<IonTitle>{{ t('proofing_gallery', 'Feedback') }}</IonTitle>
 					<IonButtons slot="end">
 						<IonButton :aria-label="t('proofing_gallery', 'Close feedback')" @click="feedbackOpen = false">
-							<IonIcon slot="icon-only" :icon="closeOutline" />
+							<IonIcon slot="icon-only" :icon="closeOutline" aria-hidden="true" />
 						</IonButton>
 					</IonButtons>
 				</IonToolbar>
