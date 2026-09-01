@@ -35,9 +35,12 @@ const props = defineProps<{
 	gallery: PublicGallery
 	/** Overrides public endpoint resolution, e.g. for the design preview iframe. */
 	endpointResolver?: (path: string) => string
+	/** Runs the real UI without guest persistence, polling or mutations. */
+	staticPreview?: { scene: 'gallery' | 'photo' | 'slideshow' | 'metadata' }
 }>()
-function publicEndpoint(path: string): string { return props.endpointResolver?.(path) ?? generateUrl(`/apps/proofing_gallery/public/${props.gallery.token}/${path}`) }
+const isStaticPreview = !!props.staticPreview, publicEndpoint = (path: string) => props.endpointResolver?.(path) ?? generateUrl(`/apps/proofing_gallery/public/${props.gallery.token}/${path}`)
 const items = ref<MediaItem[]>(props.gallery.initialPage?.items ?? [])
+const story = ref<MediaItem[]>(props.gallery.initialPage?.s ?? [])
 const total = ref(props.gallery.initialPage?.total ?? 0)
 const loading = ref(!props.gallery.initialPage)
 const error = ref(false)
@@ -47,10 +50,6 @@ const indexState = ref(props.gallery.initialPage?.indexState ?? null)
 const scope = ref(props.gallery.initialPage?.scope ?? null)
 const settings = ref(props.gallery.initialPage?.gallery.settings ?? props.gallery.settings)
 const title = ref(props.gallery.initialPage?.gallery.title ?? props.gallery.title)
-const titleMode = computed(() => galleryTitleMode(settings.value.presentation))
-const canDownloadSelection = computed(() => ['selection', 'all'].includes(
-	settings.value.delivery?.downloadScope ?? (settings.value.allowDownloads ? 'all' : 'none'),
-))
 const pageStyle = computed(() => {
 	const accent = settings.value.presentation.accentColor || '#E85D4A'
 	const rgb = hexRgb(accent)
@@ -63,24 +62,26 @@ const pageStyle = computed(() => {
 		'--ion-color-primary-contrast-rgb': contrastRgb(contrast),
 		'--ion-color-primary-shade': mixHex(rgb, [0, 0, 0], 0.12),
 		'--ion-color-primary-tint': mixHex(rgb, [255, 255, 255], 0.14),
-		'--hero-focus': `${settings.value.appearance.heroFocusX}% ${settings.value.appearance.heroFocusY}%`,
+		'--hero-focus': `${settings.value.presentation.heroFocusX}% ${settings.value.presentation.heroFocusY}%`,
 	}
 })
 
 const mediaItems = computed(() => items.value.filter(item => !item.folder))
-const headerHeroUrl = computed(() => settings.value.presentation.heroFileId
-	? assetUrl('hero')
-	: null)
-const headerLogoUrl = computed(() => settings.value.presentation.logoFileId || settings.value.presentation.instanceLogoAssetId
-	? assetUrl('logo')
-	: null)
-const activeIndex = ref<number | null>(null)
+const headerHeroUrl = computed(() => settings.value.presentation.heroFileId ? assetUrl('hero') : null)
+const headerLogoUrl = computed(() => {
+	const presentation = settings.value.presentation
+	if (presentation.logoMode === 'none') return null
+	if (presentation.logoMode === 'gallery') return presentation.logoFileId ? assetUrl('logo') : null
+	if (presentation.logoMode === 'upload') return presentation.logoAssetId ? assetUrl('logo') : null
+	return presentation.instanceLogoAssetId ? assetUrl('logo') : null
+})
+const activeIndex = ref<number | null>(props.staticPreview?.scene && props.staticPreview.scene !== 'gallery' ? 0 : null)
 const activeOpener = ref<HTMLElement | null>(null)
 const selectedIds = ref<number[]>([])
 const selectionMode = ref(false)
-const compareIds = ref<number[]>(settings.value.mode === 'collaboration' ? loadPublicGalleryCompareIds(props.gallery.token) : [])
+const compareIds = ref<number[]>(!isStaticPreview && settings.value.mode === 'collaboration' ? loadPublicGalleryCompareIds(props.gallery.token) : [])
 const compareOpen = ref(false)
-const compareItems = computed(() => compareIds.value.map(id => mediaItems.value.find(item => item.id === id)).filter((item): item is MediaItem => Boolean(item)))
+const compareItems = computed(() => compareIds.value.map(id => mediaItems.value.find(item => item.id === id)).filter((item): item is MediaItem => !!item))
 let collaborationTimer: number | undefined
 const { guest, collaboration, hydratedIds: collaborationHydratedIds, nonce, restoreIdentity, clearIdentity } = usePublicCollaborationIdentity(props.gallery.token)
 const [guestName, guestEmail] = [ref(''), ref('')]
@@ -92,11 +93,10 @@ const [selectionName, selectionMessage] = [ref(''), ref('')]
 const savingSelection = ref(false)
 const guestDialogOpen = ref(false)
 const review = ref(props.gallery.review ?? { enabled: false, dueDate: null, current: null })
-const savedView = loadPublicGallerySavedView(props.gallery.token)
-localStorage.removeItem(`proofing-gallery-layout:${props.gallery.token}`)
-const fallbackLayout = loadPublicGallerySessionLayout(props.gallery.token)
-	?? settings.value.presentation?.layout
-	?? settings.value.appearance.layout
+const savedView = isStaticPreview ? null : loadPublicGallerySavedView(props.gallery.token)
+if (!isStaticPreview) localStorage.removeItem(`proofing-gallery-layout:${props.gallery.token}`)
+const fallbackLayout = (isStaticPreview ? null : loadPublicGallerySessionLayout(props.gallery.token))
+	?? settings.value.presentation.layout
 	?? 'grid'
 const initialLocation = readPublicGalleryLocation(new URL(window.location.href), {
 	search: savedView?.search ?? '',
@@ -113,6 +113,7 @@ const sortBy = ref(initialLocation.sortBy)
 const sortDirection = ref(initialLocation.sortDirection)
 const groupBy = ref(initialLocation.groupBy)
 const layout = ref<'grid' | 'masonry' | 'list' | 'story'>(initialLocation.layout)
+const lightboxMediaItems = computed(() => layout.value === 'story' ? mediaItems.value.concat(story.value) : mediaItems.value)
 const currentPage = ref(initialLocation.page)
 const pageCount = ref(props.gallery.initialPage?.pageCount ?? Math.max(1, Math.ceil(total.value / PUBLIC_GALLERY_PAGE_SIZE)))
 const activePanel = ref<'menu' | 'search' | 'view' | 'pages' | 'download' | 'selection' | null>(null)
@@ -128,10 +129,10 @@ const contentRef = ref<InstanceType<typeof IonContent> | null>(null)
 const scrollElement = ref<HTMLElement | null>(null)
 let pageSwipeGesture: Gesture | undefined
 let applyingHistory = false
-const continuation = ref(loadPublicGalleryContinuation(props.gallery.token))
-const continueVisible = ref(Boolean(continuation.value && continuation.value.scrollY > 240))
+const continuation = ref(isStaticPreview ? null : loadPublicGalleryContinuation(props.gallery.token))
+const continueVisible = ref(!!(continuation.value && continuation.value.scrollY > 240))
 let pageController: AbortController | undefined
-const downloadScope = computed(() => settings.value.delivery?.downloadScope ?? (settings.value.allowDownloads ? 'all' : 'none'))
+const downloadScope = computed(() => settings.value.delivery.downloadScope)
 function galleryControlProps() {
 	return {
 		total: total.value,
@@ -140,11 +141,11 @@ function galleryControlProps() {
 		mobile: mobileViewport.value,
 		panel: activePanel.value,
 		canFolderGroup: scope.value?.viewMode === 'recursive',
-		hasStory: Boolean(settings.value.presentation.story.sections.length),
+		hasStory: !!settings.value.presentation.story.sections.length,
 		downloadScope: downloadScope.value,
 		selectedCount: selectedIds.value.length,
 		contactSheet: settings.value.delivery?.contactSheet !== false,
-		canSelect: canDownloadSelection.value || (settings.value.mode === 'collaboration' && settings.value.review?.selections !== false),
+		canSelect: ['selection', 'all'].includes(settings.value.delivery.downloadScope) || (settings.value.mode === 'collaboration' && settings.value.review?.selections !== false),
 		canCompare: settings.value.mode === 'collaboration' && selectedIds.value.length >= 2,
 		canSaveSelection: settings.value.mode === 'collaboration' && settings.value.review?.selections !== false,
 		savingSelection: savingSelection.value,
@@ -182,13 +183,15 @@ const gridPlaceholderStyle = computed(() => {
 watch(() => props.gallery, gallery => {
 	const page = gallery.initialPage
 	if (!page) return
-	items.value = page.items
-	total.value = page.total
-	settings.value = page.gallery.settings ?? gallery.settings
-	title.value = page.gallery.title ?? gallery.title
+	items.value = page.items; total.value = page.total
+	settings.value = page.gallery.settings ?? gallery.settings; title.value = page.gallery.title ?? gallery.title
+	if (isStaticPreview) layout.value = settings.value.presentation.layout
 }, { deep: true })
 
+watch(() => props.staticPreview?.scene, async scene => { if (scene === 'gallery') await nextTick(); activeIndex.value = scene && scene !== 'gallery' && mediaItems.value.length > 0 ? 0 : null })
+
 watch([layout, sortBy, sortDirection, groupBy, search], () => {
+	if (isStaticPreview) return
 	sessionStorage.setItem(layoutSessionStorageKey(props.gallery.token), layout.value)
 	localStorage.setItem(viewStorageKey(props.gallery.token), JSON.stringify({
 		sortBy: sortBy.value,
@@ -199,9 +202,13 @@ watch([layout, sortBy, sortDirection, groupBy, search], () => {
 })
 
 onMounted(async () => {
-	const { createGesture } = await import('@ionic/core')
 	const contentElement = contentRef.value?.$el as HTMLElement & { getScrollElement?: () => Promise<HTMLElement> }
 	scrollElement.value = await contentElement?.getScrollElement?.() ?? null
+	if (isStaticPreview) {
+		mobileViewportQuery.addEventListener('change', onMobileViewportChange); window.addEventListener('resize', onViewportResize, { passive: true })
+		return
+	}
+	const { createGesture } = await import('@ionic/core')
 	if (scrollElement.value) {
 		pageSwipeGesture = createGesture({
 			el: scrollElement.value,
@@ -228,16 +235,10 @@ onMounted(async () => {
 	window.addEventListener('popstate', onHistoryChange)
 })
 onBeforeUnmount(() => {
-	document.removeEventListener('visibilitychange', onVisibilityChange)
-	mobileViewportQuery.removeEventListener('change', onMobileViewportChange)
-	window.removeEventListener('resize', onViewportResize)
-	window.clearInterval(collaborationTimer)
-	window.clearTimeout(searchTimer)
-	window.clearTimeout(scrollTimer)
-	window.removeEventListener('popstate', onHistoryChange)
-	pageController?.abort()
-	pageSwipeGesture?.destroy()
-	deferredMutation.cancel()
+	document.removeEventListener('visibilitychange', onVisibilityChange); mobileViewportQuery.removeEventListener('change', onMobileViewportChange)
+	window.removeEventListener('resize', onViewportResize); window.removeEventListener('popstate', onHistoryChange)
+	window.clearInterval(collaborationTimer); window.clearTimeout(searchTimer); window.clearTimeout(scrollTimer)
+	pageController?.abort(); pageSwipeGesture?.destroy(); deferredMutation.cancel()
 })
 
 function canStartPageSwipe(detail: GestureDetail): boolean {
@@ -255,14 +256,10 @@ function finishPageSwipe(detail: GestureDetail) {
 
 function onMobileViewportChange(event: MediaQueryListEvent) {
 	mobileViewport.value = event.matches
-	if (!event.matches) {
-		activePanel.value = null
-	}
+	if (!event.matches) activePanel.value = null
 }
 
-function onViewportResize() {
-	viewportWidth.value = window.innerWidth
-}
+function onViewportResize() { viewportWidth.value = window.innerWidth }
 
 function locationState(photoId: number | null = null) {
 	return {
@@ -356,6 +353,7 @@ async function loadPage(page: number, focusId: number | null = null) {
 
 function applyGalleryPage(payload: PublicGalleryPage) {
 	items.value = payload.items
+	story.value = payload.s
 	total.value = payload.total
 	settings.value = payload.gallery.settings
 	title.value = payload.gallery.title
@@ -369,10 +367,11 @@ function applyGalleryPage(payload: PublicGalleryPage) {
 }
 
 function onContentScroll(event: CustomEvent<{ scrollTop: number }>) {
+	if (isStaticPreview) return
 	const currentScrollY = event.detail.scrollTop
 	window.clearTimeout(scrollTimer)
 	scrollTimer = window.setTimeout(() => {
-		const value = { scrollY: currentScrollY, fileId: activeIndex.value === null ? continuation.value?.fileId ?? null : mediaItems.value[activeIndex.value]?.id ?? null, path: currentPath.value, page: currentPage.value }
+		const value = { scrollY: currentScrollY, fileId: activeIndex.value === null ? continuation.value?.fileId ?? null : lightboxMediaItems.value[activeIndex.value]?.id ?? null, path: currentPath.value, page: currentPage.value }
 		continuation.value = value
 		localStorage.setItem(continuationStorageKey(props.gallery.token), JSON.stringify(value))
 	}, 80)
@@ -523,7 +522,7 @@ async function performMutation(path: string, method: 'POST' | 'PUT' | 'DELETE', 
 }
 
 const deferredMutation = useDeferredMutation(
-	() => Boolean(guest.value && nonce.value),
+	() => !!(guest.value && nonce.value),
 	() => { guestDialogOpen.value = true },
 	performMutation,
 )
@@ -685,7 +684,7 @@ function finishSelectionMode() {
 function openSelectionCompare() {
 	if (settings.value.mode !== 'collaboration' || selectedIds.value.length < 2) return
 	compareIds.value = selectedIds.value.slice(0, 4)
-	localStorage.setItem(`proofing-gallery-compare:${props.gallery.token}`, JSON.stringify(compareIds.value))
+	if (!isStaticPreview) localStorage.setItem(`proofing-gallery-compare:${props.gallery.token}`, JSON.stringify(compareIds.value))
 	compareOpen.value = true
 }
 
@@ -694,7 +693,7 @@ function toggleCompare(item: MediaItem) {
 	compareIds.value = compareIds.value.includes(item.id)
 		? compareIds.value.filter(id => id !== item.id)
 		: compareIds.value.length < 4 ? [...compareIds.value, item.id] : compareIds.value
-	localStorage.setItem(`proofing-gallery-compare:${props.gallery.token}`, JSON.stringify(compareIds.value))
+	if (!isStaticPreview) localStorage.setItem(`proofing-gallery-compare:${props.gallery.token}`, JSON.stringify(compareIds.value))
 }
 
 function openItem(item: MediaItem, event?: MouseEvent) {
@@ -705,10 +704,12 @@ function openItem(item: MediaItem, event?: MouseEvent) {
 	}
 	if (!item.folder) {
 		activeOpener.value = event?.currentTarget instanceof HTMLElement ? event.currentTarget : null
-		activeIndex.value = mediaItems.value.findIndex(media => media.id === item.id)
+		activeIndex.value = lightboxMediaItems.value.findIndex(media => media.id === item.id)
 		continuation.value = { scrollY: scrollElement.value?.scrollTop ?? 0, fileId: item.id, path: currentPath.value, page: currentPage.value }
-		localStorage.setItem(continuationStorageKey(props.gallery.token), JSON.stringify(continuation.value))
-		updateLocation('push', item.id, { proofingGalleryPhoto: true })
+		if (!isStaticPreview) {
+			localStorage.setItem(continuationStorageKey(props.gallery.token), JSON.stringify(continuation.value))
+			updateLocation('push', item.id, { proofingGalleryPhoto: true })
+		}
 		return
 	}
 	currentPath.value = [currentPath.value, item.name].filter(Boolean).join('/')
@@ -719,7 +720,7 @@ function openItem(item: MediaItem, event?: MouseEvent) {
 }
 
 function openPhotoFromLocation(fileId: number) {
-	const index = mediaItems.value.findIndex(item => item.id === fileId)
+	const index = lightboxMediaItems.value.findIndex(item => item.id === fileId)
 	if (index < 0) return
 	activeIndex.value = index
 }
@@ -770,7 +771,7 @@ function upOneLevel() {
 <template>
 	<IonApp class="public-gallery-app"
 		:class="[
-			`public-gallery-app--theme-${settings.presentation?.theme ?? settings.appearance.theme ?? 'auto'}`,
+			`public-gallery-app--theme-${settings.presentation.theme}`,
 			{ 'ion-palette-dark': settings.presentation?.theme === 'dark' },
 		]"
 		:style="pageStyle">
@@ -778,7 +779,7 @@ function upOneLevel() {
 			<PublicGalleryHeader v-if="activeIndex === null && !compareOpen"
 				v-model:search="search"
 				:title="title"
-				:title-mode="titleMode"
+				:title-mode="galleryTitleMode(settings.presentation)"
 				:studio-name="settings.presentation.instanceStudioName"
 				:logo-url="headerLogoUrl"
 				:page="currentPage"
@@ -803,12 +804,12 @@ function upOneLevel() {
 				<div
 					class="public-gallery"
 					:class="[
-						`public-gallery--theme-${settings.presentation?.theme ?? settings.appearance.theme ?? 'auto'}`,
+						`public-gallery--theme-${settings.presentation.theme}`,
 						`public-gallery--motion-${settings.presentation?.motionPreset ?? 'subtle'}`,
 						`public-gallery--layout-${layout}`,
-						`public-gallery--tiles-${settings.presentation?.tileSize ?? settings.appearance.tileSize ?? 'medium'}`,
-						`public-gallery--gap-${settings.presentation?.tileGap ?? settings.appearance.tileGap ?? 'normal'}`,
-						`public-gallery--radius-${settings.presentation?.tileRadius ?? settings.appearance.tileRadius ?? 'soft'}`,
+						`public-gallery--tiles-${settings.presentation.tileSize}`,
+						`public-gallery--gap-${settings.presentation.tileGap}`,
+						`public-gallery--radius-${settings.presentation.tileRadius}`,
 					]"
 					:style="pageStyle">
 					<PublicGalleryOpener
@@ -892,7 +893,8 @@ function upOneLevel() {
 							v-else-if="layout === 'story'"
 							:sections="settings.presentation.story.sections"
 							:show-all-media="settings.presentation.story.showAllMedia"
-							:items="mediaItems"
+							:show-filenames="settings.presentation.showFilenames"
+							:items="lightboxMediaItems"
 							:preview-url="previewUrl"
 							:selecting="selectionMode"
 							:selected-ids="selectedIds"
@@ -933,10 +935,10 @@ function upOneLevel() {
 											<span v-else-if="item.folder" class="media-tile__folder" aria-hidden="true" />
 											<span v-else class="media-tile__video" aria-hidden="true">▶</span>
 											<span v-if="layout === 'list'" class="media-tile__details" aria-hidden="true">
-												<strong v-if="settings.presentation?.showFilenames ?? settings.showFilenames">{{ item.name }}</strong>
+												<strong v-if="settings.presentation.showFilenames">{{ item.name }}</strong>
 												<span><PublicMediaListDetails :item="item" :dimensions="mediaDimensions" /></span>
 											</span>
-											<span v-else-if="settings.presentation?.showFilenames ?? settings.showFilenames" class="media-tile__name" aria-hidden="true">
+											<span v-else-if="settings.presentation.showFilenames" class="media-tile__name" aria-hidden="true">
 												{{ item.name }}
 											</span>
 											<span
@@ -970,7 +972,7 @@ function upOneLevel() {
 						:nonce="nonce"
 						:token="gallery.token"
 						:private-feedback="collaboration?.policy.visibility === 'private'"
-						:allow-uploads="settings.allowGuestUploads"
+						:allow-uploads="settings.delivery.guestUploads"
 						:dialog-open="guestDialogOpen"
 						:request="requestAsGuest"
 						@dismiss="collaborationSheetOpen = false"
@@ -988,7 +990,7 @@ function upOneLevel() {
 
 					<PublicLightbox
 						v-if="activeIndex !== null"
-						:media-items="mediaItems"
+						:media-items="lightboxMediaItems"
 						:initial-index="activeIndex"
 						:initial-element="activeOpener"
 						:settings="settings"
@@ -999,6 +1001,7 @@ function upOneLevel() {
 						:stream-url="streamUrl"
 						:download-url="downloadUrl"
 						:selection-export-url="selectionExportUrl"
+						:preview-scene="staticPreview?.scene"
 						@active-change="onLightboxActive"
 						@close="closeLightbox" />
 					<PublicCompareLightTable v-if="settings.mode === 'collaboration' && compareOpen"

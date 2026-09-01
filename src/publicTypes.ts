@@ -5,6 +5,7 @@ export type { MediaItem } from './types.ts'
 export interface PublicGalleryPage {
 	gallery: { id: number; title: string; settings: GallerySettings }
 	items: MediaItem[]
+	s: MediaItem[]
 	total: number
 	limit: number
 	offset: number

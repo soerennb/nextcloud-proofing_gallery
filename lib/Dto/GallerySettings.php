@@ -18,7 +18,7 @@ use OCA\ProofingGallery\Dto\Settings\SecuritySettings;
 use OCA\ProofingGallery\Dto\Settings\SettingsInput;
 
 final class GallerySettings implements JsonSerializable {
-	public const SCHEMA_VERSION = 9;
+	public const SCHEMA_VERSION = 10;
 	public const PUBLIC_METADATA_FIELDS = MetadataSettings::PUBLIC_FIELDS;
 
 	private function __construct(
@@ -67,7 +67,7 @@ final class GallerySettings implements JsonSerializable {
 		}
 		if (!$openerProvided && $heroProvided && ($presentation['heroFileId'] ?? null) !== null) $presentation['openerStyle'] = 'cinematic';
 		$schemaVersion = is_int($input['schemaVersion'] ?? null) ? $input['schemaVersion'] : null;
-		if (($schemaVersion !== null && $schemaVersion < self::SCHEMA_VERSION)
+		if (($schemaVersion !== null && $schemaVersion < 9)
 			|| ($schemaVersion === null && array_key_exists('appearance', $input))) {
 			$presentation['openerStyle'] = 'cinematic';
 			$presentation['fontPreset'] = 'modern';
@@ -114,12 +114,7 @@ final class GallerySettings implements JsonSerializable {
 
 	/** @return array<string, mixed> */
 	public function jsonSerialize(): array {
-		$presentation = $this->presentation->jsonSerialize();
-		return [
-			...$this->canonical(), 'feedbackVisibility' => $this->review->visibility->value,
-			'allowDownloads' => $this->delivery->downloadScope->value !== 'none', 'allowGuestUploads' => $this->delivery->guestUploads,
-			'showFilenames' => $this->presentation->showFilenames, 'colorLabels' => $this->review->colorLabels, 'appearance' => $presentation,
-		];
+		return $this->canonical();
 	}
 
 	public function withPublicPolicy(\OCA\ProofingGallery\Domain\PublicLinkPolicy $policy): self {

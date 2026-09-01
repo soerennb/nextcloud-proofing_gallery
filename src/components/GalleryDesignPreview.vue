@@ -15,7 +15,16 @@ const PREVIEW_FRAME_URL = generateUrl('/apps/proofing_gallery/preview-frame')
 
 const exactUrl = computed(() => props.gallery.shareToken ? generateUrl('/s/{token}', { token: props.gallery.shareToken }) : null)
 const viewport = ref<'desktop' | 'phone'>('desktop')
+const scene = ref<'gallery' | 'photo' | 'slideshow' | 'metadata'>('gallery')
 const frame = ref<HTMLIFrameElement | null>(null)
+const sceneHint = computed(() => ({
+	gallery: t('proofing_gallery', 'Shows the opening, header, layout and gallery tiles.'),
+	photo: t('proofing_gallery', 'Shows the photo viewer, controls and filmstrip.'),
+	slideshow: t('proofing_gallery', 'Shows slideshow chrome and timing without advancing the photo.'),
+	metadata: props.settings.metadata.publicFields.length
+		? t('proofing_gallery', 'Shows only image information selected for public sharing.')
+		: t('proofing_gallery', 'Select public image information to make this panel available to guests.'),
+})[scene.value])
 
 function previewState() {
 	return {
@@ -23,6 +32,7 @@ function previewState() {
 		title: props.title,
 		settings: props.settings,
 		items: props.media,
+		scene: scene.value,
 	}
 }
 
@@ -43,7 +53,7 @@ function onMessage(event: MessageEvent) {
 
 onMounted(() => window.addEventListener('message', onMessage))
 onBeforeUnmount(() => window.removeEventListener('message', onMessage))
-watch(() => [props.title, props.settings, props.media], postState, { deep: true })
+watch(() => [props.title, props.settings, props.media, scene.value], postState, { deep: true })
 </script>
 
 <template>
@@ -58,6 +68,7 @@ watch(() => [props.title, props.settings, props.media], postState, { deep: true 
 					{{ t('proofing_gallery', 'Phone') }}
 				</button>
 			</div>
+			<label class="gallery-preview__scene"><span>{{ t('proofing_gallery', 'Scene') }}</span><select v-model="scene"><option value="gallery">{{ t('proofing_gallery', 'Gallery') }}</option><option value="photo">{{ t('proofing_gallery', 'Photo viewer') }}</option><option value="slideshow">{{ t('proofing_gallery', 'Slideshow') }}</option><option value="metadata">{{ t('proofing_gallery', 'Image information') }}</option></select></label>
 			<a v-if="exactUrl"
 				:href="exactUrl"
 				target="_blank"
@@ -69,6 +80,9 @@ watch(() => [props.title, props.settings, props.media], postState, { deep: true 
 				×
 			</button>
 		</div>
+		<p class="gallery-preview__hint">
+			{{ sceneHint }} {{ t('proofing_gallery', 'Preview interactions are disabled.') }}
+		</p>
 		<div class="gallery-preview__viewport" :class="{ 'gallery-preview__viewport--phone': viewport === 'phone' }">
 			<iframe ref="frame"
 				class="gallery-preview__frame"

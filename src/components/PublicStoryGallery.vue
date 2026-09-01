@@ -10,6 +10,7 @@ import ProgressiveImage from './ProgressiveImage.vue'
 const props = defineProps<{
 	sections: GalleryStorySection[]
 	showAllMedia: boolean
+	showFilenames: boolean
 	items: MediaItem[]
 	selecting?: boolean
 	selectedIds?: number[]
@@ -44,6 +45,9 @@ function mediaFor(section: GalleryStorySection): MediaItem[] {
 						@click="emit('open', item, $event)">
 						<ProgressiveImage :src="previewUrl(item, 1800, 1400, 'fit')" direct :alt="item.name" />
 					</button>
+					<figcaption v-if="showFilenames">
+						{{ item.name }}
+					</figcaption>
 					<span v-if="selecting" class="story-gallery__selection" aria-hidden="true"><CheckIcon v-if="selectedIds?.includes(item.id)" aria-hidden="true" :size="14" /></span>
 				</figure>
 			</div>
@@ -55,6 +59,9 @@ function mediaFor(section: GalleryStorySection): MediaItem[] {
 					<button type="button" @click="emit('open', item, $event)">
 						<ProgressiveImage :src="previewUrl(item, 900, 900, 'fit')" direct :alt="item.name" />
 					</button>
+					<figcaption v-if="showFilenames">
+						{{ item.name }}
+					</figcaption>
 					<span v-if="selecting" class="story-gallery__selection" aria-hidden="true"><CheckIcon v-if="selectedIds?.includes(item.id)" aria-hidden="true" :size="14" /></span>
 				</figure>
 			</div>

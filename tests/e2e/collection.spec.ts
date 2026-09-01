@@ -67,11 +67,11 @@ test('collection membership protects originals and rejects stale revisions', asy
 		})
 		expect(createdResponse.status()).toBe(201)
 		const created = await createdResponse.json() as {
-			id: number; sourceType: string; settings: { allowGuestUploads: boolean }; mediaSummary: { total: number }
+			id: number; sourceType: string; settings: { delivery: { guestUploads: boolean } }; mediaSummary: { total: number }
 		}
 		collectionId = created.id
 		expect(created.sourceType).toBe('collection')
-		expect(created.settings.allowGuestUploads).toBe(false)
+		expect(created.settings.delivery.guestUploads).toBe(false)
 
 		const emptyPublish = await request.post(`${galleries}/${collectionId}/publish?format=json`, {
 			headers: { ...apiHeaders, 'Content-Type': 'application/json' },

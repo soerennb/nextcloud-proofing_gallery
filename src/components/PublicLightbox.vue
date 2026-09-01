@@ -54,18 +54,19 @@ const props = defineProps<{
 	streamUrl(item: MediaItem): string
 	downloadUrl(item: MediaItem): string
 	selectionExportUrl(selectionId: string, format: 'csv' | 'plain' | 'search', fields?: string[]): string
+	previewScene?: 'gallery' | 'photo' | 'slideshow' | 'metadata'
 }>()
 const emit = defineEmits<{ close: []; 'active-change': [item: MediaItem] }>()
 
 const activeIndex = ref(props.initialIndex)
 const activeItem = computed(() => props.mediaItems[activeIndex.value] ?? null)
 const activeComments = computed(() => props.collaboration?.comments.filter(comment => comment.fileId === activeItem.value?.id && comment.deletedAt === null) ?? [])
-const canDownloadIndividual = computed(() => !props.settings.delivery ? props.settings.allowDownloads : ['individual', 'all'].includes(props.settings.delivery.downloadScope))
-const enabledColorLabels = computed(() => props.settings.review ? props.settings.review.colorLabels.filter((_, index) => props.settings.review.colorEnabled[index]) : props.settings.colorLabels)
+const canDownloadIndividual = computed(() => ['individual', 'all'].includes(props.settings.delivery.downloadScope))
+const enabledColorLabels = computed(() => props.settings.review.colorLabels.filter((_, index) => props.settings.review.colorEnabled[index]))
 const activeGuestRating = computed(() => props.collaboration?.ratings?.find(value => value.fileId === activeItem.value?.id)
 	?? { rating: 0, pick: 'none' as const })
 
-const shell = ref<HTMLElement | null>(null), feedbackOpen = ref(false), metadataOpen = ref(false), slideshow = ref(false), shortcutsOpen = ref(false), actionMenuOpen = ref(false)
+const shell = ref<HTMLElement | null>(null), feedbackOpen = ref(false), metadataOpen = ref(props.previewScene === 'metadata'), slideshow = ref(props.previewScene === 'slideshow'), shortcutsOpen = ref(false), actionMenuOpen = ref(false)
 const slideshowSuspended = ref(false), slideshowCycle = ref(0)
 const touchHint = ref(false), chromeVisible = ref(true), fullscreen = ref(Boolean(document.fullscreenElement))
 const filmstripSessionKey = `proofing-gallery-filmstrip:${window.location.pathname}`
@@ -283,16 +284,10 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
 	unmounting = true
-	window.removeEventListener('keydown', onKeydown, true)
-	document.removeEventListener('visibilitychange', onSlideshowVisibility)
-	document.removeEventListener('fullscreenchange', onFullscreenChange)
-	window.removeEventListener('resize', updateViewport)
-	window.clearTimeout(slideshowTimer)
-	window.clearTimeout(hintTimer)
-	window.clearTimeout(chromeTimer)
-	annotations.destroy()
-	releaseWakeLock()
-	pswp?.destroy()
+	window.removeEventListener('keydown', onKeydown, true); window.removeEventListener('resize', updateViewport)
+	document.removeEventListener('visibilitychange', onSlideshowVisibility); document.removeEventListener('fullscreenchange', onFullscreenChange)
+	window.clearTimeout(slideshowTimer); window.clearTimeout(hintTimer); window.clearTimeout(chromeTimer)
+	annotations.destroy(); releaseWakeLock(); pswp?.destroy()
 	pswp = null
 	document.body.style.overflow = previousBodyOverflow
 	previouslyFocused?.focus()
@@ -313,6 +308,10 @@ watch([actionMenuOpen, feedbackOpen, metadataOpen, shortcutsOpen], () => {
 	if (slideshow.value) scheduleSlideshow()
 })
 watch(filmstripPlacement, () => nextTick(() => pswp?.updateSize(true)))
+watch(() => props.previewScene, scene => {
+	metadataOpen.value = scene === 'metadata'
+	setSlideshow(scene === 'slideshow')
+})
 
 function toSlideData(item: MediaItem, index: number): SlideData {
 	if (!item.mimeType.startsWith('image/')) {
@@ -418,7 +417,7 @@ function zoom(direction: number) {
 
 function setSlideshow(enabled: boolean) {
 	slideshow.value = enabled
-	if (enabled) requestWakeLock()
+	if (enabled && !props.previewScene) requestWakeLock()
 	else releaseWakeLock()
 	scheduleSlideshow()
 }
@@ -429,6 +428,7 @@ function scheduleSlideshow() {
 	slideshowSuspended.value = document.hidden || actionMenuOpen.value || feedbackOpen.value || metadataOpen.value || shortcutsOpen.value
 	if (!slideshow.value || slideshowSuspended.value) return
 	slideshowCycle.value++
+	if (props.previewScene) return
 	slideshowTimer = window.setTimeout(() => {
 		if (canStepNext.value) pswp?.next()
 		else setSlideshow(false)

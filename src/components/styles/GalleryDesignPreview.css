@@ -23,6 +23,31 @@
 
 .gallery-preview__bar a { color: #8fc6d8; text-decoration: none; }
 
+.gallery-preview__scene {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.gallery-preview__scene select {
+	min-height: 34px;
+	padding: 0 8px;
+	border: 1px solid #41444b;
+	border-radius: 4px;
+	background: #0b0c0e;
+	color: #fff;
+}
+
+.gallery-preview__hint {
+	margin: 0;
+	padding: 7px 12px;
+	border-bottom: 1px solid #34373d;
+	background: #101216;
+	color: #c8cbd1;
+	font-size: 11px;
+	line-height: 1.35;
+}
+
 .gallery-preview__viewport-switch { display: flex; }
 
 .gallery-preview__viewport-switch button,
@@ -88,6 +113,9 @@
 	}
 
 	.gallery-preview__close { display: block; }
+
+	.gallery-preview__bar a,
+	.gallery-preview__scene span { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
