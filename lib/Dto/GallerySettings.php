@@ -18,7 +18,7 @@ use OCA\ProofingGallery\Dto\Settings\SecuritySettings;
 use OCA\ProofingGallery\Dto\Settings\SettingsInput;
 
 final class GallerySettings implements JsonSerializable {
-	public const SCHEMA_VERSION = 10;
+	public const SCHEMA_VERSION = 11;
 	public const PUBLIC_METADATA_FIELDS = MetadataSettings::PUBLIC_FIELDS;
 
 	private function __construct(
@@ -59,6 +59,9 @@ final class GallerySettings implements JsonSerializable {
 			$openerProvided = $openerProvided || array_key_exists('openerStyle', $appearance);
 			$presentation = array_replace($presentation, $appearance);
 		}
+		if (!array_key_exists('logoBackground', $presentation)) {
+			$presentation['logoBackground'] = ($presentation['logoMode'] ?? 'inherit') === 'upload' ? 'light' : 'transparent';
+		}
 		if (array_key_exists('allowDownloads', $input)) $delivery['downloadScope'] = SettingsInput::bool($input['allowDownloads'], 'allowDownloads') ? 'all' : 'none';
 		if (array_key_exists('allowGuestUploads', $input)) $delivery['guestUploads'] = SettingsInput::bool($input['allowGuestUploads'], 'allowGuestUploads');
 		if (array_key_exists('showFilenames', $input)) $presentation['showFilenames'] = SettingsInput::bool($input['showFilenames'], 'showFilenames');
@@ -93,6 +96,10 @@ final class GallerySettings implements JsonSerializable {
 	/** @param array<string, mixed> $patch */
 	public static function merge(self $current, array $patch): self {
 		$base = $current->canonical();
+		if (($patch['presentation']['logoMode'] ?? null) === 'upload'
+			&& !array_key_exists('logoBackground', $patch['presentation'])) {
+			$patch['presentation']['logoBackground'] = 'light';
+		}
 		foreach (['review', 'presentation', 'delivery', 'navigation', 'security', 'metadata', 'lifecycle'] as $section) {
 			if (isset($patch[$section]) && is_array($patch[$section])) {
 				$base[$section] = array_replace($base[$section], $patch[$section]);

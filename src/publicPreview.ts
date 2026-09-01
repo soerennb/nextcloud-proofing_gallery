@@ -24,7 +24,7 @@ import PublicApp from './PublicApp.vue'
 import type { GallerySettings } from './domain/gallerySettings.ts'
 import type { MediaItem, PublicGallery } from './publicTypes.ts'
 import { applyPublicLocale } from './publicLocale.ts'
-import { designAssetUrl, ownerDesignPreviewUrl, ownerPreviewUrl } from './services/galleryApi.ts'
+import { ownerDesignPreviewUrl, ownerPreviewUrl } from './services/galleryApi.ts'
 
 const PREVIEW_TOKEN = 'design-preview'
 const PREVIEW_READY_MESSAGE = 'proofing-gallery:preview-ready'
@@ -130,10 +130,11 @@ function previewEndpoint(gallery: PublicGallery, path: string): string {
 
 function previewLogoEndpoint(gallery: PublicGallery): string {
 	const presentation = gallery.settings.presentation
-	if (presentation.logoMode === 'gallery' && presentation.logoFileId) return ownerPreviewUrl(gallery.id, presentation.logoFileId, 240, 120, 'fit')
-	if (presentation.logoMode === 'upload' && presentation.logoAssetId) return designAssetUrl(presentation.logoAssetId)
-	if (presentation.logoMode === 'inherit' && presentation.instanceLogoAssetId) return generateUrl(`/apps/proofing_gallery/media/${gallery.id}/asset/logo`)
-	return ''
+	if (presentation.logoMode === 'none') return ''
+	if (presentation.logoMode === 'gallery' && !presentation.logoFileId) return ''
+	if (presentation.logoMode === 'upload' && !presentation.logoAssetId) return ''
+	if (presentation.logoMode === 'inherit' && !presentation.instanceLogoAssetId) return ''
+	return generateUrl(`/apps/proofing_gallery/media/${gallery.id}/asset/logo`)
 }
 
 function applyUpdate(gallery: PublicGallery, preview: { scene: PreviewBootstrap['scene'] }, update: PreviewUpdate) {
@@ -159,6 +160,8 @@ if (root) {
 		// The bare Nextcloud base layout ships global page CSS; pin the Ionic
 		// shell to the iframe viewport so it cannot be pushed around.
 		rootElement.style.cssText = 'position: fixed; inset: 0; width: 100%; height: 100%;'
+		document.body.classList.add('proofing-gallery-public-page')
+		document.documentElement.classList.add('proofing-gallery-public-page')
 		await applyPublicLocale(bootstrap.settings.publicLocale)
 		gallery = reactive(toGallery(bootstrap))
 		preview.scene = bootstrap.scene

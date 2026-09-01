@@ -12,6 +12,7 @@ final class PresentationSettings implements JsonSerializable {
 		public readonly string $accentColor,
 		public readonly string $welcomeMessage,
 		public readonly string $logoMode,
+		public readonly string $logoBackground,
 		public readonly ?int $logoFileId,
 		public readonly ?string $logoAssetId,
 		public readonly ?string $instanceLogoAssetId,
@@ -50,7 +51,7 @@ final class PresentationSettings implements JsonSerializable {
 	/** @return array<string, mixed> */
 	public static function defaults(): array {
 		return [
-			'accentColor' => '#E85D4A', 'welcomeMessage' => '', 'logoMode' => 'inherit', 'logoFileId' => null, 'logoAssetId' => null, 'instanceLogoAssetId' => null, 'instanceStudioName' => '', 'heroFileId' => null,
+			'accentColor' => '#E85D4A', 'welcomeMessage' => '', 'logoMode' => 'inherit', 'logoBackground' => 'transparent', 'logoFileId' => null, 'logoAssetId' => null, 'instanceLogoAssetId' => null, 'instanceStudioName' => '', 'heroFileId' => null,
 			'openerStyle' => 'minimal', 'heroFocusX' => 50, 'heroFocusY' => 50, 'fontPreset' => 'modern',
 			'watermarkText' => '', 'watermarkOpacity' => 24, 'watermarkTextPosition' => 'tile', 'watermarkTextSize' => 18,
 			'watermarkImageAssetId' => null, 'watermarkImageOpacity' => 24, 'watermarkImagePosition' => 'bottom-right', 'watermarkImageScale' => 20,
@@ -103,6 +104,7 @@ final class PresentationSettings implements JsonSerializable {
 		}
 		return new self(
 			$accent, $welcome, SettingsInput::choice($value['logoMode'], 'presentation.logoMode', ['inherit', 'none', 'gallery', 'upload']),
+			SettingsInput::choice($value['logoBackground'], 'presentation.logoBackground', ['transparent', 'light', 'dark']),
 			SettingsInput::nullableInt($value['logoFileId'], 'presentation.logoFileId'), $value['logoAssetId'], $asset, $studioName,
 			SettingsInput::nullableInt($value['heroFileId'], 'presentation.heroFileId'),
 			SettingsInput::choice($value['openerStyle'], 'presentation.openerStyle', ['minimal', 'compact', 'cinematic']),

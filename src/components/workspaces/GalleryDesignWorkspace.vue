@@ -92,6 +92,7 @@ function previewUrl(fileId: number, width = 560, height = 360): string {
 			<fieldset class="metadata-disclosure">
 				<legend>{{ t('proofing_gallery', 'Public image information') }}</legend>
 				<p>{{ t('proofing_gallery', 'Nothing is shared by default. GPS, keywords, ratings and labels always remain private.') }}</p>
+				<p>{{ t('proofing_gallery', 'Selected information appears in the photo viewer. Changing this selection opens that preview scene.') }}</p>
 				<div>
 					<label v-for="option in publicMetadataOptions" :key="option.value">
 						<input v-model="settings.metadata.publicFields" type="checkbox" :value="option.value">
@@ -120,10 +121,14 @@ function previewUrl(fileId: number, width = 560, height = 360): string {
 				<input v-model="settings.presentation.accentColor" name="accentColor" type="color">
 				<code>{{ settings.presentation.accentColor }}</code>
 			</label>
+			<p class="field-hint">
+				{{ t('proofing_gallery', 'Used for actions, active states and focus indicators.') }}
+			</p>
 			<NcTextArea v-model="settings.presentation.welcomeMessage" name="welcomeMessage" :label="t('proofing_gallery', 'Welcome message')" />
 			<div class="settings-subsection">
 				<h3>{{ t('proofing_gallery', 'Branding') }}</h3>
 				<label class="select-field"><span>{{ t('proofing_gallery', 'Logo') }}</span><select v-model="settings.presentation.logoMode" name="logoMode"><option value="inherit">{{ t('proofing_gallery', 'Use studio logo') }}</option><option value="none">{{ t('proofing_gallery', 'No logo') }}</option><option value="gallery">{{ t('proofing_gallery', 'Choose from gallery') }}</option><option value="upload">{{ t('proofing_gallery', 'Upload for this gallery') }}</option></select></label>
+				<label v-if="settings.presentation.logoMode !== 'none'" class="select-field"><span>{{ t('proofing_gallery', 'Logo background') }}</span><select v-model="settings.presentation.logoBackground" name="logoBackground"><option value="transparent">{{ t('proofing_gallery', 'Transparent') }}</option><option value="light">{{ t('proofing_gallery', 'Light') }}</option><option value="dark">{{ t('proofing_gallery', 'Dark') }}</option></select></label>
 				<div v-if="settings.presentation.logoMode === 'gallery'" class="asset-fields">
 					<div>
 						<span>{{ t('proofing_gallery', 'Gallery image') }}</span><NcButton @click="artworkKind = 'logoFileId'">

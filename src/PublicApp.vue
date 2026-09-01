@@ -100,11 +100,11 @@ const fallbackLayout = (isStaticPreview ? null : loadPublicGallerySessionLayout(
 	?? 'grid'
 const initialLocation = readPublicGalleryLocation(new URL(window.location.href), {
 	search: savedView?.search ?? '',
-	sortBy: savedView?.sortBy ?? settings.value.navigation?.sortBy ?? 'name',
-	sortDirection: savedView?.sortDirection ?? settings.value.navigation?.sortDirection ?? 'asc',
+	sortBy: savedView?.sortBy ?? settings.value.navigation.sortBy,
+	sortDirection: savedView?.sortDirection ?? settings.value.navigation.sortDirection,
 	groupBy: savedView?.groupBy === 'folder' && !settings.value.navigation?.recursive
-		? settings.value.navigation?.groupBy ?? 'none'
-		: savedView?.groupBy ?? settings.value.navigation?.groupBy ?? 'none',
+		? settings.value.navigation.groupBy
+		: savedView?.groupBy ?? settings.value.navigation.groupBy,
 	layout: fallbackLayout,
 })
 currentPath.value = initialLocation.path
@@ -153,14 +153,14 @@ function galleryControlProps() {
 	}
 }
 const tileGap = computed(() => mobileViewport.value
-	? settings.value.presentation?.tileGap === 'wide' ? 6 : settings.value.presentation?.tileGap === 'tight' ? 1 : 2
-	: settings.value.presentation?.tileGap === 'wide' ? 12 : settings.value.presentation?.tileGap === 'tight' ? 2 : 5)
+	? settings.value.presentation.tileGap === 'wide' ? 6 : settings.value.presentation.tileGap === 'tight' ? 1 : 2
+	: settings.value.presentation.tileGap === 'wide' ? 12 : settings.value.presentation.tileGap === 'tight' ? 2 : 5)
 const tileMinWidth = computed(() => mobileViewport.value
-	? settings.value.presentation?.tileSize === 'large' ? 156 : settings.value.presentation?.tileSize === 'small' ? 88 : 112
-	: settings.value.presentation?.tileSize === 'large' ? 300 : settings.value.presentation?.tileSize === 'small' ? 150 : 190)
+	? settings.value.presentation.tileSize === 'large' ? 156 : settings.value.presentation.tileSize === 'small' ? 88 : 112
+	: settings.value.presentation.tileSize === 'large' ? 300 : settings.value.presentation.tileSize === 'small' ? 150 : 190)
 const targetRowHeight = computed(() => mobileViewport.value
-	? settings.value.presentation?.tileSize === 'large' ? 174 : settings.value.presentation?.tileSize === 'small' ? 104 : 132
-	: settings.value.presentation?.tileSize === 'large' ? 300 : settings.value.presentation?.tileSize === 'small' ? 170 : 230)
+	? settings.value.presentation.tileSize === 'large' ? 174 : settings.value.presentation.tileSize === 'small' ? 104 : 132
+	: settings.value.presentation.tileSize === 'large' ? 300 : settings.value.presentation.tileSize === 'small' ? 170 : 230)
 const gridPlaceholderStyle = computed(() => {
 	if (virtualGridResolved.value) return undefined
 	const horizontalPadding = Math.max(8, Math.min(viewportWidth.value * 0.02, 28)) * 2
@@ -772,12 +772,13 @@ function upOneLevel() {
 	<IonApp class="public-gallery-app"
 		:class="[
 			`public-gallery-app--theme-${settings.presentation.theme}`,
-			{ 'ion-palette-dark': settings.presentation?.theme === 'dark' },
+			{ 'ion-palette-dark': settings.presentation.theme === 'dark' },
 		]"
 		:style="pageStyle">
 		<IonPage>
 			<PublicGalleryHeader v-if="activeIndex === null && !compareOpen"
 				v-model:search="search"
+				:class="`logo-${settings.presentation.logoBackground}`"
 				:title="title"
 				:title-mode="galleryTitleMode(settings.presentation)"
 				:studio-name="settings.presentation.instanceStudioName"
@@ -805,7 +806,7 @@ function upOneLevel() {
 					class="public-gallery"
 					:class="[
 						`public-gallery--theme-${settings.presentation.theme}`,
-						`public-gallery--motion-${settings.presentation?.motionPreset ?? 'subtle'}`,
+						`public-gallery--motion-${settings.presentation.motionPreset}`,
 						`public-gallery--layout-${layout}`,
 						`public-gallery--tiles-${settings.presentation.tileSize}`,
 						`public-gallery--gap-${settings.presentation.tileGap}`,

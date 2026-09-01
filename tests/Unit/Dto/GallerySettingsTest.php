@@ -37,7 +37,7 @@ final class GallerySettingsTest extends TestCase {
 		self::assertTrue($settings['presentation']['showMediaCount']);
 		self::assertSame('medium', $settings['presentation']['titleSize']);
 		self::assertSame('auto', $settings['publicLocale']);
-		self::assertSame(10, $settings['schemaVersion']);
+		self::assertSame(11, $settings['schemaVersion']);
 		self::assertSame(['sections' => [], 'showAllMedia' => true], $settings['presentation']['story']);
 		self::assertSame('subtle', $settings['presentation']['motionPreset']);
 		self::assertSame('auto', $settings['presentation']['lightboxFilmstripPlacement']);
@@ -52,6 +52,7 @@ final class GallerySettingsTest extends TestCase {
 		self::assertSame('none', $settings['delivery']['downloadScope']);
 		self::assertTrue($settings['review']['likes']);
 		self::assertSame('inherit', $settings['presentation']['logoMode']);
+		self::assertSame('transparent', $settings['presentation']['logoBackground']);
 		self::assertNull($settings['presentation']['logoAssetId']);
 		self::assertNull($settings['presentation']['watermarkImageAssetId']);
 		self::assertSame('tile', $settings['presentation']['watermarkTextPosition']);
@@ -60,7 +61,7 @@ final class GallerySettingsTest extends TestCase {
 	public function testAcceptsCompleteWatermarkAndLogoConfiguration(): void {
 		$id = str_repeat('a', 32);
 		$settings = GallerySettings::fromArray(['presentation' => [
-			'logoMode' => 'upload', 'logoAssetId' => $id,
+			'logoMode' => 'upload', 'logoBackground' => 'dark', 'logoAssetId' => $id,
 			'watermarkText' => '© Studio', 'watermarkOpacity' => 100,
 			'watermarkTextPosition' => 'bottom-right', 'watermarkTextSize' => 36,
 			'watermarkImageAssetId' => $id, 'watermarkImageOpacity' => 75,
@@ -68,6 +69,7 @@ final class GallerySettingsTest extends TestCase {
 		]])->presentation;
 
 		self::assertSame('upload', $settings->logoMode);
+		self::assertSame('dark', $settings->logoBackground);
 		self::assertSame($id, $settings->logoAssetId);
 		self::assertSame('© Studio', $settings->watermarkText);
 		self::assertSame('bottom-right', $settings->watermarkTextPosition);
@@ -75,6 +77,27 @@ final class GallerySettingsTest extends TestCase {
 		self::assertSame($id, $settings->watermarkImageAssetId);
 		self::assertSame(75, $settings->watermarkImageOpacity);
 		self::assertSame(30, $settings->watermarkImageScale);
+	}
+
+	public function testLegacyUploadedLogoDefaultsToLightBackground(): void {
+		$settings = GallerySettings::fromArray(['schemaVersion' => 10, 'presentation' => [
+			'logoMode' => 'upload', 'logoAssetId' => str_repeat('a', 32),
+		]])->presentation;
+
+		self::assertSame('light', $settings->logoBackground);
+	}
+
+	public function testSwitchingToUploadedLogoDefaultsToLightBackground(): void {
+		$settings = GallerySettings::merge(GallerySettings::defaults(), ['presentation' => [
+			'logoMode' => 'upload', 'logoAssetId' => str_repeat('a', 32),
+		]])->presentation;
+
+		self::assertSame('light', $settings->logoBackground);
+	}
+
+	public function testRejectsInvalidLogoBackground(): void {
+		$this->expectException(InvalidArgumentException::class);
+		GallerySettings::fromArray(['presentation' => ['logoBackground' => 'tracker']]);
 	}
 
 	public function testRejectsMalformedDesignAssetId(): void {

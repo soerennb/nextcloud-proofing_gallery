@@ -96,6 +96,10 @@ final class GalleryService {
 			'publicLocale' => $preferences['publicLocale'],
 			'lifecycle' => $preferences['lifecycle'],
 		];
+		if (($settings['presentation']['logoMode'] ?? null) === 'upload'
+			&& !array_key_exists('logoBackground', $settings['presentation'])) {
+			$settings['presentation']['logoBackground'] = 'light';
+		}
 		$composed = array_replace_recursive(
 			$galleryPurpose->settings(),
 			$this->policies->galleryDefaults(),

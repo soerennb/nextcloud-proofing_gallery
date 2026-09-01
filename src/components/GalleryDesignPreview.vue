@@ -54,6 +54,9 @@ function onMessage(event: MessageEvent) {
 onMounted(() => window.addEventListener('message', onMessage))
 onBeforeUnmount(() => window.removeEventListener('message', onMessage))
 watch(() => [props.title, props.settings, props.media, scene.value], postState, { deep: true })
+watch(() => props.settings.metadata.publicFields.join('|'), (fields, previousFields) => {
+	if (fields !== previousFields) scene.value = 'metadata'
+})
 </script>
 
 <template>

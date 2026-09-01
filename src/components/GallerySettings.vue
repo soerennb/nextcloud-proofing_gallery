@@ -259,6 +259,7 @@ async function uploadAsset(kind: 'logo' | 'watermark', file: File) {
 		if (kind === 'logo') {
 			draft.settings.presentation.logoAssetId = asset.id
 			draft.settings.presentation.logoMode = 'upload'
+			draft.settings.presentation.logoBackground = 'light'
 		} else {
 			draft.settings.presentation.watermarkImageAssetId = asset.id
 		}

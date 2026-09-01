@@ -13,6 +13,7 @@ export interface GalleryAppearance {
 	accentColor: string
 	welcomeMessage: string
 	logoMode: 'inherit' | 'none' | 'gallery' | 'upload'
+	logoBackground: 'transparent' | 'light' | 'dark'
 	logoFileId: number | null
 	logoAssetId: string | null
 	instanceLogoAssetId: string | null
@@ -51,7 +52,7 @@ export interface GalleryPresentation extends GalleryAppearance {
 }
 
 export interface GallerySettings {
-	schemaVersion?: 10
+	schemaVersion?: 11
 	mode: GalleryMode
 	publicLocale: 'auto' | 'en' | 'de'
 	review: {
@@ -104,7 +105,7 @@ export type CanonicalGallerySettings = Pick<GallerySettings,
 
 export function canonicalGallerySettings(settings: GallerySettings): CanonicalGallerySettings {
 	return {
-		schemaVersion: 10,
+		schemaVersion: 11,
 		mode: settings.mode,
 		publicLocale: settings.publicLocale,
 		review: structuredClone(settings.review),
@@ -129,6 +130,7 @@ export function createDefaultGallerySettings(): GallerySettings {
 		accentColor: '#E85D4A',
 		welcomeMessage: '',
 		logoMode: 'inherit',
+		logoBackground: 'transparent',
 		logoFileId: null,
 		logoAssetId: null,
 		instanceLogoAssetId: null,
@@ -163,7 +165,7 @@ export function createDefaultGallerySettings(): GallerySettings {
 		story: { sections: [], showAllMedia: true },
 	}
 	return {
-		schemaVersion: 10,
+		schemaVersion: 11,
 		mode: 'presentation',
 		publicLocale: 'auto',
 		review: {

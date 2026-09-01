@@ -62,6 +62,40 @@ test('design assets are reusable and cannot be deleted while referenced', async 
 	await request.delete(`${galleries}/${gallery.id}?format=json`, { headers: apiHeaders })
 })
 
+test('uploaded gallery logos use the authenticated image route', async ({ request, baseURL }) => {
+	const stable = await state()
+	const assets = `${baseURL}/ocs/v2.php/apps/proofing_gallery/api/v1/design-assets`
+	const galleries = `${baseURL}/ocs/v2.php/apps/proofing_gallery/api/v1/galleries`
+	const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAAFklEQVQImWP8z8DAwMDAxMDAwMDAAAANHQEDDMfniQAAAABJRU5ErkJggg==', 'base64')
+	const uploaded = await request.post(`${assets}?format=json`, {
+		headers: apiHeaders,
+		multipart: { kind: 'logo', asset: { name: 'wordmark.png', mimeType: 'image/png', buffer: png } },
+	})
+	expect(uploaded.status()).toBe(201)
+	const asset = await uploaded.json() as { id: string }
+	const created = await request.post(`${galleries}?format=json`, {
+		headers: { ...apiHeaders, 'Content-Type': 'application/json' },
+		data: {
+			folderId: stable.folderId,
+			title: `E2E uploaded logo ${Date.now()}`,
+			settings: { presentation: { logoMode: 'upload', logoAssetId: asset.id } },
+		},
+	})
+	expect(created.status()).toBe(201)
+	const gallery = await created.json() as { id: number; settings: { schemaVersion: number; presentation: { logoBackground: string } } }
+	try {
+		expect(gallery.settings.schemaVersion).toBe(11)
+		expect(gallery.settings.presentation.logoBackground).toBe('light')
+		const logo = await request.get(`${baseURL}/apps/proofing_gallery/media/${gallery.id}/asset/logo`, { headers: apiHeaders })
+		expect(logo.status()).toBe(200)
+		expect(logo.headers()['content-type']).toContain('image/png')
+		expect((await logo.body()).length).toBeGreaterThan(0)
+	} finally {
+		await request.delete(`${galleries}/${gallery.id}?format=json`, { headers: apiHeaders })
+		await request.delete(`${assets}/${asset.id}?format=json`, { headers: apiHeaders })
+	}
+})
+
 test('owner design preview renders and caches the exact watermark settings', async ({ request, baseURL }) => {
 	const stable = await state()
 	const media = await request.get(`${baseURL}/ocs/v2.php/apps/proofing_gallery/api/v1/galleries/${stable.galleryId}/media?format=json&limit=1`, { headers: apiHeaders })
