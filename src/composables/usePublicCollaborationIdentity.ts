@@ -15,6 +15,11 @@ export function usePublicCollaborationIdentity(token: string) {
 		sessionStorage.setItem(storageKey, value)
 	}
 
+	function restoreIdentity(value: GuestIdentity, restoredNonce: string) {
+		guest.value = value
+		saveNonce(restoredNonce)
+	}
+
 	function clearIdentity() {
 		guest.value = null
 		nonce.value = ''
@@ -23,12 +28,13 @@ export function usePublicCollaborationIdentity(token: string) {
 		hydratedIds.clear()
 	}
 
-	return { guest, collaboration, hydratedIds, nonce, saveNonce, clearIdentity } satisfies {
+	return { guest, collaboration, hydratedIds, nonce, saveNonce, restoreIdentity, clearIdentity } satisfies {
 		guest: Ref<GuestIdentity | null>
 		collaboration: Ref<CollaborationState | null>
 		hydratedIds: Set<number>
 		nonce: Ref<string>
 		saveNonce(value: string): void
+		restoreIdentity(value: GuestIdentity, nonce: string): void
 		clearIdentity(): void
 	}
 }

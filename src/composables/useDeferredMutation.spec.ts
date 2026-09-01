@@ -38,4 +38,18 @@ describe('useDeferredMutation', () => {
 		await expect(result).resolves.toBe(false)
 		expect(perform).not.toHaveBeenCalled()
 	})
+
+	it('settles direct and deferred mutations when the transport rejects', async () => {
+		const perform = vi.fn().mockRejectedValue(new Error('network'))
+		const direct = useDeferredMutation(() => true, vi.fn(), perform)
+		await expect(direct.mutate('media/7/like', 'POST')).resolves.toBe(false)
+
+		let ready = false
+		const deferred = useDeferredMutation(() => ready, vi.fn(), perform)
+		const pending = deferred.mutate('media/7/comments', 'POST')
+		ready = true
+		await deferred.complete()
+		await expect(pending).resolves.toBe(false)
+		expect(deferred.isCompleting()).toBe(false)
+	})
 })

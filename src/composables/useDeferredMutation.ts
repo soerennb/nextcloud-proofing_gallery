@@ -14,7 +14,7 @@ export function useDeferredMutation(
 	let completing = false
 
 	function mutate(path: string, method: PendingMutation['method'], body?: unknown): Promise<boolean> {
-		if (ready()) return perform(path, method, body)
+		if (ready()) return perform(path, method, body).catch(() => false)
 		return defer(path, method, body)
 	}
 
@@ -32,7 +32,7 @@ export function useDeferredMutation(
 		pending = null
 		completing = true
 		try {
-			current.resolve(await perform(current.path, current.method, current.body))
+			current.resolve(await perform(current.path, current.method, current.body).catch(() => false))
 		} finally {
 			completing = false
 		}

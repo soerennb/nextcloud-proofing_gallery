@@ -13,6 +13,7 @@ import { serialTask } from './domain/serialTask.ts'
 import { galleryTitleMode } from './domain/galleryTitlePresentation.ts'
 import type { CollaborationState, GuestIdentity, MediaItem, PublicGallery, PublicGalleryPage } from './publicTypes.ts'
 import { useDeferredMutation } from './composables/useDeferredMutation.ts'
+import { resumeGuestSession, useGuestRequest } from './composables/useGuestRequest.ts'
 import { usePublicCollaborationIdentity } from './composables/usePublicCollaborationIdentity.ts'
 const PublicGalleryControls = defineAsyncComponent(() => import('./components/PublicGalleryControls.vue'))
 const PublicLightbox = defineAsyncComponent(() => import('./components/PublicLightbox.vue'))
@@ -35,6 +36,7 @@ const props = defineProps<{
 	/** Overrides public endpoint resolution, e.g. for the design preview iframe. */
 	endpointResolver?: (path: string) => string
 }>()
+function publicEndpoint(path: string): string { return props.endpointResolver?.(path) ?? generateUrl(`/apps/proofing_gallery/public/${props.gallery.token}/${path}`) }
 const items = ref<MediaItem[]>(props.gallery.initialPage?.items ?? [])
 const total = ref(props.gallery.initialPage?.total ?? 0)
 const loading = ref(!props.gallery.initialPage)
@@ -80,7 +82,7 @@ const compareIds = ref<number[]>(settings.value.mode === 'collaboration' ? loadP
 const compareOpen = ref(false)
 const compareItems = computed(() => compareIds.value.map(id => mediaItems.value.find(item => item.id === id)).filter((item): item is MediaItem => Boolean(item)))
 let collaborationTimer: number | undefined
-const { guest, collaboration, hydratedIds: collaborationHydratedIds, nonce, saveNonce, clearIdentity } = usePublicCollaborationIdentity(props.gallery.token)
+const { guest, collaboration, hydratedIds: collaborationHydratedIds, nonce, restoreIdentity, clearIdentity } = usePublicCollaborationIdentity(props.gallery.token)
 const [guestName, guestEmail] = [ref(''), ref('')]
 const joining = ref(false)
 const collaborationError = ref('')
@@ -403,20 +405,21 @@ async function shareGallery() {
 
 async function initializeCollaboration() {
 	if (settings.value.mode !== 'collaboration') return
-	try {
-		const response = await fetch(publicEndpoint('session'), { credentials: 'same-origin' })
-		if (response.ok && nonce.value) {
-			const payload = await response.json() as { guest: GuestIdentity | null }
-			if (payload.guest) guest.value = payload.guest
-		}
-	} catch {
-		// A visitor may not have a guest identity yet.
-	}
+	await resumeGuestIdentity()
 	await loadCollaboration()
 	if (guest.value && nonce.value) guestDialogOpen.value = false
 	if (guest.value && nonce.value && deferredMutation.hasPending()) await deferredMutation.complete()
 	startCollaborationPolling()
 }
+
+const resumeGuestIdentity = () => resumeGuestSession<GuestIdentity>(publicEndpoint('session'), restoreIdentity)
+
+const requestAsGuest = useGuestRequest({
+	endpoint: publicEndpoint,
+	nonce: () => nonce.value,
+	clearIdentity,
+	resumeIdentity: resumeGuestIdentity,
+})
 
 function startCollaborationPolling() {
 	window.clearInterval(collaborationTimer)
@@ -445,8 +448,7 @@ async function joinCollaboration() {
 		if (!response.ok || !payload.guest || !payload.nonce) {
 			throw new Error(payload.message || t('proofing_gallery', 'Could not start review session'))
 		}
-		guest.value = payload.guest
-		saveNonce(payload.nonce)
+		restoreIdentity(payload.guest, payload.nonce)
 		await loadCollaboration()
 		guestDialogOpen.value = false
 		if (deferredMutation.hasPending()) await deferredMutation.complete()
@@ -495,28 +497,29 @@ function cancelPendingMutation() {
 	guestDialogOpen.value = false
 }
 
-async function performMutation(path: string, method: 'POST' | 'PUT' | 'DELETE', body?: unknown) {
-	const response = await fetch(publicEndpoint(`collaboration/${path}`), {
-		method,
-		credentials: 'same-origin',
-		headers: {
-			'Content-Type': 'application/json',
-			Accept: 'application/json',
-			'X-Proofing-Nonce': nonce.value,
-		},
-		body: body === undefined ? undefined : JSON.stringify(body),
-	})
-	if (!response.ok) {
-		const payload = await response.json() as { code?: string; message?: string }
-		if (!deferredMutation.isCompleting() && (response.status === 401 || payload.code === 'invalid_nonce')) {
-			clearIdentity()
-			return deferredMutation.defer(path, method, body)
+async function performMutation(path: string, method: 'POST' | 'PUT' | 'DELETE', body?: unknown, mayRecover = true): Promise<boolean> {
+	try {
+		const response = await requestAsGuest(`collaboration/${path}`, {
+			method,
+			headers: {
+				'Content-Type': 'application/json',
+			},
+			body: body === undefined ? undefined : JSON.stringify(body),
+		}, mayRecover)
+		if (!response.ok) {
+			const payload = await response.json().catch(() => ({})) as { code?: string; message?: string }
+			if (response.status === 401 || payload.code === 'invalid_nonce') {
+				if (!deferredMutation.isCompleting()) return deferredMutation.defer(path, method, body)
+			}
+			collaborationError.value = payload.message || t('proofing_gallery', 'The review change could not be saved.')
+			return false
 		}
-		collaborationError.value = payload.message || t('proofing_gallery', 'The review change could not be saved.')
+		await loadCollaboration()
+		return true
+	} catch {
+		collaborationError.value = t('proofing_gallery', 'The review change could not be saved.')
 		return false
 	}
-	await loadCollaboration()
-	return true
 }
 
 const deferredMutation = useDeferredMutation(
@@ -692,12 +695,6 @@ function toggleCompare(item: MediaItem) {
 		? compareIds.value.filter(id => id !== item.id)
 		: compareIds.value.length < 4 ? [...compareIds.value, item.id] : compareIds.value
 	localStorage.setItem(`proofing-gallery-compare:${props.gallery.token}`, JSON.stringify(compareIds.value))
-}
-
-function publicEndpoint(path: string): string {
-	return props.endpointResolver
-		? props.endpointResolver(path)
-		: generateUrl(`/apps/proofing_gallery/public/${props.gallery.token}/${path}`)
 }
 
 function openItem(item: MediaItem, event?: MouseEvent) {
@@ -975,9 +972,10 @@ function upOneLevel() {
 						:private-feedback="collaboration?.policy.visibility === 'private'"
 						:allow-uploads="settings.allowGuestUploads"
 						:dialog-open="guestDialogOpen"
+						:request="requestAsGuest"
 						@dismiss="collaborationSheetOpen = false"
 						@identify="guestDialogOpen = true"
-						@deleted="guest = null; nonce = ''; collaboration = null; collaborationSheetOpen = false"
+						@deleted="clearIdentity(); collaborationSheetOpen = false"
 						@updated="review = $event"
 						@error="collaborationError = $event" />
 

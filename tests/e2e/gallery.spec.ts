@@ -2,8 +2,12 @@ import type { Page } from '@playwright/test'
 
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
+import { execFile } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
+import { promisify } from 'node:util'
+
+const execFileAsync = promisify(execFile)
 
 async function state(): Promise<{ galleryId: number, token: string, folderId: number, largeFolderId: number, largeExtension: 'png' | 'webp' }> {
 	return JSON.parse(await readFile(path.join(process.cwd(), 'test-results-e2e-state.json'), 'utf8'))
@@ -468,10 +472,19 @@ test('private collaboration state never discloses another guest feedback', async
 			const base = location.pathname.replace(/^\/s\//, '/apps/proofing_gallery/public/')
 			const response = await fetch(`${base}/collaboration?fileIds=${fileId}`)
 			const excessive = await fetch(`${base}/collaboration?fileIds=${Array.from({ length: 201 }, (_, index) => index + 1).join(',')}`)
-			return { state: await response.json(), excessiveStatus: excessive.status }
+			const negativeCursor = await fetch(`${base}/collaboration?cursor=-1`)
+			const malformedIds = await fetch(`${base}/collaboration?fileIds=${fileId},nope`)
+			return {
+				state: await response.json(),
+				excessiveStatus: excessive.status,
+				negativeCursorStatus: negativeCursor.status,
+				malformedIdsStatus: malformedIds.status,
+			}
 		}, fileId!)
 		expect(anonymous.state).toMatchObject({ likes: {}, colors: {}, colorStates: {}, comments: [], selections: [], events: [], ratings: [], cursor: 0 })
 		expect(anonymous.excessiveStatus).toBe(422)
+		expect(anonymous.negativeCursorStatus).toBe(422)
+		expect(anonymous.malformedIdsStatus).toBe(422)
 		await anonymousContext.close()
 
 		const secondContext = await browser.newContext()
@@ -488,6 +501,201 @@ test('private collaboration state never discloses another guest feedback', async
 		expect(secondState.comments).toEqual([])
 		expect(secondState.events).toEqual([])
 		await secondContext.close()
+	} finally {
+		await request.delete(`${galleries}/${created.id}?format=json`, { headers: apiHeaders })
+	}
+})
+
+test('guest sessions remain gallery-scoped and recover their mutation nonce', async ({ browser, request, baseURL }) => {
+	const fixture = await state()
+	const apiHeaders = { Authorization: `Basic ${Buffer.from('admin:admin').toString('base64')}`, 'OCS-APIRequest': 'true' }
+	const galleries = `${baseURL}/ocs/v2.php/apps/proofing_gallery/api/v1/galleries`
+	const createdIds: number[] = []
+	try {
+		const createGallery = async (title: string) => {
+			const createdResponse = await request.post(`${galleries}?format=json`, {
+				headers: apiHeaders,
+				data: { folderId: fixture.folderId, title, settings: { mode: 'collaboration', publicLocale: 'en' } },
+			})
+			expect(createdResponse.ok()).toBe(true)
+			const created = await createdResponse.json() as { id: number }
+			createdIds.push(created.id)
+			const published = await request.post(`${galleries}/${created.id}/publish?format=json`, { headers: apiHeaders, data: { allowDownloads: false } })
+			expect(published.ok()).toBe(true)
+			return (await published.json() as { gallery: { shareToken: string } }).gallery.shareToken
+		}
+		const firstToken = await createGallery('E2E Scoped guest A')
+		const secondToken = await createGallery('E2E Scoped guest B')
+		const context = await browser.newContext()
+		const page = await context.newPage()
+		const createSession = async (token: string, displayName: string) => {
+			await page.goto(`${baseURL}/s/${token}`)
+			return page.evaluate(async ({ token, displayName }) => {
+				const response = await fetch(`/apps/proofing_gallery/public/${token}/session`, {
+					method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({ displayName }),
+				})
+				return response.json() as Promise<{ guest: { displayName: string }, nonce: string }>
+			}, { token, displayName })
+		}
+		const first = await createSession(firstToken, 'Scoped guest A')
+		const second = await createSession(secondToken, 'Scoped guest B')
+		expect(first.nonce).not.toBe(second.nonce)
+
+		const resume = async (token: string) => {
+			await page.goto(`${baseURL}/s/${token}`)
+			return page.evaluate(async token => {
+				const response = await fetch(`/apps/proofing_gallery/public/${token}/session`, { credentials: 'same-origin' })
+				return response.json() as Promise<{ guest: { displayName: string }, nonce: string }>
+			}, token)
+		}
+		const resumedFirst = await resume(firstToken)
+		expect(resumedFirst).toMatchObject({ guest: { displayName: 'Scoped guest A' }, nonce: first.nonce })
+		const resumedSecond = await resume(secondToken)
+		expect(resumedSecond).toMatchObject({ guest: { displayName: 'Scoped guest B' }, nonce: second.nonce })
+
+		await page.goto(`${baseURL}/s/${firstToken}`)
+		await page.evaluate(token => sessionStorage.removeItem(`proofing-gallery-nonce:${token}`), firstToken)
+		await page.reload()
+		await expect.poll(() => page.evaluate(token => sessionStorage.getItem(`proofing-gallery-nonce:${token}`), firstToken)).toBe(first.nonce)
+		let likeAttempts = 0
+		await page.route('**/collaboration/media/*/like', async route => {
+			likeAttempts++
+			if (likeAttempts === 1) {
+				await route.fulfill({ status: 403, contentType: 'application/json', json: { code: 'invalid_nonce', message: 'Invalid request nonce' } })
+				return
+			}
+			await route.continue()
+		})
+		await page.getByRole('button', { name: 'Open proof.png' }).click()
+		await page.getByRole('button', { name: 'Like', exact: true }).first().click()
+		await expect.poll(() => likeAttempts).toBe(2)
+		await page.unroute('**/collaboration/media/*/like')
+		const secondTab = await context.newPage()
+		await secondTab.goto(`${baseURL}/s/${firstToken}`)
+		await expect.poll(() => secondTab.evaluate(token => sessionStorage.getItem(`proofing-gallery-nonce:${token}`), firstToken)).toBe(first.nonce)
+
+		const cookieNames = (await context.cookies()).map(cookie => cookie.name)
+		expect(cookieNames.filter(name => name.startsWith('proofing_gallery_guest_'))).toHaveLength(2)
+		await context.close()
+	} finally {
+		for (const id of createdIds) await request.delete(`${galleries}/${id}?format=json`, { headers: apiHeaders })
+	}
+})
+
+test('owner selection deltas and collaboration event paging remain complete', async ({ browser, request, baseURL }) => {
+	test.setTimeout(90_000)
+	const fixture = await state()
+	const apiHeaders = { Authorization: `Basic ${Buffer.from('admin:admin').toString('base64')}`, 'OCS-APIRequest': 'true' }
+	const galleries = `${baseURL}/ocs/v2.php/apps/proofing_gallery/api/v1/galleries`
+	const createdResponse = await request.post(`${galleries}?format=json`, {
+		headers: apiHeaders,
+		data: { folderId: fixture.folderId, title: 'E2E Collaboration deltas', settings: { mode: 'collaboration', publicLocale: 'en' } },
+	})
+	expect(createdResponse.ok()).toBe(true)
+	const created = await createdResponse.json() as { id: number }
+	try {
+		const media = await request.get(`${galleries}/${created.id}/media?format=json&limit=100`, { headers: apiHeaders }).then(response => response.json()) as { items: Array<{ id: number, name: string }> }
+		const fileId = media.items.find(item => item.name === 'proof.png')?.id
+		expect(fileId).toBeTruthy()
+		const published = await request.post(`${galleries}/${created.id}/publish?format=json`, { headers: apiHeaders, data: { allowDownloads: false } })
+		const token = (await published.json() as { gallery: { shareToken: string } }).gallery.shareToken
+		const context = await browser.newContext()
+		const page = await context.newPage()
+		await page.goto(`${baseURL}/s/${token}`)
+		const guest = await page.evaluate(async ({ token, fileId }) => {
+			const base = `/apps/proofing_gallery/public/${token}`
+			const session = await fetch(`${base}/session`, {
+				method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ displayName: 'Delta reviewer' }),
+			}).then(response => response.json()) as { nonce: string }
+			const selectionResponse = await fetch(`${base}/collaboration/selections`, {
+				method: 'POST', credentials: 'same-origin',
+				headers: { 'Content-Type': 'application/json', 'X-Proofing-Nonce': session.nonce },
+				body: JSON.stringify({ name: 'Initial selection', fileIds: [fileId] }),
+			})
+			return { nonce: session.nonce, selection: await selectionResponse.json() as { id: string } }
+		}, { token, fileId: fileId! })
+
+		const initialState = await page.evaluate(async ({ token, fileId }) => {
+			return fetch(`/apps/proofing_gallery/public/${token}/collaboration?cursor=0&fileIds=${fileId}`).then(response => response.json())
+		}, { token, fileId: fileId! }) as { cursor: number }
+		const subscriptions = `${galleries}/${created.id}/notification-subscriptions`
+		expect((await request.put(`${subscriptions}?format=json`, {
+			headers: apiHeaders,
+			data: { recipientUid: 'admin', eventTypes: ['like.changed'], frequency: 'immediate', locale: 'auto' },
+		})).ok()).toBe(true)
+		const updateSubscriptionJson = async (value: string) => execFileAsync('docker', [
+			'compose', 'exec', '-T', 'db', 'mariadb', '--user=nextcloud', '--password=nextcloud', 'nextcloud',
+			'--execute', `UPDATE oc_proofing_notify_subs SET native_event_types='${value}' WHERE gallery_id=${created.id}`,
+		], { cwd: process.cwd() })
+		await updateSubscriptionJson('{')
+		try {
+			const failedMutation = await page.evaluate(async ({ token, nonce, fileId }) => {
+				const response = await fetch(`/apps/proofing_gallery/public/${token}/collaboration/media/${fileId}/like`, {
+					method: 'POST', credentials: 'same-origin', headers: { 'X-Proofing-Nonce': nonce },
+				})
+				return response.status
+			}, { token, nonce: guest.nonce, fileId: fileId! })
+			expect(failedMutation).toBe(500)
+			const stateAfterRollback = await page.evaluate(async ({ token, cursor, fileId }) => {
+				return fetch(`/apps/proofing_gallery/public/${token}/collaboration?cursor=${cursor}&fileIds=${fileId}`).then(response => response.json())
+			}, { token, cursor: initialState.cursor, fileId: fileId! })
+			expect(stateAfterRollback).toEqual({ unchanged: true, cursor: initialState.cursor })
+		} finally {
+			await updateSubscriptionJson('[]')
+		}
+		const updatedResponse = await request.put(`${galleries}/${created.id}/selections/${guest.selection.id}?format=json`, {
+			headers: apiHeaders,
+			data: { name: 'Owner-renamed selection', status: 'completed' },
+		})
+		expect(updatedResponse.ok()).toBe(true)
+		const updatedDelta = await page.evaluate(async ({ token, cursor, fileId }) => {
+			return fetch(`/apps/proofing_gallery/public/${token}/collaboration?cursor=${cursor}&fileIds=${fileId}`).then(response => response.json())
+		}, { token, cursor: initialState.cursor, fileId: fileId! }) as {
+			cursor: number
+			events: Array<{ type: string, payload: { selectionId?: string } }>
+			selections: Array<{ id: string, name: string, status: string }>
+		}
+		expect(updatedDelta.events).toContainEqual(expect.objectContaining({ type: 'selection.updated', payload: { selectionId: guest.selection.id } }))
+		expect(updatedDelta.selections).toContainEqual(expect.objectContaining({ id: guest.selection.id, name: 'Owner-renamed selection', status: 'completed' }))
+
+		const deletedResponse = await request.delete(`${galleries}/${created.id}/selections/${guest.selection.id}?format=json`, { headers: apiHeaders })
+		expect(deletedResponse.ok()).toBe(true)
+		const deletedDelta = await page.evaluate(async ({ token, cursor, fileId }) => {
+			return fetch(`/apps/proofing_gallery/public/${token}/collaboration?cursor=${cursor}&fileIds=${fileId}`).then(response => response.json())
+		}, { token, cursor: updatedDelta.cursor, fileId: fileId! }) as { cursor: number, events: Array<{ type: string, payload: { selectionId?: string } }> }
+		expect(deletedDelta.events).toContainEqual(expect.objectContaining({
+			type: 'selection.deleted',
+			payload: expect.objectContaining({ selectionId: guest.selection.id }),
+		}))
+
+		await page.evaluate(async ({ token, nonce, fileId }) => {
+			for (let index = 0; index < 205; index++) {
+				const response = await fetch(`/apps/proofing_gallery/public/${token}/collaboration/media/${fileId}/like`, {
+					method: 'POST', credentials: 'same-origin', headers: { 'X-Proofing-Nonce': nonce },
+				})
+				if (!response.ok) throw new Error(`Like mutation failed with ${response.status}`)
+			}
+		}, { token, nonce: guest.nonce, fileId: fileId! })
+		const pages = await page.evaluate(async ({ token, fileId }) => {
+			let cursor = 0
+			const events: Array<{ id: number, type: string }> = []
+			for (let pageIndex = 0; pageIndex < 5; pageIndex++) {
+				const state = await fetch(`/apps/proofing_gallery/public/${token}/collaboration?cursor=${cursor}&fileIds=${fileId}`).then(response => response.json()) as {
+					unchanged?: boolean, cursor: number, events?: Array<{ id: number, type: string }>
+				}
+				if (state.unchanged) break
+				events.push(...(state.events ?? []))
+				if (state.cursor === cursor) throw new Error('Collaboration cursor did not advance')
+				cursor = state.cursor
+			}
+			return events
+		}, { token, fileId: fileId! })
+		const likeEvents = pages.filter(event => event.type === 'like.changed')
+		expect(likeEvents).toHaveLength(205)
+		expect(new Set(pages.map(event => event.id)).size).toBe(pages.length)
+		await context.close()
 	} finally {
 		await request.delete(`${galleries}/${created.id}?format=json`, { headers: apiHeaders })
 	}

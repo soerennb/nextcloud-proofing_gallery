@@ -46,9 +46,9 @@ final class CollaborationController extends ResolvedPublicShareController {
 	#[NoCSRFRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/public/{token}/collaboration')]
 	public function state(int $cursor = 0, string $fileIds = ''): JSONResponse {
-		$visibleFileIds = $fileIds === '' ? [] : array_map('intval', array_filter(explode(',', $fileIds)));
 		try {
-			$state = $this->collaboration->state($this->resolvedGallery(), $this->optionalGuest(), $cursor, $visibleFileIds);
+			$visibleFileIds = $this->parseVisibleFileIds($cursor, $fileIds);
+			$state = $this->collaboration->publicState($this->resolvedGallery(), $this->optionalGuest(), $cursor, $visibleFileIds);
 		} catch (InvalidArgumentException $exception) {
 			return new JSONResponse(['message' => $exception->getMessage()], Http::STATUS_UNPROCESSABLE_ENTITY);
 		}
@@ -111,14 +111,13 @@ final class CollaborationController extends ResolvedPublicShareController {
 		if (!$this->ratingEnabled()) return new JSONResponse(['code' => 'policy_denied', 'message' => 'Guest ratings are disabled for this link'], Http::STATUS_FORBIDDEN);
 		if (!$this->allowsFile($fileId)) return new JSONResponse(['message' => 'Media not found'], Http::STATUS_NOT_FOUND);
 		try {
-			$guest = $this->guests->authenticate($this->resolvedGallery(), $this->request->getCookie(GuestService::COOKIE_NAME), $this->request->getHeader('X-Proofing-Nonce'));
+			$guest = $this->guests->authenticate($this->resolvedGallery(), $this->guestSecret($this->resolvedGallery()), $this->request->getHeader('X-Proofing-Nonce'));
 			$permissions = $this->ratingPermissions();
 			$current = null;
 			foreach ($this->guestRatings->forGuest($guest) as $saved) if ($saved->getFileId() === $fileId) { $current = $saved; break; }
 			$rating = $permissions['ratings'] ? $rating : ($current?->getRating() ?? 0);
 			$pick = $permissions['pick'] ? $pick : ($current?->getPickState() ?? 'none');
-			$value = $this->guestRatings->save($this->resolvedPublicLink(), $guest, $fileId, $rating, $pick);
-			$this->collaboration->recordRatingChanged($this->resolvedGallery(), $guest, $fileId);
+			$value = $this->collaboration->saveRating($this->resolvedPublicLink(), $this->resolvedGallery(), $guest, $fileId, $rating, $pick);
 			$this->shareAudit->record($this->resolvedPublicLink(), 'feedback', $guest->getId(), fileId: $fileId);
 			return new JSONResponse($value);
 		} catch (DoesNotExistException) {
@@ -223,7 +222,7 @@ final class CollaborationController extends ResolvedPublicShareController {
 		try {
 			$guest = $this->guests->authenticate(
 				$this->resolvedGallery(),
-				$this->request->getCookie(GuestService::COOKIE_NAME),
+				$this->guestSecret($this->resolvedGallery()),
 			);
 			foreach ($this->collaboration->guestSelectionFileIds($this->resolvedGallery(), $guest, $selectionId) as $fileId) {
 				if (!$this->allowsFile($fileId)) throw new InvalidArgumentException('Selection not found');
@@ -258,7 +257,7 @@ final class CollaborationController extends ResolvedPublicShareController {
 		try {
 			return $this->guests->authenticate(
 				$this->resolvedGallery(),
-				$this->request->getCookie(GuestService::COOKIE_NAME),
+				$this->guestSecret($this->resolvedGallery()),
 			);
 		} catch (DoesNotExistException) {
 			return null;
@@ -271,7 +270,7 @@ final class CollaborationController extends ResolvedPublicShareController {
 		try {
 			$guest = $this->guests->authenticate(
 				$this->resolvedGallery(),
-				$this->request->getCookie(GuestService::COOKIE_NAME),
+				$this->guestSecret($this->resolvedGallery()),
 				$this->request->getHeader('X-Proofing-Nonce'),
 			);
 		} catch (DoesNotExistException) {
@@ -325,5 +324,21 @@ final class CollaborationController extends ResolvedPublicShareController {
 
 	private function resolvedPublicLink(): PublicLink {
 		return $this->publicContext()->link;
+	}
+
+	/** @return list<int> */
+	private function parseVisibleFileIds(int $cursor, string $fileIds): array {
+		if ($cursor < 0) throw new InvalidArgumentException('Collaboration cursor must not be negative');
+		if ($fileIds === '') return [];
+		$values = explode(',', $fileIds);
+		if (count($values) > 200) throw new InvalidArgumentException('Too many visible media IDs');
+		$result = [];
+		foreach ($values as $value) {
+			if (!preg_match('/^[1-9][0-9]*$/', $value)) throw new InvalidArgumentException('Visible media IDs must be positive integers');
+			$result[] = (int)$value;
+		}
+		$result = array_values(array_unique($result));
+		if (count($result) > 200) throw new InvalidArgumentException('Too many visible media IDs');
+		return $result;
 	}
 }
