@@ -220,7 +220,7 @@ final class PublicGalleryDataService {
 			null,
 			$groups,
 			['indexed' => count($nodes), 'limit' => $this->policies->get('maxIndexedMedia'), 'limitReached' => false, 'complete' => true],
-				['startPath' => $startPath, 'allowedRoots' => $link->allowedRootList(), 'viewMode' => 'folder', 'groupDepth' => $groupDepth],
+				['startPath' => $startPath, 'allowedRoots' => $this->linkScopes->roots($link), 'viewMode' => 'folder', 'groupDepth' => $groupDepth],
 			$focusIndex,
 		);
 	}

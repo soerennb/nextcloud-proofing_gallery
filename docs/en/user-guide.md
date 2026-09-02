@@ -19,17 +19,22 @@ belong to the same owner, and collections cannot accept guest uploads.
 
 For schools, sports events, and other jobs with many recipients, keep shared
 photos and each participant's photos in separate subfolders of one project
-folder. Choose **Event or series folder** when creating the project, publish the
-gallery, then open **Deliver → Private event deliveries**.
+folder. Choose **Private links from event folders** when creating the project.
+The project opens directly in Event delivery; there is no separate publish step.
 
-Mark common folders as **Shared** and personal folders as **Private recipient**.
-Proofing Gallery previews the complete assignment before it creates any links.
-Each recipient link exposes the shared folders plus exactly one personal folder;
-files stay in Nextcloud and are never copied. Folder names provide initial
-recipient names, or import a CSV containing `folder`, `name`, and optional
-`email`, `locale`, and `pin` columns. Optional generated PINs are displayed for
-the photographer to communicate securely. Email addresses are encrypted at
-rest, and invitations are sent individually so failures can be retried.
+Work through **Photos**, **Visibility**, **Recipients**, **Delivery**, and
+**Review**. Use an existing Nextcloud folder, or choose or drop a local event
+folder while retaining its subfolders. Assign each folder exactly one role:
+everyone, group, private, or not delivered. Before link creation, Proofing
+Gallery shows the exact shared, group, and private scope for every recipient.
+The final action publishes the hidden technical base when needed and creates
+the client links.
+
+Folder names provide initial recipient names. For large lists, expand the CSV
+import in the recipient step and use `folder`, `name`, `email`, `locale`, `pin`,
+and optional `groups` columns. Drafts, schedules, individual links, exports,
+and repairs remain under **Released links and advanced tools**. Email addresses
+are encrypted at rest.
 
 ## Work through a project
 
@@ -105,10 +110,11 @@ rating or decision. Review the UTF-8 CSV preview before downloading or copying i
 
 ## Review rounds and Nextcloud follow-up
 
-Each active client link can have its own review workflow and optional due date.
-The guest submits the current round only after identifying for feedback. The
-gallery owner can approve it, request changes (which opens the next round), or
-reopen an approved result. This is a workflow decision, not an electronic
+Each active client link can inherit or override the gallery's minimum, maximum,
+and due date for selections. Guests may save incomplete drafts, but submission
+enforces those rules and locks the submitted selection. The gallery owner can
+approve it, request changes, or reopen an approved result in the same round.
+This is a workflow decision, not an electronic
 signature or a frozen legal snapshot.
 
 Under **Results**, owners see the current state and traceable round history.
@@ -123,8 +129,10 @@ decisions remain in the Proofing Gallery interface.
 ## Downloads and guest uploads
 
 Depending on link policy, guests can download individual originals, a ZIP of a
-saved selection, or a printable contact sheet made from previews. Large
-deliveries are bounded by administrator limits.
+saved selection, or a printable contact sheet made from previews. Individual
+and selection downloads also offer metadata-free 2048 px and 1600 px JPEGs,
+optionally with the gallery watermark; smaller images are never enlarged.
+Large deliveries are bounded by administrator limits.
 
 Guest uploads are resumable and enter a hidden moderation inbox. Owners or
 authorized managers accept an upload with a conflict-free filename or reject

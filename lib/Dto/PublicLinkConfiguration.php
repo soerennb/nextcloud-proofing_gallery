@@ -24,6 +24,8 @@ final class PublicLinkConfiguration {
 		public readonly ?DateTime $expiresAt,
 		public readonly bool $reviewEnabled,
 		public readonly ?string $reviewDueDate,
+		public readonly ?int $reviewSelectionMinimum,
+		public readonly ?int $reviewSelectionMaximum,
 	) {
 	}
 
@@ -58,6 +60,13 @@ final class PublicLinkConfiguration {
 		$reviewEnabled = $input['reviewEnabled'] ?? false;
 		if (!is_bool($reviewEnabled)) throw new InvalidArgumentException('Review workflow setting must be a boolean');
 		$reviewDueDate = self::dateString($input['reviewDueDate'] ?? null, 'Review due date');
+		$reviewSelectionMinimum = self::nullableInt($input['reviewSelectionMinimum'] ?? null, 'Minimum selection count');
+		$reviewSelectionMaximum = self::nullableInt($input['reviewSelectionMaximum'] ?? null, 'Maximum selection count');
+		if (($reviewSelectionMinimum ?? 0) < 0 || ($reviewSelectionMaximum ?? 0) < 0
+			|| ($reviewSelectionMinimum ?? 0) > 1000 || ($reviewSelectionMaximum ?? 0) > 1000
+			|| ($reviewSelectionMaximum !== null && $reviewSelectionMaximum > 0 && ($reviewSelectionMinimum ?? 0) > $reviewSelectionMaximum)) {
+			throw new InvalidArgumentException('Invalid selection limits');
+		}
 		return new self(
 			$name,
 			$policy,
@@ -70,6 +79,8 @@ final class PublicLinkConfiguration {
 			self::expirationDate($input['expiresAt'] ?? null),
 			$reviewEnabled,
 			$reviewDueDate,
+			$reviewSelectionMinimum,
+			$reviewSelectionMaximum,
 		);
 	}
 
@@ -82,7 +93,7 @@ final class PublicLinkConfiguration {
 		return new self(
 			$this->name, $this->policy, $startPath, $allowedRoots, $this->viewMode, $this->groupDepth,
 			$this->minOwnerRating, $this->publicLocale, $this->password, $this->expiresAt,
-			$this->reviewEnabled, $this->reviewDueDate,
+			$this->reviewEnabled, $this->reviewDueDate, $this->reviewSelectionMinimum, $this->reviewSelectionMaximum,
 		);
 	}
 
@@ -93,6 +104,12 @@ final class PublicLinkConfiguration {
 
 	private static function int(mixed $value, string $label): int {
 		if (!is_int($value)) throw new InvalidArgumentException($label . ' must be an integer');
+		return $value;
+	}
+
+	private static function nullableInt(mixed $value, string $label): ?int {
+		if ($value === null || $value === '') return null;
+		if (!is_int($value)) throw new InvalidArgumentException($label . ' must be an integer or null');
 		return $value;
 	}
 

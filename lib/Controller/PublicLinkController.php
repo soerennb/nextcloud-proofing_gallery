@@ -124,13 +124,15 @@ final class PublicLinkController extends Controller {
 		?string $expiresAt = null,
 		bool $reviewEnabled = false,
 		?string $reviewDueDate = null,
+		?int $reviewSelectionMinimum = null,
+		?int $reviewSelectionMaximum = null,
 	): DataResponse {
 		try {
 			return new DataResponse($this->publicLinks->create(
 				$this->galleries->get($this->userId(), $id),
 				PublicLinkConfiguration::fromArray(compact(
 					'name', 'policy', 'startPath', 'allowedRoots', 'viewMode', 'groupDepth', 'minOwnerRating',
-					'publicLocale', 'password', 'expiresAt', 'reviewEnabled', 'reviewDueDate',
+					'publicLocale', 'password', 'expiresAt', 'reviewEnabled', 'reviewDueDate', 'reviewSelectionMinimum', 'reviewSelectionMaximum',
 				)),
 			), Http::STATUS_CREATED);
 		} catch (DoesNotExistException|AuthorizationException) {
@@ -164,6 +166,8 @@ final class PublicLinkController extends Controller {
 		?string $expiresAt = null,
 		bool $reviewEnabled = false,
 		?string $reviewDueDate = null,
+		?int $reviewSelectionMinimum = null,
+		?int $reviewSelectionMaximum = null,
 	): DataResponse {
 		try {
 			return new DataResponse($this->publicLinks->update(
@@ -171,7 +175,7 @@ final class PublicLinkController extends Controller {
 				$linkId,
 				PublicLinkConfiguration::fromArray(compact(
 					'name', 'policy', 'startPath', 'allowedRoots', 'viewMode', 'groupDepth', 'minOwnerRating',
-					'publicLocale', 'password', 'expiresAt', 'reviewEnabled', 'reviewDueDate',
+					'publicLocale', 'password', 'expiresAt', 'reviewEnabled', 'reviewDueDate', 'reviewSelectionMinimum', 'reviewSelectionMaximum',
 				)),
 			));
 		} catch (DoesNotExistException|AuthorizationException) {

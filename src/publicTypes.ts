@@ -45,6 +45,8 @@ export interface ReviewRound {
 export interface PublicReviewState {
 	enabled: boolean
 	dueDate: string | null
+	rules: { minimum: number; maximum: number }
+	progress: { count: number; status: 'open' | 'submitted' | 'completed' } | null
 	current: ReviewRound | null
 }
 

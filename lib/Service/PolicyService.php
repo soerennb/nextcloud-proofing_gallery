@@ -45,6 +45,7 @@ final class PolicyService {
 		'xmpWritingEnabled' => ['default' => 1, 'min' => 0, 'max' => 1],
 		'maxIndexedMedia' => ['default' => 25000, 'min' => 100, 'max' => 100000],
 		'maxPublicLinks' => ['default' => 500, 'min' => 1, 'max' => 2000],
+		'maxEventPublicLinks' => ['default' => 1000, 'min' => 2, 'max' => 5000],
 		'shareAuditRetentionDays' => ['default' => 90, 'min' => 7, 'max' => 3650],
 		'notificationQueueRetentionDays' => ['default' => 30, 'min' => 1, 'max' => 3650],
 		'deadLetterRetentionDays' => ['default' => 30, 'min' => 1, 'max' => 3650],
