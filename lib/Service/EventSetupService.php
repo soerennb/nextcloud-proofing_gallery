@@ -12,7 +12,7 @@ use OCP\Security\ICrypto;
 use OCP\Security\ISecureRandom;
 
 final class EventSetupService {
-	private const STEPS = ['photos', 'visibility', 'recipients', 'delivery', 'review'];
+	private const STEPS = ['photos', 'visibility', 'recipients', 'delivery'];
 	private const ROLES = ['shared', 'group', 'private', 'ignored'];
 
 	public function __construct(
@@ -41,7 +41,7 @@ final class EventSetupService {
 			$pin = (string)$recipient['pin'];
 			if ($setup['delivery']['pinMode'] === 'generated') $pin = $this->random->generate(16, ISecureRandom::CHAR_ALPHANUMERIC);
 			if ($setup['delivery']['pinMode'] === 'none') $pin = '';
-			$recipients[] = ['folderPath' => $pathById[$id], 'groupRoots' => $groupRoots, 'name' => $recipient['name'], 'email' => $recipient['email'], 'locale' => $recipient['locale'], 'pin' => $pin];
+			$recipients[] = ['setupKey' => $recipient['key'], 'folderPath' => $pathById[$id], 'groupRoots' => $groupRoots, 'name' => $recipient['name'], 'email' => $recipient['email'], 'locale' => $recipient['locale'], 'pin' => $pin];
 		}
 		if (count($recipients) > (int)$setup['capacity']) throw new \InvalidArgumentException('The event does not have enough public link capacity');
 		return ['sharedRoots' => $sharedRoots, 'recipients' => $recipients, 'delivery' => $setup['delivery']];
@@ -111,7 +111,8 @@ final class EventSetupService {
 	 */
 	private function normalize(Gallery $gallery, array $setup): array {
 		$root = $this->folders->resolveFolder($gallery->getOwnerUid(), $gallery->getFolderId());
-		$step = is_string($setup['currentStep'] ?? null) && in_array($setup['currentStep'], self::STEPS, true) ? $setup['currentStep'] : 'photos';
+		$requestedStep = is_string($setup['currentStep'] ?? null) ? $setup['currentStep'] : 'photos';
+		$step = $requestedStep === 'review' ? 'delivery' : (in_array($requestedStep, self::STEPS, true) ? $requestedStep : 'photos');
 		$assignments = [];
 		$seen = [];
 		foreach (is_array($setup['folderAssignments'] ?? null) ? $setup['folderAssignments'] : [] as $assignment) {
@@ -153,6 +154,7 @@ final class EventSetupService {
 	 * @return array<string, mixed>
 	 */
 	private function present(Gallery $gallery, array $payload, int $revision): array {
+		if (($payload['currentStep'] ?? null) === 'review') $payload['currentStep'] = 'delivery';
 		$preview = $this->events->preview($gallery); $folders = $preview['folders'];
 		$pathById = []; foreach ($folders as $folder) $pathById[(int)$folder['id']] = (string)$folder['path'];
 		$roles = []; foreach ($payload['folderAssignments'] as $assignment) $roles[(int)$assignment['folderId']] = (string)$assignment['role'];

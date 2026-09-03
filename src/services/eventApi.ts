@@ -7,7 +7,7 @@ const galleriesUrl = generateOcsUrl('/apps/proofing_gallery/api/v1/galleries')
 const galleriesV2Url = generateOcsUrl('/apps/proofing_gallery/api/v2/galleries')
 
 export type EventFolderRole = 'shared' | 'group' | 'private' | 'ignored'
-export type EventSetupStep = 'photos' | 'visibility' | 'recipients' | 'delivery' | 'review'
+export type EventSetupStep = 'photos' | 'visibility' | 'recipients' | 'delivery'
 export interface EventFolderPreview {
 	id: number
 	parentId: number | null
@@ -62,6 +62,7 @@ export interface EventDesignMediaPage {
 }
 export interface EventRecipient {
 	id: number
+	setupKey: string | null
 	folderPath: string
 	folderState: 'readable' | 'missing'
 	name: string
@@ -88,8 +89,12 @@ export interface EventRecipientPage {
 	health: { healthy: number; degraded: number; revoked: number; unpublished: number }
 }
 
-export async function fetchEventRecipients(id: number, params: { limit?: number; cursor?: string | null; status?: string; query?: string } = {}): Promise<EventRecipientPage> {
+export async function fetchEventRecipients(id: number, params: { limit?: number; cursor?: string | null; status?: string; query?: string; setupKey?: string } = {}): Promise<EventRecipientPage> {
 	return (await axios.get<EventRecipientPage>(`${galleriesV2Url}/${id}/event/recipients`, { params })).data
+}
+
+export async function fetchLatestEventRecipientLinks(id: number, setupKeys: string[]): Promise<EventRecipient[]> {
+	return (await axios.get<{ items: EventRecipient[] }>(`${galleriesV2Url}/${id}/event/recipient-links`, { params: { keys: setupKeys.join(',') } })).data.items
 }
 
 export async function editEventRecipient(id: number, recipientId: number, payload: { folderPath: string; groupRoots: string[]; name: string; email: string; locale: 'de' | 'en' | null }): Promise<EventRecipient> {

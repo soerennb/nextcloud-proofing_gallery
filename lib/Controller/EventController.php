@@ -148,8 +148,14 @@ final class EventController extends Controller {
 
 	#[NoAdminRequired]
 	#[ApiRoute(verb: 'GET', url: '/api/v2/galleries/{id}/event/recipients')]
-	public function recipientPage(int $id, int $limit = 50, ?string $cursor = null, ?string $status = null, string $query = ''): DataResponse {
-		return $this->respond(fn () => $this->recipients->page($this->gallery($id), $limit, $cursor, $status, $query));
+	public function recipientPage(int $id, int $limit = 50, ?string $cursor = null, ?string $status = null, string $query = '', ?string $setupKey = null): DataResponse {
+		return $this->respond(fn () => $this->recipients->page($this->gallery($id), $limit, $cursor, $status, $query, $setupKey));
+	}
+
+	#[NoAdminRequired]
+	#[ApiRoute(verb: 'GET', url: '/api/v2/galleries/{id}/event/recipient-links')]
+	public function recipientLinks(int $id, string $keys = ''): DataResponse {
+		return $this->respond(fn () => $this->recipients->latestForSetupKeys($this->gallery($id), $keys === '' ? [] : explode(',', $keys)));
 	}
 
 	/** @param list<string> $groupRoots */
