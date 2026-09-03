@@ -1,7 +1,7 @@
 import axios from '@nextcloud/axios'
 import { generateOcsUrl } from '@nextcloud/router'
 
-import type { Gallery, GalleryPublicLink, PublicLinkPolicy } from '../types.ts'
+import type { Gallery, GalleryPublicLink, MediaItem, PublicLinkPolicy } from '../types.ts'
 
 const galleriesUrl = generateOcsUrl('/apps/proofing_gallery/api/v1/galleries')
 const galleriesV2Url = generateOcsUrl('/apps/proofing_gallery/api/v2/galleries')
@@ -46,6 +46,19 @@ export interface EventSetup {
 	folders: EventFolderPreview[]
 	readiness: { ready: boolean; checks: Array<{ code: string; state: 'ready' | 'warning' | 'blocked' }> }
 	capacity: number
+}
+export interface EventDesignScope {
+	id: string
+	kind: 'shared' | 'recipient'
+	label: string
+}
+export interface EventDesignMediaPage {
+	scopes: EventDesignScope[]
+	activeScope: string | null
+	items: MediaItem[]
+	total: number
+	limit: number
+	offset: number
 }
 export interface EventRecipient {
 	id: number
@@ -122,6 +135,11 @@ export interface EventOverview {
 	waves: EventWave[]
 }
 
+export interface EventOperations {
+	summary: { total: number; draft: number; published: number; invited: number; failed: number; revoked: number }
+	waves: EventWave[]
+}
+
 export interface EventImportRow {
 	line: number
 	folderInput: string
@@ -176,8 +194,16 @@ export async function fetchEventOverview(id: number): Promise<EventOverview> {
 	return (await axios.get<EventOverview>(`${galleriesUrl}/${id}/event`)).data
 }
 
+export async function fetchEventOperations(id: number): Promise<EventOperations> {
+	return (await axios.get<EventOperations>(`${galleriesV2Url}/${id}/event/operations`)).data
+}
+
 export async function fetchEventSetup(id: number): Promise<EventSetup> {
 	return (await axios.get<EventSetup>(`${galleriesV2Url}/${id}/event/setup`)).data
+}
+
+export async function fetchEventDesignMedia(id: number, scope = 'shared', query = '', limit = 60, offset = 0): Promise<EventDesignMediaPage> {
+	return (await axios.get<EventDesignMediaPage>(`${galleriesV2Url}/${id}/event/design-media`, { params: { scope, query, limit, offset } })).data
 }
 
 export async function saveEventSetup(id: number, setup: Pick<EventSetup, 'currentStep' | 'folderAssignments' | 'recipients' | 'delivery'>, expectedRevision: number): Promise<EventSetup> {

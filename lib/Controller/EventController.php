@@ -38,6 +38,16 @@ final class EventController extends Controller {
 	#[ApiRoute(verb: 'GET', url: '/api/v2/galleries/{id}/event/setup')]
 	public function setup(int $id): DataResponse { return $this->respond(fn () => $this->setups->get($this->gallery($id))); }
 
+	#[NoAdminRequired]
+	#[ApiRoute(verb: 'GET', url: '/api/v2/galleries/{id}/event/design-media')]
+	public function designMedia(int $id, string $scope = 'shared', string $query = '', int $limit = 60, int $offset = 0): DataResponse {
+		return $this->respond(fn () => $this->setups->designMedia($this->gallery($id), $scope, $query, $limit, $offset));
+	}
+
+	#[NoAdminRequired]
+	#[ApiRoute(verb: 'GET', url: '/api/v2/galleries/{id}/event/operations')]
+	public function operations(int $id): DataResponse { return $this->respond(fn () => $this->waves->operations($this->gallery($id))); }
+
 	/** @param array<string, mixed> $setup */
 	#[NoAdminRequired]
 	#[ApiRoute(verb: 'PUT', url: '/api/v2/galleries/{id}/event/setup')]

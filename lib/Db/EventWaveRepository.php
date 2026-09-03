@@ -122,6 +122,22 @@ final class EventWaveRepository {
 			->andWhere($qb->expr()->neq('r.publication_status', $qb->createNamedParameter('published')))->executeQuery()->fetchOne();
 	}
 
+	/** @return array{total: int, draft: int, published: int, invited: int, failed: int, revoked: int} */
+	public function recipientSummary(int $galleryId): array {
+		$qb = $this->db->getQueryBuilder();
+		$rows = QueryResult::rows($qb->select('delivery_status', $qb->func()->count('*', 'amount'))->from('proofing_event_recipients')
+			->where($qb->expr()->eq('gallery_id', $qb->createNamedParameter($galleryId, IQueryBuilder::PARAM_INT)))
+			->groupBy('delivery_status')->executeQuery());
+		$summary = ['total' => 0, 'draft' => 0, 'published' => 0, 'invited' => 0, 'failed' => 0, 'revoked' => 0];
+		foreach ($rows as $row) {
+			$status = (string)$row['delivery_status'];
+			$amount = (int)$row['amount'];
+			$summary['total'] += $amount;
+			if (array_key_exists($status, $summary)) $summary[$status] = $amount;
+		}
+		return $summary;
+	}
+
 	/** @return list<array<string, mixed>> */
 	public function claim(int $waveId, int $limit, int $now): array {
 		$qb = $this->db->getQueryBuilder();

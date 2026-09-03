@@ -197,6 +197,14 @@ test('guided event setup persists and delivery retries are idempotent', async ({
 	expect(saved.readiness.ready).toBe(true)
 	const reloaded = await request.get(`${event}/setup?format=json`, { headers }).then(response => response.json()) as { revision: number, currentStep: string }
 	expect(reloaded).toMatchObject({ revision: saved.revision, currentStep: 'review' })
+	const sharedDesign = await request.get(`${event}/design-media?format=json&scope=shared`, { headers }).then(response => response.json()) as { activeScope: string, items: Array<{ name: string }>, scopes: Array<{ id: string }> }
+	expect(sharedDesign.activeScope).toBe('shared')
+	expect(sharedDesign.items.map(item => item.name)).toEqual(['photo.png'])
+	const recipientScope = sharedDesign.scopes.find(scope => scope.id.startsWith('recipient:'))
+	expect(recipientScope).toBeTruthy()
+	const recipientDesign = await request.get(`${event}/design-media?format=json&scope=${encodeURIComponent(recipientScope!.id)}`, { headers }).then(response => response.json()) as { activeScope: string, items: Array<{ name: string }> }
+	expect(recipientDesign.activeScope).toBe(recipientScope!.id)
+	expect(recipientDesign.items.map(item => item.name)).toEqual(['photo.png', 'photo.png'])
 	const requestKey = `guided_${Date.now()}`
 	const first = await request.post(`${event}/deliver?format=json`, { headers, data: { setupRevision: saved.revision, requestKey } })
 	const second = await request.post(`${event}/deliver?format=json`, { headers, data: { setupRevision: saved.revision, requestKey } })
@@ -212,6 +220,9 @@ test('guided event setup persists and delivery retries are idempotent', async ({
 	const releasedDelivery = await released.json() as { gallery: { shareToken: string | null }, wave: { status: string } }
 	expect(releasedDelivery.gallery.shareToken).toBeTruthy()
 	expect(releasedDelivery.wave.status).toBe('releasing')
+	const operations = await request.get(`${event}/operations?format=json`, { headers }).then(response => response.json()) as { summary: { total: number }, waves: Array<{ id: number, status: string }> }
+	expect(operations.summary.total).toBeGreaterThanOrEqual(1)
+	expect(operations.waves).toContainEqual(expect.objectContaining({ id: firstDelivery.wave.id }))
 	const technicalBase = await request.get(`${baseURL}/index.php/apps/proofing_gallery/public/${releasedDelivery.gallery.shareToken}/gallery`).then(response => response.json()) as { items: unknown[] }
 	expect(technicalBase.items).toEqual([])
 	const legacyDraftResponse = await request.post(`${event}/deliver?format=json`, { headers, data: { setupRevision: saved.revision, requestKey: `guided_legacy_${Date.now()}` } })

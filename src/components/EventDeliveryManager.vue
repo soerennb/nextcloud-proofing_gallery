@@ -5,14 +5,14 @@ import NcActionButton from '@nextcloud/vue/components/NcActionButton'
 import NcActions from '@nextcloud/vue/components/NcActions'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcDialog from '@nextcloud/vue/components/NcDialog'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
 import { createStrongPin } from '../domain/randomPin.ts'
-import { bulkEventRecipients, cancelEventWave, createEventWave, downloadEventPins, downloadEventStatus, editEventRecipient, fetchEventOverview, fetchEventRecipients, operateEventRecipient, previewEventImport, reconcileEventRecipients, releaseEventWave, retryEventWave } from '../services/eventApi.ts'
-import type { EventImportPreview, EventOverview, EventRecipient, EventRecipientPage, EventWave } from '../services/eventApi.ts'
+import { bulkEventRecipients, cancelEventWave, createEventWave, downloadEventPins, downloadEventStatus, editEventRecipient, fetchEventOperations, fetchEventOverview, fetchEventRecipients, operateEventRecipient, previewEventImport, reconcileEventRecipients, releaseEventWave, retryEventWave } from '../services/eventApi.ts'
+import type { EventFolderPreview, EventImportPreview, EventOverview, EventRecipient, EventRecipientPage, EventWave } from '../services/eventApi.ts'
 import type { Gallery } from '../types.ts'
 
-const props = withDefaults(defineProps<{ gallery: Gallery; operationsOnly?: boolean }>(), { operationsOnly: false })
+const props = withDefaults(defineProps<{ gallery: Gallery; folders?: EventFolderPreview[]; operationsOnly?: boolean }>(), { folders: () => [], operationsOnly: false })
 const emit = defineEmits<{ updated: [gallery: Gallery] }>()
 const overview = ref<EventOverview | null>(null)
 const loading = ref(true)
@@ -38,20 +38,67 @@ const selectedRecipients = ref<number[]>([])
 const recipientAction = ref<number | null>(null)
 const editingRecipient = ref<EventRecipient | null>(null)
 const oneTimePin = ref('')
+const recipientCursors = ref<Array<string | null>>([null])
+const recipientPageIndex = ref(0)
+let pollTimer: number | null = null
+let pollDelay = 2000
+let lastProgress = ''
 
 const validRows = computed(() => rows.value.filter(row => privateRoots.value.includes(row.folderPath) && row.name.trim()))
 
 async function load() {
 	loading.value = true
 	try {
-		const [eventOverview, recipients] = await Promise.all([fetchEventOverview(props.gallery.id), fetchEventRecipients(props.gallery.id, { query: recipientQuery.value, status: recipientStatus.value })])
-		overview.value = eventOverview
+		const [eventOverview, recipients] = await Promise.all([
+			props.operationsOnly ? fetchEventOperations(props.gallery.id) : fetchEventOverview(props.gallery.id),
+			fetchEventRecipients(props.gallery.id, { limit: 50, query: recipientQuery.value, status: recipientStatus.value }),
+		])
+		overview.value = props.operationsOnly
+			? { folders: props.folders, suggested: false, items: [], ...eventOverview }
+			: eventOverview as EventOverview
 		recipientPage.value = recipients
 		if (!sharedRoots.value.length) sharedRoots.value = overview.value.folders.filter(folder => /^(allgemein|common|shared|event)$/i.test(folder.name)).map(folder => folder.path)
 		if (!privateRoots.value.length) privateRoots.value = overview.value.folders.filter(folder => folder.mediaCount > 0 && !sharedRoots.value.includes(folder.path)).map(folder => folder.path)
 		syncRows()
 		if (!props.operationsOnly && overview.value.suggested && overview.value.summary.total === 0) showSetup.value = true
+		schedulePoll()
 	} catch { showError(t('proofing_gallery', 'Event folders could not be inspected.')) } finally { loading.value = false }
+}
+
+function hasActiveWave(): boolean {
+	return overview.value?.waves.some(wave => wave.status === 'releasing') ?? false
+}
+
+function stopPolling() {
+	if (pollTimer !== null) window.clearTimeout(pollTimer)
+	pollTimer = null
+}
+
+function schedulePoll() {
+	stopPolling()
+	if (!hasActiveWave() || document.hidden) return
+	pollTimer = window.setTimeout(refreshLive, pollDelay)
+}
+
+async function refreshLive() {
+	if (document.hidden) return
+	try {
+		const [operations, recipients] = await Promise.all([
+			fetchEventOperations(props.gallery.id),
+			fetchEventRecipients(props.gallery.id, { limit: 50, cursor: recipientCursors.value[recipientPageIndex.value], query: recipientQuery.value, status: recipientStatus.value }),
+		])
+		overview.value = { folders: overview.value?.folders ?? props.folders, suggested: overview.value?.suggested ?? false, items: [], ...operations }
+		recipientPage.value = recipients
+		const progress = operations.waves.map(wave => `${wave.id}:${wave.status}:${wave.processed}:${wave.failed}`).join('|')
+		pollDelay = progress === lastProgress ? Math.min(5000, pollDelay + 1000) : 2000
+		lastProgress = progress
+	} catch { pollDelay = 5000 }
+	schedulePoll()
+}
+
+function visibilityChanged() {
+	if (document.hidden) stopPolling()
+	else schedulePoll()
 }
 
 function syncRows() {
@@ -197,13 +244,25 @@ async function copyRecipientLink(recipient: EventRecipient) {
 	try { await navigator.clipboard.writeText(recipient.link.url); showSuccess(t('proofing_gallery', 'Client link copied.')) } catch { showError(t('proofing_gallery', 'The client link could not be copied.')) }
 }
 
-async function loadRecipients(append = false) {
+async function loadRecipients(reset = true) {
 	try {
-		const page = await fetchEventRecipients(props.gallery.id, { cursor: append ? recipientPage.value?.nextCursor : null, query: recipientQuery.value, status: recipientStatus.value })
-		if (append && recipientPage.value) recipientPage.value = { ...page, items: [...recipientPage.value.items, ...page.items] }
-		else recipientPage.value = page
+		if (reset) { recipientCursors.value = [null]; recipientPageIndex.value = 0 }
+		recipientPage.value = await fetchEventRecipients(props.gallery.id, { limit: 50, cursor: recipientCursors.value[recipientPageIndex.value], query: recipientQuery.value, status: recipientStatus.value })
 		selectedRecipients.value = []
 	} catch { showError(t('proofing_gallery', 'Recipients could not be loaded.')) }
+}
+
+async function nextRecipientPage() {
+	if (!recipientPage.value?.nextCursor) return
+	recipientCursors.value = [...recipientCursors.value.slice(0, recipientPageIndex.value + 1), recipientPage.value.nextCursor]
+	recipientPageIndex.value++
+	await loadRecipients(false)
+}
+
+async function previousRecipientPage() {
+	if (recipientPageIndex.value === 0) return
+	recipientPageIndex.value--
+	await loadRecipients(false)
 }
 
 function startEdit(recipient: EventRecipient) {
@@ -216,7 +275,7 @@ async function saveRecipient() {
 	try {
 		await editEventRecipient(props.gallery.id, editingRecipient.value.id, { folderPath: editingRecipient.value.folderPath, groupRoots: editingRecipient.value.groupRoots, name: editingRecipient.value.name, email: editingRecipient.value.email ?? '', locale: editingRecipient.value.locale })
 		editingRecipient.value = null
-		await loadRecipients()
+		await refreshLive()
 		showSuccess(t('proofing_gallery', 'Recipient updated.'))
 	} catch { showError(t('proofing_gallery', 'Recipient could not be updated.')) } finally { recipientAction.value = null }
 }
@@ -227,7 +286,7 @@ async function recipientOperation(recipient: EventRecipient, action: 'resend' | 
 	try {
 		const result = await operateEventRecipient(props.gallery.id, recipient.id, action)
 		if (typeof result === 'object' && result !== null && 'pin' in result) oneTimePin.value = result.pin
-		await loadRecipients()
+		await refreshLive()
 		showSuccess(t('proofing_gallery', 'Recipient operation completed.'))
 	} catch { showError(t('proofing_gallery', 'Recipient operation failed.')) } finally { recipientAction.value = null }
 }
@@ -236,13 +295,13 @@ async function bulkAction(action: 'resend' | 'revoke' | 'delete') {
 	if (!selectedRecipients.value.length || !window.confirm(t('proofing_gallery', 'Apply {action} to {count} recipients?', { action, count: selectedRecipients.value.length }))) return
 	try {
 		const result = await bulkEventRecipients(props.gallery.id, selectedRecipients.value, action)
-		await loadRecipients()
+		await refreshLive()
 		showSuccess(t('proofing_gallery', '{count} recipient operations completed; {failed} failed.', { count: result.processed, failed: result.failed }))
 	} catch { showError(t('proofing_gallery', 'Bulk operation failed.')) }
 }
 
 async function reconcileRecipients() {
-	try { const result = await reconcileEventRecipients(props.gallery.id); await loadRecipients(); showSuccess(t('proofing_gallery', 'Reconciliation completed: {changed} states corrected.', { changed: result.changed })) } catch { showError(t('proofing_gallery', 'Reconciliation failed.')) }
+	try { const result = await reconcileEventRecipients(props.gallery.id); await refreshLive(); showSuccess(t('proofing_gallery', 'Reconciliation completed: {changed} states corrected.', { changed: result.changed })) } catch { showError(t('proofing_gallery', 'Reconciliation failed.')) }
 }
 
 async function exportStatus() {
@@ -252,7 +311,8 @@ async function exportStatus() {
 	} catch { showError(t('proofing_gallery', 'Status export failed.')) }
 }
 
-onMounted(load)
+onMounted(() => { document.addEventListener('visibilitychange', visibilityChanged); void load() })
+onBeforeUnmount(() => { stopPolling(); document.removeEventListener('visibilitychange', visibilityChanged) })
 </script>
 
 <template>
@@ -272,7 +332,10 @@ onMounted(load)
 		<div v-if="overview?.summary.total" class="event-summary">
 			<div><strong>{{ overview.summary.total }}</strong><span>{{ t('proofing_gallery', 'Deliveries') }}</span></div><div><strong>{{ overview.summary.invited }}</strong><span>{{ t('proofing_gallery', 'Invited') }}</span></div><div><strong>{{ overview.summary.failed }}</strong><span>{{ t('proofing_gallery', 'Failed') }}</span></div>
 		</div>
-		<div v-if="overview?.waves.length" class="wave-list" aria-label="Release waves">
+		<div v-if="overview?.waves.length"
+			class="wave-list"
+			aria-label="Release waves"
+			aria-live="polite">
 			<article v-for="wave in overview.waves" :key="wave.id" class="wave-card">
 				<div class="wave-heading">
 					<div><span>{{ t('proofing_gallery', 'DELIVERY {date}', { date: releaseDate(wave.createdAt) }) }}</span><strong>{{ waveLabel(wave.status) }} · {{ t('proofing_gallery', '{count} client links', { count: wave.total }) }}</strong></div><small v-if="wave.releaseAt">{{ t('proofing_gallery', 'Planned for {date}', { date: releaseDate(wave.releaseAt) }) }}</small>
@@ -471,9 +534,13 @@ onMounted(load)
 						</NcActions>
 				</article>
 			</div>
-			<NcButton v-if="recipientPage.nextCursor" variant="secondary" @click="loadRecipients(true)">
-				{{ t('proofing_gallery', 'Load more') }}
-			</NcButton>
+			<div v-if="recipientPageIndex > 0 || recipientPage.nextCursor" class="recipient-pager">
+				<NcButton variant="tertiary" :disabled="recipientPageIndex === 0" @click="previousRecipientPage">
+					{{ t('proofing_gallery', 'Previous') }}
+				</NcButton><span>{{ t('proofing_gallery', 'Page {page}', { page: recipientPageIndex + 1 }) }}</span><NcButton variant="tertiary" :disabled="!recipientPage.nextCursor" @click="nextRecipientPage">
+					{{ t('proofing_gallery', 'Next') }}
+				</NcButton>
+			</div>
 		</section>
 		<NcDialog :open="editingRecipient !== null"
 			:name="t('proofing_gallery', 'Edit recipient')"
@@ -524,6 +591,10 @@ onMounted(load)
 .wave-card p { color: var(--color-text-maxcontrast); font-size: 12px; }
 
 .wave-actions { justify-content: flex-start; flex-wrap: wrap; }
+
+.recipient-pager { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+
+.recipient-pager span { color: var(--color-text-maxcontrast); font-size: 12px; font-variant-numeric: tabular-nums; }
 
 .recipient-missing { color: var(--color-error); font-weight: 600; }
 

@@ -45,7 +45,7 @@ final class EventWaveService {
 			$existing = $this->repository->findByRequestKey((int)$gallery->getId(), $requestKey);
 			if ($existing !== false) return $this->present($existing);
 		}
-		if ($recipients === [] || count($recipients) > 500) throw new \InvalidArgumentException('Select between 1 and 500 event recipients');
+		if ($recipients === []) throw new \InvalidArgumentException('Select at least one event recipient');
 		if ($expiresAt !== null && preg_match('/^\d{4}-\d{2}-\d{2}$/', $expiresAt) !== 1) throw new \InvalidArgumentException('Invalid expiration date');
 		$now = $this->clock->getTime();
 		if ($releaseAt !== null && $releaseAt <= $now) $releaseNow = true;
@@ -77,6 +77,15 @@ final class EventWaveService {
 	public function list(Gallery $gallery): array {
 		$this->assertEventGallery($gallery);
 		return array_map(fn (array $row): array => $this->present($row), $this->repository->gallery((int)$gallery->getId()));
+	}
+
+	/** @return array{summary: array<string, int>, waves: list<array<string, mixed>>} */
+	public function operations(Gallery $gallery): array {
+		$this->assertEventGallery($gallery);
+		return [
+			'summary' => $this->repository->recipientSummary((int)$gallery->getId()),
+			'waves' => $this->list($gallery),
+		];
 	}
 
 	/** @return array<string, mixed> */
