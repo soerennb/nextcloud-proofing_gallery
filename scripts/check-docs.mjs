@@ -16,6 +16,28 @@ const forbidden = [
 	/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i,
 	/\.beads\//i,
 ]
+const appStoreForbidden = [
+	/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i,
+	/\b(?:examplestudio|fledge|soeren|soern)\b/i,
+	/\b(?:v\s*)?\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?\b/i,
+]
+const appStoreLanguages = ['en', 'de']
+const appStoreTopics = {
+	en: [
+		/\bproofing\b/i,
+		/\bselection/i,
+		/\bdownload/i,
+		/\bguest uploads?\b/i,
+		/\bevent/i,
+	],
+	de: [
+		/\bproofing\b/i,
+		/\bauswahl/i,
+		/\bdownload/i,
+		/\bgast-uploads?\b/i,
+		/\bevent/i,
+	],
+}
 const markdownLink = /!?(?:\[[^\]]*\])\(([^)\s]+)(?:\s+["'][^"']*["'])?\)/g
 const documentationRoot = resolve(root, 'docs')
 const documentation = readdirSync(documentationRoot, { recursive: true })
@@ -75,6 +97,49 @@ if (canonicalUserGuide !== mirror) {
 }
 
 const appInfo = readFileSync(resolve(root, appInfoRelative), 'utf8')
+function localizedAppInfoText(tag, language) {
+	const matches = [...appInfo.matchAll(new RegExp(`<${tag}\\s+lang="${language}">(.*?)</${tag}>`, 'gs'))]
+	if (matches.length !== 1) {
+		console.error(`${appInfoRelative} must contain exactly one ${tag} for ${language}`)
+		failed = true
+		return ''
+	}
+	return matches[0][1]
+		.replace(/^\s*<!\[CDATA\[/, '')
+		.replace(/\]\]>\s*$/, '')
+		.replace(/\s+/g, ' ')
+		.trim()
+}
+
+for (const language of appStoreLanguages) {
+	const summary = localizedAppInfoText('summary', language)
+	const description = localizedAppInfoText('description', language)
+	if (!summary) {
+		console.error(`${appInfoRelative} ${language} summary must not be empty`)
+		failed = true
+	}
+	if (summary.length > 128) {
+		console.error(`${appInfoRelative} ${language} summary exceeds the 128-character App Store limit`)
+		failed = true
+	}
+	if (!description) {
+		console.error(`${appInfoRelative} ${language} description must not be empty`)
+		failed = true
+	}
+	for (const pattern of appStoreForbidden) {
+		if (pattern.test(`${summary} ${description}`)) {
+			console.error(`${appInfoRelative} ${language} App Store metadata contains forbidden content: ${pattern}`)
+			failed = true
+		}
+	}
+	for (const topic of appStoreTopics[language]) {
+		if (!topic.test(description)) {
+			console.error(`${appInfoRelative} ${language} App Store description is missing evergreen topic: ${topic}`)
+			failed = true
+		}
+	}
+}
+
 const screenshotTags = [...appInfo.matchAll(/<screenshot\s+small-thumbnail="([^"]+)">([^<]+)<\/screenshot>/g)]
 if (screenshotTags.length === 0) {
 	console.error(`${appInfoRelative} must declare at least one screenshot pair`)
