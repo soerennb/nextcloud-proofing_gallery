@@ -115,6 +115,12 @@ export interface MediaItem {
 	sourceGalleryTitle?: string
 	metadata?: MediaMetadata
 	playback?: { state: 'source' | 'disabled' | 'pending' | 'processing' | 'ready' | 'failed' | 'unavailable'; playable: boolean }
+	album?: {
+		role: 'shared' | 'group' | 'private'
+		mediaCount: number
+		folderCount: number
+		covers: Array<Pick<MediaItem, 'id' | 'name' | 'mimeType' | 'etag'>>
+	}
 }
 
 export interface IndexedMediaItem extends MediaItem {

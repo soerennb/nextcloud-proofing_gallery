@@ -59,4 +59,5 @@
 	.gallery-app-header__brand img { max-width: 74px; max-height: 30px; }
 	.gallery-app-header > ion-toolbar:not(.gallery-app-header__pager, .gallery-app-header__search) ion-title { max-width: 88px; padding-inline: 6px 2px; }
 	.gallery-app-header ion-buttons ion-button { --padding-start: 5px; --padding-end: 5px; width: 38px; }
+	.gallery-app-header ion-buttons .gallery-app-header__secondary-action { display: none; }
 }

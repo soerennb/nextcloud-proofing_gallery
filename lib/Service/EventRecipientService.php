@@ -63,7 +63,7 @@ final class EventRecipientService {
 		try {
 			$prepared = $this->prepare($gallery, (int)$row['wave_id'], $folderPath, $groupRoots, $name, $email, $locale);
 			if ($row['public_link_id'] !== null) {
-				$this->links->updateEventRecipient($gallery, (int)$row['public_link_id'], $prepared['name'], [...$prepared['sharedRoots'], ...array_column($prepared['groupRoots'], 'path'), $prepared['folderPath']], $prepared['folderPath'], $prepared['locale']);
+				$this->links->updateEventRecipient($gallery, (int)$row['public_link_id'], $prepared['name'], [...$prepared['sharedRoots'], ...array_column($prepared['groupRoots'], 'path'), $prepared['folderPath']], $prepared['folderPath'], $prepared['locale'], groupRoots: array_column($prepared['groupRoots'], 'path'));
 			}
 			$this->repository->updateRecipient((int)$row['wave_id'], $recipientId, $prepared['folderId'], $prepared['folderPath'], $prepared['groupRoots'], $prepared['name'], $prepared['emailCipher'], $prepared['locale'], $this->clock->getTime());
 			$this->record($gallery, $row, $actorUid, 'recipient_edit', 'success');
@@ -99,10 +99,10 @@ final class EventRecipientService {
 		try {
 			$roots = $this->recipientRoots($gallery, $row);
 			if ($mode === 'pin') {
-				$link = $this->links->updateEventRecipient($gallery, (int)$row['public_link_id'], (string)$row['display_name'], $roots['all'], $roots['private'], is_string($row['locale']) ? $row['locale'] : null, $pin);
+				$link = $this->links->updateEventRecipient($gallery, (int)$row['public_link_id'], (string)$row['display_name'], $roots['all'], $roots['private'], is_string($row['locale']) ? $row['locale'] : null, $pin, $roots['groups']);
 			} else {
 				$oldLinkId = (int)$row['public_link_id'];
-				$link = $this->links->createEventRecipientReplacement($gallery, $oldLinkId, (string)$row['display_name'], $roots['all'], $roots['private'], is_string($row['locale']) ? $row['locale'] : null, $pin);
+				$link = $this->links->createEventRecipientReplacement($gallery, $oldLinkId, (string)$row['display_name'], $roots['all'], $roots['private'], is_string($row['locale']) ? $row['locale'] : null, $pin, $roots['groups']);
 				try {
 					$this->repository->replaceLink($recipientId, (int)$link['id'], $this->clock->getTime());
 					$this->links->revoke($gallery, $oldLinkId, $actorUid);
@@ -251,18 +251,19 @@ final class EventRecipientService {
 
 	/**
 	 * @param array<string, mixed> $row
-	 * @return array{all: list<string>, private: string}
+	 * @return array{all: list<string>, private: string, groups: list<string>}
 	 */
 	private function recipientRoots(Gallery $gallery, array $row): array {
 		if ($row['wave_id'] === null) {
 			$private = $this->resolvedFolder($gallery, $row);
 			$link = $row['public_link_id'] === null ? null : ($this->linkMap($gallery)[(int)$row['public_link_id']] ?? null);
 			if ($private['state'] !== 'readable' || $link === null || !is_array($link['allowedRoots'] ?? null)) throw new \InvalidArgumentException('Recipient scope is unavailable');
-			return ['all' => array_values(array_filter($link['allowedRoots'], 'is_string')), 'private' => $private['path']];
+			return ['all' => array_values(array_filter($link['allowedRoots'], 'is_string')), 'private' => $private['path'], 'groups' => []];
 		}
 		$waveId = (int)$row['wave_id']; $recipientId = (int)$row['id'];
 		$private = $this->resolvedRoots($gallery, $waveId, $recipientId, 'private')[0] ?? throw new \InvalidArgumentException('Private event folder is unavailable');
-		return ['all' => [...$this->resolvedRoots($gallery, $waveId, null, 'shared'), ...$this->resolvedRoots($gallery, $waveId, $recipientId, 'group'), $private], 'private' => $private];
+		$groups = $this->resolvedRoots($gallery, $waveId, $recipientId, 'group');
+		return ['all' => [...$this->resolvedRoots($gallery, $waveId, null, 'shared'), ...$groups, $private], 'private' => $private, 'groups' => $groups];
 	}
 
 	/** @return list<string> */

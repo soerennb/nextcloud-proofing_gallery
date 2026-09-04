@@ -1,4 +1,12 @@
 OC.L10N.register("proofing_gallery", {
+  "_%n album_::_%n albums_": [
+    "%n album",
+    "%n albums"
+  ],
+  "_%n folder_::_%n folders_": [
+    "%n folder",
+    "%n folders"
+  ],
   "_%n gallery_::_%n galleries_": [
     "%n gallery",
     "%n galleries"
@@ -145,6 +153,7 @@ OC.L10N.register("proofing_gallery", {
   "Additional group access": "Additional group access",
   "Administrator documentation": "Administrator documentation",
   "After the project is completed": "After the project is completed",
+  "Albums": "Albums",
   "All": "All",
   "All activity": "All activity",
   "All changes are saved": "All changes are saved",
@@ -170,6 +179,7 @@ OC.L10N.register("proofing_gallery", {
   "An upload was accepted in {gallery}": "An upload was accepted in {gallery}",
   "An upload was rejected in {gallery}": "An upload was rejected in {gallery}",
   "Appearance": "Appearance",
+  "Appearance: {theme}": "Appearance: {theme}",
   "Apply": "Apply",
   "Apply design": "Apply design",
   "Apply design to existing galleries": "Apply design to existing galleries",
@@ -560,7 +570,10 @@ OC.L10N.register("proofing_gallery", {
   "Folder view": "Folder view",
   "Folder visibility is assigned": "Folder visibility is assigned",
   "Follow device": "Follow device",
+  "Follow this device": "Follow this device",
   "For a field-wise merge, choose the source of truth for each value.": "For a field-wise merge, choose the source of truth for each value.",
+  "For everyone": "For everyone",
+  "For your group": "For your group",
   "Full frame": "Full frame",
   "Full screen": "Full screen",
   "Fullscreen": "Fullscreen",
@@ -675,6 +688,7 @@ OC.L10N.register("proofing_gallery", {
   "Invited": "Invited",
   "It is shown once and cannot be recovered.": "It is shown once and cannot be recovered.",
   "Item deleted.": "Item deleted.",
+  "Just for you": "Just for you",
   "Keep empty for manual delivery.": "Keep empty for manual delivery.",
   "Keep finished client projects from remaining public indefinitely.": "Keep finished client projects from remaining public indefinitely.",
   "Keyboard shortcuts": "Keyboard shortcuts",
@@ -896,6 +910,7 @@ OC.L10N.register("proofing_gallery", {
   "Open {name}": "Open {name}",
   "Open a moderated inbox where clients can send files.": "Open a moderated inbox where clients can send files.",
   "Open a photo to download it": "Open a photo to download it",
+  "Open album {name}": "Open album {name}",
   "Open Calendar": "Open Calendar",
   "Open Deck card": "Open Deck card",
   "Open folder": "Open folder",
@@ -1212,6 +1227,7 @@ OC.L10N.register("proofing_gallery", {
   "Scheduled deletion cancelled.": "Scheduled deletion cancelled.",
   "Scheduled deletion could not be cancelled.": "Scheduled deletion could not be cancelled.",
   "Search": "Search",
+  "Search albums": "Search albums",
   "Search by gallery title": "Search by gallery title",
   "Search by name": "Search by name",
   "Search domains, galleries or links": "Search domains, galleries or links",

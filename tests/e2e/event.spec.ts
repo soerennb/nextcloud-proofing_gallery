@@ -100,8 +100,40 @@ test('event delivery exposes shared and assigned folders but rejects siblings', 
 	expect(token).toBeTruthy()
 
 	const publicEndpoint = `${baseURL}/index.php/apps/proofing_gallery/public/${token}`
-	const root = await request.get(`${publicEndpoint}/gallery`).then((response) => response.json()) as { items: Array<{ name: string, folder: boolean }> }
+	const root = await request.get(`${publicEndpoint}/gallery`).then((response) => response.json()) as {
+		gallery: { deliveryMode: string }
+		scope: { roots: Array<{ path: string, name: string, role: string }> }
+		items: Array<{ name: string, folder: boolean, album: { role: string, mediaCount: number, folderCount: number, covers: unknown[] } }>
+	}
+	expect(root.gallery.deliveryMode).toBe('event')
 	expect(root.items.map((item) => item.name).sort()).toEqual(['Allgemein', 'Anna'])
+	expect(root.scope.roots).toEqual([
+		{ path: 'Allgemein', name: 'Allgemein', role: 'shared' },
+		{ path: 'Anna', name: 'Anna', role: 'private' },
+	])
+	expect(root.items.find((item) => item.name === 'Allgemein')?.album).toMatchObject({ role: 'shared', mediaCount: 1, folderCount: 0 })
+	expect(root.items.find((item) => item.name === 'Anna')?.album).toMatchObject({ role: 'private', mediaCount: 1, folderCount: 0 })
+
+	await page.goto(new URL(delivery.items[0].link.url).pathname)
+	await expect(page.locator('.event-album').filter({ hasText: 'Allgemein' })).toContainText(/1 (photo|Foto)/)
+	await expect(page.locator('.event-album').filter({ hasText: 'Anna' })).toContainText(/1 (photo|Foto)/)
+	await page.locator('.public-appearance-button').click()
+	await page.locator('.public-appearance-list ion-item').filter({ hasText: /^(Dark|Dunkel)$/ }).click()
+	await expect(page.locator('body')).toHaveAttribute('data-proofing-public-theme', 'dark')
+	await page.reload()
+	await expect(page.locator('body')).toHaveAttribute('data-proofing-public-theme', 'dark')
+	await page.setViewportSize({ width: 390, height: 844 })
+	expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1)
+	const annaAlbum = page.locator('.event-album').filter({ hasText: 'Anna' })
+	await expect(annaAlbum).toBeVisible()
+	await annaAlbum.locator('button').click()
+	await page.locator('.media-tile__open').click()
+	await page.getByRole('dialog', { name: 'anna.png' }).locator('ion-buttons ion-button').last().click()
+	const publicActions = page.locator('ion-action-sheet.proofing-public-overlay').last()
+	await expect(publicActions).toBeVisible()
+	expect(await publicActions.evaluate((element) => getComputedStyle(element).getPropertyValue('--background').trim())).toBe('#1c1c1e')
+	expect(await publicActions.locator('.action-sheet-group').first().evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1)
+	await page.setViewportSize({ width: 1280, height: 844 })
 	const masterRoot = await request.get(`${baseURL}/index.php/apps/proofing_gallery/public/${masterToken}/gallery`).then((response) => response.json()) as { items: Array<{ name: string }> }
 	expect(masterRoot.items).toEqual([])
 	const forbiddenPreview = await request.get(`${publicEndpoint}/preview/${benFileId}/400/300`)

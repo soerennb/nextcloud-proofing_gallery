@@ -170,12 +170,13 @@ final class EventWaveService {
 		try {
 			$pin = $recipient['pin_cipher'] === null ? '' : $this->crypto->decrypt((string)$recipient['pin_cipher']);
 			$privateRoot = $this->resolvedPrivateRoot($gallery, (int)$wave['id'], $recipient);
+			$groupRoots = $this->resolvedRoots($gallery, (int)$wave['id'], (int)$recipient['id'], 'group');
 			$link = $this->links->create($gallery, PublicLinkConfiguration::fromArray([
 				'name' => (string)$recipient['display_name'], 'policy' => $policy, 'startPath' => '',
-				'allowedRoots' => [...$sharedRoots, ...$this->resolvedRoots($gallery, (int)$wave['id'], (int)$recipient['id'], 'group'), $privateRoot], 'viewMode' => 'folder', 'groupDepth' => 1,
+				'allowedRoots' => [...$sharedRoots, ...$groupRoots, $privateRoot], 'viewMode' => 'folder', 'groupDepth' => 1,
 				'publicLocale' => $recipient['locale'], 'password' => $pin, 'expiresAt' => $wave['expires_at'],
 				'reviewEnabled' => in_array($gallery->getPurpose(), ['selection', 'proofing'], true),
-			]), true, $privateRoot);
+			]), true, $privateRoot, $groupRoots);
 			$invitationStatus = (bool)$wave['send_invitations'] ? 'pending' : 'not_requested';
 			$invitedAt = null;
 			if ((bool)$wave['send_invitations'] && $recipient['email_cipher'] !== null) {

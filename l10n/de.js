@@ -1,4 +1,12 @@
 OC.L10N.register("proofing_gallery", {
+  "_%n album_::_%n albums_": [
+    "%n Album",
+    "%n Alben"
+  ],
+  "_%n folder_::_%n folders_": [
+    "%n Ordner",
+    "%n Ordner"
+  ],
   "_%n gallery_::_%n galleries_": [
     "%n Galerie",
     "%n Galerien"
@@ -145,6 +153,7 @@ OC.L10N.register("proofing_gallery", {
   "Additional group access": "Zusätzlicher Gruppenzugriff",
   "Administrator documentation": "Administrationsdokumentation",
   "After the project is completed": "Nach Abschluss des Projekts",
+  "Albums": "Alben",
   "All": "Alle",
   "All activity": "Alle Aktivitäten",
   "All changes are saved": "Alle Änderungen sind gespeichert",
@@ -170,6 +179,7 @@ OC.L10N.register("proofing_gallery", {
   "An upload was accepted in {gallery}": "Ein Upload wurde in {gallery} angenommen",
   "An upload was rejected in {gallery}": "Ein Upload wurde in {gallery} abgelehnt",
   "Appearance": "Erscheinungsbild",
+  "Appearance: {theme}": "Erscheinungsbild: {theme}",
   "Apply": "Anwenden",
   "Apply design": "Design anwenden",
   "Apply design to existing galleries": "Design auf bestehende Galerien anwenden",
@@ -560,7 +570,10 @@ OC.L10N.register("proofing_gallery", {
   "Folder view": "Ordneransicht",
   "Folder visibility is assigned": "Die Sichtbarkeit der Ordner ist festgelegt",
   "Follow device": "Geräteeinstellung verwenden",
+  "Follow this device": "Diesem Gerät folgen",
   "For a field-wise merge, choose the source of truth for each value.": "Wähle für einen feldweisen Abgleich die maßgebliche Quelle jedes Werts.",
+  "For everyone": "Für alle",
+  "For your group": "Für deine Gruppe",
   "Full frame": "Vollformat",
   "Full screen": "Vollbild",
   "Fullscreen": "Vollbild",
@@ -675,6 +688,7 @@ OC.L10N.register("proofing_gallery", {
   "Invited": "Eingeladen",
   "It is shown once and cannot be recovered.": "Es wird nur einmal angezeigt und kann nicht wiederhergestellt werden.",
   "Item deleted.": "Element gelöscht.",
+  "Just for you": "Nur für dich",
   "Keep empty for manual delivery.": "Für eine manuelle Auslieferung leer lassen.",
   "Keep finished client projects from remaining public indefinitely.": "Verhindern Sie, dass abgeschlossene Kundenprojekte unbegrenzt öffentlich bleiben.",
   "Keyboard shortcuts": "Tastaturkürzel",
@@ -896,6 +910,7 @@ OC.L10N.register("proofing_gallery", {
   "Open {name}": "{name} öffnen",
   "Open a moderated inbox where clients can send files.": "Öffnen Sie einen moderierten Eingang, an den Kunden Dateien senden können.",
   "Open a photo to download it": "Öffnen Sie ein Foto, um es herunterzuladen",
+  "Open album {name}": "Album {name} öffnen",
   "Open Calendar": "Kalender öffnen",
   "Open Deck card": "Deck-Karte öffnen",
   "Open folder": "Ordner öffnen",
@@ -1212,6 +1227,7 @@ OC.L10N.register("proofing_gallery", {
   "Scheduled deletion cancelled.": "Die geplante Löschung wurde abgebrochen.",
   "Scheduled deletion could not be cancelled.": "Die geplante Löschung konnte nicht abgebrochen werden.",
   "Search": "Suchen",
+  "Search albums": "Alben durchsuchen",
   "Search by gallery title": "Nach Galerietitel suchen",
   "Search by name": "Nach Namen suchen",
   "Search domains, galleries or links": "Domains, Galerien oder Links durchsuchen",
