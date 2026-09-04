@@ -36,6 +36,11 @@ scan the complete rewritten history before publishing it. The sanitizer removes
 `.agents`, `.beads`, `.claude`, `.codex`, `AGENTS.md`, and `CLAUDE.md` in
 addition to rewriting configured private metadata.
 
+Public documentation assets under `docs/public/` are part of the sanitized
+release surface. Review generated screenshots for fictional data, stable
+layout, and matching full-size/thumbnail pairs before updating App Store
+metadata in `appinfo/info.xml`.
+
 For later updates, use `scripts/prepare-incremental-public-history.sh` with the
 same private metadata inputs and an explicit public commit message. Both scripts
 accept a space-separated list of private author emails in
