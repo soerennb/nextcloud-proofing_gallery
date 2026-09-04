@@ -50,6 +50,12 @@ from the existing public `main`, replaces its working tree with the fully
 sanitized internal end state, and creates exactly one deterministic public sync
 commit. The result must remain a fast-forward of the fetched public branch.
 
+Content alternatives are matched as standalone tokens. This is important when
+a private name is a prefix of the public repository identity: for example,
+`soeren` removes a standalone private name without changing the public
+`soerennb` GitHub and Pages URLs. Email addresses listed in
+`PRIVATE_AUTHOR_EMAIL` are replaced independently.
+
 Run the incremental preparation twice into separate new destinations and
 require identical public head hashes. Review the complete diff, retain a full
 Gitleaks history scan, and push `main` only from one of those prepared clones.
