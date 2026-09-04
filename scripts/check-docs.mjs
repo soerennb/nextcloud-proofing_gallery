@@ -3,6 +3,7 @@ import { dirname, extname, resolve, sep } from 'node:path'
 
 const root = resolve(import.meta.dirname, '..')
 const readmeRelative = 'README.md'
+const securityRelative = 'SECURITY.md'
 const mirrorRelative = 'docs/USER-GUIDE.md'
 const canonicalUserGuideRelative = 'docs/en/user-guide.md'
 const appInfoRelative = 'appinfo/info.xml'
@@ -43,6 +44,7 @@ const documentationRoot = resolve(root, 'docs')
 const documentation = readdirSync(documentationRoot, { recursive: true })
 	.filter(relative => typeof relative === 'string' && relative.endsWith('.md'))
 	.map(relative => `docs/${relative.split(sep).join('/')}`)
+const markdownFiles = [securityRelative, ...documentation]
 let failed = false
 
 function checkLocalLinks(relative, source) {
@@ -65,7 +67,7 @@ function pngDimensions(filename) {
 	return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) }
 }
 
-for (const relative of documentation) {
+for (const relative of markdownFiles) {
 	const file = resolve(root, relative)
 	if (!existsSync(file)) {
 		console.error(`Missing required documentation: ${relative}`)
@@ -190,4 +192,4 @@ for (const relative of required) {
 	}
 }
 if (failed) process.exit(1)
-console.log(`Checked ${documentation.length} documentation files, README links, the synchronized user guide, and ${screenshotTags.length} screenshot pairs.`)
+console.log(`Checked ${markdownFiles.length} Markdown files, README links, the synchronized user guide, and ${screenshotTags.length} screenshot pairs.`)
