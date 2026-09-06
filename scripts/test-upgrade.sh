@@ -22,6 +22,7 @@ upgrade_from_archive_url="${UPGRADE_FROM_ARCHIVE_URL:-}"
 upgrade_from_checksums_url="${UPGRADE_FROM_CHECKSUMS_URL:-}"
 previous_version=""
 baseline_has_legacy_repair="false"
+baseline_has_accent_migration="false"
 
 if [[ -n "${upgrade_from_archive_url}" ]]; then
 	if [[ -z "${upgrade_from_checksums_url}" ]]; then
@@ -55,6 +56,7 @@ if [[ -n "${upgrade_from_archive_url}" ]]; then
 	previous_version="$(php -r '$xml=simplexml_load_file($argv[1]); echo (string)$xml->version;' "${app_source}/appinfo/info.xml")"
 	upgrade_from_ref="verified release archive"
 	[[ -f "${app_source}/lib/Migration/Version000118Date20260806.php" ]] && baseline_has_legacy_repair="true"
+	[[ -f "${app_source}/lib/Migration/Version000128Date20260819.php" ]] && baseline_has_accent_migration="true"
 elif [[ -n "${upgrade_from_ref}" ]]; then
 	previous_version="$(git -C "${repo_dir}" show "${upgrade_from_ref}:appinfo/info.xml" \
 		| php -r '$xml=simplexml_load_string(stream_get_contents(STDIN)); echo (string)$xml->version;')"
@@ -88,6 +90,9 @@ fi
 
 if [[ "${upgrade_from_ref}" != "verified release archive" ]] && git -C "${repo_dir}" cat-file -e "${upgrade_from_ref}:lib/Migration/Version000118Date20260806.php" 2>/dev/null; then
 	baseline_has_legacy_repair="true"
+fi
+if [[ "${upgrade_from_ref}" != "verified release archive" ]] && git -C "${repo_dir}" cat-file -e "${upgrade_from_ref}:lib/Migration/Version000128Date20260819.php" 2>/dev/null; then
+	baseline_has_accent_migration="true"
 fi
 
 cleanup() {
@@ -152,13 +157,14 @@ run_sqlite_retry() {
 }
 
 run_sqlite_retry exec -T --user www-data "${service}" php occ app:enable proofing_gallery
-compose exec -T -e PG_BASELINE_HAS_LEGACY_REPAIR="${baseline_has_legacy_repair}" --user www-data "${service}" php -r '
+compose exec -T -e PG_BASELINE_HAS_LEGACY_REPAIR="${baseline_has_legacy_repair}" -e PG_BASELINE_HAS_ACCENT_MIGRATION="${baseline_has_accent_migration}" --user www-data "${service}" php -r '
 	require "/var/www/html/lib/base.php";
 	$db = \OC::$server->get(\OCP\IDBConnection::class);
 	$config = \OC::$server->get(\OCP\IConfig::class);
-	$config->setAppValue("proofing_gallery", "instanceSettingsV2", json_encode(["branding" => ["accentColor" => "#1f6f8b"]], JSON_THROW_ON_ERROR));
+	$legacyAccent = getenv("PG_BASELINE_HAS_ACCENT_MIGRATION") === "true" ? "#E85D4A" : "#1f6f8b";
+	$config->setAppValue("proofing_gallery", "instanceSettingsV2", json_encode(["branding" => ["accentColor" => $legacyAccent]], JSON_THROW_ON_ERROR));
 	$now = time();
-	$insertGallery = static function (string $slug, string $token, string $status, ?int $archivedAt) use ($db, $now): int {
+	$insertGallery = static function (string $slug, string $token, string $status, ?int $archivedAt) use ($db, $now, $legacyAccent): int {
 		$q = $db->getQueryBuilder();
 		$q->insert("proofing_galleries")->values([
 			"owner_uid" => $q->createNamedParameter("admin"),
@@ -167,7 +173,7 @@ compose exec -T -e PG_BASELINE_HAS_LEGACY_REPAIR="${baseline_has_legacy_repair}"
 			"title" => $q->createNamedParameter("Upgrade sentinel"),
 			"slug" => $q->createNamedParameter($slug),
 			"status" => $q->createNamedParameter($status),
-			"settings" => $q->createNamedParameter(json_encode(["presentation" => ["accentColor" => "#1f6f8b"]], JSON_THROW_ON_ERROR)),
+			"settings" => $q->createNamedParameter(json_encode(["presentation" => ["accentColor" => $legacyAccent]], JSON_THROW_ON_ERROR)),
 			"share_token" => $q->createNamedParameter($token),
 			"created_at" => $q->createNamedParameter($now, \OCP\DB\QueryBuilder\IQueryBuilder::PARAM_INT),
 			"updated_at" => $q->createNamedParameter($now, \OCP\DB\QueryBuilder\IQueryBuilder::PARAM_INT),
@@ -181,6 +187,9 @@ compose exec -T -e PG_BASELINE_HAS_LEGACY_REPAIR="${baseline_has_legacy_repair}"
 	$activeId = $insertGallery("upgrade-active", "upgrade-active-token", "draft", null);
 	$archivedId = $insertGallery("upgrade-archived", "upgrade-archived-token", "archived", $now);
 	$existingId = $insertGallery("upgrade-existing", "upgrade-existing-token", "published", null);
+	$jobs = \OC::$server->get(\OCP\BackgroundJob\IJobList::class);
+	$jobs->add(\OCA\ProofingGallery\BackgroundJob\CleanupGalleryDataJob::class, null);
+	$jobs->add(\OCA\ProofingGallery\BackgroundJob\ContinueCleanupGalleryDataJob::class, null);
 	$insertLink = static function (int $galleryId, string $token, string $name, string $status) use ($db, $now): void {
 		$q = $db->getQueryBuilder();
 		$q->insert("proofing_public_links")->values([
@@ -215,9 +224,26 @@ run_upgrade() {
 
 run_upgrade
 run_upgrade
+status_json="$(compose exec -T --user www-data "${service}" php occ status --output=json)"
+php -r '
+	$status = json_decode(stream_get_contents(STDIN), true, 512, JSON_THROW_ON_ERROR);
+	if (($status["maintenance"] ?? true) || ($status["needsDbUpgrade"] ?? true)) {
+		throw new RuntimeException("Nextcloud remained in maintenance or DB-upgrade state after the app upgrade");
+	}
+' <<<"${status_json}"
 compose exec -T --user www-data "${service}" php -r '
 	require "/var/www/html/lib/base.php";
 	$db = \OC::$server->get(\OCP\IDBConnection::class);
+	$jobs = \OC::$server->get(\OCP\BackgroundJob\IJobList::class);
+	$assertPersistedJob = static function (string $class) use ($jobs): void {
+		$matching = iterator_to_array($jobs->getJobsIterator($class, null, 0));
+		if (count($matching) !== 1 || !($matching[0] instanceof $class)) {
+			$resolved = array_map(static fn (object $job): string => $job::class, $matching);
+			throw new RuntimeException("Persisted background job {$class} was not resolved through Nextcloud DI; found " . json_encode($resolved, JSON_THROW_ON_ERROR));
+		}
+	};
+	$assertPersistedJob(\OCA\ProofingGallery\BackgroundJob\CleanupGalleryDataJob::class);
+	$assertPersistedJob(\OCA\ProofingGallery\BackgroundJob\ContinueCleanupGalleryDataJob::class);
 	foreach (["proofing_presets", "proofing_inv_templates", "proofing_notify_subs", "proofing_notify_queue", "proofing_media_index", "proofing_media_cull", "proofing_public_links", "proofing_link_roots", "proofing_review_rounds", "proofing_ext_resources", "proofing_guest_ratings", "proofing_share_audit", "proofing_video_deriv", "proofing_semantic_idx", "proofing_live_push", "proofing_domains", "proofing_media_scans", "proofing_media_scan_queue", "proofing_purge_requests", "proofing_retention_log", "proofing_event_recipients", "proofing_event_waves", "proofing_pin_handoffs", "proofing_event_roots", "proofing_event_audit"] as $table) {
 		$q = $db->getQueryBuilder();
 		$q->select($q->func()->count())->from($table)->executeQuery()->fetchOne();

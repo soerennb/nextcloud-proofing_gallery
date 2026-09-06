@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.9.1 — 2026-09-06
+
+- fix Nextcloud service registration for cleanup background jobs so upgrades with
+  persisted jobs complete successfully
+- add persisted-background-job upgrade regression coverage and route job,
+  repair, and service changes through upgrade CI
+
 ## 0.9.0 — 2026-09-04
 
 - add guided photographer projects for showcase, delivery, selection, proofing,
