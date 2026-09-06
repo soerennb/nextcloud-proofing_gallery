@@ -4,10 +4,13 @@
 
 ## 0.9.1 — 2026-09-06
 
-- fix Nextcloud service registration for cleanup background jobs so upgrades with
-  persisted jobs complete successfully
-- add persisted-background-job upgrade regression coverage and route job,
-  repair, and service changes through upgrade CI
+- fix upgrades for installations left in maintenance mode by 0.9.0: install 0.9.1
+  and run the normal Nextcloud upgrade again without deleting galleries, links,
+  feedback, or background jobs
+- keep cleanup jobs running reliably after an upgrade so existing galleries can
+  continue their automatic data maintenance
+- add an automated recovery test that reproduces the failed 0.9.0 upgrade and
+  verifies recovery with 0.9.1 on SQLite, MariaDB, and PostgreSQL
 
 ## 0.9.0 — 2026-09-04
 
