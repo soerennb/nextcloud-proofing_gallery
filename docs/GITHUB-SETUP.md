@@ -13,9 +13,11 @@ them.
    `nextcloud`, `gallery`, `photography`, `proofing`, and `vue`.
 2. Enable Issues and Discussions and disable the wiki.
 3. Under Pages, select **GitHub Actions** as the build and deployment source.
-4. Under Actions → General, set the default workflow token to read-only. Permit
-   GitHub-owned actions plus the pinned PHP, Gitleaks, and Anchore actions used
-   by the workflows.
+4. Under Actions → General, set the default workflow token to read-only. Allow
+   only selected actions, permit GitHub-owned and verified actions plus the
+   explicitly listed third-party actions used by the workflows, and require
+   every action to be pinned to a full-length commit SHA. The repository script
+   configures this policy and the workflow-policy check audits workflow changes.
 5. Enable Dependabot alerts and security updates, secret scanning, push
    protection, code scanning, and private vulnerability reporting.
 6. Create a `release` environment with `soerennb` as required reviewer. Allow
@@ -75,10 +77,12 @@ PUBLIC_COMMIT_MESSAGE="release: prepare X.Y.Z" \
 ## Rulesets
 
 Create an active branch ruleset for the default branch that requires linear
-history and blocks deletion and force pushes. Pull requests are encouraged but
-not required, matching the project's selected direct-push policy. Actions still
-run after every push, and a release cannot proceed until its own complete test
-and compatibility gates pass.
+history and blocks deletion and force pushes. Require the `CI Gate` and
+`Workflow policy` status checks for pull requests. Pull requests are encouraged
+but not required for the sanitized-history synchronization path, matching the
+project's selected direct-push policy. Actions still run after every push, and
+a release cannot proceed until its own complete test and compatibility gates
+pass.
 
 Create a second active tag ruleset for `refs/tags/v*` that blocks update and
 deletion. Create release tags only after the version commit is on `main`.
