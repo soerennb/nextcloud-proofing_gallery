@@ -9,6 +9,7 @@ import { expect, request as requestFactory, test } from '@playwright/test'
 const auth = `Basic ${Buffer.from('admin:admin').toString('base64')}`
 const apiHeaders = { Authorization: auth, 'OCS-APIRequest': 'true' }
 const execFileAsync = promisify(execFile)
+const mailpitUrl = process.env.MAILPIT_URL ?? 'http://127.0.0.1:8026'
 
 async function state(): Promise<{ galleryId: number, token: string, folderId: number, largeFolderId: number }> {
 	return JSON.parse(await readFile(path.join(process.cwd(), 'test-results-e2e-state.json'), 'utf8'))
@@ -497,6 +498,7 @@ test('owner upload conflicts can replace a file without retransmitting stale chu
 })
 
 test('parallel guest uploads finalize into the inbox with conflict-free names', async ({ request, baseURL }) => {
+	const guestRequest = await requestFactory.newContext()
 	const stable = await state()
 	const galleries = `${baseURL}/ocs/v2.php/apps/proofing_gallery/api/v1/galleries`
 	const image = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64')
@@ -516,32 +518,33 @@ test('parallel guest uploads finalize into the inbox with conflict-free names', 
 		expect(published.status()).toBe(200)
 		const token = (await published.json() as { gallery: { shareToken: string } }).gallery.shareToken
 		const publicEndpoint = `${baseURL}/index.php/apps/proofing_gallery/public/${token}`
-		const session = await request.post(`${publicEndpoint}/session`, { data: { displayName: 'Parallel uploader' } })
+		const session = await guestRequest.post(`${publicEndpoint}/session`, { data: { displayName: 'Parallel uploader' } })
 		expect(session.status()).toBe(201)
 		const nonce = (await session.json() as { nonce: string }).nonce
 		const headers = { 'Content-Type': 'application/json', 'X-Proofing-Nonce': nonce }
 		const uploads = await Promise.all(Array.from({ length: 3 }, async () => {
-			const initiated = await request.post(`${publicEndpoint}/uploads`, {
+			const initiated = await guestRequest.post(`${publicEndpoint}/uploads`, {
 				headers,
 				data: { filename: 'guest-proof.png', mimeType: 'image/png', size: image.length },
 			})
 			expect(initiated.status()).toBe(201)
 			const upload = await initiated.json() as { id: string }
 			uploadIds.push(upload.id)
-			expect((await request.put(`${publicEndpoint}/uploads/${upload.id}/chunks/0`, {
+			expect((await guestRequest.put(`${publicEndpoint}/uploads/${upload.id}/chunks/0`, {
 				headers: { 'Content-Type': 'application/octet-stream', 'X-Proofing-Nonce': nonce },
 				data: image,
 			})).status()).toBe(200)
 			return upload
 		}))
 
-		const finalized = await Promise.all(uploads.map(upload => request.post(`${publicEndpoint}/uploads/${upload.id}/finalize`, { headers })))
+		const finalized = await Promise.all(uploads.map(upload => guestRequest.post(`${publicEndpoint}/uploads/${upload.id}/finalize`, { headers })))
 		expect(finalized.map(response => response.status())).toEqual([200, 200, 200])
 		const inbox = await request.get(`${galleries}/${galleryId}/inbox?format=json`, { headers: apiHeaders }).then(response => response.json()) as Array<{ upload_id: string; filename: string }>
 		const rows = inbox.filter(row => uploadIds.includes(row.upload_id))
 		expect(rows).toHaveLength(3)
 		expect(new Set(rows.map(row => row.filename)).size).toBe(3)
 	} finally {
+		await guestRequest.dispose()
 		if (galleryId !== null) {
 			for (const uploadId of uploadIds) await request.delete(`${galleries}/${galleryId}/inbox/${uploadId}?format=json`, { headers: apiHeaders })
 			await request.delete(`${galleries}/${galleryId}/publish?format=json`, { headers: apiHeaders })
@@ -1131,26 +1134,26 @@ test('notification subscriptions are opt-in, eligible, deduplicated and scoped o
 			headers: { ...apiHeaders, 'Content-Type': 'application/json' },
 			data: { allowDownloads: false },
 		})
-		await request.delete('http://127.0.0.1:8026/api/v1/messages')
+		await request.delete(`${mailpitUrl}/api/v1/messages`)
 		expect((await request.post(`${galleries}/${secondGalleryId}/invite?format=json`, {
 			headers: { ...apiHeaders, 'Content-Type': 'application/json' },
 			data: { recipient: 'client@example.test', message: '<b>Literal invitation text</b>' },
 		})).status()).toBe(202)
-		const invitationMailbox = await request.get('http://127.0.0.1:8026/api/v1/messages').then(response => response.json()) as {
+		const invitationMailbox = await request.get(`${mailpitUrl}/api/v1/messages`).then(response => response.json()) as {
 			count: number; messages: Array<{ ID: string; Subject: string }>
 		}
 		expect(invitationMailbox.count).toBe(1)
 		expect(invitationMailbox.messages[0].Subject).toContain('hat')
-		const invitationMail = await request.get(`http://127.0.0.1:8026/api/v1/message/${invitationMailbox.messages[0].ID}`).then(response => response.json()) as { Text: string; HTML: string }
+		const invitationMail = await request.get(`${mailpitUrl}/api/v1/message/${invitationMailbox.messages[0].ID}`).then(response => response.json()) as { Text: string; HTML: string }
 		expect(invitationMail.Text).toContain('<b>Literal invitation text</b>')
 		expect(invitationMail.HTML).not.toContain('<b>Literal invitation text</b>')
 		expect(invitationMail.HTML).toContain('&lt;b&gt;Literal invitation text&lt;/b&gt;')
 
-		await request.delete('http://127.0.0.1:8026/api/v1/messages')
+		await request.delete(`${mailpitUrl}/api/v1/messages`)
 		// Other serial scenarios can leave due digests queued even though their
 		// mailbox is empty. Drain them before observing this scenario's message.
 		await runDigestJob()
-		await request.delete('http://127.0.0.1:8026/api/v1/messages')
+		await request.delete(`${mailpitUrl}/api/v1/messages`)
 		const endpoint = (suffix: string) => `${baseURL}/index.php/apps/proofing_gallery/public/${stable.token}/${suffix}`
 		const media = await request.get(endpoint('gallery')).then(response => response.json()) as { items: Array<{ id: number; folder: boolean }> }
 		const file = media.items.find(item => !item.folder)
@@ -1162,17 +1165,17 @@ test('notification subscriptions are opt-in, eligible, deduplicated and scoped o
 		})).status()).toBe(200)
 
 		await runDigestJob()
-		let mailbox = await request.get('http://127.0.0.1:8026/api/v1/messages').then(response => response.json()) as {
+		let mailbox = await request.get(`${mailpitUrl}/api/v1/messages`).then(response => response.json()) as {
 			count: number; messages: Array<{ ID: string; Subject: string }>
 		}
 		let ownMessages = mailbox.messages.filter(message => message.Subject.includes('Aktualisierungen für „E2E Gallery“'))
 		expect(ownMessages).toHaveLength(1)
 		await runDigestJob()
-		mailbox = await request.get('http://127.0.0.1:8026/api/v1/messages').then(response => response.json()) as typeof mailbox
+		mailbox = await request.get(`${mailpitUrl}/api/v1/messages`).then(response => response.json()) as typeof mailbox
 		ownMessages = mailbox.messages.filter(message => message.Subject.includes('Aktualisierungen für „E2E Gallery“'))
 		expect(ownMessages).toHaveLength(1)
 
-		const message = await request.get(`http://127.0.0.1:8026/api/v1/message/${ownMessages[0]!.ID}`).then(response => response.json()) as { Text: string }
+		const message = await request.get(`${mailpitUrl}/api/v1/message/${ownMessages[0]!.ID}`).then(response => response.json()) as { Text: string }
 		const unsubscribePath = message.Text.match(/http:\/\/localhost(\/index\.php\/apps\/proofing_gallery\/notifications\/unsubscribe\/[A-Za-z0-9]{48})/)?.[1]
 		expect(unsubscribePath).toBeDefined()
 		expect((await request.get(`${baseURL}${unsubscribePath}`)).status()).toBe(200)
