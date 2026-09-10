@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- separate general feedback and pin conversations beside the image without
+  dimming the artwork, with labelled review colors and localized comment headers
+- attribute signed-in reviews to Nextcloud accounts while retaining guest
+  authorship, private ratings, link restrictions, and private selection updates
+- identify pin replies by their root comment rather than matching coordinates;
+  retain conversations when their initial comment is deleted
+- invalidate live collaboration cursors after account or guest data erasure so
+  open viewers refresh without exposing deleted identity data
+- keep annotations attached during zoom and support bounded touch panning
+- add account attribution and private event recipient migrations; complete the
+  database upgrade before serving the updated application
+- accept empty settings during user migration and fail migration smoke checks
+  with a nonzero exit status
+
 ## 0.9.1 — 2026-09-06
 
 - fix upgrades for installations left in maintenance mode by 0.9.0: install 0.9.1
