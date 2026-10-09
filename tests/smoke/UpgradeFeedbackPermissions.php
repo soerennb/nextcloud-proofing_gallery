@@ -45,10 +45,13 @@ if ($mode === 'seed') {
 	$qb = $db->getQueryBuilder();
 	$link = QueryResult::rows($qb->select('*')->from('proofing_public_links')->where($qb->expr()->eq('token', $qb->createNamedParameter('upgrade-existing-token')))->executeQuery())[0];
 	unset($gallery['id'], $link['id']);
-	foreach (['inherit', 'custom', 'event', 'comments-off', ...array_map(static fn (int $index): string => 'batch-' . $index, range(1, 201))] as $case) {
+	$hasDeliveryMode = array_key_exists('delivery_mode', $gallery);
+	$cases = ['inherit', 'custom', ...($hasDeliveryMode ? ['event'] : []), 'comments-off', ...array_map(static fn (int $index): string => 'batch-' . $index, range(1, 201))];
+	$config->setAppValue('proofing_gallery', 'upgradeFeedbackFixtureCount', (string)(count($cases) + 1));
+	foreach ($cases as $case) {
 		$gallery['settings'] = json_encode(GallerySettings::fromArray(['mode' => 'collaboration', 'review' => $case === 'comments-off' ? array_replace($feedback, ['comments' => false]) : $feedback]), JSON_THROW_ON_ERROR);
 		$gallery['slug'] = 'upgrade-feedback-' . $case;
-		$gallery['delivery_mode'] = $case === 'event' ? 'event' : 'standard';
+		if ($hasDeliveryMode) $gallery['delivery_mode'] = $case === 'event' ? 'event' : 'standard';
 		$galleryId = $insert('proofing_galleries', $gallery);
 		$link['gallery_id'] = $galleryId;
 		$link['token'] = 'upgrade-feedback-' . $case;
@@ -61,7 +64,7 @@ if ($mode === 'seed') {
 			$insert('proofing_public_links', $link);
 		}
 	}
-	echo "Seeded feedback inheritance, custom restrictions, event link and administrative choice {$choice}.\n";
+	echo "Seeded feedback inheritance, custom restrictions, supported event cases and administrative choice {$choice}.\n";
 	exit(0);
 }
 
@@ -72,7 +75,7 @@ if ($choice === 'absent' && array_key_exists('guestRatings', $document['features
 $qb = $db->getQueryBuilder();
 $rows = QueryResult::rows($qb->select('token', 'policy', 'feedback_policy_mode')->from('proofing_public_links')
 	->where($qb->expr()->like('token', $qb->createNamedParameter('upgrade-feedback-%')))->executeQuery());
-if (count($rows) !== 206) throw new RuntimeException('Feedback upgrade fixtures disappeared');
+if (count($rows) !== (int)$config->getAppValue('proofing_gallery', 'upgradeFeedbackFixtureCount', '206')) throw new RuntimeException('Feedback upgrade fixtures disappeared');
 foreach ($rows as $row) {
 	$case = substr((string)$row['token'], strlen('upgrade-feedback-'));
 	$expectedMode = in_array($case, ['custom', 'event', 'secondary'], true) ? 'custom' : 'inherit';
@@ -80,4 +83,4 @@ foreach ($rows as $row) {
 	$expectedPolicy = $case === 'custom' ? $customPolicy : ($case === 'comments-off' ? array_replace($inheritedPolicy, ['comments' => false]) : $inheritedPolicy);
 	if (json_decode((string)$row['policy'], true, flags: JSON_THROW_ON_ERROR) !== $expectedPolicy) throw new RuntimeException('Upgrade changed link rights: ' . $case);
 }
-echo "Feedback upgrade preserves administrative choices and 206 link policies across multiple batches.\n";
+echo 'Feedback upgrade preserves administrative choices and ' . count($rows) . " link policies across multiple batches.\n";

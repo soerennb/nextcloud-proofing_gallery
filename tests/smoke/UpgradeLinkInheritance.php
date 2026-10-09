@@ -35,9 +35,12 @@ if ($mode === 'seed') {
 	$link = QueryResult::rows($qb->select('*')->from('proofing_public_links')->where($qb->expr()->eq('token', $qb->createNamedParameter('upgrade-existing-token')))->executeQuery())[0];
 	unset($gallery['id'], $link['id']);
 	$expected = [];
-	foreach (['inherit', 'permissions-only', 'navigation-only', 'custom', 'auto', 'secondary', 'event', 'multi', 'invalid-policy', 'invalid-settings', ...array_map(static fn (int $i): string => 'batch-' . $i, range(1, 201))] as $case) {
+	$hasDeliveryMode = array_key_exists('delivery_mode', $gallery);
+	$hasScopes = array_key_exists('scope_mode', $link) && array_key_exists('allowed_roots', $link);
+	$cases = ['inherit', 'permissions-only', 'navigation-only', 'custom', 'auto', 'secondary', ...($hasDeliveryMode ? ['event'] : []), ...($hasScopes ? ['multi'] : []), 'invalid-policy', 'invalid-settings', ...array_map(static fn (int $i): string => 'batch-' . $i, range(1, 201))];
+	foreach ($cases as $case) {
 		$gallery['slug'] = 'upgrade-inheritance-' . $case;
-		$gallery['delivery_mode'] = $case === 'event' ? 'event' : 'standard';
+		if ($hasDeliveryMode) $gallery['delivery_mode'] = $case === 'event' ? 'event' : 'standard';
 		$gallery['settings'] = $case === 'invalid-settings' ? '{' : json_encode(GallerySettings::fromArray([
 			'delivery' => ['downloadScope' => 'all', 'guestUploads' => true], 'metadata' => ['publicFields' => ['copyright']],
 			'navigation' => ['recursive' => false, 'groupBy' => 'folder', 'groupDepth' => 3],
@@ -45,8 +48,10 @@ if ($mode === 'seed') {
 		$link['gallery_id'] = $insert('proofing_galleries', $gallery);
 		$link['token'] = 'upgrade-inheritance-' . $case;
 		$link['is_primary'] = $case !== 'secondary';
-		$link['scope_mode'] = $case === 'multi' ? 'nodes' : 'legacy';
-		$link['allowed_roots'] = $case === 'multi' ? '["A"]' : null;
+		if ($hasScopes) {
+			$link['scope_mode'] = $case === 'multi' ? 'nodes' : 'legacy';
+			$link['allowed_roots'] = $case === 'multi' ? '["A"]' : null;
+		}
 		$link['view_mode'] = in_array($case, ['navigation-only', 'custom', 'auto'], true) ? 'recursive' : 'folder';
 		$link['group_depth'] = in_array($case, ['auto', 'invalid-policy', 'invalid-settings'], true) ? 0 : (in_array($case, ['navigation-only', 'custom'], true) ? 2 : 3);
 		$link['policy'] = $case === 'invalid-policy' ? '{' : json_encode(in_array($case, ['permissions-only', 'custom'], true) ? $restricted : $policy, JSON_THROW_ON_ERROR);
@@ -58,7 +63,7 @@ if ($mode === 'seed') {
 			'navigation_policy_mode' => in_array($case, ['navigation-only', 'custom', 'auto', 'secondary', 'event', 'multi'], true) || $unclear ? 'custom' : 'inherit'];
 	}
 	$config->setAppValue('proofing_gallery', 'upgradeInheritanceFixtures', json_encode($expected, JSON_THROW_ON_ERROR));
-	echo "Seeded 211 independent inheritance fixtures with legacy automatic depths and invalid data.\n";
+	echo 'Seeded ' . count($expected) . " independent inheritance fixtures with legacy automatic depths and invalid data.\n";
 	exit(0);
 }
 $expected = json_decode($config->getAppValue('proofing_gallery', 'upgradeInheritanceFixtures'), true, flags: JSON_THROW_ON_ERROR);
@@ -72,4 +77,4 @@ foreach ($rows as $row) {
 		if ($key === 'group_depth' ? (int)$row[$key] !== $value : $row[$key] !== $value) throw new RuntimeException('Changed inheritance fixture: ' . $row['token'] . ' / ' . $key);
 	}
 }
-echo "Link inheritance upgrade preserves 211 policies and scopes, classifies each area and freezes automatic depths.\n";
+echo 'Link inheritance upgrade preserves ' . count($rows) . " policies and scopes, classifies each area and freezes automatic depths.\n";
