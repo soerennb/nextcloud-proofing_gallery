@@ -691,6 +691,12 @@
 	box-shadow: 0 0 0 2px rgb(0 0 0 / 35%);
 }
 
+.kiosk-photo-banner { position: sticky; z-index: 17; top: 8px; display: flex; align-items: center; gap: 10px; margin: 12px auto; width: min(640px, calc(100% - 24px)); padding: 12px 14px; border: 1px solid var(--gallery-border); border-radius: 8px; background: var(--gallery-surface); color: var(--gallery-text); box-shadow: 0 2px 8px rgb(0 0 0 / 14%); }
+
+.kiosk-photo-banner__spinner { flex: none; width: 18px; height: 18px; border: 2px solid var(--gallery-border); border-top-color: currentColor; border-radius: 50%; animation: kiosk-photo-spin 0.9s linear infinite; }
+@keyframes kiosk-photo-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .kiosk-photo-banner__spinner { animation: none; } }
+
 .continuation-banner { position: fixed; z-index: 18; inset-inline-end: 12px; bottom: max(12px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 24px); padding: 10px 12px; border: 1px solid var(--gallery-border); border-radius: 8px; background: var(--gallery-surface); color: var(--gallery-text); box-shadow: 0 2px 8px rgb(0 0 0 / 14%); }
 
 .continuation-banner button { min-height: 34px; border: 1px solid var(--gallery-border); border-radius: 2px; background: transparent; color: inherit; cursor: pointer; }

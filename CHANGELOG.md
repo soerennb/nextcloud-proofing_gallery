@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- let Fotobox kiosks show and print a photo's QR code before uploading it:
+  galleries return a `photoLink`, and the guest page waits for the photo and
+  opens it once it arrives
+
 ## 0.12.0 — 2026-10-09
 
 - preserve separately configured primary-link download, upload, export, metadata

@@ -20,6 +20,7 @@ import { usePublicGalleryNavigation } from './composables/usePublicGalleryNaviga
 import { usePublicGalleryPage } from './composables/usePublicGalleryPage.ts'
 import { usePublicCollaboration } from './composables/usePublicCollaboration.ts'
 import { usePublicLiveUpdates } from './composables/usePublicLiveUpdates.ts'
+import PublicKioskPhotoNotice from './components/PublicKioskPhotoNotice.vue'
 import { usePublicAppearance } from './composables/usePublicAppearance.ts'
 const PublicGalleryControls = defineAsyncComponent(() => import('./components/PublicGalleryControls.vue'))
 const PublicLightbox = defineAsyncComponent(() => import('./components/PublicLightbox.vue'))
@@ -483,6 +484,7 @@ function groupLabel(group: string | undefined): string {
 						:total-label="openerTotalLabel"
 						:settings="settings"
 						:hero-url="headerHeroUrl" />
+					<PublicKioskPhotoNotice :endpoint="publicEndpoint" :enabled="!isStaticPreview" />
 					<div v-if="continueVisible" class="continuation-banner" role="status">
 						<span>{{ t('proofing_gallery', 'Continue where you left off?') }}</span>
 						<button type="button" @click="continueViewing">
