@@ -1,4 +1,4 @@
-:global(#content.app-proofing_gallery > #proofing_gallery_public) {
+:global(#content > #proofing_gallery_public) {
 	min-width: 0;
 	min-height: 100dvh;
 	flex: 1 1 auto;
@@ -558,7 +558,8 @@
 	outline-offset: -1px;
 }
 
-.media-tile--selected {
+.media-tile--selected,
+.media-tile--selected:is(:hover, :focus-within) {
 	outline: 5px solid var(--gallery-accent);
 	outline-offset: -5px;
 }
@@ -665,6 +666,7 @@
 	padding: 4px 7px;
 	border-radius: 4px;
 	background: rgb(0 0 0 / 72%);
+	color: #fff;
 	font-size: 11px;
 }
 
@@ -684,10 +686,18 @@
 	cursor: pointer;
 }
 
-.media-tile__select--active {
+/* Nextcloud core restyles focused/hovered buttons; keep the selection state stable. */
+.media-tile__select:is(:hover, :focus, :active) {
+	border-color: #fff;
+	background: rgb(0 0 0 / 72%);
+	color: #fff;
+}
+
+.media-tile__select--active,
+.media-tile__select--active:is(:hover, :focus, :active) {
 	border-color: var(--gallery-accent);
 	background: var(--gallery-accent);
-	color: #080808;
+	color: var(--proofing-public-accent-contrast, #fff);
 	box-shadow: 0 0 0 2px rgb(0 0 0 / 35%);
 }
 
