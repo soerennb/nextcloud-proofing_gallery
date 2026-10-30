@@ -10,7 +10,7 @@
 
 ## Local development and UI diagnosis
 
-- Use `make dev-up` as the canonical local stack. It starts Nextcloud 34, MariaDB, Redis, cron, and Mailpit with this repository bind-mounted as the app.
+- Use `make dev-up` as the canonical local stack. It starts Nextcloud 35, MariaDB, Redis, cron, and Mailpit with this repository bind-mounted as the app.
 - After Vue or CSS changes, run `npm run build`. Run `npm run build:l10n` first when source localization strings changed or were added.
 - Restart Nextcloud with `docker compose restart nextcloud` after changing public PHP routes, templates, or controller constructors so PHP OPcache cannot serve stale code.
 - Prefer Chrome DevTools/CDP for quick JavaScript, network, DOM, computed-style, geometry, hit-testing, and responsive-layout diagnosis. Use an isolated agent-owned browser context and close it completely afterward; stale public-gallery tabs can keep polling obsolete share tokens.

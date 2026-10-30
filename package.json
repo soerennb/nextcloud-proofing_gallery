@@ -51,7 +51,6 @@
     "@nextcloud/dialogs": "^7.5.0",
     "@nextcloud/event-bus": "^3.3.3",
     "@nextcloud/files": "^4.1.1",
-    "@nextcloud/files-legacy": "npm:@nextcloud/files@^3.13.0",
     "@nextcloud/initial-state": "^3.0.0",
     "@nextcloud/l10n": "^3.3.0",
     "@nextcloud/router": "^3.2.0",
@@ -91,7 +90,7 @@
     "yaml": "^2.9.1"
   },
   "engines": {
-    "node": "^24.21.0",
+    "node": "^24.22.1",
     "npm": "^11.3.0"
   }
 }
