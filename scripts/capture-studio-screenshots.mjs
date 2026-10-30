@@ -142,8 +142,8 @@ try {
 		await publicPage.locator('ion-modal.collaboration-sheet').waitFor()
 		await publicPage.getByRole('button', { name: 'Send files', exact: true }).waitFor()
 		await shot(publicPage, 'public-upload-desktop')
-		await publicContext.close()
 	}
+	await publicContext.close()
 
 	const mobileContext = await browser.newContext({ viewport: { width: 430, height: 932 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1, locale: 'en-US', colorScheme: 'dark', reducedMotion: 'no-preference' })
 	const mobilePage = await mobileContext.newPage()
@@ -240,7 +240,6 @@ try {
 		await shot(adminPage, 'admin-security-desktop')
 		await adminContext.close()
 	}
-
 
 	await writeFile(path.join(output, 'capture-report.json'), `${JSON.stringify({ capturedAt: new Date().toISOString(), failures }, null, 2)}\n`)
 	if (failures.length) throw new Error(`Browser errors detected: ${JSON.stringify(failures)}`)
