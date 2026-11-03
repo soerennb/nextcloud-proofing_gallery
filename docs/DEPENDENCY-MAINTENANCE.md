@@ -32,7 +32,7 @@ level-two preprocessing, WebDAV basename filtering, Glob file discovery and
 EditorConfig matching. Full frontend gates additionally exercise ESLint and
 the TypeScript tooling. No advisory exemptions are added.
 
-The separate routine updates retain magic-string 1.4.4, PHPStan 2.3.2,
+The separate routine updates retain magic-string 1.4.5, PHPStan 2.3.2,
 CodeQL Action 4.39.1 and zizmor-action 0.8.0.
 
 ## October 2026 maintenance
