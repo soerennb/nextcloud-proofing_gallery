@@ -48,9 +48,6 @@ level-two preprocessing, WebDAV basename filtering, Glob file discovery and
 EditorConfig matching. Full frontend gates additionally exercise ESLint and
 the TypeScript tooling. No advisory exemptions are added.
 
-The separate routine updates retain magic-string 1.4.5, PHPStan 2.3.2,
-CodeQL Action 4.39.1 and zizmor-action 0.8.0.
-
 ## October 2026 maintenance
 
 The security refresh combines the markdown-it 15.0.3 and follow-redirects
@@ -61,8 +58,9 @@ exceptions to the full audit.
 
 The October frontend toolchain adopted jsdom 30 and TypeScript 6.0.3 on the
 retained Node 24.22.1 baseline. The unused `baseUrl` option was removed instead
-of suppressing its deprecation. Dependabot may update jsdom normally, while TypeScript 6.1 and
-later remain excluded until the Vue and lint tooling support them. The stable
+of suppressing its deprecation. Dependabot may update jsdom normally, while
+TypeScript 6.1 and later remain excluded until the Vue and lint tooling support
+them. The stable
 Nextcloud Vite configuration still requires Vite 7; do not adopt the Vite 8
 configuration while it is only available as a prerelease.
 
