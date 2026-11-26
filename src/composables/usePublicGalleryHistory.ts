@@ -13,9 +13,11 @@ export function usePublicGalleryHistory(options: {
 }) {
 	const applyingHistory = ref(false)
 	let generation = 0
-	let closingPhotoEntry = false
+	// A pending history.back() suppresses repeat closes until popstate arrives or this window expires.
+	const CLOSE_PENDING_MS = 1000
+	let closePendingUntil = 0
 	async function historyChanged() {
-		closingPhotoEntry = false
+		closePendingUntil = 0
 		const request = ++generation
 		applyingHistory.value = true
 		try {
@@ -46,10 +48,9 @@ export function usePublicGalleryHistory(options: {
 			updateLocation('replace')
 			return
 		}
-		if (!closingPhotoEntry) {
-			closingPhotoEntry = true
-			window.history.back()
-		}
+		if (Date.now() < closePendingUntil) return
+		closePendingUntil = Date.now() + CLOSE_PENDING_MS
+		window.history.back()
 	}
 	onMounted(() => { if (options.enabled) window.addEventListener('popstate', historyChanged) })
 	onBeforeUnmount(() => { generation++; window.removeEventListener('popstate', historyChanged) })
