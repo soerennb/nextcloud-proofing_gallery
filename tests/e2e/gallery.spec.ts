@@ -1047,7 +1047,10 @@ test('large mobile masonry stays reachable and responds to a touch swipe', async
 	await expect(shell).toBeVisible()
 	const mobileFilmstrip = page.getByRole('navigation', { name: 'Photo filmstrip' })
 	await expect(mobileFilmstrip).toBeVisible()
-	await expect(shell.locator('.lightbox-nav')).toHaveCount(0)
+	// Arrows are visually hidden on phones but stay focusable for keyboard and screen-reader users.
+	await expect(shell.locator('.lightbox-nav')).toHaveCount(2)
+	await expect(shell.getByRole('button', { name: 'Next photo', exact: true })).toBeAttached()
+	await expect.poll(async () => (await shell.locator('.lightbox-nav--next').boundingBox())?.width ?? 0).toBeLessThanOrEqual(1)
 	await expect.poll(async () => (await mobileFilmstrip.boundingBox())?.width ?? 0).toBeGreaterThan(360)
 	const activeImage = page.locator(`.pswp__img[alt="${firstName}"]`)
 	const lightboxActions = page.locator('ion-action-sheet.lightbox-action-sheet').last()

@@ -498,7 +498,7 @@ async function setGuestRating(rating: number, pick = activeGuestRating.value.pic
 		</button>
 
 		<div ref="controls" class="lightbox-controls" :inert="compactLayout && chromeHidden">
-			<IonButton v-for="button in !compactLayout && (mediaItems.length > 1 || paging?.before || paging?.after) ? navigationButtons : []"
+			<IonButton v-for="button in (mediaItems.length > 1 || paging?.before || paging?.after) ? navigationButtons : []"
 				:key="button.position"
 				class="lightbox-nav"
 				:class="`lightbox-nav--${button.position}`"
