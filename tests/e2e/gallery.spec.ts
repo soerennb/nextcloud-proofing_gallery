@@ -1170,6 +1170,51 @@ test('continuous scrolling keeps the public link and lightbox across gallery pag
 	}
 })
 
+test('continuous scrolling shows files added after an earlier batch was cached', async ({ request, baseURL }) => {
+	test.setTimeout(90_000)
+	const headers = { Authorization: `Basic ${Buffer.from('admin:admin').toString('base64')}`, 'OCS-APIRequest': 'true' }
+	const dav = `${baseURL}/remote.php/dav/files/admin/ContinuousCache-${Date.now()}`
+	const galleries = `${baseURL}/ocs/v2.php/apps/proofing_gallery/api/v1/galleries`
+	const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEdR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64')
+	let galleryId: number | undefined
+	try {
+		expect((await request.fetch(dav, { method: 'MKCOL', headers })).status()).toBe(201)
+		for (const name of ['b-01.png', 'b-02.png', 'b-03.png']) {
+			expect((await request.put(`${dav}/${name}`, { headers: { ...headers, 'Content-Type': 'image/png' }, data: png })).status()).toBe(201)
+		}
+		const properties = await request.fetch(dav, {
+			method: 'PROPFIND',
+			headers: { ...headers, Depth: '0' },
+			data: '<?xml version="1.0"?><d:propfind xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns"><d:prop><oc:fileid/></d:prop></d:propfind>',
+		})
+		const folderId = Number((await properties.text()).match(/<(?:oc:)?fileid>(\d+)<\/(?:oc:)?fileid>/)?.[1])
+		expect(folderId).toBeGreaterThan(0)
+		const created = await request.post(`${galleries}?format=json`, {
+			headers, data: { folderId, title: 'Continuous cache test', purpose: 'showcase', settings: { publicLocale: 'en' } },
+		})
+		expect(created.ok()).toBe(true)
+		galleryId = (await created.json() as { id: number }).id
+		const published = await request.post(`${galleries}/${galleryId}/publish?format=json`, { headers, data: {} })
+		expect(published.ok()).toBe(true)
+		const { gallery } = await published.json() as { gallery: { revision: number; shareToken: string } }
+		const updated = await request.put(`${galleries}/${galleryId}?format=json`, {
+			headers, data: { expectedRevision: gallery.revision, settings: { navigation: { browsingMode: 'scroll' } } },
+		})
+		expect(updated.ok()).toBe(true)
+		const firstBatch = `${baseURL}/apps/proofing_gallery/public/${gallery.shareToken}/gallery?limit=48&page=1`
+		const cached = await (await request.get(firstBatch)).json() as { items: Array<{ name: string }> }
+		expect(cached.items.map(item => item.name)).toEqual(['b-01.png', 'b-02.png', 'b-03.png'])
+
+		expect((await request.put(`${dav}/a-new.png`, { headers: { ...headers, 'Content-Type': 'image/png' }, data: png })).status()).toBe(201)
+		const refreshed = await (await request.get(firstBatch)).json() as { items: Array<{ name: string }>; total: number }
+		expect(refreshed.total).toBe(4)
+		expect(refreshed.items[0]?.name).toBe('a-new.png')
+	} finally {
+		if (galleryId) await request.delete(`${galleries}/${galleryId}?format=json`, { headers })
+		await request.delete(dav, { headers })
+	}
+})
+
 test('native upload picker applies rename, replacement and skip decisions', async ({ page, request, baseURL }) => {
 	const headers = { Authorization: `Basic ${Buffer.from('admin:admin').toString('base64')}`, 'OCS-APIRequest': 'true' }
 	const dav = `${baseURL}/remote.php/dav/files/admin/Dialogs8-${Date.now()}`
