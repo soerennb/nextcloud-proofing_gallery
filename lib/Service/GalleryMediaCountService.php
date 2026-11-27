@@ -166,18 +166,23 @@ final class GalleryMediaCountService {
 					try { $page = $this->reader->page($root, $path, $after, $budget); }
 					catch (NotFoundException|NotPermittedException) { $this->counts->advance((int)$folder['id'], 0, true); continue; }
 					$budget -= $page['examined'];
-					// One existence query per page; a file mount is already the current queued node.
+					// Plain files are reachable from exactly one listing, so they are counted directly. Mount
+					// points are queued: the same file can be reachable through a mount and its parent listing.
+					$relatives = [];
+					foreach ($page['items'] as $node) $relatives[(int)$node->getId()] = $this->reader->relativePath($root, $node);
 					$pending = [];
 					foreach ($page['items'] as $node) {
 						if ($node instanceof File && $folderId === (int)$node->getId()) continue;
-						$pending[] = ['file_id' => (int)$node->getId(), 'path' => $this->reader->relativePath($root, $node), 'done' => $node instanceof File];
+						if ($node instanceof File && !in_array($relatives[(int)$node->getId()], $mountPaths, true)) continue;
+						$pending[] = ['file_id' => (int)$node->getId(), 'path' => $relatives[(int)$node->getId()], 'done' => $node instanceof File];
 					}
 					$queued = $this->counts->enqueueMany($id, $generation, $pending);
 					$pageImages = 0; $pageVideos = 0; $pageWitness = null;
 					foreach ($page['items'] as $node) {
 						$isFile = $node instanceof File;
 						$isCurrent = $isFile && $folderId === (int)$node->getId();
-						if (!$isCurrent && !isset($queued[(int)$node->getId()])) continue;
+						$isPlainFile = $isFile && !in_array($relatives[(int)$node->getId()], $mountPaths, true);
+						if (!$isPlainFile && !$isCurrent && !isset($queued[(int)$node->getId()])) continue;
 						// A duplicate listing entry must not count the same file twice.
 						unset($queued[(int)$node->getId()]);
 						if (!$isFile) continue;
