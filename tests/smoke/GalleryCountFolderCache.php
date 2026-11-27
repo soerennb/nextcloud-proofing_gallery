@@ -101,15 +101,21 @@ try {
 	$a->get('a1.jpg')->move($c->getPath() . '/.hidden/a1.jpg');
 	$check('move a file into a hidden folder');
 
+	$cId = (int)$c->getId();
 	$folder->get('C')->delete();
 	$check('delete C');
+	$assert(!isset($folderRows->all($id)[$cId]), 'The row of the deleted folder C was kept');
 
 	$folder->get('top.jpg')->delete();
 	$check('delete a root file');
 	$state = $hits();
 	$assert(($state[(int)$a->getId()] ?? false) && ($state[(int)$b->getId()] ?? false), 'A root-only change walked unchanged subfolders');
+	// Deep sits below the cache hit B and was not walked; its row must stay for the next change in B.
+	$assert(isset($folderRows->all($id)[(int)$deep->getId()]), 'The row below a cache hit was removed');
+	$b->get('Deep')->newFile('d4.jpg', $jpeg);
+	$check('add below a previously cached subtree');
 
-	echo "Subtree count cache matched the oracle through add, delete, rename, move and hidden moves, with unchanged folders taken from the cache.\n";
+	echo "Subtree count cache matched the oracle through add, delete, rename, move and hidden moves, with unchanged folders taken from the cache and orphaned rows removed.\n";
 } finally {
 	if ($gallery !== null) {
 		$purge = $server->get(PurgeRepository::class);

@@ -235,7 +235,12 @@ final class GalleryMediaCountService {
 			$this->counts->update($id, ['state' => 'updating', 'generation' => (string)$row['generation'], 'scan_revision' => (int)$row['scan_revision'], 'source_signature' => $signature, 'working_images' => $images, 'working_videos' => $videos, 'working_witness' => $witness, 'collection_cursor' => $cursor, 'updated_at' => $now]);
 			if ($complete) {
 				$complete = $this->counts->publish($id, (string)$row['generation'], (int)$row['scan_revision'], $images, $videos, $witness, $now);
-				if ($complete) $this->counts->clearQueue($id);
+				if ($complete) {
+					$this->counts->clearQueue($id);
+					// Rows of deleted, moved-out or rebound folders are no longer reachable from this walk.
+					$orphans = CountTree::orphans(array_map(static fn (array $folderRow): array => [...$folderRow, 'hit' => self::flag($folderRow['hit'])], $this->folderCounts->all($id)), (string)$row['generation']);
+					if ($orphans !== []) $this->folderCounts->deleteMany($id, $orphans);
+				}
 			}
 			$this->db->commit();
 			return $complete;
