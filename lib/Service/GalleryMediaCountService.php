@@ -9,6 +9,8 @@ use OCA\ProofingGallery\Db\CollectionRepository;
 use OCA\ProofingGallery\Db\Gallery;
 use OCA\ProofingGallery\Db\GalleryMapper;
 use OCA\ProofingGallery\Db\GalleryMediaCountRepository;
+use OCA\ProofingGallery\Exception\FolderAccessException;
+use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJobList;
 use OCP\Files\File;
@@ -16,9 +18,14 @@ use OCP\Files\NotFoundException;
 use OCP\Files\NotPermittedException;
 use OCP\IDBConnection;
 use OCP\Lock\ILockingProvider;
+use OCP\Lock\LockedException;
+use Psr\Log\LoggerInterface;
 
 /** Completed snapshots are never replaced by partial or superseded generations. */
 final class GalleryMediaCountService {
+	/** Upper bound for one job step; the job re-queues itself if the generation is still incomplete. */
+	public const JOB_BUDGET_SECONDS = 45.0;
+
 	public function __construct(
 		private GalleryMediaCountRepository $counts,
 		private FolderService $folders,
@@ -30,6 +37,7 @@ final class GalleryMediaCountService {
 		private ILockingProvider $locks,
 		private IDBConnection $db,
 		private GalleryMapper $galleries,
+		private LoggerInterface $logger,
 	) {
 	}
 
@@ -50,18 +58,52 @@ final class GalleryMediaCountService {
 		return self::present($row);
 	}
 
+	/**
+	 * Advances a few unfinished counts while the owner view polls them, so the number grows during
+	 * the visit instead of waiting for the next cron tick. Bounded work keeps the poll responsive;
+	 * the background job continues whatever remains.
+	 *
+	 * @param list<int> $galleryIds
+	 */
+	public function countInline(array $galleryIds, int $maxGalleries = 2, float $budgetSeconds = 2.0): void {
+		$attempted = 0;
+		foreach ($galleryIds as $id) {
+			if ($attempted >= $maxGalleries) break;
+			$row = $this->counts->find($id);
+			if ($row !== null && in_array($row['state'], ['ready', 'unavailable'], true)) continue;
+			$attempted++;
+			try {
+				$this->run($this->galleries->find($id), $budgetSeconds);
+			} catch (LockedException|DoesNotExistException|FolderAccessException|NotFoundException) {
+				// The queued job retries; the poll still answers with the stored state.
+			} catch (\Throwable $error) {
+				$this->logger->warning('Inline gallery media count failed', ['galleryId' => $id, 'exception' => $error]);
+			}
+		}
+	}
+
 	public function queue(int $id): void {
 		$this->counts->ensure($id, $this->clock->getTime());
 		$this->jobs->add(RebuildGalleryMediaCountsJob::class, ['galleryId' => $id]);
 	}
 
-	/** @return bool Whether this generation is complete. */
-	public function run(Gallery $gallery): bool {
+	/**
+	 * Works through batches until the generation completes or the time budget is spent.
+	 * Batches within one run are not re-queued: each queued job step would otherwise wait for the next cron tick.
+	 *
+	 * @return bool Whether this generation is complete.
+	 */
+	public function run(Gallery $gallery, float $budgetSeconds = self::JOB_BUDGET_SECONDS): bool {
 		$id = (int)$gallery->getId();
 		$lock = 'proofing-gallery/media-counts/' . $id;
 		$this->locks->acquireLock($lock, ILockingProvider::LOCK_EXCLUSIVE, 'Proofing Gallery media counts');
-		try { return $this->runLocked($gallery); }
-		finally { $this->locks->releaseLock($lock, ILockingProvider::LOCK_EXCLUSIVE); }
+		try {
+			$deadline = microtime(true) + $budgetSeconds;
+			do {
+				$complete = $this->runLocked($gallery);
+			} while (!$complete && microtime(true) < $deadline);
+			return $complete;
+		} finally { $this->locks->releaseLock($lock, ILockingProvider::LOCK_EXCLUSIVE); }
 	}
 
 	private function runLocked(Gallery $gallery): bool {
@@ -99,11 +141,19 @@ final class GalleryMediaCountService {
 					try { $page = $this->reader->page($root, (string)$folder['relative_path'], (int)$folder['after_file_id'], $budget); }
 					catch (NotFoundException|NotPermittedException) { $this->counts->advance((int)$folder['id'], 0, true); continue; }
 					$budget -= $page['examined'];
+					// One existence query per page; a file mount is already the current queued node.
+					$pending = [];
+					foreach ($page['items'] as $node) {
+						if ($node instanceof File && (int)$folder['file_id'] === (int)$node->getId()) continue;
+						$pending[] = ['file_id' => (int)$node->getId(), 'path' => $this->reader->relativePath($root, $node), 'done' => $node instanceof File];
+					}
+					$queued = $this->counts->enqueueMany($id, (string)$row['generation'], $pending);
 					foreach ($page['items'] as $node) {
 						$isFile = $node instanceof File;
-						// A file mount is already the current queued node.
 						$isCurrent = $isFile && (int)$folder['file_id'] === (int)$node->getId();
-						if (!$isCurrent && !$this->counts->enqueue($id, (string)$row['generation'], (int)$node->getId(), $this->reader->relativePath($root, $node), $isFile)) continue;
+						if (!$isCurrent && !isset($queued[(int)$node->getId()])) continue;
+						// A duplicate listing entry must not count the same file twice.
+						unset($queued[(int)$node->getId()]);
 						if (!$isFile) continue;
 						if (str_starts_with($node->getMimeType(), 'video/')) $videos++; else $images++;
 						$witness ??= (int)$node->getId();
