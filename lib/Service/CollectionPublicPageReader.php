@@ -14,16 +14,15 @@ use OCA\ProofingGallery\Exception\FolderAccessException;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\Files\File;
 use OCP\Files\NotFoundException;
-use OCP\ICache;
 use OCP\ICacheFactory;
 
 final class CollectionPublicPageReader {
 	/** Safety bound only: the source fingerprint invalidates listings on every relevant change. */
 	private const LISTING_TTL = 3600;
-	private readonly ICache $listings;
+	private readonly CompressedListCache $listings;
 
 	public function __construct(private CollectionService $collections, private MediaMetadataService $metadata, ICacheFactory $cacheFactory) {
-		$this->listings = $cacheFactory->createDistributed('proofing_gallery_collection_listing');
+		$this->listings = new CompressedListCache($cacheFactory->createDistributed('proofing_gallery_collection_listing'));
 	}
 
 	public function read(PublicShareContext $context, PublicGalleryQuery $query): PublicGalleryPage {

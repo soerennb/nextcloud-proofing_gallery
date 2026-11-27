@@ -13,15 +13,14 @@ use OCA\ProofingGallery\Domain\PublicPagePagination;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\Node;
-use OCP\ICache;
 use OCP\ICacheFactory;
 
 final class FolderPublicPageReader {
 	private const ORDER_TTL = 300;
-	private readonly ICache $orders;
+	private readonly CompressedListCache $orders;
 
 	public function __construct(private MediaIndexService $mediaIndex, private MediaMetadataService $metadata, private MediaTypePolicy $mediaTypes, private PolicyService $policies, ICacheFactory $cacheFactory) {
-		$this->orders = $cacheFactory->createDistributed('proofing_gallery_order');
+		$this->orders = new CompressedListCache($cacheFactory->createDistributed('proofing_gallery_order'));
 	}
 
 	public function read(PublicShareContext $context, PublicGalleryQuery $query): PublicGalleryPage {
