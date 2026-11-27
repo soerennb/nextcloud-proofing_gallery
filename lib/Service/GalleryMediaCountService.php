@@ -8,12 +8,14 @@ use OCA\ProofingGallery\BackgroundJob\RebuildGalleryMediaCountsJob;
 use OCA\ProofingGallery\Db\CollectionRepository;
 use OCA\ProofingGallery\Db\Gallery;
 use OCA\ProofingGallery\Db\GalleryMapper;
+use OCA\ProofingGallery\Db\FolderCountRepository;
 use OCA\ProofingGallery\Db\GalleryMediaCountRepository;
 use OCA\ProofingGallery\Exception\FolderAccessException;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJobList;
 use OCP\Files\File;
+use OCP\Files\Folder;
 use OCP\Files\NotFoundException;
 use OCP\Files\NotPermittedException;
 use OCP\IDBConnection;
@@ -38,6 +40,7 @@ final class GalleryMediaCountService {
 		private IDBConnection $db,
 		private GalleryMapper $galleries,
 		private LoggerInterface $logger,
+		private FolderCountRepository $folderCounts,
 	) {
 	}
 
@@ -136,31 +139,69 @@ final class GalleryMediaCountService {
 			$cursor = (int)$row['collection_cursor'];
 			if ($root !== null) {
 				$budget = 500;
-				while ($budget > 1 && ($folder = $this->counts->next($id, (string)$row['generation'])) !== null) {
+				$generation = (string)$row['generation'];
+				$mountPaths = $this->reader->mountPaths($root);
+				$rootStorage = $root->getStorage()->getId();
+				while ($budget > 1 && ($folder = $this->counts->next($id, $generation)) !== null) {
 					$budget--;
-					try { $page = $this->reader->page($root, (string)$folder['relative_path'], (int)$folder['after_file_id'], $budget); }
+					$path = (string)$folder['relative_path'];
+					$folderId = (int)$folder['file_id'];
+					$after = (int)$folder['after_file_id'];
+					try { $node = $path === '' ? $root : $root->get($path); }
+					catch (NotFoundException|NotPermittedException) { $this->counts->advance((int)$folder['id'], 0, true); continue; }
+					$isFolder = $node instanceof Folder;
+					$parentId = $path === '' ? 0 : (int)$node->getParent()->getId();
+					// Only subtrees that stay in this storage and hold no mounts keep their etag in sync with their content.
+					$cacheable = $isFolder && $node->getStorage()->getId() === $rootStorage && !self::holdsMountBelow($path, $mountPaths);
+					if ($after === 0 && $cacheable) {
+						$cached = $this->folderCounts->findMany($id, [$folderId])[$folderId] ?? null;
+						if ($cached !== null && $cached['sub_etag'] !== null && (string)$cached['sub_etag'] === (string)$node->getEtag()) {
+							// Unchanged subtree: carry its stored totals and do not walk it again.
+							$this->folderCounts->markHit($id, $folderId, $parentId, $generation);
+							$this->counts->advance((int)$folder['id'], 0, true);
+							continue;
+						}
+					}
+					if ($after === 0) $this->folderCounts->visit($id, $folderId, $parentId, $generation, $isFolder ? (string)$node->getEtag() : '', $cacheable);
+					try { $page = $this->reader->page($root, $path, $after, $budget); }
 					catch (NotFoundException|NotPermittedException) { $this->counts->advance((int)$folder['id'], 0, true); continue; }
 					$budget -= $page['examined'];
 					// One existence query per page; a file mount is already the current queued node.
 					$pending = [];
 					foreach ($page['items'] as $node) {
-						if ($node instanceof File && (int)$folder['file_id'] === (int)$node->getId()) continue;
+						if ($node instanceof File && $folderId === (int)$node->getId()) continue;
 						$pending[] = ['file_id' => (int)$node->getId(), 'path' => $this->reader->relativePath($root, $node), 'done' => $node instanceof File];
 					}
-					$queued = $this->counts->enqueueMany($id, (string)$row['generation'], $pending);
+					$queued = $this->counts->enqueueMany($id, $generation, $pending);
+					$pageImages = 0; $pageVideos = 0; $pageWitness = null;
 					foreach ($page['items'] as $node) {
 						$isFile = $node instanceof File;
-						$isCurrent = $isFile && (int)$folder['file_id'] === (int)$node->getId();
+						$isCurrent = $isFile && $folderId === (int)$node->getId();
 						if (!$isCurrent && !isset($queued[(int)$node->getId()])) continue;
 						// A duplicate listing entry must not count the same file twice.
 						unset($queued[(int)$node->getId()]);
 						if (!$isFile) continue;
-						if (str_starts_with($node->getMimeType(), 'video/')) $videos++; else $images++;
+						if (str_starts_with($node->getMimeType(), 'video/')) { $videos++; $pageVideos++; } else { $images++; $pageImages++; }
 						$witness ??= (int)$node->getId();
+						$pageWitness ??= (int)$node->getId();
 					}
+					$this->folderCounts->addDirect($id, $folderId, $pageImages, $pageVideos, $pageWitness);
 					$this->counts->advance((int)$folder['id'], $page['after'], $page['done']);
 				}
-				$complete = $this->counts->next($id, (string)$row['generation']) === null;
+				$complete = $this->counts->next($id, $generation) === null;
+				if ($complete) {
+					// Totals are folded from the walk: cache hits contribute stored subtrees, visited folders their direct files.
+					$rows = $this->folderCounts->generation($id, $generation);
+					$tree = CountTree::fold(array_map(self::treeRow(...), $rows), (int)$root->getId());
+					foreach ($tree['visited'] as $folderRowId => $sub) {
+						$visitedRow = $rows[$folderRowId] ?? null;
+						if ($visitedRow === null || !self::flag($visitedRow['cacheable']) || (string)$visitedRow['etag'] === '') continue;
+						$this->folderCounts->storeSubtotals($id, $folderRowId, (string)$visitedRow['etag'], $sub['images'], $sub['videos'], $sub['witness']);
+					}
+					$images = $tree['images'];
+					$videos = $tree['videos'];
+					$witness = $tree['witness'];
+				}
 			} else {
 				$items = $this->members->page($id, $cursor, 500);
 				foreach ($items as $item) {
@@ -181,6 +222,33 @@ final class GalleryMediaCountService {
 			$this->db->commit();
 			return $complete;
 		} catch (\Throwable $error) { $this->db->rollBack(); throw $error; }
+	}
+
+	/** @param list<string> $mountPaths */
+	private static function holdsMountBelow(string $path, array $mountPaths): bool {
+		if ($path === '') return $mountPaths !== [];
+		foreach ($mountPaths as $mountPath) {
+			if ($mountPath === $path || str_starts_with($mountPath, $path . '/')) return true;
+		}
+		return false;
+	}
+
+	/** @param array<string, mixed> $row
+	 * @return array{parent_id: int, hit: bool, direct_images: int, direct_videos: int, direct_witness: ?int, sub_images: int, sub_videos: int, sub_witness: ?int}
+	 */
+	private static function treeRow(array $row): array {
+		return [
+			'parent_id' => (int)$row['parent_id'], 'hit' => self::flag($row['hit']),
+			'direct_images' => (int)$row['direct_images'], 'direct_videos' => (int)$row['direct_videos'],
+			'direct_witness' => $row['direct_witness'] === null ? null : (int)$row['direct_witness'],
+			'sub_images' => (int)$row['sub_images'], 'sub_videos' => (int)$row['sub_videos'],
+			'sub_witness' => $row['sub_witness'] === null ? null : (int)$row['sub_witness'],
+		];
+	}
+
+	/** Database drivers differ in how they return booleans. */
+	private static function flag(mixed $value): bool {
+		return $value === true || $value === 1 || $value === '1' || $value === 't' || $value === 'true';
 	}
 
 	public function hasMedia(Gallery $gallery): bool {
