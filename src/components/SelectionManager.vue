@@ -12,7 +12,8 @@ import type { OwnerSelection } from '../types.ts'
 import { formatDateTime } from '../domain/dateFormat.ts'
 import GalleryActionsMenu from './GalleryActionsMenu.vue'
 
-const props = defineProps<{ galleryId: number; editable: boolean; ratingsAvailable?: boolean }>()
+const props = defineProps<{ galleryId: number; editable: boolean; ratingsAvailable?: boolean; linkId?: number | null; canManageAccess?: boolean }>()
+const emit = defineEmits<{ 'clear-link': []; 'open-link-settings': [linkId: number] }>()
 const items = ref<OwnerSelection[]>([])
 const loading = ref(true)
 const loadingMore = ref(false)
@@ -22,7 +23,7 @@ const workingId = ref('')
 const loadFailed = ref(false)
 const composerId = ref('')
 const renamingId = ref('')
-const statusFilter = ref<'open' | 'completed' | 'all'>('open')
+const statusFilter = ref<'open' | 'completed' | 'all'>(props.linkId ? 'all' : 'open')
 const visibleItems = computed(() => statusFilter.value === 'all' ? items.value : items.value.filter(item => item.status === statusFilter.value))
 const counts = computed(() => ({
 	open: items.value.filter(item => item.status === 'open').length,
@@ -49,7 +50,7 @@ async function load(append = false) {
 	append ? loadingMore.value = true : loading.value = true
 	loadFailed.value = false
 	try {
-		const page = await fetchOwnerSelections(props.galleryId, append ? nextCursor.value : null)
+		const page = await fetchOwnerSelections(props.galleryId, append ? nextCursor.value : null, props.linkId)
 		items.value = append ? [...items.value, ...page.items] : page.items
 		total.value = page.total
 		nextCursor.value = page.nextCursor
@@ -160,13 +161,23 @@ onMounted(load)
 	<section class="selection-manager">
 		<header>
 			<div>
-				<h2>{{ t('proofing_gallery', 'Client selections') }}</h2>
+				<h2 tabindex="-1">
+					{{ linkId ? t('proofing_gallery', 'Selections from this link') : t('proofing_gallery', 'Client selections') }}
+				</h2>
 				<p>{{ t('proofing_gallery', 'Review, complete and export selections submitted by clients.') }}</p>
 			</div>
 			<NcButton variant="tertiary" :disabled="loading" @click="load(false)">
 				{{ t('proofing_gallery', 'Refresh') }}
 			</NcButton>
 		</header>
+		<div v-if="linkId" class="selection-manager__actions">
+			<NcButton variant="tertiary" @click="emit('clear-link')">
+				{{ t('proofing_gallery', 'Show all selections') }}
+			</NcButton>
+			<NcButton v-if="canManageAccess" variant="tertiary" @click="emit('open-link-settings', linkId)">
+				{{ t('proofing_gallery', 'Open link settings') }}
+			</NcButton>
+		</div>
 		<div v-if="loading" class="selection-manager__loading">
 			<NcLoadingIcon :size="24" />
 		</div>
@@ -222,6 +233,12 @@ onMounted(load)
 							{{ t('proofing_gallery', 'CSV') }}
 						</NcButton>
 						<GalleryActionsMenu :label="t('proofing_gallery', 'More actions for {name}', { name: selection.name })">
+							<button v-if="!linkId && canManageAccess && selection.publicLinkId"
+								role="menuitem"
+								type="button"
+								@click="emit('open-link-settings', selection.publicLinkId)">
+								{{ t('proofing_gallery', 'Open link settings') }}
+							</button>
 							<button v-if="editable"
 								role="menuitem"
 								type="button"
@@ -347,7 +364,7 @@ li[data-status="completed"] .selection-card__status { background: color-mix(in s
 
 .selection-manager__message { margin-block-start: 6px !important; white-space: pre-wrap; }
 
-.selection-manager__actions { display: flex; flex: none; align-items: center; gap: 6px; }
+.selection-manager__actions { display: flex; max-width: 100%; flex: none; flex-wrap: wrap; align-items: center; gap: 6px; }
 
 .selection-manager__loading { display: grid; min-height: 100px; place-items: center; }
 

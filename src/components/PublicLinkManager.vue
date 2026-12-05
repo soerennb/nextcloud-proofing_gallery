@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GalleryHelpTopic from './GalleryHelpTopic.vue'
 import { downloadScopeLabels as scopeLabels } from '../domain/downloadScopeLabels.ts'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { t } from '@nextcloud/l10n'
@@ -7,21 +8,21 @@ import type { ShareRecoveryChoices } from '../domain/publicShareRecovery.ts'
 import PublicShareRecoveryForm from './PublicShareRecoveryForm.vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import QRCode from 'qrcode'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import FeedbackPermissionFields from './FeedbackPermissionFields.vue'
 import PublicLinkAccessFields from './PublicLinkAccessFields.vue'
 import { inheritedLinkNavigation, inheritedLinkPermissions } from '../domain/publicLinkInheritance.ts'
 import { inheritedFeedback } from '../domain/feedbackPermissions.ts'
 import type { GallerySettings } from '../domain/gallerySettings.ts'
-import type { GalleryWorkspace } from '../domain/gallerySettingsOptions.ts'
+import type { GalleryReviewArea, GalleryWorkspace } from '../domain/gallerySettingsOptions.ts'
 import { fetchGallery, fetchPublicLinks, fetchShareAudit, makePublicLinkPrimary, requestCustomDomain, revokeCustomDomain, revokePublicLink, savePublicLink } from '../services/galleryApi.ts'
 import type { Gallery, GalleryPublicLink, PublicLinkPolicy, ShareAuditItem } from '../types.ts'
 import { formatDate, formatDateTime, isOverdue } from '../domain/dateFormat.ts'
 
 const recoveryNeeded = ref(false)
 const recoveryNotice = ref('')
-const props = defineProps<{ gallery: Gallery; settings: GallerySettings; saveGallerySettings?: () => Promise<boolean> }>()
-const emit = defineEmits<{ 'gallery-updated': [gallery: Gallery]; navigate: [workspace: GalleryWorkspace] }>()
+const props = defineProps<{ gallery: Gallery; settings: GallerySettings; focusedLinkId?: number | null; saveGallerySettings?: () => Promise<boolean> }>()
+const emit = defineEmits<{ 'gallery-updated': [gallery: Gallery]; navigate: [workspace: GalleryWorkspace, linkId?: number, area?: GalleryReviewArea] }>()
 const links = ref<GalleryPublicLink[]>([])
 const presets = ref<Record<string, PublicLinkPolicy>>({})
 const audit = ref<ShareAuditItem[]>([])
@@ -29,6 +30,7 @@ const auditTotal = ref(0)
 const auditCursor = ref<string | null>(null)
 const auditLoadingMore = ref(false)
 const loading = ref(true)
+const loadFailed = ref(false)
 const saving = ref(false)
 const editingId = ref<number | null | 'new'>(null)
 const qrUrl = ref('')
@@ -76,6 +78,7 @@ function createDraft() {
 
 async function load() {
 	loading.value = true
+	loadFailed.value = false
 	try {
 		const [linkData, auditData] = await Promise.all([fetchPublicLinks(props.gallery.id), fetchShareAudit(props.gallery.id)])
 		links.value = linkData.items
@@ -83,8 +86,14 @@ async function load() {
 		audit.value = auditData.items
 		auditTotal.value = auditData.total
 		auditCursor.value = auditData.nextCursor
-	} catch { showError(t('proofing_gallery', 'Public links could not be loaded.')) } finally { loading.value = false }
+	} catch { loadFailed.value = true } finally { loading.value = false }
 }
+
+const linkSection = ref<HTMLElement | null>(null)
+watch([() => props.focusedLinkId, loading], ([linkId, pending]) => {
+	if (!linkId || pending || loadFailed.value) return
+	linkSection.value?.querySelector<HTMLElement>(`[data-client-link-id="${linkId}"]`)?.focus()
+}, { flush: 'post' })
 
 function startNew() {
 	recoveryNeeded.value = false
@@ -209,7 +218,7 @@ onMounted(load)
 </script>
 
 <template>
-	<section class="link-manager" aria-labelledby="client-links-title">
+	<section ref="linkSection" class="link-manager" aria-labelledby="client-links-title">
 		<header>
 			<p class="link-manager__lead">
 				{{ t('proofing_gallery', 'Give every audience its own URL, permissions and folder scope. No password or token is written to the audit log.') }}
@@ -218,22 +227,55 @@ onMounted(load)
 				{{ t('proofing_gallery', 'New client link') }}
 			</NcButton>
 		</header>
+		<GalleryHelpTopic topic="expiry" />
 		<div v-if="loading" role="status">
 			{{ t('proofing_gallery', 'Loading…') }}
 		</div>
+		<div v-else-if="loadFailed" role="alert">
+			{{ t('proofing_gallery', 'Public links could not be loaded.') }}
+			<NcButton variant="tertiary" @click="load">
+				{{ t('proofing_gallery', 'Try again') }}
+			</NcButton>
+		</div>
 		<div v-else class="link-cards">
-			<article v-for="link in links" :key="link.id" :class="{ 'is-revoked': link.status === 'revoked' }">
+			<article v-for="link in links"
+				:key="link.id"
+				:class="{ 'is-revoked': link.status === 'revoked' }"
+				:data-client-link-id="link.id"
+				:aria-label="link.name"
+				tabindex="-1">
 				<div class="link-card__top">
-					<div><strong>{{ link.name }}</strong><span v-if="link.primary">{{ t('proofing_gallery', 'PRIMARY') }}</span></div><small>{{ link.status === 'active' ? t('proofing_gallery', 'Active') : link.status === 'suspended' ? t('proofing_gallery', 'Suspended') : t('proofing_gallery', 'Revoked') }}</small>
+					<div><strong>{{ link.name }}</strong><span v-if="link.primary">{{ t('proofing_gallery', 'PRIMARY') }}</span></div><small>{{ link.status === 'active' ? (link.expired ? t('proofing_gallery', 'Expired') : t('proofing_gallery', 'Active')) : link.status === 'suspended' ? t('proofing_gallery', 'Suspended') : t('proofing_gallery', 'Revoked') }}</small>
 				</div>
 				<p>{{ link.viewMode === 'recursive' ? t('proofing_gallery', 'Recursive') : t('proofing_gallery', 'Folder view') }} · {{ link.scopeMode === 'empty' ? t('proofing_gallery', 'No folders shared') : link.allowedRoots?.length ? link.allowedRoots.map(root => root || t('proofing_gallery', 'Gallery root')).join(' + ') : (link.startPath || t('proofing_gallery', 'Gallery root')) }} · {{ downloadScopeLabels[link.policy.downloadScope] }}</p>
 				<p>{{ link.feedbackPolicyMode === 'inherit' ? t('proofing_gallery', 'Feedback permissions follow the gallery.') : t('proofing_gallery', 'This link has its own feedback permissions.') }}</p>
+				<p v-if="link.expiresAt">
+					{{ t('proofing_gallery', 'Expires {date}', { date: formatDate(link.expiresAt) }) }}
+				</p>
+				<p v-if="link.policy.upload">
+					{{ t('proofing_gallery', 'Guests can send files to the gallery inbox.') }}
+				</p>
 				<p>{{ t('proofing_gallery', 'Permissions: {permissions} · Navigation: {navigation}', { permissions: link.permissionsPolicyMode === 'inherit' ? t('proofing_gallery', 'Gallery default') : t('proofing_gallery', 'Custom'), navigation: link.navigationPolicyMode === 'inherit' ? t('proofing_gallery', 'Gallery default') : t('proofing_gallery', 'Custom') }) }}</p>
 				<p v-if="link.reviewEnabled" class="link-card__review">
 					{{ t('proofing_gallery', 'Review round {round}: {status}', { round: link.review.current?.round ?? 1, status: reviewStatusLabels[link.review.current?.status ?? 'awaiting_feedback'] ?? link.review.current?.status ?? '' }) }}<template v-if="link.reviewDueDate">
 						· {{ t('proofing_gallery', 'Due {date}', { date: formatDate(link.reviewDueDate) }) }}<strong v-if="(link.review.current?.status ?? 'awaiting_feedback') === 'awaiting_feedback' && isOverdue(link.reviewDueDate)" class="link-card__overdue"> · {{ t('proofing_gallery', 'Overdue') }}</strong>
 					</template>
 				</p>
+				<NcButton v-if="link.reviewEnabled && settings.mode === 'collaboration'"
+					variant="tertiary"
+					@click="emit('navigate', 'review', link.id)">
+					{{ t('proofing_gallery', 'Open review round') }}
+				</NcButton>
+				<NcButton v-if="link.policy.selections && settings.mode === 'collaboration' && gallery.permissions.role === 'owner'"
+					variant="tertiary"
+					@click="emit('navigate', 'review', link.id, 'selections')">
+					{{ t('proofing_gallery', 'View selections from this link') }}
+				</NcButton>
+				<NcButton v-if="link.policy.upload && settings.mode === 'collaboration'"
+					variant="tertiary"
+					@click="emit('navigate', 'review', link.id, 'inbox')">
+					{{ t('proofing_gallery', 'View uploads from this link') }}
+				</NcButton>
 				<div v-if="link.customDomain" class="link-domain" :data-status="link.customDomain.status">
 					<div><strong>{{ link.customDomain.domain }}</strong><span>{{ link.customDomain.status === 'verified' ? t('proofing_gallery', 'Verified HTTPS domain') : t('proofing_gallery', 'Waiting for DNS and administrator verification') }}</span></div>
 					<code v-if="link.customDomain.status === 'pending'">{{ link.customDomain.verificationName }} TXT {{ link.customDomain.verificationValue }}</code>
@@ -254,13 +296,13 @@ onMounted(load)
 					</NcButton>
 				</p>
 				<div v-if="link.status === 'active'" class="link-card__actions">
-					<NcButton variant="tertiary" @click="copy(link)">
+					<NcButton v-if="!link.expired" variant="tertiary" @click="copy(link)">
 						{{ t('proofing_gallery', 'Copy') }}
 					</NcButton>
-					<NcButton variant="tertiary" @click="showQr(link)">
+					<NcButton v-if="!link.expired" variant="tertiary" @click="showQr(link)">
 						{{ t('proofing_gallery', 'QR code') }}
 					</NcButton>
-					<a :href="`mailto:?subject=${encodeURIComponent(gallery.title)}&body=${encodeURIComponent(link.url)}`">{{ t('proofing_gallery', 'Email') }}</a>
+					<a v-if="!link.expired" :href="`mailto:?subject=${encodeURIComponent(gallery.title)}&body=${encodeURIComponent(link.url)}`">{{ t('proofing_gallery', 'Email') }}</a>
 					<NcButton variant="tertiary" @click="edit(link)">
 						{{ t('proofing_gallery', 'Edit') }}
 					</NcButton>

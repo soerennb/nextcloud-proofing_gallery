@@ -189,8 +189,8 @@ final class GalleryReadService {
 
 	/**
 	 * Completed and archived projects keep their counts but never ask for attention.
-	 * @param array<string, int|bool|null>|null $summary
-	 * @return array<string, int|bool|null>|null
+	 * @param array<string, int|bool|string|null>|null $summary
+	 * @return array<string, int|bool|string|null>|null
 	 */
 	private function attentionFor(Gallery $gallery, ?array $summary): ?array {
 		if ($summary === null) return null;

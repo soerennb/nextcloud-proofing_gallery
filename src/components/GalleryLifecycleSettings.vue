@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GalleryHelpTopic from './GalleryHelpTopic.vue'
 import { t } from '@nextcloud/l10n'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 
@@ -16,9 +17,10 @@ const lifecycle = defineModel<GallerySettings['lifecycle']>({ required: true })
 		</NcCheckboxRadioSwitch>
 		<template v-if="lifecycle.enabled">
 			<label class="select-field">
-				<span>{{ t('proofing_gallery', 'Revoke the public link') }}</span>
+				<span>{{ t('proofing_gallery', 'Revoke public links') }}</span>
 				<select v-model="lifecycle.trigger"><option value="after_completion">{{ t('proofing_gallery', 'After the project is completed') }}</option><option value="fixed_date">{{ t('proofing_gallery', 'On a fixed date') }}</option></select>
 			</label>
+			<GalleryHelpTopic topic="expiry" />
 			<label v-if="lifecycle.trigger === 'fixed_date'" class="date-field">
 				<span>{{ t('proofing_gallery', 'Revoke on') }}</span><input v-model="lifecycle.revokeAt" type="date">
 			</label>

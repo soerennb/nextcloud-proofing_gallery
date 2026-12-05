@@ -1,17 +1,19 @@
 <script setup lang="ts">
+import GalleryHelpTopic from './GalleryHelpTopic.vue'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { t } from '@nextcloud/l10n'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import NcButton from '@nextcloud/vue/components/NcButton'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 
 import { createReviewCalendarEvent, createReviewTalkConversation, deleteReviewTalkConversation, fetchReviewIntegrations, fetchReviewOverview, registerReviewDeckCard, transitionReview } from '../services/galleryApi.ts'
 import type { ReviewIntegrationStatus } from '../services/galleryApi.ts'
 import type { ReviewLinkOverview, ReviewOverview } from '../types.ts'
 import { formatDate, isOverdue } from '../domain/dateFormat.ts'
 
-const props = defineProps<{ galleryId: number }>()
+const props = defineProps<{ galleryId: number; canManageAccess?: boolean; focusedLinkId?: number | null; taskFilter?: 'reviews' | 'overdue' }>()
+const emit = defineEmits<{ 'open-link-settings': [linkId?: number] }>()
 const overview = ref<ReviewOverview | null>(null)
 const loading = ref(true)
 const busyLink = ref<number | null>(null)
@@ -21,7 +23,21 @@ const deckBoards = ref<Array<{ id: number; title: string; stacks?: Array<{ id: n
 const selectedBoard = ref<number | null>(null)
 const selectedStack = ref<number | null>(null)
 const loadFailed = ref(false)
-const enabledLinks = computed(() => overview.value?.items.filter(link => link.enabled && link.linkStatus === 'active') ?? [])
+const enabledLinks = computed(() => overview.value?.items.filter(link => link.enabled || link.history.length) ?? [])
+const reviewSection = ref<HTMLElement | null>(null)
+const filter = ref<'all' | 'attention' | 'approved' | 'reviews' | 'overdue'>(props.taskFilter ?? 'all')
+const visibleLinks = computed(() => enabledLinks.value.filter(link => {
+	if (filter.value === 'reviews') return link.current?.status === 'submitted'
+	if (filter.value === 'overdue') return overdue(link)
+	if (filter.value === 'approved') return link.current?.status === 'approved'
+	if (filter.value === 'attention') return link.linkStatus === 'active' && !link.expired && (overdue(link) || link.current?.status === 'submitted')
+	return true
+}))
+
+watch([() => props.focusedLinkId, loading], ([linkId, pending]) => {
+	if (!linkId || pending || loadFailed.value) return
+	reviewSection.value?.querySelector<HTMLElement>(`[data-review-link-id="${linkId}"]`)?.focus()
+}, { flush: 'post' })
 
 const labels = computed(() => ({
 	awaiting_feedback: t('proofing_gallery', 'Waiting for feedback'),
@@ -104,23 +120,33 @@ async function transition(link: ReviewLinkOverview, action: 'approve' | 'request
 }
 
 function overdue(link: ReviewLinkOverview): boolean {
-	return (link.current?.status ?? 'awaiting_feedback') === 'awaiting_feedback' && isOverdue(link.dueDate)
+	return ['awaiting_feedback', 'changes_requested'].includes(link.current?.status ?? 'awaiting_feedback') && isOverdue(link.dueDate)
+}
+
+function roundStatus(link: ReviewLinkOverview): string {
+	if (link.linkStatus === 'revoked') return t('proofing_gallery', 'Revoked')
+	if (link.linkStatus === 'suspended') return t('proofing_gallery', 'Suspended')
+	if (link.expired) return t('proofing_gallery', 'Expired')
+	return overdue(link) ? t('proofing_gallery', 'Overdue') : labels.value[link.current?.status ?? 'awaiting_feedback']
 }
 
 onMounted(load)
 </script>
 
 <template>
-	<section class="review-panel" aria-labelledby="review-panel-title">
+	<section ref="reviewSection" class="review-panel" aria-labelledby="review-panel-title">
 		<header>
 			<div>
-				<h3 id="review-panel-title">
+				<h2 id="review-panel-title" tabindex="-1">
 					{{ t('proofing_gallery', 'Client decisions') }}
-				</h3><p>{{ t('proofing_gallery', 'Move each client link through clear, traceable review rounds.') }}</p>
+				</h2>
 			</div>
-			<NcButton variant="tertiary" :disabled="loading" @click="load">
-				{{ t('proofing_gallery', 'Refresh') }}
-			</NcButton>
+			<div class="review-panel__toolbar">
+				<GalleryHelpTopic topic="review" />
+				<NcButton variant="tertiary" :disabled="loading" @click="load">
+					{{ t('proofing_gallery', 'Refresh') }}
+				</NcButton>
+			</div>
 		</header>
 		<p v-if="loading" role="status">
 			{{ t('proofing_gallery', 'Loading review rounds…') }}
@@ -134,58 +160,83 @@ onMounted(load)
 		<div v-else-if="!enabledLinks.length" class="review-panel__empty">
 			<strong>{{ t('proofing_gallery', 'No review round is active') }}</strong>
 			<span>{{ t('proofing_gallery', 'Enable review rounds on a client link in Share.') }}</span>
+			<NcButton v-if="canManageAccess" variant="tertiary" @click="emit('open-link-settings')">
+				{{ t('proofing_gallery', 'Open client links') }}
+			</NcButton>
 		</div>
 		<div v-else class="review-panel__list">
+			<label class="review-panel__filter">
+				<span>{{ t('proofing_gallery', 'Show review rounds') }}</span>
+				<select v-model="filter">
+					<option value="all">{{ t('proofing_gallery', 'All') }}</option>
+					<option value="attention">{{ t('proofing_gallery', 'Needs attention') }}</option>
+					<option value="approved">{{ t('proofing_gallery', 'Approved') }}</option>
+					<option value="reviews">{{ t('proofing_gallery', 'Submitted for decision') }}</option>
+					<option value="overdue">{{ t('proofing_gallery', 'Overdue') }}</option>
+				</select>
+			</label>
+			<p v-if="!visibleLinks.length" role="status">
+				{{ t('proofing_gallery', 'No review rounds match this filter.') }}
+			</p>
 			<div v-if="integrations?.calendar.available || integrations?.deck.available" class="review-panel__integrations">
 				<label v-if="integrations.calendar.available"><span>{{ t('proofing_gallery', 'Calendar') }}</span><select v-model="selectedCalendar"><option v-for="calendar in integrations.calendar.items" :key="calendar.uri" :value="calendar.uri">{{ calendar.name }}</option></select></label>
 				<label v-if="integrations.deck.available"><span>{{ t('proofing_gallery', 'Deck board') }}</span><select v-model="selectedBoard" @change="selectFirstStack"><option v-for="board in deckBoards" :key="board.id" :value="board.id">{{ board.title }}</option></select></label>
 				<label v-if="integrations.deck.available"><span>{{ t('proofing_gallery', 'Deck stack') }}</span><select v-model="selectedStack"><option v-for="stack in deckBoards.find(board => board.id === selectedBoard)?.stacks ?? []" :key="stack.id" :value="stack.id">{{ stack.title }}</option></select></label>
 			</div>
-			<article v-for="link in enabledLinks"
+			<article v-for="link in visibleLinks"
 				:key="link.linkId"
+				:data-review-link-id="link.linkId"
+				:aria-label="link.name"
+				tabindex="-1"
 				:data-state="link.current?.status"
 				:data-overdue="overdue(link) ? 'true' : undefined">
 				<div class="review-panel__state">
-					<span>{{ t('proofing_gallery', 'Round {round}', { round: link.current?.round ?? 1 }) }}</span><strong>{{ overdue(link) ? t('proofing_gallery', 'Overdue') : labels[link.current?.status ?? 'awaiting_feedback'] }}</strong>
+					<span>{{ t('proofing_gallery', 'Round {round}', { round: link.current?.round ?? 1 }) }}</span><strong>{{ roundStatus(link) }}</strong>
 				</div>
 				<div class="review-panel__main">
-					<h4>{{ link.name }}</h4><p v-if="link.current?.submittedBy">
+					<h3>{{ link.name }}</h3><p v-if="link.current?.submittedBy">
 						{{ t('proofing_gallery', 'Submitted by {name}', { name: link.current.submittedBy }) }} · {{ t('proofing_gallery', '{count} photos', { count: link.progress?.count ?? 0 }) }}
-					</p><p v-else-if="link.dueDate">
+						<span v-if="link.current.submittedAt"> · {{ formatDate(link.current.submittedAt) }}</span>
+					</p><p v-if="link.dueDate">
 						{{ overdue(link) ? t('proofing_gallery', 'Was due {date} · still waiting for the client', { date: formatDate(link.dueDate) }) : t('proofing_gallery', 'Due {date}', { date: formatDate(link.dueDate) }) }}
 					</p>
 				</div>
-				<div v-if="overview?.canEdit" class="review-panel__actions">
-					<NcButton v-if="link.current?.status === 'submitted'"
-						variant="primary"
-						:disabled="busyLink === link.linkId"
-						@click="transition(link, 'approve')">
-						{{ t('proofing_gallery', 'Approve') }}
+				<div class="review-panel__actions">
+					<NcButton v-if="canManageAccess && link.linkStatus !== 'revoked'" variant="tertiary" @click="emit('open-link-settings', link.linkId)">
+						{{ t('proofing_gallery', 'Open link settings') }}
 					</NcButton>
-					<NcButton v-if="link.current?.status === 'submitted'" :disabled="busyLink === link.linkId" @click="transition(link, 'request-changes')">
-						{{ t('proofing_gallery', 'Request changes') }}
-					</NcButton>
-					<NcButton v-if="link.current?.status === 'approved'" :disabled="busyLink === link.linkId" @click="transition(link, 'reopen')">
-						{{ t('proofing_gallery', 'Reopen') }}
-					</NcButton>
-					<a v-if="linked(link.linkId, 'calendar')?.remote.url" :href="linked(link.linkId, 'calendar')?.remote.url" target="_blank">{{ t('proofing_gallery', 'Open Calendar') }}</a><NcButton v-else-if="integrations?.calendar.available && link.dueDate"
-						variant="tertiary"
-						:disabled="busyLink === link.linkId"
-						@click="addCalendar(link)">
-						{{ t('proofing_gallery', 'Add to Calendar') }}
-					</NcButton>
-					<a v-if="linked(link.linkId, 'deck')?.remote.url" :href="linked(link.linkId, 'deck')?.remote.url" target="_blank">{{ t('proofing_gallery', 'Open Deck card') }}</a><NcButton v-else-if="integrations?.deck.available && selectedStack"
-						variant="tertiary"
-						:disabled="busyLink === link.linkId"
-						@click="addDeck(link)">
-						{{ t('proofing_gallery', 'Create Deck card') }}
-					</NcButton>
-					<a v-if="linked(link.linkId, 'talk')?.remote.url" :href="linked(link.linkId, 'talk')?.remote.url" target="_blank">{{ t('proofing_gallery', 'Open Talk room') }}</a><NcButton v-if="integrations?.talk.available"
-						variant="tertiary"
-						:disabled="busyLink === link.linkId"
-						@click="toggleTalk(link)">
-						{{ linked(link.linkId, 'talk') ? t('proofing_gallery', 'Remove Talk room') : t('proofing_gallery', 'Create private Talk room') }}
-					</NcButton>
+					<template v-if="overview?.canEdit && link.linkStatus === 'active' && !link.expired">
+						<NcButton v-if="link.current?.status === 'submitted'"
+							variant="primary"
+							:disabled="busyLink === link.linkId"
+							@click="transition(link, 'approve')">
+							{{ t('proofing_gallery', 'Approve') }}
+						</NcButton>
+						<NcButton v-if="link.current?.status === 'submitted'" :disabled="busyLink === link.linkId" @click="transition(link, 'request-changes')">
+							{{ t('proofing_gallery', 'Request changes') }}
+						</NcButton>
+						<NcButton v-if="link.current?.status === 'approved'" :disabled="busyLink === link.linkId" @click="transition(link, 'reopen')">
+							{{ t('proofing_gallery', 'Reopen') }}
+						</NcButton>
+						<a v-if="linked(link.linkId, 'calendar')?.remote.url" :href="linked(link.linkId, 'calendar')?.remote.url" target="_blank">{{ t('proofing_gallery', 'Open Calendar') }}</a><NcButton v-else-if="integrations?.calendar.available && link.dueDate"
+							variant="tertiary"
+							:disabled="busyLink === link.linkId"
+							@click="addCalendar(link)">
+							{{ t('proofing_gallery', 'Add to Calendar') }}
+						</NcButton>
+						<a v-if="linked(link.linkId, 'deck')?.remote.url" :href="linked(link.linkId, 'deck')?.remote.url" target="_blank">{{ t('proofing_gallery', 'Open Deck card') }}</a><NcButton v-else-if="integrations?.deck.available && selectedStack"
+							variant="tertiary"
+							:disabled="busyLink === link.linkId"
+							@click="addDeck(link)">
+							{{ t('proofing_gallery', 'Create Deck card') }}
+						</NcButton>
+						<a v-if="linked(link.linkId, 'talk')?.remote.url" :href="linked(link.linkId, 'talk')?.remote.url" target="_blank">{{ t('proofing_gallery', 'Open Talk room') }}</a><NcButton v-if="integrations?.talk.available"
+							variant="tertiary"
+							:disabled="busyLink === link.linkId"
+							@click="toggleTalk(link)">
+							{{ linked(link.linkId, 'talk') ? t('proofing_gallery', 'Remove Talk room') : t('proofing_gallery', 'Create private Talk room') }}
+						</NcButton>
+					</template>
 				</div>
 				<details v-if="link.history.length > 1">
 					<summary>{{ t('proofing_gallery', 'Round history') }}</summary><ol>

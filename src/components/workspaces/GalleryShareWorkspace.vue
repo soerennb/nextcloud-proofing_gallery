@@ -4,15 +4,15 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 
 import type { GallerySettings } from '../../domain/gallerySettings.ts'
-import type { GalleryWorkspace } from '../../domain/gallerySettingsOptions.ts'
+import type { GalleryReviewArea, GalleryWorkspace } from '../../domain/gallerySettingsOptions.ts'
 import type { EventSetup } from '../../services/eventApi.ts'
 import type { Gallery } from '../../types.ts'
 import DownloadPolicyFields from '../DownloadPolicyFields.vue'
 import PublicLinkManager from '../PublicLinkManager.vue'
 import EventDeliveryWorkspace from '../EventDeliveryWorkspace.vue'
 
-const props = defineProps<{ gallery: Gallery; saveGallerySettings?: () => Promise<boolean> }>()
-const emit = defineEmits<{ 'open-sharing': []; updated: [gallery: Gallery]; 'event-setup-updated': [setup: EventSetup]; navigate: [workspace: GalleryWorkspace] }>()
+const props = defineProps<{ gallery: Gallery; canPublish: boolean; focusedLinkId?: number | null; saveGallerySettings?: () => Promise<boolean> }>()
+const emit = defineEmits<{ 'open-sharing': []; updated: [gallery: Gallery]; 'event-setup-updated': [setup: EventSetup]; navigate: [workspace: GalleryWorkspace, linkId?: number, area?: GalleryReviewArea] }>()
 const settings = defineModel<GallerySettings>('settings', { required: true })
 </script>
 
@@ -30,15 +30,16 @@ const settings = defineModel<GallerySettings>('settings', { required: true })
 			</h2>
 			<p>{{ gallery.shareToken ? t('proofing_gallery', 'Manage who can open this gallery and what each link allows.') : t('proofing_gallery', 'Publish the gallery when it is ready for clients.') }}</p>
 		</div>
-		<NcButton v-if="!gallery.shareToken" variant="primary" @click="emit('open-sharing')">
+		<NcButton v-if="!gallery.shareToken && canPublish" variant="primary" @click="emit('open-sharing')">
 			{{ t('proofing_gallery', 'Publish gallery') }}
 		</NcButton>
 		<PublicLinkManager v-if="gallery.shareToken"
 			:gallery="gallery"
 			:settings="settings"
+			:focused-link-id="focusedLinkId"
 			:save-gallery-settings="props.saveGallerySettings"
 			@gallery-updated="emit('updated', $event)"
-			@navigate="emit('navigate', $event)" />
+			@navigate="(workspace, linkId, area) => emit('navigate', workspace, linkId, area)" />
 		<div class="settings-subsection">
 			<DownloadPolicyFields v-model:delivery="settings.delivery" />
 			<h3>{{ t('proofing_gallery', 'Gallery navigation') }}</h3>

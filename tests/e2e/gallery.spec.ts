@@ -37,22 +37,33 @@ async function login(page: Page, baseURL: string | undefined): Promise<void> {
 test('project wizard adapts audience and sources to the selected job', async ({ page, request, baseURL }) => {
 	await page.setViewportSize({ width: 390, height: 844 })
 	await login(page, baseURL)
-	await page.getByRole('button', { name: 'New project' }).click()
-	let dialog = page.getByRole('dialog', { name: 'Create a project' })
+	await page.getByRole('button', { name: 'New gallery' }).click()
+	const dialog = page.getByRole('dialog', { name: 'Create a gallery or project' })
 	await dialog.getByRole('radio', { name: /Receive files/ }).check()
 	await dialog.getByRole('button', { name: /Continue with Receive files/ }).click()
-	dialog = page.getByRole('dialog', { name: 'Receive files' })
+	await expect(dialog.getByRole('heading', { name: 'Receive files', exact: true })).toBeVisible()
 	await expect(dialog.locator('strong').filter({ hasText: 'One upload inbox' })).toBeVisible()
 	await expect(dialog.getByRole('radio', { name: /Curated collection/ })).toHaveCount(0)
 	await expect(dialog.getByText('Separate client deliveries')).toHaveCount(0)
-	await dialog.getByRole('textbox', { name: 'Project title' }).fill('Remember this title')
+	await dialog.getByRole('textbox', { name: 'Gallery title' }).fill('Remember this title')
 	await dialog.getByRole('button', { name: 'Change' }).click()
-	dialog = page.getByRole('dialog', { name: 'Create a project' })
 	await dialog.getByRole('radio', { name: /Collect a selection/ }).check()
 	await dialog.getByRole('button', { name: /Continue with Collect a selection/ }).click()
-	dialog = page.getByRole('dialog', { name: 'Collect a selection' })
-	await expect(dialog.getByRole('textbox', { name: 'Project title' })).toHaveValue('Remember this title')
+	await expect(dialog.getByRole('heading', { name: 'Collect a selection', exact: true })).toBeVisible()
+	await expect(dialog.getByRole('textbox', { name: 'Gallery title' })).toHaveValue('Remember this title')
 	await expect(dialog.getByRole('radio', { name: /Curated collection/ })).toBeVisible()
+	await dialog.getByRole('radio', { name: /New project folder/ }).check()
+	const folderName = dialog.getByRole('textbox', { name: 'New folder name' })
+	await expect(folderName).toHaveValue('Remember this title')
+	const galleryTitle = dialog.getByRole('textbox', { name: 'Gallery title' })
+	await galleryTitle.clear()
+	await galleryTitle.pressSequentially('Autumn light')
+	await expect(folderName).toHaveValue('Autumn light')
+	await folderName.fill('Custom folder')
+	await galleryTitle.fill('Autumn portraits')
+	await dialog.getByRole('radio', { name: /Existing photo folder/ }).check()
+	await dialog.getByRole('radio', { name: /New project folder/ }).check()
+	await expect(folderName).toHaveValue('Custom folder')
 	await dialog.getByRole('radio', { name: /Separate private selections/ }).check()
 	await expect(dialog.getByRole('radio', { name: /Curated collection/ })).toHaveCount(0)
 	expect(await dialog.locator('.project-wizard').evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1)
@@ -64,6 +75,54 @@ test('project wizard adapts audience and sources to the selected job', async ({ 
 	})
 	expect(invalid.status()).toBe(422)
 	expect((await invalid.json() as { code: string }).code).toBe('invalid_project_combination')
+})
+
+test('mobile gallery wizard creates the suggested folder and offers the right draft and archive actions', async ({ page, request, baseURL }) => {
+	await page.setViewportSize({ width: 390, height: 844 })
+	const { folderId } = await state()
+	const title = `E2E gallery folder ${Date.now()}`
+	const api = `${baseURL}/ocs/v2.php/apps/proofing_gallery/api/v1`
+	const preferences = `${api}/user/preferences?format=json`
+	const headers = { Authorization: `Basic ${Buffer.from('admin:admin').toString('base64')}`, 'OCS-APIRequest': 'true' }
+	const original = (await (await request.get(preferences, { headers })).json()).preferences.parentFolder
+	const folderUrl = `${baseURL}/remote.php/dav/files/admin/ProofingGalleryE2E/${encodeURIComponent(title)}`
+	let galleryId: number | undefined
+	try {
+		expect((await request.put(preferences, { headers, data: { preferences: { parentFolder: { id: folderId, name: 'ProofingGalleryE2E' } } } })).ok()).toBe(true)
+		await login(page, baseURL)
+		await page.getByRole('button', { name: 'New gallery', exact: true }).click()
+		const dialog = page.getByRole('dialog', { name: 'Create a gallery or project' })
+		await dialog.getByRole('button', { name: /^Continue with/ }).click()
+		await dialog.getByRole('textbox', { name: 'Gallery title' }).fill(title)
+		await dialog.getByRole('radio', { name: /New project folder/ }).check()
+		await expect(dialog.getByRole('textbox', { name: 'New folder name' })).toHaveValue(title)
+		const created = page.waitForResponse(response => response.request().method() === 'POST' && new URL(response.url()).pathname.endsWith('/api/v1/projects'))
+		await dialog.getByRole('button', { name: 'Create gallery', exact: true }).click()
+		const response = await created
+		expect(response.status()).toBe(201)
+		galleryId = (await response.json()).id
+		expect((await request.fetch(folderUrl, { method: 'PROPFIND', headers: { ...headers, Depth: '0' } })).status()).toBe(207)
+
+		await expect(page.getByRole('button', { name: 'Publish gallery', exact: true })).toHaveCount(0)
+		await page.getByRole('button', { name: 'Add photos', exact: true }).click()
+		await expect(page.getByRole('heading', { name: 'Gallery files' })).toBeVisible()
+		await page.getByRole('button', { name: /Switch gallery section, current: Photos/ }).click()
+		await expect(page.getByRole('menuitem', { name: 'Design', exact: true })).toBeVisible()
+		await page.keyboard.press('Escape')
+		await page.getByRole('button', { name: 'File tools' }).click()
+		await expect(page.getByRole('searchbox', { name: 'Search this folder' })).toBeVisible()
+
+		expect((await request.delete(`${api}/galleries/${galleryId}?format=json`, { headers })).ok()).toBe(true)
+		await page.reload()
+		await expect(page.locator('.settings-header').getByRole('button', { name: 'Restore', exact: true })).toBeVisible()
+		await expect(page.locator('.readiness-popover')).toHaveCount(0)
+		await page.locator('.settings-header').getByRole('button', { name: 'Restore', exact: true }).click()
+		await expect(page.locator('.project-status')).toHaveText('Draft')
+	} finally {
+		if (galleryId !== undefined) await request.delete(`${api}/galleries/${galleryId}?format=json`, { headers })
+		await request.delete(folderUrl, { headers })
+		await request.put(preferences, { headers, data: { preferences: { parentFolder: original } } })
+	}
 })
 
 test('gallery archive paginates without losing mobile reachability', async ({ browser, baseURL }) => {
@@ -94,7 +153,7 @@ test('gallery archive paginates without losing mobile reachability', async ({ br
 	})
 
 	await page.getByRole('button', { name: 'Open navigation' }).click()
-	await page.getByRole('button', { name: 'Archive', exact: true }).click()
+	await page.getByRole('button', { name: 'Gallery archive', exact: true }).click()
 	await expect(page.locator('.gallery-row')).toHaveCount(50)
 	await expect(page.getByText('50 of 51 galleries')).toBeVisible()
 	await page.getByRole('button', { name: 'Load more galleries' }).click()
@@ -660,6 +719,15 @@ test('owner selection deltas and collaboration event paging remain complete', as
 		}
 		expect(updatedDelta.events).toContainEqual(expect.objectContaining({ type: 'selection.updated', payload: { selectionId: guest.selection.id } }))
 		expect(updatedDelta.selections).toContainEqual(expect.objectContaining({ id: guest.selection.id, name: 'Owner-renamed selection', status: 'completed' }))
+
+		const linksResponse = await request.get(`${galleries}/${created.id}/public-links?format=json`, { headers: apiHeaders })
+		const links = await linksResponse.json() as { items: Array<{ id: number; primary: boolean }> }
+		const primaryLinkId = links.items.find(link => link.primary)!.id
+		const ownerSelections = `${baseURL}/ocs/v2.php/apps/proofing_gallery/api/v2/galleries/${created.id}/selections?format=json`
+		const selected = await request.get(`${ownerSelections}&linkId=${primaryLinkId}`, { headers: apiHeaders })
+		expect(await selected.json()).toMatchObject({ total: 1, items: [{ id: guest.selection.id, publicLinkId: primaryLinkId }] })
+		const outside = await request.get(`${ownerSelections}&linkId=${primaryLinkId + 1}`, { headers: apiHeaders })
+		expect(await outside.json()).toMatchObject({ total: 0, items: [] })
 
 		const deletedResponse = await request.delete(`${galleries}/${created.id}/selections/${guest.selection.id}?format=json`, { headers: apiHeaders })
 		expect(deletedResponse.ok()).toBe(true)

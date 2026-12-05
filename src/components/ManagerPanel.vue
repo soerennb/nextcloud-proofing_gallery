@@ -20,16 +20,18 @@ const loading = ref(true)
 const query = ref('')
 const suggestions = ref<PrincipalOption[]>([])
 const selected = ref<PrincipalOption | null>(null)
+const loadFailed = ref(false)
 const role = ref<'viewer' | 'editor'>('viewer')
 const saving = ref(false)
 let searchTimer: ReturnType<typeof setTimeout> | undefined
 
 async function load() {
 	loading.value = true
+	loadFailed.value = false
 	try {
 		managers.value = await fetchManagers(props.galleryId)
 	} catch {
-		showError(t('proofing_gallery', 'Gallery managers could not be loaded.'))
+		loadFailed.value = true
 	} finally {
 		loading.value = false
 	}
@@ -56,6 +58,9 @@ function choose(option: PrincipalOption) {
 
 async function add() {
 	if (!selected.value) return
+	const previous = managers.value.find(manager => manager.type === selected.value?.type && manager.principalId === selected.value?.id)
+	if (previous?.role === 'editor' && role.value === 'viewer'
+		&& !window.confirm(t('proofing_gallery', 'Change the assignment for “{name}” from editing to viewing? Other assignments still apply.', { name: selected.value.label }))) return
 	saving.value = true
 	try {
 		const manager = await saveManager(props.galleryId, {
@@ -78,7 +83,7 @@ async function add() {
 }
 
 async function remove(manager: GalleryManager) {
-	if (!window.confirm(t('proofing_gallery', 'Remove access for “{name}”?', { name: manager.principalId }))) return
+	if (!window.confirm(t('proofing_gallery', 'Remove the gallery assignment for “{name}”? Other assignments still apply.', { name: manager.principalId }))) return
 	try {
 		await removeManager(props.galleryId, manager.id)
 		managers.value = managers.value.filter(item => item.id !== manager.id)
@@ -131,12 +136,18 @@ onMounted(load)
 		<div v-if="loading" class="manager-loading">
 			<NcLoadingIcon :size="24" />
 		</div>
+		<div v-else-if="loadFailed" role="alert">
+			{{ t('proofing_gallery', 'Gallery managers could not be loaded.') }}
+			<NcButton @click="load">
+				{{ t('proofing_gallery', 'Try again') }}
+			</NcButton>
+		</div>
 		<ul v-else class="manager-list">
 			<li v-for="manager in managers" :key="manager.id">
 				<div>
 					<strong>{{ manager.principalId }}</strong>
 					<span>
-						{{ manager.type === 'group' ? t('proofing_gallery', 'Group') : t('proofing_gallery', 'User') }}
+						{{ manager.type === 'group' ? t('proofing_gallery', 'Access through group') : t('proofing_gallery', 'Direct access assignment') }}
 						· {{ manager.role === 'editor' ? t('proofing_gallery', 'Can edit') : t('proofing_gallery', 'Can view') }}
 					</span>
 				</div>

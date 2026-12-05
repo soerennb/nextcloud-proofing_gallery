@@ -12,6 +12,8 @@
 
 .folder-toolbar { min-width: 0; }
 
+.folder-tools-toggle.button-vue { display: none; }
+
 .owner-upload-queue { display: grid; gap: 6px; margin: 0; padding: 12px 0; border-block: 1px solid var(--color-border); list-style: none; }
 
 .owner-upload-queue li { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(120px, 0.8fr) auto; align-items: center; gap: 12px; min-height: 42px; }
@@ -80,7 +82,7 @@
 
 .file-card__meta { display: grid; min-width: 0; gap: 2px; padding: 10px; }
 
-.file-card__meta strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-card__meta strong { overflow-wrap: anywhere; white-space: normal; }
 
 .file-card__meta small { color: var(--color-text-maxcontrast); }
 
@@ -158,6 +160,16 @@
 
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (max-width: 700px) { .folder-workspace__header { display: grid; } .folder-workspace__actions { flex-wrap: wrap; } .folder-toolbar-row { align-items: stretch; flex-direction: column; } .folder-toolbar { display: flex; } .folder-toolbar > :first-child, .folder-toolbar > .owner-sort { flex: 1 0 100%; } .metadata-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } .metadata-filters > :last-child { grid-column: 1 / -1; } .selection-rail { align-items: stretch; flex-direction: column; } .file-grid { grid-template-columns: minmax(0, 1fr); } .metadata-panel__technical { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 700px) {
+	.folder-workspace__header { gap: 8px; }
+	.folder-workspace__actions { justify-content: flex-start; }
+	.folder-workspace__actions > .button-vue { min-height: 44px; }
+	.folder-tools-toggle.button-vue { display: inline-flex; }
+	.breadcrumbs--root, .folder-workspace:not(.folder-workspace--tools-open) .folder-toolbar,
+	.folder-workspace:not(.folder-workspace--tools-open) .folder-tool,
+	.folder-workspace:not(.folder-workspace--tools-open) .metadata-filters { display: none; }
+	.folder-workspace:not(.folder-workspace--tools-open) .folder-toolbar-row:has(.breadcrumbs--root) { display: none; }
+}
 
 .folder-workspace__header h2 small { margin-inline-start: 8px; color: var(--studio-muted); font-size: 13px; font-weight: 500; }
 

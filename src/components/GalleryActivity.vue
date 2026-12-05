@@ -18,7 +18,11 @@ const props = withDefaults(defineProps<{
 	galleryId: number
 	mode?: 'inbox' | 'activity' | 'both'
 	editable?: boolean
-}>(), { mode: 'both', editable: false })
+	linkId?: number | null
+	canManageAccess?: boolean
+}>(), { mode: 'both', editable: false, linkId: null })
+const emit = defineEmits<{ 'clear-link': []; 'open-link-settings': [linkId: number] }>()
+const loadFailed = ref(false)
 const uploads = ref<InboxUpload[]>([])
 const events = ref<GalleryActivity[]>([])
 const loading = ref(true)
@@ -33,19 +37,20 @@ const pending = computed(() => uploads.value.filter(upload => upload.status === 
 
 async function load() {
 	loading.value = true
+	loadFailed.value = false
 	try {
 		const result = await Promise.all([
-			fetchInboxPage(props.galleryId),
-			fetchActivityPage(props.galleryId, filter.value),
+			props.mode === 'activity' ? null : fetchInboxPage(props.galleryId, null, props.linkId),
+			props.mode === 'inbox' ? null : fetchActivityPage(props.galleryId, filter.value),
 		])
-		uploads.value = result[0].items
-		events.value = result[1].items
-		uploadCursor.value = result[0].nextCursor
-		eventCursor.value = result[1].nextCursor
-		uploadTotal.value = result[0].total
-		eventTotal.value = result[1].total
+		uploads.value = result[0]?.items ?? []
+		events.value = result[1]?.items ?? []
+		uploadCursor.value = result[0]?.nextCursor ?? null
+		eventCursor.value = result[1]?.nextCursor ?? null
+		uploadTotal.value = result[0]?.total ?? 0
+		eventTotal.value = result[1]?.total ?? 0
 	} catch {
-		showError(t('proofing_gallery', 'Gallery activity could not be loaded.'))
+		loadFailed.value = true
 	} finally {
 		loading.value = false
 	}
@@ -58,7 +63,7 @@ async function loadMore(kind: 'uploads' | 'events') {
 	loadingMore.value = true
 	try {
 		if (kind === 'uploads') {
-			const page = await fetchInboxPage(props.galleryId, cursor)
+			const page = await fetchInboxPage(props.galleryId, cursor, props.linkId)
 			uploads.value.push(...page.items); uploadCursor.value = page.nextCursor; uploadTotal.value = page.total
 		} else {
 			const page = await fetchActivityPage(props.galleryId, filter.value, cursor)
@@ -114,6 +119,9 @@ function eventLabel(type: string): string {
 		'comment.deleted': t('proofing_gallery', 'Comment deleted'),
 		'like.changed': t('proofing_gallery', 'Like changed'),
 		'color.changed': t('proofing_gallery', 'Color state changed'),
+		'review.approved': t('proofing_gallery', 'Review approved'),
+		'review.changes_requested': t('proofing_gallery', 'Changes requested'),
+		'review.reopened': t('proofing_gallery', 'Review reopened'),
 		'selection.created': t('proofing_gallery', 'Selection saved'),
 	}
 	return labels[type] ?? t('proofing_gallery', 'Gallery activity')
@@ -125,7 +133,7 @@ onMounted(load)
 <template>
 	<section class="activity-panel">
 		<header>
-			<h2>
+			<h2 tabindex="-1">
 				{{ mode === 'inbox'
 					? t('proofing_gallery', 'Guest uploads')
 					: mode === 'activity'
@@ -153,8 +161,20 @@ onMounted(load)
 			</select>
 		</header>
 
+		<div v-if="linkId" class="inbox-filter">
+			<span>{{ t('proofing_gallery', 'Only uploads from this link') }}</span>
+			<NcButton variant="tertiary" @click="emit('clear-link')">
+				{{ t('proofing_gallery', 'Show all uploads') }}
+			</NcButton>
+		</div>
 		<div v-if="loading" class="activity-loading">
 			<NcLoadingIcon :size="24" />
+		</div>
+		<div v-else-if="loadFailed" role="alert">
+			{{ t('proofing_gallery', 'Gallery activity could not be loaded.') }}
+			<NcButton variant="tertiary" @click="load">
+				{{ t('proofing_gallery', 'Try again') }}
+			</NcButton>
 		</div>
 		<template v-else>
 			<div v-if="mode !== 'activity' && pending.length" class="inbox-list">
@@ -164,7 +184,13 @@ onMounted(load)
 						<span>
 							{{ upload.display_name || t('proofing_gallery', 'Guest') }}
 							· {{ formatBytes(upload.size) }}
+							· {{ formatDateTime(upload.created_at) }}
 						</span>
+						<NcButton v-if="upload.publicLink && canManageAccess"
+							variant="tertiary"
+							@click="emit('open-link-settings', upload.publicLink.id)">
+							{{ upload.publicLink.name }}
+						</NcButton>
 					</div>
 					<NcButton v-if="editable"
 						variant="error"
@@ -187,16 +213,20 @@ onMounted(load)
 				{{ t('proofing_gallery', 'Load older uploads') }} ({{ uploads.length }}/{{ uploadTotal }})
 			</NcButton>
 			<NcEmptyContent
-				v-else-if="mode !== 'activity'"
-				:name="t('proofing_gallery', 'Inbox clear')"
-				:description="t('proofing_gallery', 'New guest uploads wait here for review.')" />
+				v-if="mode !== 'activity' && !pending.length && !uploadCursor"
+				:name="linkId ? t('proofing_gallery', 'No uploads from this link to review') : t('proofing_gallery', 'Inbox clear')"
+				:description="linkId ? undefined : t('proofing_gallery', 'New guest uploads wait here for review.')" />
 
-			<ol v-if="mode !== 'inbox'" class="event-list">
+			<p v-if="mode !== 'inbox' && events.length === 0" role="status">
+				{{ t('proofing_gallery', 'No activity matches this view.') }}
+			</p>
+			<ol v-if="mode !== 'inbox' && events.length" class="event-list">
 				<li v-for="event in events" :key="event.id">
 					<div>
 						<strong>{{ eventLabel(event.type) }}</strong>
-						<span>{{ event.actor }} · {{ formatDateTime(event.createdAt) }}</span>
+						<span>{{ event.actor || t('proofing_gallery', 'System') }} · {{ formatDateTime(event.createdAt) }}</span>
 						<small v-if="event.payload.filename">{{ event.payload.filename }}</small>
+						<small v-else-if="typeof event.payload.round === 'number'">{{ t('proofing_gallery', 'Round {round}', { round: event.payload.round }) }}</small>
 					</div>
 				</li>
 			</ol>

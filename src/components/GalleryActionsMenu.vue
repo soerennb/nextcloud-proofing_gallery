@@ -154,6 +154,8 @@ onBeforeUnmount(() => {
 	z-index: 10020;
 	display: grid;
 	min-width: 160px;
+	max-height: calc(100dvh - 16px);
+	overflow-y: auto;
 	padding: 4px;
 	border: 1px solid var(--color-border);
 	border-radius: 8px;

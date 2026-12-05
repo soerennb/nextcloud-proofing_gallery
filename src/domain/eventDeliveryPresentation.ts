@@ -8,10 +8,11 @@ export function normalizeEventRecipientMatch(value: string | null | undefined): 
 
 export function eventRecipientStatusLabel(recipient: EventRecipient | null): string {
 	if (!recipient) return t('proofing_gallery', 'Not released')
+	if (recipient.status === 'revoked') return t('proofing_gallery', 'Revoked')
+	if (recipient.link?.expired) return t('proofing_gallery', 'Expired')
 	if (recipient.status === 'published') return t('proofing_gallery', 'Link ready')
 	if (recipient.status === 'invited') return t('proofing_gallery', 'Invited')
 	if (recipient.status === 'failed') return t('proofing_gallery', 'Failed')
-	if (recipient.status === 'revoked') return t('proofing_gallery', 'Revoked')
 	return t('proofing_gallery', 'Draft')
 }
 

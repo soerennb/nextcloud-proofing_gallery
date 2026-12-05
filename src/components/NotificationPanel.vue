@@ -18,6 +18,7 @@ const props = defineProps<{ gallery: Gallery }>()
 const subscriptions = ref<NotificationSubscription[]>([])
 const recipients = ref<Array<{ uid: string; label: string }>>([])
 const loading = ref(true)
+const loadFailed = ref(false)
 const saving = ref(false)
 const recipientUid = ref(props.gallery.ownerUid)
 const frequency = ref<'immediate' | 'daily'>('daily')
@@ -40,6 +41,7 @@ const selectedExisting = computed(() => subscriptions.value.find(item => item.re
 
 async function load() {
 	loading.value = true
+	loadFailed.value = false
 	try {
 		const [items, managers] = await Promise.all([
 			fetchNotificationSubscriptions(props.gallery.id),
@@ -52,7 +54,7 @@ async function load() {
 		]
 		selectRecipient()
 	} catch {
-		showError(t('proofing_gallery', 'Notification subscriptions could not be loaded.'))
+		loadFailed.value = true
 	} finally {
 		loading.value = false
 	}
@@ -129,6 +131,12 @@ defineExpose({ load })
 		</header>
 		<div v-if="loading" class="notification-loading">
 			<NcLoadingIcon :size="24" />
+		</div>
+		<div v-else-if="loadFailed" role="alert">
+			{{ t('proofing_gallery', 'Notification subscriptions could not be loaded.') }}
+			<NcButton @click="load">
+				{{ t('proofing_gallery', 'Try again') }}
+			</NcButton>
 		</div>
 		<template v-else>
 			<div class="notification-fields notification-fields--recipient">

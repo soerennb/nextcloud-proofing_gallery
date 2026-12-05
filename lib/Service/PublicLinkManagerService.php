@@ -70,8 +70,10 @@ final class PublicLinkManagerService {
 				});
 			}
 		}
+		$links = $this->links->findForGallery((int)$gallery->getId());
+		$expirations = $this->expirations($links);
 		return [
-			'items' => array_map(fn (PublicLink $link): array => $this->present($gallery, $link), $this->links->findForGallery((int)$gallery->getId())),
+			'items' => array_map(fn (PublicLink $link): array => $this->present($gallery, $link, $expirations), $links),
 			'presets' => $this->policies->presets(),
 		];
 	}
@@ -81,7 +83,9 @@ final class PublicLinkManagerService {
 	public function presentMany(Gallery $gallery, array $ids): array {
 		$ids = array_values(array_unique(array_filter($ids, static fn (int $id): bool => $id > 0)));
 		$result = [];
-		foreach ($this->links->findForGalleryIds((int)$gallery->getId(), $ids) as $link) $result[(int)$link->getId()] = $this->present($gallery, $link);
+		$links = $this->links->findForGalleryIds((int)$gallery->getId(), $ids);
+		$expirations = $this->expirations($links);
+		foreach ($links as $link) $result[(int)$link->getId()] = $this->present($gallery, $link, $expirations);
 		return $result;
 	}
 
@@ -422,11 +426,27 @@ final class PublicLinkManagerService {
 		return $this->present($gallery, $link);
 	}
 
-	/** @return array<string, mixed> */
-	private function present(Gallery $gallery, PublicLink $link): array {
+	/**
+	 * @param list<PublicLink> $links
+	 * @return array<int, string>
+	 */
+	private function expirations(array $links): array {
+		$ids = array_values(array_filter(array_map(static fn (PublicLink $link): ?int => $link->getCoreShareId(), $links), static fn (?int $id): bool => $id !== null));
+		return $this->links->shareExpirations($ids);
+	}
+
+	/**
+	 * @param array<int, string>|null $expirations
+	 * @return array<string, mixed>
+	 */
+	private function present(Gallery $gallery, PublicLink $link, ?array $expirations = null): array {
 		$domain = $this->customDomains->activeLink((int)$link->getId());
+		$expiration = ($expirations ?? $this->expirations([$link]))[$link->getCoreShareId()] ?? null;
+		$timestamp = $expiration === null ? false : strtotime($expiration);
 		return [
 			...$link->jsonSerialize(),
+			'expiresAt' => $expiration === null ? null : substr($expiration, 0, 10),
+			'expired' => $timestamp !== false && $timestamp <= $this->clock->getTime(),
 			...$this->policies->navigation(\OCA\ProofingGallery\Dto\GallerySettings::fromArray(json_decode($gallery->getSettings(), true, flags: JSON_THROW_ON_ERROR)), $link),
 			'policy' => $this->policies->forLink(\OCA\ProofingGallery\Dto\GallerySettings::fromArray(json_decode($gallery->getSettings(), true, flags: JSON_THROW_ON_ERROR)), $link)->jsonSerialize(),
 			'allowedRoots' => $this->scopes->roots($link),

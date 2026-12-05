@@ -193,6 +193,10 @@ own folder navigation. Changing the primary link freezes inherited settings of
 the previous primary link. Additional links retain their own permissions. Restrictions from the
 administrator and gallery still apply to every link.
 
+### Client link expiration
+
+Set an expiry date on the client link under **Share**. Once it expires, clients cannot use that URL. Other links keep their own expiration dates. Rules under **Automation** control link revocation and gallery archiving.
+
 ## Client proofing and selections
 
 New **Review together** projects start in Proofing mode with star ratings and
@@ -321,6 +325,12 @@ own review records or **Delete my data** to erase them and end the guest
 session. Owners can export complete app records. For archived galleries they
 can schedule app-data deletion with a 30-day cancellation period; the source
 folder and original Nextcloud files are not removed.
+
+### Export gallery data
+
+Open an archived gallery and select **Export app data (NDJSON)** under **Privacy**. The download includes records such as client feedback, shares, deliveries, and uploads. Original photos and videos stay in Nextcloud. You can cancel scheduled deletion of the app data within the period shown.
+
+### Troubleshoot access
 
 If a link may have leaked, revoke it first and create a new one. Do not send
 passwords in the same channel as links. Report unexpected access behavior to

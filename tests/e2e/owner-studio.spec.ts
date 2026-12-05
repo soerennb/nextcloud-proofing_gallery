@@ -186,3 +186,40 @@ for (const destination of ['#archive']) {
 		} finally { await request.delete(`${routeApi}/${gallery.id}?format=json`, { headers: routeHeaders }) }
 	})
 }
+
+test('the gallery inbox opens the task and skips the cover request for a known empty collection', async ({ page, request }) => {
+	const created = await request.post(`${routeApi}?format=json`, {
+		headers: routeHeaders,
+		data: { title: 'Inbox navigation fixture', sourceType: 'collection', settings: { mode: 'collaboration' } },
+	})
+	expect(created.status()).toBe(201)
+	const { id } = await created.json() as { id: number }
+	try {
+		const coverRequests: string[] = []
+		page.on('request', entry => {
+			if (entry.url().includes(`/media/${id}/cover-preview`)) coverRequests.push(entry.url())
+		})
+		await page.route('**/api/v2/galleries?**', async route => {
+			const response = await route.fetch()
+			const data = await response.json()
+			const row = data.items.find((item: { id: number }) => item.id === id)
+			if (row) {
+				row.mediaSummary = { ...row.mediaSummary, countState: 'ready', total: 0 }
+				row.attention = { ...row.attention, needsAttention: true, openSelections: 1 }
+			}
+			await route.fulfill({ response, json: data })
+		})
+		await page.setViewportSize({ width: 390, height: 844 })
+		await login(page)
+		const card = page.locator('.gallery-row').filter({ hasText: 'Inbox navigation fixture' })
+		await expect(card.locator('.gallery-row__fallback')).toBeVisible()
+		expect(coverRequests).toEqual([])
+		await card.getByRole('button', { name: /open selection/i }).click()
+		await expect(page).toHaveURL(new RegExp(`#gallery/${id}/review/selections$`))
+		await expect(page.getByRole('heading', { name: 'Client selections' })).toBeFocused()
+		await page.reload()
+		await expect(page.getByRole('heading', { name: 'Client selections' })).toBeFocused()
+	} finally {
+		await request.delete(`${routeApi}/${id}?format=json`, { headers: routeHeaders })
+	}
+})

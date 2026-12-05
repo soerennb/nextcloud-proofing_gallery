@@ -19,7 +19,6 @@ const props = defineProps<{
 	presets: Array<{ id: number; name: string }>
 	presetsLoading: boolean
 	presetSaving: boolean
-	nextStep: { label: string; tab: GalleryWorkspace }
 }>()
 const emit = defineEmits<{
 	'choose-source': []
@@ -29,7 +28,6 @@ const emit = defineEmits<{
 	'update-preset': []
 	'remove-preset': []
 	navigate: [workspace: GalleryWorkspace]
-	'open-sharing': []
 }>()
 const title = defineModel<string>('title', { required: true })
 const settings = defineModel<GallerySettings>('settings', { required: true })
@@ -42,10 +40,7 @@ function previewUrl(fileId: number): string {
 </script>
 
 <template>
-	<GalleryStatusPanel :gallery="gallery"
-		:next-step="nextStep"
-		@navigate="emit('navigate', $event)"
-		@open-sharing="emit('open-sharing')" />
+	<GalleryStatusPanel :gallery="gallery" @navigate="emit('navigate', $event)" />
 	<section class="settings-section">
 		<div class="section-heading">
 			<h2>{{ t('proofing_gallery', 'Gallery details') }}</h2><p>{{ t('proofing_gallery', 'Choose the purpose and the title your clients will recognize.') }}</p>

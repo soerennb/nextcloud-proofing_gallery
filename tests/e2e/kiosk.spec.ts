@@ -173,7 +173,7 @@ test('wizard creates and exports a Fotobox gallery', async ({ page }) => {
 	await page.getByRole('textbox', { name: /Account name/ }).fill('admin')
 	await page.getByRole('textbox', { name: 'Password', exact: true }).fill('admin')
 	await page.getByRole('button', { name: 'Log in', exact: true }).click()
-	await page.getByRole('button', { name: 'New project', exact: true }).click()
+	await page.getByRole('button', { name: 'New gallery', exact: true }).click()
 	await page.getByRole('radio', { name: /^Fotobox/ }).check()
 	await page.getByRole('button', { name: 'Continue with Fotobox', exact: true }).click()
 	const dialog = page.getByRole('dialog', { name: 'Fotobox', exact: true })
@@ -194,8 +194,8 @@ test('wizard creates and exports a Fotobox gallery', async ({ page }) => {
 	await page.setViewportSize({ width: 1440, height: 1000 })
 	await page.screenshot({ path: 'test-results/kiosk-wizard-desktop.png' })
 	await dialog.getByRole('button', { name: 'Close', exact: true }).click()
-	await page.getByRole('button', { name: 'New project', exact: true }).click()
-	await expect(page.getByRole('dialog', { name: 'Create a project', exact: true })).toBeVisible()
+	await page.getByRole('button', { name: 'New gallery', exact: true }).click()
+	await expect(page.getByRole('dialog', { name: 'Create a gallery or project', exact: true })).toBeVisible()
 })
 
 test('ownership checks and ordinary empty-gallery publishing remain enforced', async ({ request, baseURL }) => {
