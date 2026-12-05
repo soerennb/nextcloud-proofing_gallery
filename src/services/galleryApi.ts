@@ -400,8 +400,8 @@ export function ownerMediaDownloadUrl(id: number, fileIds: number[]): string {
 	return url.toString()
 }
 
-export async function fetchOwnerSelections(id: number, cursor: string | null = null): Promise<{ items: OwnerSelection[]; total: number; nextCursor: string | null }> {
-	const { data } = await axios.get<{ items: OwnerSelection[]; total: number; nextCursor: string | null }>(`${galleriesV2Url}/${id}/selections`, { params: { limit: 50, cursor } })
+export async function fetchOwnerSelections(id: number, cursor: string | null = null, linkId?: number | null): Promise<{ items: OwnerSelection[]; total: number; nextCursor: string | null }> {
+	const { data } = await axios.get<{ items: OwnerSelection[]; total: number; nextCursor: string | null }>(`${galleriesV2Url}/${id}/selections`, { params: { limit: 50, cursor, linkId } })
 	return data
 }
 

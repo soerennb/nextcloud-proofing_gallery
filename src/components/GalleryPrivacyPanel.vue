@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GalleryHelpTopic from './GalleryHelpTopic.vue'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { t } from '@nextcloud/l10n'
 import NcButton from '@nextcloud/vue/components/NcButton'
@@ -12,15 +13,23 @@ import { formatDateTime } from '../domain/dateFormat.ts'
 const props = defineProps<{ galleryId: number }>()
 const preview = ref<GalleryPrivacyPreview | null>(null)
 const loading = ref(true)
+const loadFailed = ref(false)
+const labels = {
+	feedback: t('proofing_gallery', 'Client feedback'),
+	access: t('proofing_gallery', 'Access records'),
+	operations: t('proofing_gallery', 'Delivery and upload records'),
+	processing: t('proofing_gallery', 'Processing records'),
+}
 const working = ref(false)
 
 async function load() {
 	loading.value = true
-	try { preview.value = await fetchGalleryPrivacy(props.galleryId) } catch { showError(t('proofing_gallery', 'Privacy status could not be loaded.')) } finally { loading.value = false }
+	loadFailed.value = false
+	try { preview.value = await fetchGalleryPrivacy(props.galleryId) } catch { loadFailed.value = true } finally { loading.value = false }
 }
 
 async function schedule() {
-	if (!window.confirm(t('proofing_gallery', 'Schedule permanent deletion of this gallery’s app data in 30 days? Original Nextcloud files remain untouched.'))) return
+	if (!preview.value || !window.confirm(t('proofing_gallery', 'Schedule permanent deletion of this gallery’s app data in {days} days? Nextcloud keeps the original files.', { days: preview.value.graceDays }))) return
 	working.value = true
 	try { await scheduleGalleryPurge(props.galleryId); await load(); showSuccess(t('proofing_gallery', 'Gallery data deletion scheduled.')) } catch { showError(t('proofing_gallery', 'Gallery data deletion could not be scheduled.')) } finally { working.value = false }
 }
@@ -37,10 +46,17 @@ onMounted(load)
 <template>
 	<section class="privacy-panel">
 		<header><div><span>{{ t('proofing_gallery', 'Data lifecycle') }}</span><h3>{{ t('proofing_gallery', 'Export or remove gallery data') }}</h3></div><NcLoadingIcon v-if="loading" :size="22" /></header>
-		<template v-if="preview">
+		<div v-if="loadFailed" role="alert">
+			{{ t('proofing_gallery', 'Privacy status could not be loaded.') }}
+			<NcButton @click="load">
+				{{ t('proofing_gallery', 'Try again') }}
+			</NcButton>
+		</div>
+		<template v-else-if="preview && !loading">
+			<p>{{ t('proofing_gallery', 'The export contains gallery records as NDJSON, including client feedback, access, deliveries and uploads. The export contains no original media files.') }}</p>
 			<p>{{ t('proofing_gallery', 'Only Proofing Gallery records and app caches are removed. The source folder and every original Nextcloud file remain untouched.') }}</p>
 			<div class="privacy-panel__counts">
-				<span v-for="(count, category) in preview.categories" :key="category"><strong>{{ count }}</strong>{{ category }}</span>
+				<span v-for="(count, category) in preview.categories" :key="category"><strong>{{ count }}</strong>{{ labels[category] }}</span>
 			</div>
 			<div v-if="preview.activeRequest" class="privacy-panel__scheduled">
 				<div><strong>{{ t('proofing_gallery', 'Deletion scheduled') }}</strong><span>{{ formatDateTime(preview.activeRequest.executeAfter) }}</span></div>
@@ -48,6 +64,7 @@ onMounted(load)
 					{{ t('proofing_gallery', 'Cancel deletion') }}
 				</NcButton>
 			</div>
+			<GalleryHelpTopic topic="privacy" />
 			<div class="privacy-panel__actions">
 				<NcButton :href="galleryPrivacyExportUrl(galleryId)" variant="tertiary">
 					{{ t('proofing_gallery', 'Export app data (NDJSON)') }}

@@ -20,7 +20,7 @@ final class GalleryAttentionService {
 
 	/**
 	 * @param list<int> $galleryIds
-	 * @return array<int, array{openSelections: int, uploadsAwaitingReview: int, submittedReviews: int, overdueReviews: int, recentComments: int, expiringLinks: int, nextLinkExpiryAt: int|null, lastClientActivityAt: int|null, needsAttention: bool}>
+	 * @return array<int, array{openSelections: int, uploadsAwaitingReview: int, submittedReviews: int, overdueReviews: int, recentComments: int, expiringLinks: int, nextLinkExpiryAt: int|null, oldestReviewDueDate: ?string, submittedReviewLinkId: ?int, overdueReviewLinkId: ?int, expiringLinkId: ?int, lastClientActivityAt: int|null, needsAttention: bool}>
 	 */
 	public function summaries(array $galleryIds): array {
 		if ($galleryIds === []) return [];
@@ -50,6 +50,10 @@ final class GalleryAttentionService {
 				'recentComments' => $comments[$id]['count'] ?? 0,
 				'expiringLinks' => $expiring[$id]['count'] ?? 0,
 				'nextLinkExpiryAt' => isset($expiring[$id]) ? $expiring[$id]['latest'] : null,
+				'oldestReviewDueDate' => $overdue[$id]['dueDate'] ?? null,
+				'submittedReviewLinkId' => $submitted[$id]['linkId'] ?? null,
+				'overdueReviewLinkId' => $overdue[$id]['linkId'] ?? null,
+				'expiringLinkId' => $expiring[$id]['linkId'] ?? null,
 				'lastClientActivityAt' => $latest > 0 ? $latest : null,
 			];
 			$summary['needsAttention'] = $summary['openSelections'] + $summary['uploadsAwaitingReview'] + $summary['submittedReviews']

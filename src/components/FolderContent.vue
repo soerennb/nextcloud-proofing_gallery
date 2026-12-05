@@ -44,6 +44,7 @@ const bulkWorking = ref(false)
 const { metadataItem, metadataDraft, metadataLoading, metadataSaving, showMetadata, saveMetadata } = useOwnerMediaMetadata({ galleryId: () => props.gallery.id, reload: () => load() })
 const metadataIndexing = ref(false)
 const metadataFiltersOpen = ref(false)
+const folderToolsOpen = ref(false)
 const capturedFrom = ref('')
 const capturedTo = ref('')
 const camera = ref('')
@@ -263,7 +264,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-	<section class="folder-workspace">
+	<section class="folder-workspace" :class="{ 'folder-workspace--tools-open': folderToolsOpen }">
 		<header class="folder-workspace__header">
 			<h2>{{ t('proofing_gallery', 'Gallery files') }} <small>{{ total }}</small></h2>
 			<div class="folder-workspace__actions">
@@ -279,10 +280,20 @@ onBeforeUnmount(() => {
 					@click="fileInput?.click()">
 					{{ uploading ? t('proofing_gallery', 'Uploading…') : t('proofing_gallery', 'Upload files') }}
 				</NcButton>
-				<NcButton variant="tertiary" @click="addFolder">
+				<NcButton class="folder-tools-toggle"
+					variant="tertiary"
+					:aria-expanded="folderToolsOpen"
+					aria-controls="folder-toolbar"
+					@click="folderToolsOpen = !folderToolsOpen">
+					{{ t('proofing_gallery', 'File tools') }}
+				</NcButton>
+				<NcButton class="folder-tool" variant="tertiary" @click="addFolder">
 					{{ t('proofing_gallery', 'New folder') }}
 				</NcButton>
-				<NcButton variant="tertiary" :disabled="metadataIndexing" @click="indexMetadata">
+				<NcButton class="folder-tool"
+					variant="tertiary"
+					:disabled="metadataIndexing"
+					@click="indexMetadata">
 					{{ metadataIndexing ? t('proofing_gallery', 'Indexing metadata…') : t('proofing_gallery', 'Index metadata') }}
 				</NcButton>
 			</div>
@@ -299,7 +310,7 @@ onBeforeUnmount(() => {
 		</ul>
 
 		<div class="folder-toolbar-row">
-			<nav class="breadcrumbs" :aria-label="t('proofing_gallery', 'Current folder')">
+			<nav class="breadcrumbs" :class="{ 'breadcrumbs--root': !path }" :aria-label="t('proofing_gallery', 'Current folder')">
 				<button type="button" @click="path = ''; load()">
 					{{ t('proofing_gallery', 'Gallery root') }}
 				</button>
@@ -307,7 +318,7 @@ onBeforeUnmount(() => {
 					<span>/</span><button type="button" @click="openCrumb(index)">{{ crumb }}</button>
 				</span>
 			</nav>
-			<div class="folder-toolbar">
+			<div id="folder-toolbar" class="folder-toolbar">
 				<NcTextField v-model="search" type="search" :label="t('proofing_gallery', 'Search this folder')" />
 				<OwnerSortControl v-model="sortBy"
 					v-model:direction="sortDirection"

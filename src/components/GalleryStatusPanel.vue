@@ -14,13 +14,12 @@ import type { Gallery } from '../types.ts'
 
 const props = defineProps<{
 	gallery: Gallery
-	nextStep: { label: string; tab: GalleryWorkspace }
 }>()
-const emit = defineEmits<{ navigate: [workspace: GalleryWorkspace]; 'open-sharing': [] }>()
+const emit = defineEmits<{ navigate: [workspace: GalleryWorkspace] }>()
 
 const phase = computed(() => galleryPhase(props.gallery))
 const items = computed(() => attentionItems(props.gallery.attention))
-const shareUrl = computed(() => props.gallery.shareToken
+const shareUrl = computed(() => props.gallery.status !== 'archived' && props.gallery.shareToken
 	? `${window.location.origin}${generateUrl('/s/{token}', { token: props.gallery.shareToken })}`
 	: null)
 const lastActivity = computed(() => props.gallery.attention?.lastClientActivityAt
@@ -39,17 +38,13 @@ async function copyLink() {
 </script>
 
 <template>
-	<section class="status-panel" :aria-label="t('proofing_gallery', 'Project status')">
+	<section class="status-panel" :aria-label="t('proofing_gallery', 'Gallery status')">
 		<div class="status-panel__phase" :data-phase="phase">
-			<span class="status-panel__eyebrow">{{ t('proofing_gallery', 'Project status') }}</span>
 			<strong>{{ galleryPhaseLabel(phase) }}</strong>
 			<p>{{ galleryPhaseHint(phase) }}</p>
-			<NcButton variant="primary" @click="emit('navigate', nextStep.tab)">
-				{{ nextStep.label }}
-			</NcButton>
 		</div>
 
-		<div class="status-panel__card">
+		<div v-if="phase !== 'archived'" class="status-panel__card">
 			<span class="status-panel__eyebrow">{{ t('proofing_gallery', 'Client link') }}</span>
 			<template v-if="shareUrl && gallery.deliveryMode !== 'event'">
 				<code class="status-panel__link">{{ shareUrl }}</code>
@@ -76,13 +71,10 @@ async function copyLink() {
 			</template>
 			<template v-else>
 				<p>{{ t('proofing_gallery', 'This gallery has no client link yet.') }}</p>
-				<NcButton v-if="gallery.permissions.canManageAccess" @click="emit('open-sharing')">
-					{{ t('proofing_gallery', 'Publish gallery') }}
-				</NcButton>
 			</template>
 		</div>
 
-		<div class="status-panel__card">
+		<div v-if="gallery.status === 'published'" class="status-panel__card">
 			<span class="status-panel__eyebrow">{{ t('proofing_gallery', 'Waiting for you') }}</span>
 			<ul v-if="items.length" class="status-panel__tasks">
 				<li v-for="item in items" :key="item.key" :data-tone="item.tone">

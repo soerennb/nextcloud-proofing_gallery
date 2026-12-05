@@ -54,7 +54,7 @@ const watermarkInput = ref<HTMLInputElement | null>(null)
 const logoAssets = computed(() => props.assets.filter(asset => asset.kind === 'logo'))
 const watermarkAssets = computed(() => props.assets.filter(asset => asset.kind === 'watermark'))
 const effectiveHeroFileId = computed(() => galleryHeroFileId(settings.value.presentation))
-const artworkKind = ref<'heroFileId' | 'logoFileId' | null>(null)
+const artworkKind = ref<'coverFileId' | 'heroFileId' | 'logoFileId' | null>(null)
 const eventScopeQuery = ref('')
 const visibleEventScopes = computed(() => {
 	const query = eventScopeQuery.value.trim().toLocaleLowerCase()
@@ -74,7 +74,7 @@ function selectArtwork(fileId: number | null) {
 	if (!artworkKind.value || fileId === null) return
 	settings.value.presentation[artworkKind.value] = fileId
 	if (artworkKind.value === 'logoFileId') settings.value.presentation.logoMode = 'gallery'
-	else settings.value.presentation.heroSource = 'custom'
+	else if (artworkKind.value === 'heroFileId') settings.value.presentation.heroSource = 'custom'
 	artworkKind.value = null
 }
 
@@ -114,7 +114,18 @@ function previewUrl(fileId: number, width = 560, height = 360): string {
 				</select>
 				<small>{{ t('proofing_gallery', 'This changes only the preview, not client access.') }}</small>
 			</label>
-			<DesignSection :title="t('proofing_gallery', 'Opening')" open>
+			<DesignSection :title="t('proofing_gallery', 'Gallery preview image')" open>
+				<p>{{ t('proofing_gallery', 'This image identifies the gallery in the studio overview.') }}</p>
+				<div class="asset-fields">
+					<NcButton @click="artworkKind = 'coverFileId'">
+						{{ settings.presentation.coverFileId ? t('proofing_gallery', 'Change preview image') : t('proofing_gallery', 'Choose preview image') }}
+					</NcButton>
+					<NcButton v-if="settings.presentation.coverFileId" variant="tertiary" @click="settings.presentation.coverFileId = null">
+						{{ t('proofing_gallery', 'Choose automatically') }}
+					</NcButton>
+				</div>
+			</DesignSection>
+			<DesignSection :title="t('proofing_gallery', 'Public title image and opening')" open>
 				<label class="select-field">
 					<span>{{ t('proofing_gallery', 'Opening') }}</span>
 					<select v-model="settings.presentation.openerStyle" name="openerStyle">
@@ -162,7 +173,7 @@ function previewUrl(fileId: number, width = 560, height = 360): string {
 						max="100"><output>{{ settings.presentation.heroFocusY }}%</output></label>
 				</div>
 			</DesignSection>
-			<DesignSection :title="t('proofing_gallery', 'Gallery layout')" open>
+			<DesignSection :title="t('proofing_gallery', 'Grid and image view')" open>
 				<div class="option-grid">
 					<label class="select-field"><span>{{ t('proofing_gallery', 'Gallery layout') }}</span><select v-model="settings.presentation.layout" name="layout"><option value="grid">{{ t('proofing_gallery', 'Grid') }}</option><option value="masonry">{{ t('proofing_gallery', 'Masonry') }}</option><option value="list">{{ t('proofing_gallery', 'List') }}</option><option value="story">{{ t('proofing_gallery', 'Story') }}</option></select></label>
 					<label class="select-field">
@@ -306,7 +317,7 @@ function previewUrl(fileId: number, width = 560, height = 360): string {
 			@close="emit('update:preview-open', false)" />
 		<GalleryArtworkPicker :open="artworkKind !== null"
 			:gallery-id="gallery.id"
-			:scope="gallery.deliveryMode === 'event' ? eventScope : undefined"
+			:scope="gallery.deliveryMode === 'event' && artworkKind !== 'coverFileId' ? eventScope : undefined"
 			:selected-file-id="artworkKind ? settings.presentation[artworkKind] : null"
 			:preview-url="previewUrl"
 			@close="artworkKind = null"

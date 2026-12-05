@@ -3,17 +3,28 @@ import { t } from '@nextcloud/l10n'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
+import { onMounted, ref } from 'vue'
 
 import type { GallerySettings } from '../../domain/gallerySettings.ts'
+import type { GalleryReviewArea } from '../../domain/gallerySettingsOptions.ts'
 import type { Gallery } from '../../types.ts'
 import GalleryActivity from '../GalleryActivity.vue'
 import ReviewWorkflowPanel from '../ReviewWorkflowPanel.vue'
 import SelectionManager from '../SelectionManager.vue'
 import FeedbackPermissionFields from '../FeedbackPermissionFields.vue'
 
-defineProps<{ gallery: Gallery }>()
-const emit = defineEmits<{ complete: [] }>()
+const props = defineProps<{ gallery: Gallery; focusedLinkId?: number | null; focusedArea?: GalleryReviewArea }>()
+const emit = defineEmits<{ complete: []; 'open-link-settings': [linkId?: number] }>()
 const settings = defineModel<GallerySettings>('settings', { required: true })
+const workspace = ref<HTMLElement | null>(null)
+const inboxLinkId = ref(props.focusedArea === 'inbox' ? props.focusedLinkId ?? null : null)
+const selectionLinkId = ref(props.focusedArea === 'selections' ? props.focusedLinkId : null)
+
+onMounted(() => {
+	if (props.focusedArea === 'reviews' || props.focusedArea === 'overdue') workspace.value?.querySelector<HTMLElement>('.review-panel h2')?.focus()
+	if (props.focusedArea === 'selections') workspace.value?.querySelector<HTMLElement>('.selection-manager h2')?.focus()
+	if (props.focusedArea === 'inbox') workspace.value?.querySelector<HTMLElement>('.activity-panel h2')?.focus()
+})
 
 function updateSelectionDueDate(event: Event) {
 	const value = (event.target as HTMLInputElement).value
@@ -22,19 +33,40 @@ function updateSelectionDueDate(event: Event) {
 </script>
 
 <template>
-	<section class="settings-section review-workspace">
-		<div class="workflow-completion">
-			<div><strong>{{ gallery.workflowState === 'completed' ? t('proofing_gallery', 'Project completed') : t('proofing_gallery', 'Client review') }}</strong><span>{{ gallery.workflowState === 'completed' ? t('proofing_gallery', 'Configured lifecycle rules now count from the completion date.') : t('proofing_gallery', 'Review client decisions, selections and incoming files before completing the project.') }}</span></div>
-			<NcButton v-if="gallery.workflowState !== 'completed'" variant="primary" @click="emit('complete')">
-				{{ t('proofing_gallery', 'Complete project') }}
-			</NcButton>
-		</div>
-		<ReviewWorkflowPanel v-if="gallery.permissions.role === 'owner'" :gallery-id="gallery.id" />
+	<section ref="workspace" class="settings-section review-workspace">
+		<ReviewWorkflowPanel v-if="gallery.permissions.role === 'owner'"
+			:gallery-id="gallery.id"
+			:focused-link-id="focusedArea !== 'selections' && focusedArea !== 'inbox' ? focusedLinkId : null"
+			:task-filter="focusedArea === 'reviews' || focusedArea === 'overdue' ? focusedArea : undefined"
+			:can-manage-access="gallery.permissions.canManageAccess && gallery.deliveryMode === 'standard' && gallery.status !== 'archived'"
+			@open-link-settings="emit('open-link-settings', $event)" />
 		<SelectionManager v-if="gallery.permissions.role === 'owner'"
+			:key="`selections-${selectionLinkId ?? 0}`"
 			:gallery-id="gallery.id"
 			:editable="true"
-			:ratings-available="gallery.availableCapabilities.guestRatings?.allowed === true" />
-		<GalleryActivity :gallery-id="gallery.id" mode="inbox" :editable="gallery.permissions.canEdit" />
+			:link-id="selectionLinkId"
+			:can-manage-access="gallery.permissions.canManageAccess && gallery.deliveryMode === 'standard' && gallery.status !== 'archived'"
+			:ratings-available="gallery.availableCapabilities.guestRatings?.allowed === true"
+			@clear-link="selectionLinkId = null"
+			@open-link-settings="emit('open-link-settings', $event)" />
+		<GalleryActivity :key="`inbox-${inboxLinkId ?? 0}`"
+			:gallery-id="gallery.id"
+			mode="inbox"
+			:editable="gallery.permissions.canEdit"
+			:link-id="inboxLinkId"
+			:can-manage-access="gallery.permissions.canManageAccess && gallery.deliveryMode === 'standard' && gallery.status !== 'archived'"
+			@clear-link="inboxLinkId = null"
+			@open-link-settings="emit('open-link-settings', $event)" />
+		<div v-if="gallery.workflowState === 'completed' || gallery.permissions.canEdit" class="workflow-completion">
+			<div>
+				<strong>{{ gallery.workflowState === 'completed' ? t('proofing_gallery', 'Gallery marked as complete.') : t('proofing_gallery', 'Gallery completion') }}</strong>
+				<span v-if="gallery.workflowState === 'completed' && settings.lifecycle.enabled && settings.lifecycle.trigger === 'after_completion'">{{ t('proofing_gallery', 'Configured lifecycle rules now count from the completion date.') }}</span>
+			</div>
+			<NcButton v-if="gallery.workflowState !== 'completed' && gallery.permissions.canEdit && gallery.status !== 'archived'"
+				@click="emit('complete')">
+				{{ t('proofing_gallery', 'Mark gallery as complete') }}
+			</NcButton>
+		</div>
 
 		<details v-if="gallery.permissions.canEdit" class="review-config">
 			<summary><strong>{{ t('proofing_gallery', 'Configure review') }}</strong><span>{{ t('proofing_gallery', 'Choose what clients can contribute.') }}</span></summary>

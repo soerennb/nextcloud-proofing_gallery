@@ -19,8 +19,8 @@ const purposeOrder: BuiltInGalleryPurpose[] = ['delivery', 'showcase', 'selectio
 const options = ref<ProjectCreationOptions>(fallbackProjectCreationOptions())
 const step = ref<1 | 2>(1)
 const kiosk = ref(false)
-const kioskReady = ref(false)
 const purpose = ref<BuiltInGalleryPurpose>('delivery')
+const defaultPurpose = ref<BuiltInGalleryPurpose>('delivery')
 const sourceMode = ref<ProjectSourceMode>('existing')
 const deliveryMode = ref<ProjectDeliveryMode>('standard')
 const title = ref('')
@@ -28,10 +28,22 @@ const folderId = ref<number | null>(null)
 const folderName = ref('')
 const parentFolderId = ref<number | null>(null)
 const parentFolderName = ref('')
-const newFolderName = ref('')
+const customFolderName = ref<string | null>(null)
+const folderCreationError = ref('')
+const newFolderName = computed({
+	get: () => customFolderName.value ?? title.value,
+	set: value => { customFolderName.value = value },
+})
+const folderNameError = computed(() => {
+	const name = newFolderName.value.trim()
+	return name && (name === '.' || name === '..' || name.includes('/') || [...name].length > 255)
+		? t('proofing_gallery', 'Use a folder name with no slashes and at most 255 characters.')
+		: ''
+})
 const saving = ref(false)
 const creationAllowed = ref(true)
 const presets = ref<GalleryPreset[]>([])
+const preferredPresetId = ref<number | null>(null)
 const presetMode = ref<'inherit' | 'instance' | 'preset'>('inherit')
 const presetId = ref<number | null>(null)
 const rememberPreset = ref(false)
@@ -65,15 +77,18 @@ const canSubmit = computed(() => title.value.trim() !== '' && !saving.value
 	&& (presetMode.value !== 'preset' || presetId.value !== null) && (
 	sourceMode.value === 'collection'
 	|| (usesExistingFolder.value && folderId.value !== null)
-	|| (sourceMode.value === 'new' && parentFolderId.value !== null && newFolderName.value.trim() !== '')
+	|| (sourceMode.value === 'new' && parentFolderId.value !== null && newFolderName.value.trim() !== '' && !folderNameError.value)
 ))
 const sourceSummary = computed(() => sourceChoices.value.find(item => item.id === sourceMode.value)?.title ?? '')
 const audienceSummary = computed(() => audienceChoices.value.find(item => item.id === deliveryMode.value)?.title ?? '')
+const preferredPreset = computed(() => presets.value.find(item => item.id === preferredPresetId.value))
 const designSummary = computed(() => presetMode.value === 'inherit'
-	? t('proofing_gallery', 'My default design')
+	? (preferredPreset.value
+			? t('proofing_gallery', 'Personal default: {name}', { name: preferredPreset.value.name })
+			: t('proofing_gallery', 'Studio default'))
 	: presetMode.value === 'instance'
 		? t('proofing_gallery', 'Studio default')
-		: presets.value.find(item => item.id === presetId.value)?.name ?? t('proofing_gallery', 'Saved design'))
+		: t('proofing_gallery', 'For this gallery: {name}', { name: presets.value.find(item => item.id === presetId.value)?.name ?? t('proofing_gallery', 'Saved design') }))
 
 onMounted(async () => {
 	try {
@@ -81,8 +96,9 @@ onMounted(async () => {
 		options.value = response.projectCreationOptions ?? fallbackProjectCreationOptions()
 		creationAllowed.value = response.effectiveCapabilities.galleryCreation.allowed
 		const preferredPurpose = response.preferences.defaultPurpose ?? response.instanceDefaultPurpose
-		if (preferredPurpose !== 'custom') purpose.value = preferredPurpose
-		if (response.preferences.designPresetId !== null) presetId.value = response.preferences.designPresetId
+		if (preferredPurpose !== 'custom') defaultPurpose.value = purpose.value = preferredPurpose
+		preferredPresetId.value = response.preferences.designPresetId
+		presetId.value = preferredPresetId.value
 		presets.value = await fetchPresets()
 		if (response.preferences.parentFolder) {
 			parentFolderId.value = response.preferences.parentFolder.id
@@ -99,12 +115,12 @@ onMounted(async () => {
 	} catch { /* Optional preferences do not block project creation. */ }
 })
 
-watch([() => props.show, kioskReady], ([visible, ready]) => {
-	if (!visible && ready) reset()
+watch(() => props.show, visible => {
+	if (!visible) reset()
 })
 
-watch(title, value => {
-	if (sourceMode.value === 'new' && newFolderName.value === '') newFolderName.value = value
+watch([newFolderName, parentFolderId, sourceMode], () => {
+	folderCreationError.value = ''
 })
 
 watch(purpose, value => {
@@ -179,16 +195,24 @@ async function submit() {
 			deliveryMode: deliveryMode.value, designPreset: selectedDesignPreset(),
 		})
 		if (rememberPreset.value && presetMode.value !== 'inherit') {
-			await updateUserPreferences({ designPresetId: presetMode.value === 'preset' ? presetId.value : null })
+			await updateUserPreferences({ designPresetId: presetMode.value === 'preset' ? presetId.value : null }).catch(() => undefined)
 		}
 		emit('created', gallery)
 		reset()
 	} catch (error) {
-		const message = typeof error === 'object' && error !== null && 'response' in error
-			? (error as { response?: { data?: { message?: string } } }).response?.data?.message
-			: null
-		showError(message || t('proofing_gallery', 'The project could not be created.'))
+		reportCreationError(error)
 	} finally { saving.value = false }
+}
+
+function reportCreationError(error: unknown) {
+	const message = typeof error === 'object' && error !== null && 'response' in error
+		? (error as { response?: { data?: { message?: string } } }).response?.data?.message
+		: null
+	if (sourceMode.value === 'new' && ['Invalid filename', 'The project folder cannot be created or already exists', 'Folder was not found or is not readable'].includes(message ?? '')) {
+		folderCreationError.value = t('proofing_gallery', 'Choose a writable location and a folder name that is not already in use.')
+	} else {
+		showError(message || t('proofing_gallery', 'The gallery could not be created.'))
+	}
 }
 
 function selectedDesignPreset(): { mode: 'inherit' | 'instance' } | { mode: 'preset'; id: number } {
@@ -197,35 +221,39 @@ function selectedDesignPreset(): { mode: 'inherit' | 'instance' } | { mode: 'pre
 }
 
 function reset() {
-	kioskReady.value = false; kiosk.value = false; step.value = 1; purpose.value = 'delivery'; sourceMode.value = 'existing'; deliveryMode.value = 'standard'
-	title.value = ''; folderId.value = null; folderName.value = ''; newFolderName.value = ''
+	kiosk.value = false; step.value = 1; purpose.value = defaultPurpose.value
+	sourceMode.value = options.value[purpose.value].defaults.sourceMode
+	deliveryMode.value = options.value[purpose.value].defaults.deliveryMode
+	title.value = ''; folderId.value = null; folderName.value = ''; customFolderName.value = null
+	folderCreationError.value = ''
 	presetMode.value = 'inherit'; presetId.value = null; rememberPreset.value = false; liveMessage.value = ''
 }
 </script>
 
 <template>
 	<NcDialog :open="show"
-		:name="step === 1 ? t('proofing_gallery', 'Create a project') : kiosk ? t('proofing_gallery', 'Fotobox') : copy.title"
+		:name="kiosk && step === 2 ? t('proofing_gallery', 'Fotobox') : t('proofing_gallery', 'Create a gallery or project')"
+		:is-form="!(kiosk && step === 2)"
 		size="large"
+		@submit.prevent="step === 2 && submit()"
 		@update:open="open => !open && emit('close')">
 		<KioskGallerySetup v-if="kiosk && step === 2"
 			:parent-folder-id="parentFolderId"
 			:parent-folder-name="parentFolderName"
 			:presets="presets"
 			:creation-allowed="creationAllowed"
-			@provisioned="kioskReady = true"
 			@back="step = 1"
 			@choose-parent="chooseFolder('parent')"
 			@created="gallery => { emit('created', gallery); reset() }" />
-		<form v-else class="project-wizard" @submit.prevent="submit">
+		<div v-else class="project-wizard">
 			<p class="sr-only" aria-live="polite">
 				{{ liveMessage }}
 			</p>
 			<p v-if="!creationAllowed" class="wizard-policy-message" role="alert">
 				{{ t('proofing_gallery', 'Gallery creation was disabled by the administrator.') }}
 			</p>
-			<div class="wizard-progress" :aria-label="t('proofing_gallery', 'Project setup progress')">
-				<span :aria-current="step === 1 ? 'step' : undefined"><b>1</b>{{ t('proofing_gallery', 'Project type') }}</span>
+			<div class="wizard-progress" :aria-label="t('proofing_gallery', 'Gallery setup progress')">
+				<span :aria-current="step === 1 ? 'step' : undefined"><b>1</b>{{ t('proofing_gallery', 'Purpose') }}</span>
 				<span :aria-current="step === 2 ? 'step' : undefined"><b>2</b>{{ t('proofing_gallery', 'Set up') }}</span>
 			</div>
 			<Transition name="wizard-step" mode="out-in">
@@ -254,16 +282,22 @@ function reset() {
 					<NcTextField id="proofing-gallery-title"
 						v-model="title"
 						name="title"
-						:label="t('proofing_gallery', 'Project title')"
+						:label="t('proofing_gallery', 'Gallery title')"
 						:placeholder="t('proofing_gallery', 'Wedding, portrait session, event…')" />
 					<fieldset>
 						<legend>{{ copy.audienceQuestion }}</legend><div class="choice-grid" :class="{ 'choice-grid--single': audienceChoices.length === 1 }">
-							<label v-for="choice in audienceChoices" :key="choice.id" :class="{ selected: deliveryMode === choice.id }"><input v-model="deliveryMode" type="radio" :value="choice.id"><span><strong>{{ choice.title }}</strong><small>{{ choice.description }}</small></span></label>
+							<label v-for="choice in audienceChoices" :key="choice.id" :class="{ selected: deliveryMode === choice.id }"><input v-model="deliveryMode"
+								type="radio"
+								name="delivery-mode"
+								:value="choice.id"><span><strong>{{ choice.title }}</strong><small>{{ choice.description }}</small></span></label>
 						</div>
 					</fieldset>
 					<fieldset>
 						<legend>{{ copy.sourceQuestion }}</legend><div class="choice-grid choice-grid--sources">
-							<label v-for="choice in sourceChoices" :key="choice.id" :class="{ selected: sourceMode === choice.id }"><input v-model="sourceMode" type="radio" :value="choice.id"><span><strong>{{ choice.title }}</strong><small>{{ choice.description }}</small></span></label>
+							<label v-for="choice in sourceChoices" :key="choice.id" :class="{ selected: sourceMode === choice.id }"><input v-model="sourceMode"
+								type="radio"
+								name="source-mode"
+								:value="choice.id"><span><strong>{{ choice.title }}</strong><small>{{ choice.description }}</small></span></label>
 						</div>
 					</fieldset>
 					<button v-if="sourceMode === 'existing'"
@@ -275,17 +309,26 @@ function reset() {
 					<div v-if="sourceMode === 'new'" class="new-folder-fields">
 						<button class="folder-choice" type="button" @click="chooseFolder('parent')">
 							<span><strong>{{ parentFolderName || t('proofing_gallery', 'Choose parent folder') }}</strong><small>{{ t('proofing_gallery', 'The new project folder will be created here.') }}</small></span><b aria-hidden="true">→</b>
-						</button><NcTextField id="proofing-gallery-folder-name" v-model="newFolderName" :label="t('proofing_gallery', 'New folder name')" />
+						</button><NcTextField id="proofing-gallery-folder-name"
+							v-model="newFolderName"
+							:label="t('proofing_gallery', 'New folder name')"
+							:error="Boolean(folderNameError || folderCreationError)"
+							:helper-text="folderNameError || folderCreationError || (parentFolderId === null ? t('proofing_gallery', 'Choose where to create the new folder.') : '')" />
 					</div>
-					<fieldset class="design-choice">
-						<legend>{{ t('proofing_gallery', 'Starting design') }}</legend><label><span>{{ t('proofing_gallery', 'Design source') }}</span><select v-model="presetMode"><option value="inherit">{{ t('proofing_gallery', 'My default design') }}</option><option value="instance">{{ t('proofing_gallery', 'Studio default') }}</option><option v-if="presets.length" value="preset">{{ t('proofing_gallery', 'Choose a saved design') }}</option></select></label><label v-if="presetMode === 'preset'"><span>{{ t('proofing_gallery', 'Saved design') }}</span><select v-model.number="presetId" required><option :value="null" disabled>{{ t('proofing_gallery', 'Choose a design') }}</option><option v-for="preset in presets" :key="preset.id" :value="preset.id">{{ preset.name }}</option></select></label><label v-if="presetMode !== 'inherit'" class="remember-design"><input v-model="rememberPreset" type="checkbox">{{ t('proofing_gallery', 'Use this design for new projects') }}</label>
-					</fieldset>
+					<details class="design-options">
+						<summary>{{ t('proofing_gallery', 'Starting design') }}</summary>
+						<fieldset class="design-choice">
+							<label><span>{{ t('proofing_gallery', 'Design source') }}</span><select v-model="presetMode"><option value="inherit">{{ t('proofing_gallery', 'My default design') }}</option><option value="instance">{{ t('proofing_gallery', 'Studio default') }}</option><option v-if="presets.length" value="preset">{{ t('proofing_gallery', 'Choose a saved design') }}</option></select></label><label v-if="presetMode === 'preset'"><span>{{ t('proofing_gallery', 'Saved design') }}</span><select v-model.number="presetId" required><option :value="null" disabled>{{ t('proofing_gallery', 'Choose a design') }}</option><option v-for="preset in presets" :key="preset.id" :value="preset.id">{{ preset.name }}</option></select></label><label v-if="presetMode !== 'inherit'" class="remember-design"><input v-model="rememberPreset" type="checkbox">{{ t('proofing_gallery', 'Use this design for new projects') }}</label>
+						</fieldset>
+					</details>
 					<dl class="project-summary">
 						<div><dt>{{ t('proofing_gallery', 'Client experience') }}</dt><dd>{{ audienceSummary }}</dd></div><div><dt>{{ t('proofing_gallery', 'Photo source') }}</dt><dd>{{ sourceSummary }}</dd></div><div><dt>{{ t('proofing_gallery', 'Design') }}</dt><dd>{{ designSummary }}</dd></div>
 					</dl>
 				</div>
 			</Transition>
-			<footer>
+		</div>
+		<template #actions>
+			<template v-if="!(kiosk && step === 2)">
 				<NcButton v-if="step === 1" @click="emit('close')">
 					{{ t('proofing_gallery', 'Cancel') }}
 				</NcButton><NcButton v-else @click="step = 1">
@@ -296,10 +339,10 @@ function reset() {
 					type="submit"
 					variant="primary"
 					:disabled="!canSubmit || !creationAllowed">
-					{{ saving ? t('proofing_gallery', 'Creating…') : t('proofing_gallery', 'Create project') }}
+					{{ saving ? t('proofing_gallery', 'Creating…') : t('proofing_gallery', 'Create gallery') }}
 				</NcButton>
-			</footer>
-		</form>
+			</template>
+		</template>
 	</NcDialog>
 </template>
 
@@ -382,9 +425,11 @@ function reset() {
 
 .new-folder-fields,.design-choice{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
 
-.design-choice{padding-top:22px!important;border-top:1px solid var(--wizard-line)!important}
+.design-options{border-top:1px solid var(--wizard-line)}
 
-.design-choice legend{grid-column:1/-1}
+.design-options summary{padding:10px 0;cursor:pointer;font-weight:700}
+
+.design-options[open] .design-choice{padding-top:8px}
 
 .design-choice label{display:grid;gap:6px}
 
@@ -401,8 +446,6 @@ function reset() {
 .project-summary dt{color:var(--wizard-muted);font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
 
 .project-summary dd{margin:4px 0 0;font-weight:700}
-
-footer{display:flex;justify-content:flex-end;gap:8px;padding-top:26px}
 
 .wizard-step-enter-active,.wizard-step-leave-active{transition:opacity 150ms ease,transform 180ms cubic-bezier(.2,.75,.25,1)}
 

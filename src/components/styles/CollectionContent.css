@@ -92,8 +92,8 @@
 .collection-name strong,
 .collection-name span {
 	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	overflow-wrap: anywhere;
+	white-space: normal;
 }
 
 .collection-name span {
@@ -213,8 +213,8 @@
 .source-file span {
 	display: block;
 	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	overflow-wrap: anywhere;
+	white-space: normal;
 }
 
 .source-actions {

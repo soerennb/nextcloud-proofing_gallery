@@ -4,6 +4,7 @@ import { useGalleryDraft } from '../composables/useGalleryDraft.ts'
 import { FilePickerType, getFilePickerBuilder, showError, showSuccess } from '@nextcloud/dialogs'
 import { t } from '@nextcloud/l10n'
 import NcButton from '@nextcloud/vue/components/NcButton'
+import CompleteGalleryDialog from './CompleteGalleryDialog.vue'
 import { AnimatePresence, motion, useReducedMotion } from 'motion-v'
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import AlertCircleIcon from 'vue-material-design-icons/AlertCircle.vue'
@@ -13,11 +14,11 @@ import CheckboxBlankCircleOutlineIcon from 'vue-material-design-icons/CheckboxBl
 import DotsHorizontalIcon from 'vue-material-design-icons/DotsHorizontal.vue'
 import RefreshIcon from 'vue-material-design-icons/Refresh.vue'
 
-import { availableGalleryWorkspaces, galleryWorkspaceFromReadinessAction, galleryWorkspacePath, normalizeGalleryWorkspace, galleryPurposeLabels as purposeLabels } from '../domain/gallerySettingsOptions.ts'
-import type { GalleryWorkspace } from '../domain/gallerySettingsOptions.ts'
+import { availableGalleryWorkspaces, galleryTaskFromHash, galleryWorkspacePath, normalizeGalleryWorkspace, galleryPurposeLabels as purposeLabels } from '../domain/gallerySettingsOptions.ts'
+import type { GalleryReviewArea, GalleryWorkspace } from '../domain/gallerySettingsOptions.ts'
 import { useGalleryMediaCounts } from '../composables/useGalleryMediaCounts.ts'
 import { useGalleryPresets } from '../composables/useGalleryPresets.ts'
-import { completeGallery, fetchCollection, fetchDesignAssets, fetchGalleryMedia, fetchGalleryReadiness, fetchStoryMedia, updateGallerySource, uploadDesignAsset } from '../services/galleryApi.ts'
+import { fetchCollection, fetchDesignAssets, fetchGalleryMedia, fetchGalleryReadiness, fetchStoryMedia, restoreGallery, updateGallerySource, uploadDesignAsset } from '../services/galleryApi.ts'
 import type { DesignAsset } from '../services/galleryApi.ts'
 import { fetchEventDesignMedia, fetchEventSetup } from '../services/eventApi.ts'
 import type { EventDesignScope, EventSetup } from '../services/eventApi.ts'
@@ -42,12 +43,17 @@ const props = defineProps<{ gallery: Gallery }>()
 const emit = defineEmits<{
 	back: []
 	updated: [gallery: Gallery]
+	restored: [gallery: Gallery]
 	'workspace-mode': [immersive: boolean]
 }>()
 const reduceMotion = useReducedMotion()
 
 const availableTabs = computed(() => availableGalleryWorkspaces(props.gallery))
 const activeTab = ref<GalleryWorkspace>(tabFromHash())
+const initialTask = galleryTaskFromHash(window.location.hash, activeTab.value)
+const focusedLinkId = ref(initialTask.linkId)
+const reviewArea = ref(initialTask.area)
+const showCompletion = ref(false)
 const rebinding = ref(false)
 const sourceRebind = ref<SourceRebindReport | null>(null)
 const showSharing = ref(false)
@@ -59,8 +65,10 @@ const mediaTotal = ref(0)
 const mediaLoading = ref(true)
 const missingStoryMediaIds = ref<number[]>([])
 const serverReadiness = ref<GalleryReadiness | null>(null)
+const readinessFailed = ref(false)
+const restoring = ref(false)
 const mediaCounts = useGalleryMediaCounts(computed(() => [props.gallery]), computed(() => true))
-watch(() => props.gallery.mediaSummary, () => { void loadReadiness() })
+watch([() => props.gallery.mediaSummary, () => props.gallery.status], () => { void loadReadiness() })
 const eventSetup = ref<EventSetup | null>(null)
 const eventDesignScopes = ref<EventDesignScope[]>([])
 const eventDesignScope = ref('shared')
@@ -76,49 +84,95 @@ const saveStateLabel = computed(() => ({
 })[saveState.value])
 const storyMedia = computed(() => media.value.filter(item => !item.folder)); const previewMedia = computed(() => storyMedia.value.slice(0, 8))
 const readinessLabels = computed<Record<GalleryReadiness['checks'][number]['code'], string>>(() => ({
-	source_readable: t('proofing_gallery', 'Project folder is available'),
+	source_readable: t('proofing_gallery', 'Photo source is available'),
 	media_available: t('proofing_gallery', 'At least one image or video is available'),
 	publishing_allowed: t('proofing_gallery', 'Publishing is allowed'),
 	collection_complete: t('proofing_gallery', 'All collection files are available'),
 	artwork_scoped: t('proofing_gallery', 'Gallery artwork is safely scoped'),
 }))
+const blockedReadinessLabels: Partial<Record<GalleryReadiness['checks'][number]['code'], string>> = {
+	source_readable: t('proofing_gallery', 'The photo source is unavailable.'),
+	media_available: t('proofing_gallery', 'Add at least one photo or video before publishing.'),
+	publishing_allowed: t('proofing_gallery', 'Publishing is disabled.'),
+	artwork_scoped: t('proofing_gallery', 'Choose artwork that is available to this gallery.'),
+}
 const eventReadinessLabels: Record<string, string> = {
 	folders_classified: t('proofing_gallery', 'Folder visibility is assigned'),
 	private_deliveries: t('proofing_gallery', 'Private folders have recipients'),
 	recipient_contacts: t('proofing_gallery', 'Required email addresses are present'),
 	privacy_scopes: t('proofing_gallery', 'Folder scopes do not overlap'),
 }
-const standardReadiness = computed(() => [
-	...(serverReadiness.value?.checks ?? [
-		{ code: 'source_readable', state: props.gallery.source.state === 'readable' ? 'ready' : 'blocked', action: 'overview' },
-		{ code: 'media_available', state: 'blocked', action: 'content' },
-	] as GalleryReadiness['checks']).map(check => ({
-		label: check.code === 'media_available' && check.state === 'blocked' && !['ready', 'unavailable'].includes(props.gallery.mediaSummary.countState ?? 'pending')
-			? t('proofing_gallery', 'Checking media availability…')
-			: readinessLabels.value[check.code],
-		ready: check.state !== 'blocked',
-		warning: check.state === 'warning',
-		action: galleryWorkspaceFromReadinessAction(check.action),
-	})),
-	{ label: t('proofing_gallery', 'All changes are saved'), ready: !dirty.value && saveState.value === 'saved', warning: false, action: 'overview' as GalleryWorkspace },
-])
-const readiness = computed(() => props.gallery.deliveryMode === 'event' && eventSetup.value
-	? [
-			...eventSetup.value.readiness.checks.map(check => ({ label: eventReadinessLabels[check.code] ?? check.code, ready: check.state !== 'blocked', warning: check.state === 'warning', action: 'share' as GalleryWorkspace })),
-			{ label: t('proofing_gallery', 'All changes are saved'), ready: !dirty.value && saveState.value === 'saved', warning: false, action: 'overview' as GalleryWorkspace },
-		]
-	: standardReadiness.value)
-const publishReady = computed(() => readiness.value.every(item => item.ready))
-const nextStep = computed(() => {
-	const missing = readiness.value.find(item => !item.ready)
-	if (missing) return { label: missing.label, tab: missing.action }
-	if (props.gallery.deliveryMode === 'event') return { label: t('proofing_gallery', 'Continue event delivery'), tab: 'share' as GalleryWorkspace }
-	if (!props.gallery.shareToken) return { label: t('proofing_gallery', 'Publish and send'), tab: 'share' as GalleryWorkspace }
-	if (['selection', 'proofing', 'uploads'].includes(props.gallery.purpose)) {
-		return { label: t('proofing_gallery', 'Review client results'), tab: 'review' as GalleryWorkspace }
-	}
-	return { label: t('proofing_gallery', 'Manage delivery'), tab: 'share' as GalleryWorkspace }
+const readiness = computed(() => {
+	const checks = props.gallery.deliveryMode === 'event' && eventSetup.value
+		? eventSetup.value.readiness.checks.map(check => ({
+				label: eventReadinessLabels[check.code] ?? check.code,
+				state: check.state,
+			}))
+		: (serverReadiness.value?.checks ?? []).map(check => ({
+				label: check.state === 'blocked' ? blockedReadinessLabels[check.code] ?? readinessLabels.value[check.code] : readinessLabels.value[check.code],
+				state: check.state,
+			}))
+	const saved = !dirty.value && saveState.value === 'saved'
+	return [...checks, { label: saved ? t('proofing_gallery', 'All changes are saved') : saveStateLabel.value, state: saved ? 'ready' : 'blocked' }]
 })
+const isArchived = computed(() => props.gallery.status === 'archived')
+const publishReady = computed(() => serverReadiness.value !== null && readiness.value.every(item => item.state !== 'blocked'))
+const readinessStatus = computed(() => {
+	if (readinessFailed.value) return t('proofing_gallery', 'Readiness check failed')
+	if (!serverReadiness.value) return t('proofing_gallery', 'Checking readiness…')
+	if (publishReady.value) return t('proofing_gallery', 'Ready')
+	return t('proofing_gallery', '{count} open', { count: readiness.value.filter(item => item.state === 'blocked').length })
+})
+const nextStep = computed(() => {
+	const gallery = props.gallery
+	if (isArchived.value) return null
+	if (gallery.source.state === 'missing' && gallery.permissions.role === 'owner') {
+		return { label: t('proofing_gallery', 'Choose another folder'), action: chooseSource }
+	}
+	if (gallery.deliveryMode === 'event' && canOpen('share')) {
+		return { label: t('proofing_gallery', 'Continue event delivery'), tab: 'share' as const }
+	}
+	if (gallery.status === 'draft') return draftNextStep()
+	if (gallery.workflowState !== 'completed' && canOpen('review')) {
+		return { label: t('proofing_gallery', 'Review client results'), tab: 'review' as const }
+	}
+	return canOpen('share') ? { label: t('proofing_gallery', 'Manage delivery'), tab: 'share' as const } : null
+})
+
+function canOpen(tab: GalleryWorkspace) {
+	return availableTabs.value.some(item => item.id === tab)
+}
+
+function draftNextStep() {
+	const blocked = serverReadiness.value?.checks.filter(check => check.state === 'blocked') ?? []
+	if (blocked.some(check => check.code === 'media_available') && canOpen('photos')) {
+		return { label: t('proofing_gallery', 'Add photos'), tab: 'photos' as const }
+	}
+	if (blocked.some(check => check.code === 'artwork_scoped') && canOpen('design')) {
+		return { label: t('proofing_gallery', 'Edit artwork'), tab: 'design' as const }
+	}
+	return publishReady.value && canOpen('share') ? { label: t('proofing_gallery', 'Publish gallery'), action: openSharing } : null
+}
+
+function runNextStep() {
+	const step = nextStep.value
+	if (step?.tab) navigateToLink(step.tab)
+	else void step?.action?.()
+}
+
+async function restoreArchivedGallery() {
+	if (restoring.value || !isArchived.value || !props.gallery.permissions.canArchive) return
+	restoring.value = true
+	try {
+		if (!await flushSave()) return
+		emit('restored', await restoreGallery(props.gallery.id))
+		showSuccess(t('proofing_gallery', 'Gallery restored.'))
+	} catch {
+		showError(t('proofing_gallery', 'The gallery could not be restored.'))
+	} finally {
+		restoring.value = false
+	}
+}
 const {
 	presets,
 	presetsLoading,
@@ -164,12 +218,24 @@ function setTab(tab: GalleryWorkspace, historyMode: 'push' | 'replace' = 'push')
 	const target = availableTabs.value.some(item => item.id === tab) ? tab : 'overview'
 	activeTab.value = target
 	emit('workspace-mode', target === 'cull')
-	const path = galleryWorkspacePath(props.gallery.id, target)
+	const path = galleryWorkspacePath(props.gallery.id, target, reviewArea.value, focusedLinkId.value)
 	if (window.location.hash !== path) history[historyMode === 'push' ? 'pushState' : 'replaceState'](null, '', path)
 }
 
+function navigateToLink(tab: GalleryWorkspace, linkId?: number, area: GalleryReviewArea = 'round') {
+	focusedLinkId.value = linkId ?? null
+	reviewArea.value = area
+	setTab(tab)
+}
+
 function syncTabFromHistory() {
-	queueMicrotask(() => setTab(tabFromHash(), 'replace'))
+	queueMicrotask(() => {
+		const tab = tabFromHash()
+		const task = galleryTaskFromHash(window.location.hash, tab)
+		focusedLinkId.value = task.linkId
+		reviewArea.value = task.area
+		setTab(tab, 'replace')
+	})
 }
 
 async function leave() {
@@ -279,6 +345,8 @@ let readinessRequest = 0
 async function loadReadiness() {
 	const request = ++readinessRequest
 	const id = props.gallery.id
+	readinessFailed.value = false
+	if (isArchived.value) return
 	try {
 		const [galleryReadiness, setup] = await Promise.all([
 			fetchGalleryReadiness(id),
@@ -291,6 +359,7 @@ async function loadReadiness() {
 		if (disposed || request !== readinessRequest || props.gallery.id !== id) return
 		serverReadiness.value = null
 		eventSetup.value = null
+		readinessFailed.value = true
 	}
 }
 
@@ -377,16 +446,8 @@ function retrySave() {
 	save(true).catch(() => {})
 }
 
-async function completeProject() {
-	if (!window.confirm(t('proofing_gallery', 'Mark this project as completed?'))) return
-	if (!await flushSave()) return
-	try {
-		const gallery = await completeGallery(props.gallery.id)
-		emit('updated', gallery)
-		showSuccess(t('proofing_gallery', 'Project completed.'))
-	} catch {
-		showError(t('proofing_gallery', 'The project could not be completed.'))
-	}
+async function previewCompletion() {
+	if (await flushSave() && !disposed && activeTab.value === 'review') showCompletion.value = true
 }
 
 function handleOnline() {
@@ -418,7 +479,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-	<div class="settings-page" :class="{ 'settings-page--workspace': activeTab === 'cull' }">
+	<div class="settings-page" :class="{ 'settings-page--workspace': activeTab === 'cull', 'settings-page--photos': activeTab === 'photos' }">
 		<header v-if="activeTab !== 'cull'" class="settings-header">
 			<div class="settings-header__identity">
 				<button class="back-button" type="button" @click="leave">
@@ -429,26 +490,28 @@ onBeforeUnmount(() => {
 				<div class="project-meta">
 					<span class="project-status" :data-phase="galleryPhase(gallery)">{{ galleryPhaseLabel(galleryPhase(gallery)) }}</span>
 					<span class="purpose-name">{{ purposeLabels[gallery.purpose] }}</span>
-					<details class="readiness-popover">
-						<summary :aria-label="t('proofing_gallery', 'Project readiness')">
+					<details v-if="!isArchived && gallery.permissions.canManageAccess" class="readiness-popover">
+						<summary>
 							<span :class="{ ready: publishReady }" aria-hidden="true">
 								<CheckIcon v-if="publishReady" :size="14" />
 								<AlertCircleIcon v-else :size="14" />
 							</span>
-							{{ publishReady ? t('proofing_gallery', 'Ready') : t('proofing_gallery', '{count} open', { count: readiness.filter(item => !item.ready).length }) }}
+							{{ readinessStatus }}
 						</summary>
 						<div class="readiness-popover__panel">
-							<header><strong>{{ publishReady ? t('proofing_gallery', 'Ready to deliver') : t('proofing_gallery', 'Prepare for delivery') }}</strong><small>{{ t('proofing_gallery', 'Project readiness') }}</small></header>
-							<ul>
-								<li v-for="item in readiness" :key="item.label" :class="{ ready: item.ready }">
-									<button type="button" @click="setTab(item.action)">
-										<span aria-hidden="true">
-											<CheckIcon v-if="item.ready" :size="14" />
-											<CheckboxBlankCircleOutlineIcon v-else :size="14" />
-										</span>{{ item.label }}
-									</button>
+							<header><strong>{{ t('proofing_gallery', 'Publishing readiness') }}</strong></header>
+							<NcButton v-if="readinessFailed" @click="loadReadiness">
+								{{ t('proofing_gallery', 'Try again') }}
+							</NcButton>
+							<ul v-else-if="serverReadiness">
+								<li v-for="item in readiness" :key="item.label" :class="{ ready: item.state === 'ready' }">
+									<CheckIcon v-if="item.state === 'ready'" aria-hidden="true" :size="14" />
+									<AlertCircleIcon v-else-if="item.state === 'warning'" aria-hidden="true" :size="14" />
+									<CheckboxBlankCircleOutlineIcon v-else aria-hidden="true" :size="14" />
+									{{ item.label }}
 								</li>
 							</ul>
+							<span v-else>{{ readinessStatus }}</span>
 						</div>
 					</details>
 				</div>
@@ -465,19 +528,32 @@ onBeforeUnmount(() => {
 					</span>
 					{{ saveStateLabel }}
 				</div>
-				<NcButton v-if="gallery.permissions.canManageAccess && gallery.deliveryMode !== 'event'" @click="openSharing">
-					{{ gallery.shareToken ? t('proofing_gallery', 'Invite clients') : t('proofing_gallery', 'Publish gallery') }}
+				<NcButton v-if="isArchived && gallery.permissions.canArchive"
+					variant="primary"
+					:disabled="restoring"
+					:aria-describedby="gallery.shareToken ? 'archived-link-effect' : undefined"
+					@click="restoreArchivedGallery">
+					{{ t('proofing_gallery', 'Restore') }}
 				</NcButton>
-				<NcButton variant="primary" @click="setTab(nextStep.tab)">
+				<NcButton v-else-if="activeTab === 'share' && gallery.shareToken && gallery.permissions.canManageAccess && gallery.deliveryMode === 'standard'" @click="openSharing">
+					{{ t('proofing_gallery', 'Invite clients') }}
+				</NcButton>
+				<NcButton v-else-if="nextStep && nextStep.tab !== activeTab && !(activeTab === 'share' && gallery.status === 'draft')"
+					class="next-gallery-action"
+					variant="primary"
+					@click="runNextStep">
 					{{ nextStep.label }}
 				</NcButton>
 			</div>
 		</header>
+		<p v-if="isArchived && gallery.shareToken" id="archived-link-effect" class="archived-link-effect">
+			{{ t('proofing_gallery', 'Restoring this gallery reactivates its suspended links.') }}
+		</p>
 
 		<GalleryWorkspaceNavigation v-if="activeTab !== 'cull'"
 			:tabs="availableTabs"
 			:active="activeTab"
-			@select="setTab" />
+			@select="navigateToLink" />
 
 		<SourceRebindNotice v-if="sourceRebind" :report="sourceRebind" />
 
@@ -501,8 +577,6 @@ onBeforeUnmount(() => {
 					:presets="presets"
 					:presets-loading="presetsLoading"
 					:preset-saving="presetSaving"
-					:next-step="nextStep"
-					@open-sharing="openSharing"
 					@choose-source="chooseSource"
 					@select-preset="selectPreset"
 					@apply-preset="applySelectedPreset"
@@ -546,10 +620,12 @@ onBeforeUnmount(() => {
 					v-else-if="activeTab === 'share'"
 					v-model:settings="draft.settings"
 					:gallery="gallery"
+					:can-publish="publishReady"
+					:focused-link-id="focusedLinkId"
 					:save-gallery-settings="flushSave"
 					@open-sharing="openSharing"
 					@event-setup-updated="eventSetup = $event"
-					@navigate="setTab"
+					@navigate="navigateToLink"
 					@updated="emit('updated', $event)" />
 
 				<GalleryTeamWorkspace v-else-if="activeTab === 'team'" :gallery="gallery" />
@@ -560,13 +636,22 @@ onBeforeUnmount(() => {
 
 				<GalleryReviewWorkspace
 					v-else-if="activeTab === 'review'"
+					:key="`review-${reviewArea}-${focusedLinkId}`"
 					v-model:settings="draft.settings"
 					:gallery="gallery"
-					@complete="completeProject" />
+					:focused-link-id="focusedLinkId"
+					:focused-area="reviewArea"
+					@open-link-settings="linkId => navigateToLink('share', linkId)"
+					@complete="previewCompletion" />
 
 				<GalleryHistoryWorkspace v-else-if="activeTab === 'history'" :gallery="gallery" />
 			</motion.div>
 		</AnimatePresence>
+
+		<CompleteGalleryDialog v-if="showCompletion"
+			:gallery-id="gallery.id"
+			@cancel="showCompletion = false"
+			@completed="gallery => { showCompletion = false; emit('updated', gallery) }" />
 
 		<div v-if="saveState === 'error' || saveState === 'conflict'" class="save-problem" role="alert">
 			<div>

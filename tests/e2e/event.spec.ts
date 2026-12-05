@@ -178,9 +178,30 @@ test('event delivery exposes shared and assigned folders but rejects siblings', 
 	await expect(page.locator('.event-workflow')).toBeVisible()
 	await expect(page.locator('.event-workflow__hero')).toHaveCount(0)
 	await expect(page.locator('#proofing_gallery')).toHaveAttribute('data-studio-theme', 'dark')
-	await page.getByRole('button', { name: /Release/ }).click()
-	await expect(page.locator('select[name="downloadScope"]')).toHaveValue('all')
-	await page.getByRole('button', { name: /Recipients & links/ }).click()
+	let releaseFirstSave = () => {}
+	let notifyFirstSave = () => {}
+	const holdFirstSave = new Promise<void>(resolve => { releaseFirstSave = resolve })
+	const firstSaveReachedServer = new Promise<void>(resolve => { notifyFirstSave = resolve })
+	await page.route(/\/event\/setup(?:\?|$)/, async route => {
+		const response = await route.fetch()
+		notifyFirstSave()
+		await holdFirstSave
+		await route.fulfill({ response })
+	}, { times: 1 })
+	const recipientsSaved = page.waitForResponse(response => {
+		const request = response.request()
+		return request.method() === 'PUT' && response.url().includes('/event/setup') && request.postDataJSON()?.setup?.currentStep === 'recipients'
+	})
+	try {
+		await page.getByRole('button', { name: /Release/ }).click()
+		await expect(page.locator('select[name="downloadScope"]')).toHaveValue('all')
+		await firstSaveReachedServer
+		await page.getByRole('button', { name: /Recipients & links/ }).click()
+		await expect(page.getByRole('heading', { name: 'Recipients & links' })).toBeVisible()
+	} finally {
+		releaseFirstSave()
+	}
+	expect((await recipientsSaved).ok()).toBe(true)
 	await expect(page.getByRole('heading', { name: 'Recipients & links' })).toBeVisible()
 	await expect(page.getByText(/Anna-Renamed/).first()).toBeVisible()
 	await page.setViewportSize({ width: 390, height: 844 })

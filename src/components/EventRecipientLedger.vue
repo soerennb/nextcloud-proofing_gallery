@@ -5,7 +5,8 @@ import { missingPublicShare, publicShareError, shareRecoveryMessage } from '../d
 import type { ShareRecoveryChoices } from '../domain/publicShareRecovery.ts'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
-import { computed, defineAsyncComponent, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, ref, watch } from 'vue'
+import { requestLifetime } from '../services/requestLifetime.ts'
 
 import { normalizeEventRecipientMatch as normalizeMatch, eventRecipientStatusLabel as statusLabel } from '../domain/eventDeliveryPresentation.ts'
 import { bulkEventRecipients, editEventRecipient, fetchEventRecipients, fetchLatestEventRecipientLinks, operateEventRecipient } from '../services/eventApi.ts'
@@ -34,6 +35,8 @@ const needsAttention = ref(false)
 const page = ref(0)
 const expandedKey = ref<string | null>(null)
 const latestLinks = ref(new Map<string, EventRecipient>())
+const linkCheck = ref<'loading' | 'ready' | 'error'>('loading')
+const linkRequests = requestLifetime()
 const legacyRecipients = ref<EventRecipient[]>([])
 const histories = ref(new Map<string, EventRecipient[]>())
 const historyLoadingKey = ref<string | null>(null)
@@ -65,6 +68,7 @@ const filtered = computed(() => entries.value.filter(({ folder, recipient }) => 
 	return matches && (!needsAttention.value || !recipient?.name.trim() || Boolean(props.delivery.sendInvitations && !recipient.email.trim()))
 }))
 const visible = computed(() => filtered.value.slice(page.value * pageSize, (page.value + 1) * pageSize))
+const visibleKeys = computed(() => visible.value.flatMap(entry => entry.recipient ? [entry.recipient.key] : []).join(','))
 const pages = computed(() => Math.max(1, Math.ceil(filtered.value.length / pageSize)))
 
 function folderById(id: number): EventFolderPreview | undefined { return props.folders.find(folder => folder.id === id) }
@@ -80,20 +84,33 @@ function latestFor(recipient: EventSetupRecipient, folder: EventFolderPreview): 
 }
 
 async function loadVisibleLinks() {
-	const keys = visible.value.flatMap(entry => entry.recipient ? [entry.recipient.key] : [])
+	const request = linkRequests.begin()
+	const keys = visibleKeys.value ? visibleKeys.value.split(',') : []
+	linkCheck.value = 'loading'
 	try {
 		const [links, legacy] = await Promise.all([
 			keys.length ? fetchLatestEventRecipientLinks(props.gallery.id, keys) : Promise.resolve([]),
 			fetchEventRecipients(props.gallery.id, { limit: 100 }),
 		])
+		if (!request.current()) return
 		const next = new Map(latestLinks.value)
+		for (const key of keys) next.delete(key)
 		for (const link of links) if (link.setupKey) next.set(link.setupKey, link)
 		latestLinks.value = next
 		const signature = (items: EventRecipient[]) => items.map(item => `${item.id}:${item.status}:${item.folderState}:${item.updatedAt ?? 0}`).join('|')
 		if (signature(legacy.items) !== signature(legacyRecipients.value)) legacyRecipients.value = legacy.items
+		linkCheck.value = 'ready'
 	} catch {
-		// Recipient setup remains usable without operational history.
+		if (request.current()) linkCheck.value = 'error'
 	}
+}
+
+function releasedLabel(released: EventRecipient | null) {
+	if (released?.folderState === 'missing') return t('proofing_gallery', 'Folder unavailable')
+	if (released) return statusLabel(released)
+	if (linkCheck.value === 'loading') return t('proofing_gallery', 'Checking link status…')
+	if (linkCheck.value === 'error') return t('proofing_gallery', 'Link status unknown')
+	return statusLabel(null)
 }
 
 async function toggleRecipient(recipient: EventSetupRecipient, folder: EventFolderPreview) {
@@ -168,7 +185,8 @@ async function bulkAction(action: 'resend' | 'revoke' | 'delete') {
 }
 
 watch([query, needsAttention], () => { page.value = 0 })
-watch([visible, page], () => { loadVisibleLinks().catch(() => {}) }, { immediate: true })
+watch(visibleKeys, loadVisibleLinks, { immediate: true })
+onBeforeUnmount(linkRequests.dispose)
 </script>
 
 <template>
@@ -180,6 +198,12 @@ watch([visible, page], () => { loadVisibleLinks().catch(() => {}) }, { immediate
 			<LinkVariantIcon :size="18" aria-hidden="true" /><input v-model="query" type="search" :placeholder="t('proofing_gallery', 'Search recipients or folders')">
 		</div>
 		<label class="filter-chip"><input v-model="needsAttention" type="checkbox"> {{ t('proofing_gallery', 'Needs attention') }}</label><span>{{ t('proofing_gallery', '{count} recipients', { count: filtered.length }) }}</span>
+	</div>
+	<div v-if="linkCheck === 'error'" class="event-list-toolbar" role="status">
+		{{ t('proofing_gallery', 'Recipient links could not be checked.') }}
+		<NcButton variant="tertiary" @click="loadVisibleLinks">
+			{{ t('proofing_gallery', 'Try again') }}
+		</NcButton>
 	</div>
 	<div v-if="selected.length" class="event-bulk-bar">
 		<strong>{{ t('proofing_gallery', '{count} released links selected', { count: selected.length }) }}</strong><NcButton variant="tertiary" :disabled="operationBusy" @click="bulkAction('resend')">
@@ -210,7 +234,7 @@ watch([visible, page], () => { loadVisibleLinks().catch(() => {}) }, { immediate
 									data-scope="group"
 									:style="{ flexGrow: entry.recipient.groupFolderIds.length }"
 									:title="t('proofing_gallery', '{count} group folders', { count: entry.recipient.groupFolderIds.length })" /><i data-scope="private" :style="{ flexGrow: Math.max(1, entry.folder.totalMediaCount / 10) }" :title="t('proofing_gallery', '{count} private photos', { count: entry.folder.totalMediaCount })" />
-							</div><span class="recipient-status" :data-status="released?.folderState === 'missing' ? 'failed' : released?.status ?? 'unreleased'"><CheckCircleIcon v-if="released && released.folderState !== 'missing' && !['failed', 'revoked'].includes(released.status)" :size="17" /><AlertCircleIcon v-else-if="released" :size="17" /><LinkVariantIcon v-else :size="17" />{{ released?.folderState === 'missing' ? t('proofing_gallery', 'Folder unavailable') : statusLabel(released) }}</span><NcButton v-if="released?.link?.status === 'active'" variant="primary" @click.stop="copyLink(released)">
+							</div><span class="recipient-status" :data-status="released?.folderState === 'missing' || released?.link?.expired ? 'failed' : released?.status ?? linkCheck"><CheckCircleIcon v-if="released && released.folderState !== 'missing' && !released.link?.expired && !['failed', 'revoked'].includes(released.status)" :size="17" /><AlertCircleIcon v-else-if="released" :size="17" /><LinkVariantIcon v-else :size="17" />{{ releasedLabel(released) }}</span><NcButton v-if="released?.link?.status === 'active' && !released.link.expired" variant="primary" @click.stop="copyLink(released)">
 								<template #icon>
 									<ContentCopyIcon :size="18" />
 								</template>{{ t('proofing_gallery', 'Copy link') }}

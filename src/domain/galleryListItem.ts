@@ -13,6 +13,7 @@ export function toGalleryListItem(gallery: Gallery): GalleryListItem {
 		createdAt: gallery.createdAt,
 		updatedAt: gallery.updatedAt,
 		revision: gallery.revision,
+		coverFileId: gallery.settings.presentation.coverFileId,
 		lifecycleNextAt: gallery.lifecycleNextAt ?? null,
 		mediaSummary: gallery.mediaSummary,
 		permissions: gallery.permissions,

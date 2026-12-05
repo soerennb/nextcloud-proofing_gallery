@@ -4,6 +4,8 @@ import type { Gallery, GalleryPurpose } from '../types.ts'
 export type GalleryWorkspace = 'overview' | 'photos' | 'cull' | 'design' | 'share' | 'review'
 	| 'team' | 'automation' | 'privacy' | 'history'
 
+export type GalleryReviewArea = 'round' | 'selections' | 'inbox' | 'reviews' | 'overdue'
+
 export type LegacySettingsTab = 'content' | 'culling' | 'access' | 'feedback' | 'activity'
 
 export interface GalleryWorkspaceItem {
@@ -40,10 +42,6 @@ export function normalizeGalleryWorkspace(value: string | undefined): GalleryWor
 	return value && workspaceIds.has(value as GalleryWorkspace) ? value as GalleryWorkspace : 'overview'
 }
 
-export function galleryWorkspaceFromReadinessAction(action: string): GalleryWorkspace {
-	return normalizeGalleryWorkspace(action)
-}
-
 export function availableGalleryWorkspaces(gallery: Gallery): GalleryWorkspaceItem[] {
 	return galleryWorkspaces.filter(item => galleryWorkspaceVisible(item.id, gallery)).map(item => item.id === 'share' && gallery.deliveryMode === 'event'
 		? { ...item, label: t('proofing_gallery', 'Event delivery') }
@@ -54,7 +52,8 @@ export function galleryWorkspaceVisible(workspace: GalleryWorkspace, gallery: Ga
 	if (workspace === 'photos') return gallery.permissions.role === 'owner'
 	if (workspace === 'cull') return gallery.permissions.role === 'owner' && gallery.sourceType === 'folder'
 	if (workspace === 'privacy') return gallery.permissions.role === 'owner' && gallery.status === 'archived'
-	if (workspace === 'team' || workspace === 'automation' || workspace === 'share') return gallery.permissions.canManageAccess
+	if (workspace === 'share') return gallery.status !== 'archived' && gallery.permissions.canManageAccess
+	if (workspace === 'team' || workspace === 'automation') return gallery.permissions.canManageAccess
 	if (workspace === 'review') {
 		return gallery.settings.mode === 'collaboration'
 			&& (gallery.permissions.canEdit || ['selection', 'proofing', 'uploads'].includes(gallery.purpose))
@@ -64,8 +63,19 @@ export function galleryWorkspaceVisible(workspace: GalleryWorkspace, gallery: Ga
 	return true
 }
 
-export function galleryWorkspacePath(galleryId: number, workspace: GalleryWorkspace): string {
-	return `#gallery/${galleryId}/${workspace}`
+export function galleryWorkspacePath(galleryId: number, workspace: GalleryWorkspace, area: GalleryReviewArea = 'round', linkId?: number | null): string {
+	const path = `#gallery/${galleryId}/${workspace}`
+	if (workspace === 'review' && (area !== 'round' || linkId)) return `${path}/${area}${linkId ? `/${linkId}` : ''}`
+	if (workspace === 'share' && linkId) return `${path}/link/${linkId}`
+	return path
+}
+
+export function galleryTaskFromHash(hash: string, workspace: GalleryWorkspace): { area: GalleryReviewArea; linkId: number | null } {
+	const [, , , area, id] = hash.split('/')
+	const linkId = id && /^[1-9]\d*$/.test(id) && Number.isSafeInteger(Number(id)) ? Number(id) : null
+	if (workspace === 'share' && area === 'link') return { area: 'round', linkId }
+	if (workspace === 'review' && (area === 'round' || area === 'selections' || area === 'inbox' || area === 'reviews' || area === 'overdue')) return { area, linkId }
+	return { area: 'round', linkId: null }
 }
 
 export const galleryPurposeLabels: Record<GalleryPurpose, string> = {

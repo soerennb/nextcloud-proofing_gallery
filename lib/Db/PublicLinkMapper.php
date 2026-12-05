@@ -27,6 +27,21 @@ final class PublicLinkMapper extends QBMapper {
 		return $this->findEntities($qb);
 	}
 
+	/** @param list<int> $shareIds
+	 * @return array<int, string> */
+	public function shareExpirations(array $shareIds): array {
+		if ($shareIds === []) return [];
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('id', 'expiration')->from('share')
+			->where($qb->expr()->in('id', $qb->createNamedParameter($shareIds, IQueryBuilder::PARAM_INT_ARRAY)))
+			->andWhere($qb->expr()->isNotNull('expiration'));
+		$expirations = [];
+		foreach (QueryResult::rows($qb->executeQuery()) as $row) {
+			$expirations[(int)$row['id']] = (string)$row['expiration'];
+		}
+		return $expirations;
+	}
+
 	/** @throws DoesNotExistException|MultipleObjectsReturnedException */
 	public function find(int $id): PublicLink {
 		$qb = $this->db->getQueryBuilder();

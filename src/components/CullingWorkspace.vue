@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GalleryHelpTopic from './GalleryHelpTopic.vue'
 import { cancelledRequest, fetchCullingPage } from '../services/cullingPage.ts'
 import { mediaSortOptions } from '../domain/mediaSorting.ts'
 import { showError, showSuccess } from '@nextcloud/dialogs'
@@ -22,8 +23,6 @@ import CullingLoupe from './CullingLoupe.vue'
 
 const props = defineProps<{ gallery: Gallery }>()
 const emit = defineEmits<{ exit: [] }>()
-
-const colors = CULLING_COLORS
 
 const items = ref<IndexedMediaItem[]>([])
 const states = ref<Record<number, MediaCull>>({})
@@ -64,6 +63,8 @@ const semanticProvider = ref<'disabled' | 'local' | 'https'>('disabled')
 const filmstripPlacement = ref<UserPreferences['cullingFilmstripPlacement']>('auto')
 const filmstripSize = ref(112)
 const focusMode = ref(false)
+const cullingStage = ref<HTMLElement | null>(null)
+const focusButton = ref<InstanceType<typeof NcButton> | null>(null)
 const chromeVisible = ref(true)
 const secondaryToolsOpen = ref(false)
 const browserFullscreen = ref(false)
@@ -405,9 +406,7 @@ async function toggleBrowserFullscreen() {
 	else await document.querySelector<HTMLElement>('.culling-workspace')?.requestFullscreen()
 }
 
-function updateFullscreenState() {
-	browserFullscreen.value = document.fullscreenElement !== null
-}
+function updateFullscreenState() { browserFullscreen.value = document.fullscreenElement !== null }
 
 function onKeydown(event: KeyboardEvent) {
 	if (event.key === 'Escape' && focusMode.value) { event.preventDefault(); focusMode.value = false; return }
@@ -419,6 +418,8 @@ function onKeydown(event: KeyboardEvent) {
 	event.preventDefault()
 	applyShortcut(action)
 }
+
+watch(focusMode, focused => (focused ? cullingStage.value : focusButton.value?.$el)?.focus({ preventScroll: true }), { flush: 'post' })
 
 function applyShortcut(action: NonNullable<ReturnType<typeof cullingShortcut>>) {
 	switch (action.type) {
@@ -469,7 +470,10 @@ onBeforeUnmount(() => {
 				<NcButton variant="tertiary" :aria-expanded="secondaryToolsOpen" @click="secondaryToolsOpen = !secondaryToolsOpen">
 					{{ t('proofing_gallery', 'Tools') }}
 				</NcButton>
-				<NcButton variant="tertiary" :aria-pressed="focusMode" @click="focusMode = !focusMode">
+				<NcButton ref="focusButton"
+					variant="tertiary"
+					:aria-pressed="focusMode"
+					@click="focusMode = !focusMode">
 					{{ focusMode ? t('proofing_gallery', 'Exit focus') : t('proofing_gallery', 'Focus') }}
 				</NcButton>
 				<NcButton variant="tertiary" :aria-pressed="browserFullscreen" @click="toggleBrowserFullscreen">
@@ -501,7 +505,7 @@ onBeforeUnmount(() => {
 				</form>
 				<label><span>{{ t('proofing_gallery', 'Rating') }}</span><select v-model.number="ratingFilter" name="cullingRating"><option :value="-1">{{ t('proofing_gallery', 'All') }}</option><option v-for="rating in 6" :key="rating - 1" :value="rating - 1">{{ rating - 1 }} ★</option></select></label>
 				<label><span>{{ t('proofing_gallery', 'Decision') }}</span><select v-model="pickFilter" name="cullingDecision"><option value="all">{{ t('proofing_gallery', 'All') }}</option><option value="pick">{{ t('proofing_gallery', 'Picks') }}</option><option value="reject">{{ t('proofing_gallery', 'Rejects') }}</option><option value="none">{{ t('proofing_gallery', 'Undecided') }}</option></select></label>
-				<label><span>{{ t('proofing_gallery', 'Color') }}</span><select v-model="colorFilter" name="cullingColor"><option value="all">{{ t('proofing_gallery', 'All') }}</option><option v-for="color in colors" :key="color.value" :value="color.value">{{ color.label }}</option></select></label>
+				<label><span>{{ t('proofing_gallery', 'Color') }}</span><select v-model="colorFilter" name="cullingColor"><option value="all">{{ t('proofing_gallery', 'All') }}</option><option v-for="color in CULLING_COLORS" :key="color.value" :value="color.value">{{ color.label }}</option></select></label>
 
 				<label class="saved-view"><span>{{ t('proofing_gallery', 'Saved view') }}</span><select v-model="activeViewId" name="savedView" @change="applySavedView"><option value="">{{ t('proofing_gallery', 'Choose…') }}</option><option v-for="view in savedViews" :key="view.id" :value="view.id">{{ view.name }}</option></select></label>
 				<NcButton variant="tertiary" :disabled="viewWorking" @click="saveCurrentView">
@@ -562,6 +566,7 @@ onBeforeUnmount(() => {
 				<div class="xmp-sync__merge">
 					<p>{{ t('proofing_gallery', 'For a field-wise merge, choose the source of truth for each value.') }}</p><label>{{ t('proofing_gallery', 'Rating') }}<select v-model="xmpChoices.rating" name="xmpRatingSource"><option value="app">{{ t('proofing_gallery', 'App') }}</option><option value="xmp">{{ t('proofing_gallery', 'XMP') }}</option></select></label><label>{{ t('proofing_gallery', 'Color') }}<select v-model="xmpChoices.color" name="xmpColorSource"><option value="app">{{ t('proofing_gallery', 'App') }}</option><option value="xmp">{{ t('proofing_gallery', 'XMP') }}</option></select></label><label>{{ t('proofing_gallery', 'Decision') }}<select v-model="xmpChoices.pick" name="xmpPickSource"><option value="app">{{ t('proofing_gallery', 'App') }}</option><option value="xmp">{{ t('proofing_gallery', 'XMP') }}</option></select></label>
 				</div>
+				<GalleryHelpTopic topic="xmp" />
 				<div class="xmp-sync__actions">
 					<NcButton :disabled="xmpWorking" @click="runXmp('app', false)">
 						{{ t('proofing_gallery', 'Use App values') }}
@@ -644,7 +649,12 @@ onBeforeUnmount(() => {
 			<p>{{ t('proofing_gallery', 'No supported photos or videos were found.') }}</p>
 		</div>
 		<template v-else>
-			<div class="culling-stage" :class="`culling-stage--${effectiveFilmstripPlacement}`" :style="{ '--filmstrip-size': `${filmstripSize}px` }">
+			<section ref="cullingStage"
+				class="culling-stage"
+				:class="`culling-stage--${effectiveFilmstripPlacement}`"
+				:style="{ '--filmstrip-size': `${filmstripSize}px` }"
+				tabindex="-1"
+				:aria-label="t('proofing_gallery', 'Use the arrow keys to move between photos')">
 				<CullingLoupe
 					v-if="activeItem"
 					:item="activeItem"
@@ -652,7 +662,7 @@ onBeforeUnmount(() => {
 					:index="activeIndex"
 					:count="filteredItems.length"
 					:preview-url="ownerPreviewUrl(gallery.id, activeItem.id, 1600, 1200, 'fit')"
-					:colors="colors"
+					:colors="CULLING_COLORS"
 					@navigate="moveActive"
 					@mutate="mutate"
 					@toggle-chrome="chromeVisible = !chromeVisible" />
@@ -669,7 +679,7 @@ onBeforeUnmount(() => {
 					@focus="select"
 					@select="toggleSelected"
 					@load-more="loadPage(false)" />
-			</div>
+			</section>
 			<div class="culling-selection">
 				<span>{{ t('proofing_gallery', '{visible} visible · {loaded} of {total} loaded', { visible: filteredItems.length, loaded: items.length, total }) }}</span><span v-if="selectedIds.length">{{ t('proofing_gallery', '{count} selected', { count: selectedIds.length }) }} <button type="button" @click="selectedIds = []">{{ t('proofing_gallery', 'Clear') }}</button></span>
 			</div>

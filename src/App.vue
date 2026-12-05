@@ -18,8 +18,9 @@ import StudioThemeSwitch from './components/StudioThemeSwitch.vue'
 import { useStudioTheme } from './composables/useStudioTheme.ts'
 import { useGalleryMediaCounts } from './composables/useGalleryMediaCounts.ts'
 import { requestLifetime } from './services/requestLifetime.ts'
+import type { AttentionItem } from './domain/galleryPhase.ts'
 import { toGalleryListItem } from './domain/galleryListItem.ts'
-import { galleryWorkspacePath, normalizeGalleryWorkspace } from './domain/gallerySettingsOptions.ts'
+import { galleryTaskFromHash, galleryWorkspacePath, normalizeGalleryWorkspace } from './domain/gallerySettingsOptions.ts'
 import { archiveGallery, fetchGallery, fetchGalleryPage, restoreGallery } from './services/galleryOverviewApi.ts'
 import type { Gallery, GalleryListItem } from './types.ts'
 
@@ -59,6 +60,7 @@ const galleryEditor = ref<{ flushSave: () => Promise<boolean>; currentRoute: () 
 const galleryRequests = requestLifetime()
 let routeRequest = 0
 let pendingRoute: string | null = null
+let openedDashboardTask = false
 let searchTimer: ReturnType<typeof setTimeout> | undefined
 
 const visibleGalleries = computed(() => galleries.value)
@@ -151,12 +153,19 @@ function created(gallery: Gallery) {
 	showCreate.value = false
 	selectGallery(gallery, gallery.deliveryMode === 'event' ? 'share' : undefined)
 	load().catch(() => {})
-	notify('success', t('proofing_gallery', 'Project created. Add photos when you are ready.')).catch(() => {})
+	notify('success', t('proofing_gallery', 'Gallery created.')).catch(() => {})
 }
 
 async function selectGallery(gallery: Gallery | GalleryListItem, workspace?: string) {
 	window.location.hash = `gallery/${gallery.id}${workspace ? `/${workspace}` : ''}`
 	await syncRouteFromHash()
+}
+
+function openGalleryTask(gallery: GalleryListItem, item: AttentionItem) {
+	openedDashboardTask = true
+	const area = item.key === 'uploads' ? 'inbox' : item.key === 'expiring' ? 'round' : item.key
+	window.location.hash = galleryWorkspacePath(gallery.id, item.workspace, area, item.linkId)
+	void syncRouteFromHash()
 }
 
 async function saveBeforeNavigation(galleryId: number | null, request: number, previousRoute?: string): Promise<boolean> {
@@ -178,7 +187,19 @@ function requestedGalleryRoute(): { galleryId: number | null; route: string } {
 	const match = window.location.hash.match(/^#gallery\/(\d+)(?:\/([^/]+))?/)
 	if (!match) return { galleryId: null, route: window.location.hash }
 	const galleryId = Number(match[1])
-	return { galleryId, route: galleryWorkspacePath(galleryId, normalizeGalleryWorkspace(match[2])) }
+	const workspace = normalizeGalleryWorkspace(match[2])
+	const { area, linkId } = galleryTaskFromHash(window.location.hash, workspace)
+	return { galleryId, route: galleryWorkspacePath(galleryId, workspace, area, linkId) }
+}
+
+function showDashboard(route: string) {
+	const refreshList = selectedGallery.value !== null && route === '' && (statusFilter.value === 'attention' || openedDashboardTask)
+	openedDashboardTask = false
+	selectedGallery.value = null
+	helpOpen.value = route === '#help'
+	archived.value = route === '#archive'
+	immersiveWorkspace.value = false
+	if (refreshList) void load()
 }
 
 async function syncRouteFromHash() {
@@ -192,10 +213,7 @@ async function syncRouteFromHash() {
 		if (!await saveBeforeNavigation(galleryId, request, previousRoute)) return
 		if (request !== routeRequest) return
 		if (galleryId === null) {
-			selectedGallery.value = null
-			helpOpen.value = route === '#help'
-			archived.value = route === '#archive'
-			immersiveWorkspace.value = false
+			showDashboard(route)
 			return
 		}
 		helpOpen.value = false
@@ -240,6 +258,12 @@ function updateSelected(gallery: Gallery) {
 function closeSettings() {
 	window.location.hash = archived.value ? 'archive' : ''
 	void syncRouteFromHash()
+}
+
+function updateRestoredGallery(gallery: Gallery) {
+	updateSelected(gallery)
+	if (archived.value) archived.value = false
+	else void load()
 }
 
 async function archive(gallery: GalleryListItem) {
@@ -325,7 +349,7 @@ function onMobileViewportChange(event: MediaQueryListEvent) {
 						:class="{ 'gallery-nav__item--active': archived && !helpOpen }"
 						type="button"
 						@click="showArchive(true)">
-						<ArchiveOutlineIcon aria-hidden="true" :size="20" /><span>{{ t('proofing_gallery', 'Archive') }}</span>
+						<ArchiveOutlineIcon aria-hidden="true" :size="20" /><span>{{ t('proofing_gallery', 'Gallery archive') }}</span>
 					</button>
 				</li>
 				<li class="gallery-nav__entry gallery-nav__entry--help">
@@ -349,12 +373,13 @@ function onMobileViewportChange(event: MediaQueryListEvent) {
 				:gallery="selectedGallery"
 				@back="closeSettings"
 				@workspace-mode="immersiveWorkspace = $event"
-				@updated="updateSelected" />
+				@updated="updateSelected"
+				@restored="updateRestoredGallery" />
 			<section v-else class="gallery-page" aria-labelledby="gallery-page-title">
 				<header class="gallery-page__header">
 					<div class="gallery-page__title">
 						<h1 id="gallery-page-title">
-							{{ archived ? t('proofing_gallery', 'Archive') : statusFilter === 'attention' ? t('proofing_gallery', 'Needs attention') : t('proofing_gallery', 'Galleries') }}
+							{{ archived ? t('proofing_gallery', 'Gallery archive') : statusFilter === 'attention' ? t('proofing_gallery', 'Needs attention') : t('proofing_gallery', 'Galleries') }}
 						</h1><p>{{ archived ? t('proofing_gallery', 'Completed work kept safely out of the active studio.') : statusFilter === 'attention' ? t('proofing_gallery', 'Client results to review, missed deadlines and links that expire this week.') : t('proofing_gallery', 'Prepare, review and deliver every client project from one workspace.') }}</p>
 					</div>
 					<div class="gallery-page__actions">
@@ -373,7 +398,7 @@ function onMobileViewportChange(event: MediaQueryListEvent) {
 							</button>
 						</div>
 						<NcButton v-if="!archived" variant="primary" @click="showCreate = true">
-							{{ t('proofing_gallery', 'New project') }}
+							{{ t('proofing_gallery', 'New gallery') }}
 						</NcButton>
 					</div>
 				</header>
@@ -460,6 +485,7 @@ function onMobileViewportChange(event: MediaQueryListEvent) {
 						:archived="archived"
 						:view="dashboardView"
 						@select="selectGallery"
+						@task="openGalleryTask"
 						@share="openShare"
 						@cover="openShare($event, true)"
 						@archive="archive"

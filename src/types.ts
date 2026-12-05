@@ -37,6 +37,10 @@ export interface GalleryAttention {
 	recentComments: number
 	expiringLinks: number
 	nextLinkExpiryAt: number | null
+	oldestReviewDueDate?: string | null
+	submittedReviewLinkId?: number | null
+	overdueReviewLinkId?: number | null
+	expiringLinkId?: number | null
 	lastClientActivityAt: number | null
 	needsAttention: boolean
 }
@@ -250,6 +254,7 @@ export interface MediaVersion {
 
 export interface OwnerSelection {
 	id: string
+	publicLinkId?: number | null
 	name: string
 	message: string
 	status: 'open' | 'completed'
@@ -287,6 +292,8 @@ export interface GalleryPublicLink {
 	galleryId: number
 	name: string
 	status: 'active' | 'suspended' | 'revoked'
+	expiresAt?: string | null
+	expired?: boolean
 	primary: boolean
 	policy: PublicLinkPolicy
 	feedbackPolicyMode: 'inherit' | 'custom'
@@ -315,7 +322,9 @@ export interface GalleryPublicLink {
 export interface ReviewLinkOverview {
 	linkId: number
 	name: string
-	linkStatus: 'active' | 'revoked'
+	linkStatus: 'active' | 'revoked' | 'suspended'
+	expiresAt?: string | null
+	expired?: boolean
 	enabled: boolean
 	dueDate: string | null
 	rules: { minimum: number; maximum: number; dueDate: string | null }
@@ -377,9 +386,9 @@ export interface GalleryReadiness {
 	ready: boolean
 	revision: number
 	checks: Array<{
-		code: 'source_readable' | 'media_available' | 'publishing_allowed' | 'collection_complete'
+		code: 'source_readable' | 'media_available' | 'publishing_allowed' | 'collection_complete' | 'artwork_scoped'
 		state: 'ready' | 'warning' | 'blocked'
-		action: 'overview' | 'content' | 'access'
+		action: 'overview' | 'content' | 'access' | 'style'
 	}>
 }
 

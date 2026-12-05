@@ -31,9 +31,11 @@ final class InboxController extends Controller {
 
 	#[NoAdminRequired]
 	#[ApiRoute(verb: 'GET', url: '/api/v2/galleries/{galleryId}/inbox')]
-	public function page(int $galleryId, int $limit = 50, ?string $cursor = null, string $status = ''): DataResponse {
+	public function page(int $galleryId, int $limit = 50, ?string $cursor = null, string $status = '', ?int $linkId = null): DataResponse {
 		try {
-			return new DataResponse($this->uploads->pageForGallery($this->galleries->view($this->userId(), $galleryId), $limit, $cursor, $this->cursors, $status));
+			$userId = $this->userId();
+			$gallery = $linkId === null ? $this->galleries->view($userId, $galleryId) : $this->galleries->get($userId, $galleryId);
+			return new DataResponse($this->uploads->pageForGallery($gallery, $limit, $cursor, $this->cursors, $status, $linkId, $gallery->getOwnerUid() === $userId));
 		} catch (DoesNotExistException|AuthorizationException) {
 			return new DataResponse(['message' => 'Gallery not found'], Http::STATUS_NOT_FOUND);
 		} catch (InvalidArgumentException $exception) {

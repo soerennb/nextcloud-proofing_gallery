@@ -49,10 +49,10 @@ final class GalleryWorkflowController extends Controller {
 
 	#[NoAdminRequired]
 	#[ApiRoute(verb: 'GET', url: '/api/v2/galleries/{id}/selections')]
-	public function selectionPage(int $id, int $limit = 50, ?string $cursor = null): DataResponse {
+	public function selectionPage(int $id, int $limit = 50, ?string $cursor = null, ?int $linkId = null): DataResponse {
 		try {
 			$gallery = $this->galleries->get($this->userId(), $id);
-			return new DataResponse($this->collaboration->ownerSelectionPage($gallery, $limit, $cursor, $this->cursors));
+			return new DataResponse($this->collaboration->ownerSelectionPage($gallery, $limit, $cursor, $this->cursors, $linkId));
 		} catch (DoesNotExistException|AuthorizationException) {
 			return new DataResponse(['message' => 'Gallery not found'], Http::STATUS_NOT_FOUND);
 		} catch (InvalidArgumentException $exception) {

@@ -39,6 +39,7 @@ if ($mode === 'seed') {
 	$fixture = json_decode($config->getAppValue('proofing_gallery', 'test.privateInbox'), true, flags: JSON_THROW_ON_ERROR);
 	$row = $get(UploadRepository::class)->find((int)$fixture['galleryId'], $fixture['uploadId']);
 	$assert($row !== null && $row['private_key'] === $fixture['uploadId'] && $row['file_id'] === null && $row['legacy_file_id'] === null, 'Upgrade did not finish its private receipt');
+	$assert(array_key_exists('public_link_id', $row) && $row['public_link_id'] === null, 'Legacy upload must have no assigned public link');
 	$assert($get(IRootFolder::class)->getUserFolder('admin')->getById((int)$fixture['fileId']) === [], 'Unapproved legacy file remains reachable through native shares');
 	$assert($get(PrivateGuestInboxService::class)->read($fixture['uploadId'])->getContent() === 'legacy private payload', 'Private inbox content changed during migration');
 	$assert($get(PrivateGuestInboxService::class)->migrateBatch() === 0, 'Upgrade cannot be resumed idempotently');
