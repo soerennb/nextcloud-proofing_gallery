@@ -1,8 +1,12 @@
 name: Workflow policy
 
-on: # zizmor: ignore[dangerous-triggers] no pull-request code is checked out or executed; only file contents are linted
-  pull_request_target:
+on:
+  pull_request:
     types: [opened, reopened, synchronize]
+
+concurrency:
+  group: workflow-policy-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
