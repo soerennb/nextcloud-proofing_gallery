@@ -89,9 +89,12 @@ history and blocks deletion and force pushes. Require the `CI Gate` and
 including sanitized-history synchronization, go through a pull request. When
 enabling this setup for the first time, merge one CI-gated bootstrap PR that
 installs `workflow-policy.yml`; enable the `Workflow policy` required check
-immediately afterward because `pull_request_target` can only run the workflow
-from the base branch. Actions still run after every push, and a release cannot
-proceed until its own complete test and compatibility gates pass.
+immediately afterward. The check runs on `pull_request` with read-only
+permissions and inspects changed workflow and action files as data. Like
+`CI Gate`, its workflow definition comes from the PR merge ref, so review
+workflow changes before merging them. No `pull_request_target` event exception
+is needed. Actions still run after every push, and a release cannot proceed
+until its own complete test and compatibility gates pass.
 
 Create a second active tag ruleset for `refs/tags/v*` that blocks update and
 deletion. Create release tags only after the version commit is on `main`.

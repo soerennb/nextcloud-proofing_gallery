@@ -50,6 +50,7 @@ test('runtime updates including Vue never inherit development auto-merge', () =>
 		'dependabot/npm_and_yarn/npm-runtime-abc123',
 		'dependabot/npm_and_yarn/vue-3.5.44',
 		'dependabot/npm_and_yarn/ionic-major-abc123',
+		'dependabot/github_actions/github-actions-other-abc123',
 		'feature/npm-development-abc123',
 	]) {
 		for (const updateType of ['patch', 'minor', 'major']) {
@@ -59,9 +60,16 @@ test('runtime updates including Vue never inherit development auto-merge', () =>
 })
 
 test('write-capable workflow accepts only Dependabot and executes no PR checkout', () => {
-	assert.equal(job.if, "github.event.pull_request.user.login == 'dependabot[bot]'")
-	assert.equal(workflow.on.pull_request_target !== undefined, true)
+	assert.deepEqual(Object.keys(workflow.on), ['pull_request'])
+	assert.deepEqual(workflow.on.pull_request.branches, ['main'])
+	assert.ok(workflow.on.pull_request.types.includes('ready_for_review'))
+	assert.match(job.if, /github\.event\.pull_request\.user\.login == 'dependabot\[bot\]'/)
+	assert.match(job.if, /github\.event\.pull_request\.head\.repo\.full_name == github\.repository/)
+	assert.match(job.if, /!github\.event\.pull_request\.draft/)
 	assert.equal(job.steps.some(step => step.uses?.startsWith('actions/checkout@')), false)
+	const merge = job.steps.find(step => step.name === 'Queue squash auto-merge')
+	assert.equal(merge.env.HEAD_SHA, '${{ github.event.pull_request.head.sha }}')
+	assert.match(merge.run, /--match-head-commit "\$\{HEAD_SHA\}"/)
 })
 
 test('routine npm groups separate production and development without grouping major or security updates', () => {

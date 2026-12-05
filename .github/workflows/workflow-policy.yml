@@ -1,8 +1,12 @@
 name: Workflow policy
 
-on: # zizmor: ignore[dangerous-triggers] no pull-request code is checked out or executed; only file contents are linted
-  pull_request_target:
+on:
+  pull_request:
     types: [opened, reopened, synchronize]
+
+concurrency:
+  group: workflow-policy-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -80,7 +84,7 @@ jobs:
 
       - name: Audit changed workflows and local actions with zizmor
         if: steps.files.outputs.has_workflows == 'true' || steps.files.outputs.has_actions == 'true'
-        uses: zizmorcore/zizmor-action@45d7276c9ca790aabd705e31ca99c6185c3e76dd # v0.8.1
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
         with:
           inputs: .policy-workflows
           collect: all
