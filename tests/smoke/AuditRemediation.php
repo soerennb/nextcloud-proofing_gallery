@@ -40,7 +40,7 @@ try {
 	$candidateBase = 100000000 + $id * 1000;
 	$guest = $get(GuestService::class)->create($gallery, 'Audit guest')['guest'];
 	$uploads = $get(UploadService::class); $rows = $get(UploadRepository::class);
-	$session = $uploads->initiate($gallery, $guest, 'private.png', 'image/png', strlen($png));
+	$session = $uploads->initiate($gallery, $guest, 'private.png', 'image/png', strlen($png), null);
 	$uploadIds[] = $session['id'];
 	$uploads->putChunk($gallery, $guest, $session['id'], 0, $png);
 	if ($config->getSystemValueString('dbtype') === 'mysql') {
@@ -79,7 +79,7 @@ try {
 	$assert($accepted['status'] === 'accepted' && $accepted['private_key'] === null, 'Acceptance receipt or cleanup failed');
 	if ($committedId !== null) $assert((int)$accepted['file_id'] === $committedId, 'Acceptance retry created a second visible file');
 	$assert(count($folder->getDirectoryListing()) === 1, 'Acceptance left duplicate or hidden staged files');
-	$rejected = $uploads->initiate($gallery, $guest, 'reject.png', 'image/png', strlen($png));
+	$rejected = $uploads->initiate($gallery, $guest, 'reject.png', 'image/png', strlen($png), null);
 	$uploadIds[] = $rejected['id']; $uploads->putChunk($gallery, $guest, $rejected['id'], 0, $png);
 	$uploads->finalize($gallery, $guest, $rejected['id']);
 	$uploads->moderate($gallery, $rejected['id'], false); $uploads->moderate($gallery, $rejected['id'], false);
