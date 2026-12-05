@@ -1,19 +1,24 @@
 name: Dependabot auto-merge
 
-on: # zizmor: ignore[dangerous-triggers] no untrusted checkout or code execution; metadata is fetched read-only before merge
-  pull_request_target:
-    types: [opened, reopened, synchronize]
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, ready_for_review]
 
-permissions:
-  contents: write
-  pull-requests: write
+permissions: {}
 
 jobs:
   queue-eligible-update:
-    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !github.event.pull_request.draft
+    permissions:
+      contents: write
+      pull-requests: write
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      # Do not check out the pull request: pull_request_target has write access.
       - name: Fetch verified Dependabot metadata
         id: metadata
         uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
@@ -36,7 +41,7 @@ jobs:
           case "${UPDATE_TYPE}" in
             version-update:semver-patch|version-update:semver-minor)
               case "${DEPENDABOT_BRANCH}" in
-                dependabot/npm_and_yarn/npm-development-*|dependabot/composer/composer-development-*|dependabot/github_actions/github-actions-*)
+                dependabot/npm_and_yarn/npm-development-*|dependabot/composer/composer-development-*|dependabot/github_actions/github-actions-safe-*)
                   eligible=true
                   reason="approved Dependabot branch group"
                   ;;
@@ -66,5 +71,6 @@ jobs:
         if: steps.policy.outputs.eligible == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_URL: ${{ github.event.pull_request.html_url }}
-        run: gh pr merge --auto --squash "${PR_URL}"
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: gh pr merge --repo "${GITHUB_REPOSITORY}" --auto --squash --match-head-commit "${HEAD_SHA}" "${PR_NUMBER}"
