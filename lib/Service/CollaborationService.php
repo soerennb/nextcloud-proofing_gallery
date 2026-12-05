@@ -140,16 +140,20 @@ final class CollaborationService {
 	}
 
 	/** @return array{items:list<array<string,mixed>>,total:int,nextCursor:?string} */
-	public function ownerSelectionPage(Gallery $gallery, int $limit, ?string $cursor, ScopedCursorCodec $cursors): array {
+	public function ownerSelectionPage(Gallery $gallery, int $limit, ?string $cursor, ScopedCursorCodec $cursors, ?int $linkId = null): array {
 		$limit = max(1, min(100, $limit));
 		$scope = 'owner-selections:' . $gallery->getId();
-		$rows = $this->repository->selectionPage($gallery->getId(), null, null, $cursors->decode($cursor, $scope), $limit + 1);
+		if ($linkId !== null) $scope .= ':link:' . $linkId;
+		$rows = $this->repository->selectionPage($gallery->getId(), null, null, $cursors->decode($cursor, $scope), $limit + 1, $linkId);
 		$hasMore = count($rows) > $limit;
 		if ($hasMore) array_pop($rows);
 		$this->repository->decorateSelections($rows);
 		$items = $this->presentSelections($rows, null);
+		foreach ($rows as $index => $row) {
+			$items[$index]['publicLinkId'] = isset($row['public_link_id']) ? (int)$row['public_link_id'] : null;
+		}
 		$last = $rows === [] ? null : $rows[array_key_last($rows)];
-		return ['items' => $items, 'total' => $this->repository->selectionCount($gallery->getId()), 'nextCursor' => $hasMore && $last !== null ? $cursors->encode($scope, (int)$last['id']) : null];
+		return ['items' => $items, 'total' => $this->repository->selectionCount($gallery->getId(), $linkId), 'nextCursor' => $hasMore && $last !== null ? $cursors->encode($scope, (int)$last['id']) : null];
 	}
 
 	public function toggleLike(Gallery $gallery, CollaborationActor $actor, int $fileId): bool {

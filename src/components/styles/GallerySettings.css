@@ -115,7 +115,7 @@
 
 .project-status { color: var(--color-main-text); }
 
-.project-status[data-phase='responded'] { background: color-mix(in srgb, var(--studio-accent, var(--color-primary-element)) 16%, transparent); color: var(--studio-accent, var(--color-primary-element)); }
+.project-status[data-phase='responded'] { background: color-mix(in srgb, var(--studio-accent, var(--color-primary-element)) 16%, transparent); color: var(--color-main-text); }
 
 .project-status[data-phase='shared'],
 .project-status[data-phase='completed'] { color: var(--studio-success); }
@@ -137,15 +137,11 @@
 
 .readiness-popover__panel header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 2px 3px 10px; }
 
-.readiness-popover__panel header small { color: var(--color-text-maxcontrast); }
-
 .readiness-popover__panel ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
 
-.readiness-popover__panel button { display: flex; width: 100%; min-height: 38px; align-items: center; gap: 9px; padding: 6px 7px; border: 0; border-radius: 6px; background: transparent; color: var(--color-main-text); text-align: start; cursor: pointer; }
+.readiness-popover__panel li { display: flex; min-height: 34px; align-items: center; gap: 9px; padding: 6px 7px; color: var(--color-main-text); }
 
-.readiness-popover__panel button:hover { background: var(--color-background-hover); }
-
-.readiness-popover__panel li.ready button { color: var(--color-text-maxcontrast); }
+.readiness-popover__panel li.ready { color: var(--color-text-maxcontrast); }
 
 .workflow-completion { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 16px 0 20px; border-bottom: 1px solid var(--color-border); }
 
@@ -618,4 +614,12 @@
 
 
 .settings-header__actions > *, .workflow-completion > .button-vue { flex-shrink: 0; }
+
+.archived-link-effect { margin-block: 0 12px; color: var(--studio-muted); }
+@media (max-width: 700px) {
+	.settings-page--photos .settings-header { gap: 4px; padding-block-end: 4px; }
+	.settings-page--photos .save-indicator[data-state='saved'] { display: none; }
+	.settings-page--photos .next-gallery-action, .settings-page--photos .readiness-popover { display: none; }
+	.settings-page--photos .settings-content { padding-top: 12px; }
+}
 @media (max-width: 640px) { .settings-header__identity { padding-inline-start: 32px; } .settings-section { padding: 18px; } .workflow-completion { align-items: stretch; flex-direction: column; gap: 12px; } }

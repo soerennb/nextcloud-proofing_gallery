@@ -47,6 +47,7 @@ final class UploadController extends ResolvedPublicShareController {
 				$filename,
 				$mimeType,
 				$size,
+				(int)$this->publicContext()->link->getId(),
 			),
 			Http::STATUS_CREATED,
 		);

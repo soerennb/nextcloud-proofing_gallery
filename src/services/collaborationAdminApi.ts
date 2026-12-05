@@ -58,7 +58,7 @@ export async function searchPrincipals(search: string): Promise<PrincipalOption[
 	return [...unique.values()]
 }
 
-export interface InboxUpload { upload_id: string; file_id: number | null; filename: string; mime_type: string; size: number; status: 'pending' | 'awaiting_review' | 'accepted' | 'rejected'; created_at: number; display_name: string | null }
+export interface InboxUpload { upload_id: string; file_id: number | null; filename: string; mime_type: string; size: number; status: 'pending' | 'awaiting_review' | 'accepted' | 'rejected'; created_at: number; display_name: string | null; publicLink?: { id: number; name: string } | null }
 export interface GalleryActivity { id: number; type: string; actor: string; payload: Record<string, unknown>; createdAt: number }
 export interface CursorPage<T> { items: T[]; total: number; nextCursor: string | null }
 
@@ -66,8 +66,8 @@ export async function fetchInbox(galleryId: number): Promise<InboxUpload[]> {
 	return (await axios.get<InboxUpload[]>(`${galleriesUrl}/${galleryId}/inbox`)).data
 }
 
-export async function fetchInboxPage(galleryId: number, cursor: string | null = null): Promise<CursorPage<InboxUpload>> {
-	return (await axios.get<CursorPage<InboxUpload>>(generateOcsUrl(`/apps/proofing_gallery/api/v2/galleries/${galleryId}/inbox`), { params: { limit: 50, cursor, status: 'awaiting_review' } })).data
+export async function fetchInboxPage(galleryId: number, cursor: string | null = null, linkId: number | null = null): Promise<CursorPage<InboxUpload>> {
+	return (await axios.get<CursorPage<InboxUpload>>(generateOcsUrl(`/apps/proofing_gallery/api/v2/galleries/${galleryId}/inbox`), { params: { limit: 50, cursor, linkId, status: 'awaiting_review' } })).data
 }
 
 export async function acceptUpload(galleryId: number, uploadId: string): Promise<void> {

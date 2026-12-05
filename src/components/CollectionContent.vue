@@ -304,7 +304,7 @@ async function save() {
 			<section class="collection-current" aria-labelledby="collection-current-title">
 				<header>
 					<h3 id="collection-current-title">
-						{{ t('proofing_gallery', 'Selected files') }}
+						{{ t('proofing_gallery', 'Files in collection') }}
 					</h3>
 					<span>{{ items.length }} / 1000</span>
 				</header>
@@ -436,6 +436,7 @@ async function save() {
 							<span>{{ file.name }}</span>
 						</label>
 					</div>
+					<p>{{ t('proofing_gallery', 'Original files stay in their source folders.') }}</p>
 					<div class="source-actions">
 						<NcButton
 							v-if="hasMoreMedia"
@@ -446,11 +447,11 @@ async function save() {
 								? t('proofing_gallery', 'Loading…')
 								: t('proofing_gallery', 'Load more files') }}
 						</NcButton>
-						<span>{{ sourceMedia.length }} / {{ mediaTotal }}</span>
+						<span>{{ t('proofing_gallery', '{shown} of {total} source results', { shown: sourceMedia.length, total: mediaTotal }) }}</span>
 						<NcButton
 							:disabled="selectedIds.length === 0 || items.length + selectedIds.length > 1000"
 							@click="addSelected">
-							{{ t('proofing_gallery', 'Add selected files') }}
+							{{ t('proofing_gallery', 'Add {count} to collection', { count: selectedIds.length }) }}
 						</NcButton>
 					</div>
 				</template>

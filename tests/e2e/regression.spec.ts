@@ -503,6 +503,7 @@ test('parallel guest uploads finalize into the inbox with conflict-free names', 
 	const image = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64')
 	let galleryId: number | null = null
 	const uploadIds: string[] = []
+	let secondaryId: number | null = null
 
 	try {
 		const created = await request.post(`${galleries}?format=json`, {
@@ -542,9 +543,47 @@ test('parallel guest uploads finalize into the inbox with conflict-free names', 
 		const rows = inbox.filter(row => uploadIds.includes(row.upload_id))
 		expect(rows).toHaveLength(3)
 		expect(new Set(rows.map(row => row.filename)).size).toBe(3)
+		const linksUrl = `${galleries}/${galleryId}/public-links`
+		const links = await request.get(`${linksUrl}?format=json`, { headers: apiHeaders }).then(response => response.json()) as { items: Array<{ id: number; primary: boolean }> }
+		const primary = links.items.find(link => link.primary)!
+		const linkCreated = await request.post(`${linksUrl}?format=json`, {
+			headers: apiHeaders, data: { name: 'Second upload link', policy: { view: true, upload: true } },
+		})
+		expect(linkCreated.status()).toBe(201)
+		const second = await linkCreated.json() as { id: number; url: string }
+		secondaryId = second.id
+		const secondEndpoint = `${baseURL}/index.php/apps/proofing_gallery/public/${new URL(second.url).pathname.split('/').filter(Boolean).at(-1)}`
+		const resumed = await guestRequest.get(`${secondEndpoint}/session`)
+		expect(await resumed.json()).toMatchObject({ guest: (await session.json()).guest })
+		const secondHeaders = { 'X-Proofing-Nonce': (await resumed.json()).nonce }
+		const initiated = await guestRequest.post(`${secondEndpoint}/uploads`, {
+			headers: secondHeaders, data: { filename: 'second.png', mimeType: 'image/png', size: image.length },
+		})
+		expect(initiated.status()).toBe(201)
+		const secondUpload = (await initiated.json() as { id: string }).id
+		uploadIds.push(secondUpload)
+		expect((await guestRequest.put(`${secondEndpoint}/uploads/${secondUpload}/chunks/0`, {
+			headers: { ...secondHeaders, 'Content-Type': 'application/octet-stream' }, data: image,
+		})).ok()).toBe(true)
+		const status = await guestRequest.get(`${secondEndpoint}/uploads/${secondUpload}`, { headers: secondHeaders })
+		expect(await status.json()).toMatchObject({ uploadedChunks: [0] })
+		expect((await guestRequest.post(`${secondEndpoint}/uploads/${secondUpload}/finalize`, { headers: secondHeaders })).ok()).toBe(true)
+
+		const pagedInbox = `${galleries.replace('/v1/', '/v2/')}/${galleryId}/inbox?format=json`
+		const firstPage = await request.get(`${pagedInbox}&linkId=${primary.id}&limit=1&status=awaiting_review`, { headers: apiHeaders }).then(response => response.json())
+		expect(firstPage).toMatchObject({ total: 3, items: [{ publicLink: { id: primary.id } }] })
+		expect(firstPage.nextCursor).toBeTruthy()
+		const secondPage = await request.get(`${pagedInbox}&linkId=${second.id}&status=awaiting_review`, { headers: apiHeaders }).then(response => response.json())
+		expect(secondPage).toMatchObject({ total: 1, items: [{ upload_id: secondUpload, publicLink: { id: second.id, name: 'Second upload link' } }] })
+		expect((await request.get(`${pagedInbox}&linkId=${second.id}&status=awaiting_review&cursor=${encodeURIComponent(firstPage.nextCursor)}`, { headers: apiHeaders })).status()).toBe(422)
+		expect((await guestRequest.get(`${pagedInbox}&linkId=${second.id}`, { headers: { 'OCS-APIRequest': 'true' } })).ok()).toBe(false)
+		expect((await request.delete(`${galleries}/${galleryId}/inbox/${secondUpload}?format=json`, { headers: apiHeaders })).ok()).toBe(true)
+		expect(await request.get(`${pagedInbox}&linkId=${second.id}&status=rejected`, { headers: apiHeaders }).then(response => response.json()))
+			.toMatchObject({ total: 1, items: [{ upload_id: secondUpload, publicLink: { id: second.id } }] })
 	} finally {
 		await guestRequest.dispose()
 		if (galleryId !== null) {
+			if (secondaryId !== null) await request.delete(`${galleries}/${galleryId}/public-links/${secondaryId}?format=json`, { headers: apiHeaders })
 			for (const uploadId of uploadIds) await request.delete(`${galleries}/${galleryId}/inbox/${uploadId}?format=json`, { headers: apiHeaders })
 			await request.delete(`${galleries}/${galleryId}/publish?format=json`, { headers: apiHeaders })
 			await request.delete(`${galleries}/${galleryId}?format=json`, { headers: apiHeaders })

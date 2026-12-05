@@ -368,6 +368,9 @@ function updateOpen(open: boolean) {
 				<p class="sharing-dialog__hint">
 					{{ t('proofing_gallery', 'Available placeholders: {gallery}, {owner}, {url}. The applied message remains editable.') }}
 				</p>
+				<p v-if="recipient.trim()" class="sharing-dialog__hint">
+					{{ t('proofing_gallery', 'The email will send this gallery link to {recipient}. The link keeps its current permissions and expiry.', { recipient }) }}
+				</p>
 				<div class="template-actions">
 					<NcButton :disabled="!templateName.trim() || !invitationMessage.trim() || templateSaving" @click="saveTemplate">
 						{{ templateSaving ? t('proofing_gallery', 'Saving…') : selectedTemplateId === null ? t('proofing_gallery', 'Save as template') : t('proofing_gallery', 'Update template') }}

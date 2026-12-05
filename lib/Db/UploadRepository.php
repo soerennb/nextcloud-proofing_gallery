@@ -11,11 +11,12 @@ final class UploadRepository {
 	public function __construct(private IDBConnection $db) {
 	}
 
-	public function insert(int $galleryId, int $guestId, string $uploadId, string $filename, string $mimeType, int $size, int $now): void {
+	public function insert(int $galleryId, int $guestId, string $uploadId, string $filename, string $mimeType, int $size, int $now, ?int $publicLinkId = null): void {
 		$qb = $this->db->getQueryBuilder();
 		$qb->insert('proofing_uploads')->values([
 			'gallery_id' => $qb->createNamedParameter($galleryId, IQueryBuilder::PARAM_INT),
 			'guest_id' => $qb->createNamedParameter($guestId, IQueryBuilder::PARAM_INT),
+			'public_link_id' => $qb->createNamedParameter($publicLinkId, $publicLinkId === null ? IQueryBuilder::PARAM_NULL : IQueryBuilder::PARAM_INT),
 			'upload_id' => $qb->createNamedParameter($uploadId),
 			'file_id' => $qb->createNamedParameter(null),
 			'filename' => $qb->createNamedParameter($filename),
@@ -155,22 +156,27 @@ final class UploadRepository {
 	}
 
 	/** @return list<array<string, mixed>> */
-	public function page(int $galleryId, ?int $beforeId, int $limit, string $status = ''): array {
+	public function page(int $galleryId, ?int $beforeId, int $limit, string $status = '', ?int $linkId = null, bool $includeLinks = false): array {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('u.*', 'g.display_name')->from('proofing_uploads', 'u')
 			->leftJoin('u', 'proofing_guests', 'g', $qb->expr()->eq('u.guest_id', 'g.id'))
 			->where($qb->expr()->eq('u.gallery_id', $qb->createNamedParameter($galleryId, IQueryBuilder::PARAM_INT)))
 			->orderBy('u.id', 'DESC')->setMaxResults(max(1, min(101, $limit)));
+		if ($includeLinks) {
+			$qb->addSelect('l.id AS resolved_link_id', 'l.name AS link_name')->leftJoin('u', 'proofing_public_links', 'l', $qb->expr()->andX($qb->expr()->eq('u.public_link_id', 'l.id'), $qb->expr()->eq('u.gallery_id', 'l.gallery_id')));
+		}
+		if ($linkId !== null) $qb->andWhere($qb->expr()->eq('u.public_link_id', $qb->createNamedParameter($linkId, IQueryBuilder::PARAM_INT)));
 		if ($beforeId !== null) $qb->andWhere($qb->expr()->lt('u.id', $qb->createNamedParameter($beforeId, IQueryBuilder::PARAM_INT)));
 		if ($status !== '') $qb->andWhere($qb->expr()->eq('u.status', $qb->createNamedParameter($status)));
 		return QueryResult::rows($qb->executeQuery());
 	}
 
-	public function countGallery(int $galleryId, string $status = ''): int {
+	public function countGallery(int $galleryId, string $status = '', ?int $linkId = null): int {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select($qb->func()->count())->from('proofing_uploads')
 			->where($qb->expr()->eq('gallery_id', $qb->createNamedParameter($galleryId, IQueryBuilder::PARAM_INT)));
 		if ($status !== '') $qb->andWhere($qb->expr()->eq('status', $qb->createNamedParameter($status)));
+		if ($linkId !== null) $qb->andWhere($qb->expr()->eq('public_link_id', $qb->createNamedParameter($linkId, IQueryBuilder::PARAM_INT)));
 		return (int)QueryResult::value($qb->executeQuery());
 	}
 

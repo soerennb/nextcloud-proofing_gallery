@@ -8,6 +8,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import { requestLifetime } from '../services/requestLifetime.ts'
 import { downloadEventBlob, eventWaveLabel as waveLabel } from '../domain/eventDeliveryPresentation.ts'
+import { formatDate, formatDateTime } from '../domain/dateFormat.ts'
 import { createDefaultGallerySettings } from '../domain/gallerySettings.ts'
 import type { GallerySettings } from '../domain/gallerySettings.ts'
 import { applyEventDownloadPolicy, cancelEventWave, deliverEventSetup, downloadEventPins, downloadEventStatus, fetchEventOperations, fetchEventSetup, previewEventImport, reconcileEventRecipients, releaseEventWave, retryEventWave, saveEventSetup } from '../services/eventApi.ts'
@@ -20,7 +21,7 @@ import EventRecipientLedger from './EventRecipientLedger.vue'
 import { eventDeliveryIcons } from './eventDeliveryIcons.ts'
 import './styles/EventDeliveryWorkspace.css'
 
-const { AccountMultiple: AccountMultipleIcon, AlertCircle: AlertCircleIcon, CheckCircle: CheckCircleIcon, FolderLock: FolderLockIcon, History: HistoryIcon, ImageMultiple: ImageMultipleIcon, SendClock: SendClockIcon, ShieldKey: ShieldKeyIcon } = eventDeliveryIcons
+const { AccountMultiple: AccountMultipleIcon, AlertCircle: AlertCircleIcon, CheckCircle: CheckCircleIcon, FolderLock: FolderLockIcon, History: HistoryIcon, ImageMultiple: ImageMultipleIcon, SendClock: SendClockIcon } = eventDeliveryIcons
 
 const props = defineProps<{ gallery: Gallery; saveGallerySettings?: () => Promise<boolean> }>()
 const emit = defineEmits<{ updated: [gallery: Gallery]; 'setup-updated': [setup: EventSetup] }>()
@@ -38,10 +39,12 @@ const importMatchMode = ref<'exact' | 'prefix'>('exact')
 const pageSize = 50; const visibilityQuery = ref(''); const visibilityRole = ref<EventFolderRole | ''>(''); const visibilityPage = ref(0)
 const selectedFolderIds = ref<number[]>([]); const bulkRole = ref<EventFolderRole>('private')
 const pinPage = ref(0)
+const previewPage = ref(0)
 const operations = ref<EventOperations | null>(null)
 const operationBusy = ref(false)
 const operationRequests = requestLifetime()
 let disposed = false
+let pendingStep: EventSetupStep | null = null
 let pollTimer: ReturnType<typeof setTimeout> | undefined
 
 const steps: Array<{ id: EventSetupStep; label: string; shortLabel: string; description: string }> = [
@@ -57,6 +60,8 @@ const privateFolders = computed(() => (setup.value?.folders ?? []).filter(folder
 const groupFolders = computed(() => (setup.value?.folders ?? []).filter(folder => assignments.value.get(folder.id) === 'group'))
 const sharedFolders = computed(() => (setup.value?.folders ?? []).filter(folder => assignments.value.get(folder.id) === 'shared'))
 const validRecipients = computed(() => (setup.value?.recipients ?? []).filter(recipient => privateFolders.value.some(folder => folder.id === recipient.folderId) && recipient.name.trim()))
+const deliveryPreview = computed(() => validRecipients.value.slice(previewPage.value * pageSize, (previewPage.value + 1) * pageSize))
+watch(() => validRecipients.value.length, () => { previewPage.value = 0 })
 const filteredVisibilityFolders = computed(() => (setup.value?.folders ?? []).filter(folder => {
 	const query = visibilityQuery.value.trim().toLocaleLowerCase()
 	return (!query || `${folder.name} ${folder.path}`.toLocaleLowerCase().includes(query)) && (!visibilityRole.value || role(folder) === visibilityRole.value)
@@ -141,24 +146,35 @@ async function persist(targetStep = activeStep.value): Promise<boolean> {
 	if (!setup.value || saving.value) return false
 	saving.value = true
 	try {
-		setup.value.currentStep = targetStep
-		setup.value = await saveEventSetup(props.gallery.id, setup.value, setup.value.revision)
+		const saved = await saveEventSetup(props.gallery.id, { ...setup.value, currentStep: targetStep }, setup.value.revision)
+		if (disposed) return false
+		setup.value = saved
 		emit('setup-updated', setup.value)
-		activeStep.value = targetStep
 		return true
 	} catch (error) {
 		const response = typeof error === 'object' && error !== null && 'response' in error ? (error as { response?: { status?: number; data?: { message?: string; setup?: EventSetup } } }).response : undefined
 		if (response?.status === 409 && response.data?.setup) setup.value = response.data.setup
 		showError(response?.data?.message || t('proofing_gallery', 'The event setup could not be saved.'))
 		return false
-	} finally { saving.value = false }
+	} finally {
+		saving.value = false
+		savePendingStep()
+	}
+}
+
+function savePendingStep() {
+	const queued = pendingStep
+	pendingStep = null
+	if (!disposed && queued !== null && queued !== setup.value?.currentStep) void persist(queued)
 }
 
 async function go(step: EventSetupStep) {
 	activeStep.value = step
+	const save = saving.value ? undefined : persist(step)
+	if (!save) pendingStep = step
 	await nextTick()
 	focusActiveTask()
-	await persist(step)
+	await save
 }
 
 async function continueFrom(step: EventSetupStep) {
@@ -316,19 +332,24 @@ async function persistGallerySettings(): Promise<boolean> {
 	return false
 }
 
-async function deliver() {
-	if (!setup.value || !await persist('delivery')) return
-	if (!await persistGallerySettings()) return
-	if (!setup.value.readiness.ready) { showError(t('proofing_gallery', 'Resolve the highlighted checks before creating links.')); return }
-	const releaseMode = setup.value.delivery.releaseMode
+function confirmDelivery(releaseMode: EventSetup['delivery']['releaseMode']): boolean {
+	const count = validRecipients.value.length
 	const message = releaseMode === 'now'
-		? t('proofing_gallery', 'Create {count} private client links and release them now?', { count: validRecipients.value.length })
+		? t('proofing_gallery', 'Create {count} private client links and release them now?', { count })
 		: releaseMode === 'schedule'
-			? t('proofing_gallery', 'Create a scheduled delivery for {count} recipients?', { count: validRecipients.value.length })
-			: t('proofing_gallery', 'Save a link draft for {count} recipients?', { count: validRecipients.value.length })
-	if (!window.confirm(message)) return
+			? t('proofing_gallery', 'Create a scheduled delivery for {count} recipients?', { count })
+			: t('proofing_gallery', 'Save a link draft for {count} recipients?', { count })
+	return window.confirm(`${message}\n\n${releaseTiming.value}\n${invitationEffect.value}`)
+}
+
+async function deliver() {
+	if (!setup.value || delivering.value) return
 	delivering.value = true
 	try {
+		if (!await persist('delivery') || !await persistGallerySettings() || disposed) return
+		if (!setup.value.readiness.ready) { showError(t('proofing_gallery', 'Resolve the highlighted checks before creating links.')); return }
+		const releaseMode = setup.value.delivery.releaseMode
+		if (!confirmDelivery(releaseMode)) return
 		const result = await deliverEventSetup(props.gallery.id, setup.value.revision, crypto.randomUUID().replaceAll('-', ''))
 		emit('updated', result.gallery)
 		showSuccess(releaseMode === 'now' ? t('proofing_gallery', 'Client link creation started.') : t('proofing_gallery', 'Delivery round saved.'))
@@ -338,6 +359,19 @@ async function deliver() {
 		showError(message || t('proofing_gallery', 'The event delivery could not be created.'))
 	} finally { delivering.value = false }
 }
+
+const releaseTiming = computed(() => {
+	const delivery = setup.value?.delivery
+	if (delivery?.releaseMode === 'now') return t('proofing_gallery', 'The links become available as they are created.')
+	if (delivery?.releaseMode === 'schedule' && delivery.releaseAt) {
+		return t('proofing_gallery', 'The links will be released on {date}.', { date: formatDateTime(delivery.releaseAt) })
+	}
+	return t('proofing_gallery', 'The links will stay private until you release this round.')
+})
+
+const invitationEffect = computed(() => setup.value?.delivery.sendInvitations
+	? t('proofing_gallery', 'Email invitations will be sent when the links are released.')
+	: t('proofing_gallery', 'No email invitations will be sent.'))
 
 function stepState(step: EventSetupStep): 'current' | 'complete' | 'open' {
 	if (step === activeStep.value) return 'current'
@@ -372,7 +406,7 @@ onBeforeUnmount(() => { disposed = true; operationRequests.dispose(); clearTimeo
 				</button>
 			</nav>
 
-			<main class="event-task">
+			<div class="event-task">
 				<section v-if="activeStep === 'photos'" aria-labelledby="event-photos-title">
 					<header>
 						<span>{{ t('proofing_gallery', 'Photo source') }}</span><h3 id="event-photos-title" tabindex="-1">
@@ -536,28 +570,70 @@ onBeforeUnmount(() => { disposed = true; operationRequests.dispose(); clearTimeo
 								{{ t('proofing_gallery', 'Apply to active links') }}
 							</NcButton>
 							<fieldset class="choice-cards">
-								<legend>{{ t('proofing_gallery', 'Link protection') }}</legend><label v-for="choice in ([['none', t('proofing_gallery', 'No PIN'), t('proofing_gallery', 'Fastest for links you send privately.')], ['generated', t('proofing_gallery', 'Generated PIN'), t('proofing_gallery', 'Create a strong individual PIN for every link.')], ['manual', t('proofing_gallery', 'Manual PIN'), t('proofing_gallery', 'Enter each PIN yourself before release.')]] as const)" :key="choice[0]" :class="{ selected: setup.delivery.pinMode === choice[0] }"><input v-model="setup.delivery.pinMode" type="radio" :value="choice[0]"><ShieldKeyIcon :size="21" /><span><strong>{{ choice[1] }}</strong><small>{{ choice[2] }}</small></span></label>
+								<legend>{{ t('proofing_gallery', 'Link protection') }}</legend><label v-for="choice in ([['none', t('proofing_gallery', 'No PIN'), t('proofing_gallery', 'Fastest for links you send privately.')], ['generated', t('proofing_gallery', 'Generated PIN'), t('proofing_gallery', 'Create a strong individual PIN for every link.')], ['manual', t('proofing_gallery', 'Manual PIN'), t('proofing_gallery', 'Enter each PIN yourself before release.')]] as const)" :key="choice[0]" :class="{ selected: setup.delivery.pinMode === choice[0] }"><input v-model="setup.delivery.pinMode"
+									name="event-pin-mode"
+									type="radio"
+									:value="choice[0]"><span><strong>{{ choice[1] }}</strong><small>{{ choice[2] }}</small></span></label>
 							</fieldset><label class="date-field"><span>{{ t('proofing_gallery', 'Links expire on (optional)') }}</span><input v-model="setup.delivery.expiresAt" type="date"></label><NcCheckboxRadioSwitch v-model="setup.delivery.sendInvitations" type="switch">
 								{{ t('proofing_gallery', 'Send email invitations when links are released') }}
 							</NcCheckboxRadioSwitch><fieldset class="choice-cards">
-								<legend>{{ t('proofing_gallery', 'Release timing') }}</legend><label v-for="choice in ([['draft', t('proofing_gallery', 'Save draft')], ['now', t('proofing_gallery', 'Create now')], ['schedule', t('proofing_gallery', 'Schedule')]] as const)" :key="choice[0]" :class="{ selected: setup.delivery.releaseMode === choice[0] }"><input v-model="setup.delivery.releaseMode" type="radio" :value="choice[0]"><SendClockIcon :size="20" /><strong>{{ choice[1] }}</strong></label><input v-if="setup.delivery.releaseMode === 'schedule'"
-									v-model="setup.delivery.releaseAt"
-									type="datetime-local"
-									:aria-label="t('proofing_gallery', 'Release time')">
+								<legend>{{ t('proofing_gallery', 'Release timing') }}</legend><label v-for="choice in ([['draft', t('proofing_gallery', 'Save draft')], ['now', t('proofing_gallery', 'Create now')], ['schedule', t('proofing_gallery', 'Schedule')]] as const)" :key="choice[0]" :class="{ selected: setup.delivery.releaseMode === choice[0] }"><input v-model="setup.delivery.releaseMode"
+									name="event-release-mode"
+									type="radio"
+									:value="choice[0]"><strong>{{ choice[1] }}</strong></label><input v-if="setup.delivery.releaseMode === 'schedule'"
+										v-model="setup.delivery.releaseAt"
+										type="datetime-local"
+										:aria-label="t('proofing_gallery', 'Release time')">
 							</fieldset>
 						</div><aside class="release-summary">
 							<span>{{ t('proofing_gallery', 'Ready check') }}</span><strong>{{ validRecipients.length }} {{ t('proofing_gallery', 'client links') }}</strong><small>{{ t('proofing_gallery', '{count} of {capacity} available links', { count: validRecipients.length, capacity: setup.capacity }) }}</small><div class="readiness-checks">
-								<button v-for="check in setup.readiness.checks"
+								<component :is="check.state === 'ready' ? 'div' : 'button'"
+									v-for="check in setup.readiness.checks"
 									:key="check.code"
-									type="button"
+									:type="check.state === 'ready' ? undefined : 'button'"
+									class="readiness-check"
 									:data-state="check.state"
 									@click="check.state === 'ready' ? undefined : go(check.code === 'folders_classified' || check.code === 'privacy_scopes' ? 'visibility' : 'recipients')">
 									<CheckCircleIcon v-if="check.state === 'ready'" :size="19" /><AlertCircleIcon v-else :size="19" /><span>{{ readinessLabels[check.code] ?? check.code }}</span>
-								</button>
-							</div><NcButton variant="primary" :disabled="saving || delivering || !setup.readiness.ready" @click="deliver">
-								{{ delivering ? t('proofing_gallery', 'Creating delivery…') : setup.delivery.releaseMode === 'now' ? t('proofing_gallery', 'Create {count} client links', { count: validRecipients.length }) : t('proofing_gallery', 'Save delivery round') }}
-							</NcButton>
+								</component>
+							</div>
 						</aside>
+					</div>
+					<section v-if="validRecipients.length" class="event-release-preview" aria-labelledby="event-release-preview-title">
+						<h4 id="event-release-preview-title">
+							{{ t('proofing_gallery', 'Links in this round') }}
+						</h4>
+						<p>{{ releaseTiming }} {{ invitationEffect }}</p>
+						<p v-if="setup.delivery.expiresAt">
+							{{ t('proofing_gallery', 'Expires {date}', { date: formatDate(setup.delivery.expiresAt) }) }}
+						</p>
+						<p v-if="operations?.waves.length">
+							{{ t('proofing_gallery', 'This round creates new links. Previously released links are listed below.') }}
+						</p>
+						<details>
+							<summary>{{ t('proofing_gallery', 'Preview recipients and folder access') }}</summary>
+							<p>{{ t('proofing_gallery', 'Everyone') }} · {{ sharedFolders.map(folder => folder.path).join(', ') || '—' }}</p>
+							<ul>
+								<li v-for="recipient in deliveryPreview" :key="recipient.key">
+									<strong>{{ recipient.name }}</strong>
+									<span>{{ [recipient.folderId, ...recipient.groupFolderIds].map(id => folderById(id)?.path).filter(Boolean).join(', ') }}</span>
+								</li>
+							</ul>
+							<div v-if="validRecipients.length > pageSize" class="event-pager">
+								<NcButton :disabled="previewPage === 0" @click="previewPage--">
+									{{ t('proofing_gallery', 'Previous') }}
+								</NcButton>
+								<span>{{ t('proofing_gallery', 'Page {page} of {pages}', { page: previewPage + 1, pages: pageCount(validRecipients.length) }) }}</span>
+								<NcButton :disabled="previewPage + 1 >= pageCount(validRecipients.length)" @click="previewPage++">
+									{{ t('proofing_gallery', 'Next') }}
+								</NcButton>
+							</div>
+						</details>
+					</section>
+					<div class="task-actions">
+						<NcButton variant="primary" :disabled="saving || delivering || !setup.readiness.ready" @click="deliver">
+							{{ delivering ? t('proofing_gallery', 'Creating delivery…') : setup.delivery.releaseMode === 'now' ? t('proofing_gallery', 'Create {count} client links', { count: validRecipients.length }) : t('proofing_gallery', 'Save delivery round') }}
+						</NcButton>
 					</div>
 					<div v-if="setup.delivery.pinMode === 'manual'" class="manual-pin-list">
 						<label v-for="recipient in visiblePinRecipients" :key="recipient.key"><span>{{ recipient.name || folderById(recipient.folderId)?.name }}</span><input v-model="recipient.pin"
@@ -614,7 +690,7 @@ onBeforeUnmount(() => { disposed = true; operationRequests.dispose(); clearTimeo
 						</article>
 					</section>
 				</section>
-			</main>
+			</div>
 		</div>
 	</section>
 </template>

@@ -10,6 +10,8 @@ export interface AttentionItem {
 	label: string
 	tone: 'action' | 'warning'
 	workspace: 'review' | 'share'
+	linkId?: number | null
+	due?: number | string | null
 }
 
 type PhaseSource = Pick<Gallery, 'status' | 'workflowState'>
@@ -39,16 +41,18 @@ export function galleryPhaseLabel(phase: GalleryPhase): string {
 export function attentionItems(attention: GalleryAttention | null | undefined): AttentionItem[] {
 	if (!attention) return []
 	const items: AttentionItem[] = []
-	if (attention.submittedReviews > 0) items.push({ key: 'reviews', tone: 'action', workspace: 'review', label: n('proofing_gallery', '%n review awaits your decision', '%n reviews await your decision', attention.submittedReviews) })
+	if (attention.submittedReviews > 0) items.push({ key: 'reviews', linkId: attention.submittedReviewLinkId, tone: 'action', workspace: 'review', label: n('proofing_gallery', '%n review awaits your decision', '%n reviews await your decision', attention.submittedReviews) })
 	if (attention.openSelections > 0) items.push({ key: 'selections', tone: 'action', workspace: 'review', label: n('proofing_gallery', '%n open selection', '%n open selections', attention.openSelections) })
 	if (attention.uploadsAwaitingReview > 0) items.push({ key: 'uploads', tone: 'action', workspace: 'review', label: n('proofing_gallery', '%n upload to approve', '%n uploads to approve', attention.uploadsAwaitingReview) })
-	if (attention.overdueReviews > 0) items.push({ key: 'overdue', tone: 'warning', workspace: 'review', label: n('proofing_gallery', '%n review is overdue', '%n reviews are overdue', attention.overdueReviews) })
+	if (attention.overdueReviews > 0) items.push({ key: 'overdue', linkId: attention.overdueReviewLinkId, due: attention.oldestReviewDueDate, tone: 'warning', workspace: 'review', label: n('proofing_gallery', '%n review is overdue', '%n reviews are overdue', attention.overdueReviews) })
 	if (attention.expiringLinks > 0) {
 		items.push({
 			key: 'expiring',
 			tone: 'warning',
 			workspace: 'share',
-			label: attention.nextLinkExpiryAt
+			linkId: attention.expiringLinkId,
+			due: attention.expiringLinks > 1 ? attention.nextLinkExpiryAt : null,
+			label: attention.expiringLinks === 1 && attention.nextLinkExpiryAt
 				? t('proofing_gallery', 'Link expires {date}', { date: formatDate(attention.nextLinkExpiryAt) })
 				: n('proofing_gallery', '%n link expires soon', '%n links expire soon', attention.expiringLinks),
 		})

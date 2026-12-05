@@ -100,20 +100,22 @@ final class CollaborationRepository {
 	}
 
 	/** @return list<array<string, mixed>> */
-	public function selectionPage(int $galleryId, ?int $guestId, ?string $actorUid, ?int $beforeId, int $limit): array {
+	public function selectionPage(int $galleryId, ?int $guestId, ?string $actorUid, ?int $beforeId, int $limit, ?int $linkId = null): array {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('*')->from('proofing_selections')
 			->where($qb->expr()->eq('gallery_id', $qb->createNamedParameter($galleryId, IQueryBuilder::PARAM_INT)))
 			->orderBy('id', 'DESC')->setMaxResults(max(1, min(101, $limit)));
 		$this->actorCondition($qb, $guestId, $actorUid);
 		if ($beforeId !== null) $qb->andWhere($qb->expr()->lt('id', $qb->createNamedParameter($beforeId, IQueryBuilder::PARAM_INT)));
+		if ($linkId !== null) $qb->andWhere($qb->expr()->eq('public_link_id', $qb->createNamedParameter($linkId, IQueryBuilder::PARAM_INT)));
 		return QueryResult::rows($qb->executeQuery());
 	}
 
-	public function selectionCount(int $galleryId): int {
+	public function selectionCount(int $galleryId, ?int $linkId = null): int {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select($qb->func()->count())->from('proofing_selections')
 			->where($qb->expr()->eq('gallery_id', $qb->createNamedParameter($galleryId, IQueryBuilder::PARAM_INT)));
+		if ($linkId !== null) $qb->andWhere($qb->expr()->eq('public_link_id', $qb->createNamedParameter($linkId, IQueryBuilder::PARAM_INT)));
 		return (int)QueryResult::value($qb->executeQuery());
 	}
 

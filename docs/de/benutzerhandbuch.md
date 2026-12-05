@@ -221,6 +221,10 @@ Ein leeres vorhandenes Passwortfeld behält das Passwort; entferne es nur über
 die ausdrückliche Aktion. Das Widerrufen eines Links sperrt sofort genau diese
 Zielgruppe, ohne andere Links oder Quelldateien anzutasten.
 
+### Ablauf eines Kundenlinks
+
+Setze unter **Teilen** beim Kundenlink ein Ablaufdatum. Nach dem Ablauf können Kund:innen diesen Link nicht mehr verwenden. Andere Links behalten ihr jeweiliges Ablaufdatum. Die Regeln unter **Automatisierung** steuern den Entzug von Links und das Archivieren der Galerie.
+
 ## Abstimmung und Kundenauswahl
 
 Im Abstimmungsmodus können Gäste sich benennen und – sofern freigegeben – Likes,
@@ -341,6 +345,12 @@ Daten löschen** entfernen und die Gastsitzung beenden. Eigentümer können
 vollständige App-Datensätze exportieren. Bei archivierten Galerien lässt sich
 die Löschung der App-Daten mit 30 Tagen Widerrufsfrist planen; Quellordner und
 ursprüngliche Nextcloud-Dateien werden nicht entfernt.
+
+### Galeriedaten exportieren
+
+Öffne eine archivierte Galerie und wähle unter **Datenschutz** den **Export der App-Daten (NDJSON)**. Die Datei enthält etwa Kundenfeedback und Datensätze zu Freigaben, Auslieferungen und Uploads. Die Originalfotos und -videos bleiben in Nextcloud. Eine geplante Löschung der App-Daten kannst du innerhalb der angezeigten Frist abbrechen.
+
+### Zugriffsprobleme beheben
 
 Ist ein Link möglicherweise bekannt geworden, widerrufe ihn zuerst und erzeuge
 einen neuen. Versende Passwort und Link nicht im selben Kanal. Sicherheitsfehler

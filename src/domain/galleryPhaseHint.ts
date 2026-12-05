@@ -10,6 +10,6 @@ export function galleryPhaseHint(phase: GalleryPhase): string {
 		shared: t('proofing_gallery', 'Your client has the link. New results will appear here.'),
 		responded: t('proofing_gallery', 'Your client sent results. Review them and complete the project.'),
 		completed: t('proofing_gallery', 'The project is complete. Lifecycle rules now count from completion.'),
-		archived: t('proofing_gallery', 'The project is archived and its links are paused.'),
+		archived: t('proofing_gallery', 'The gallery is archived and its links are paused.'),
 	}[phase]
 }

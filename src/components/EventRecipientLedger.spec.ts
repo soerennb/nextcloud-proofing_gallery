@@ -1,4 +1,4 @@
-import { flushPromises, shallowMount } from '@vue/test-utils'
+import { flushPromises, mount, shallowMount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 
 const eventApi = vi.hoisted(() => ({
@@ -50,7 +50,34 @@ const gallery = {
 } as Gallery
 
 describe('EventRecipientLedger', () => {
+	it('shows an unknown link state until the server confirms the result', async () => {
+		let reject!: (reason: Error) => void
+		eventApi.fetchLatestEventRecipientLinks.mockImplementationOnce(() => new Promise((_resolve, fail) => { reject = fail }))
+		const wrapper = mount(EventRecipientLedger, {
+			props: {
+				gallery,
+				folders: folders.slice(0, 1),
+				privateFolders: folders.slice(0, 1),
+				groupFolders: [],
+				sharedFolders: [],
+				delivery: { pinMode: 'none', expiresAt: '', releaseMode: 'draft', releaseAt: '', sendInvitations: false },
+				saving: false,
+				recipients: recipients.slice(0, 1),
+			},
+		})
+		expect(wrapper.find('.recipient-status').text()).toContain('Checking link status')
+		reject(new Error('Recipient link request failed'))
+		await flushPromises()
+		expect(wrapper.find('.recipient-status').text()).toContain('Link status unknown')
+		const retry = wrapper.findAll('button').find(button => button.text() === 'Try again')!
+		await retry.trigger('click')
+		await flushPromises()
+		expect(wrapper.find('.recipient-status').text()).toContain('Not released')
+		wrapper.unmount()
+	})
+
 	it('paginates large recipient collections without duplicating operations', async () => {
+		eventApi.fetchLatestEventRecipientLinks.mockClear()
 		const wrapper = shallowMount(EventRecipientLedger, {
 			props: {
 				gallery,

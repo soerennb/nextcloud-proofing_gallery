@@ -2,9 +2,9 @@
 
 .review-panel > header { display: flex; align-items: start; justify-content: space-between; gap: 16px; }
 
-.review-panel h3 { font-size: 20px; line-height: 1.35; }
+.review-panel h2 { font-size: 20px; line-height: 1.35; }
 
-.review-panel h3, .review-panel h4, .review-panel p { margin: 0; }
+.review-panel h2, .review-panel h3, .review-panel p { margin: 0; }
 
 .review-panel header p, .review-panel__empty span, .review-panel__main p { color: var(--color-text-maxcontrast); }
 
@@ -51,3 +51,11 @@
 .review-panel article[data-overdue="true"] { border-color: var(--color-warning); }
 
 .review-panel article[data-overdue="true"] .review-panel__state strong { color: var(--color-warning-text); }
+
+.review-panel__filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+.review-panel__filter select { min-height: 44px; }
+
+.review-panel article:focus-visible { outline: 2px solid var(--color-primary-element); outline-offset: -2px; }
+
+.review-panel__toolbar { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }

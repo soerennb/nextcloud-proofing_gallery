@@ -49,10 +49,17 @@ final class ReviewWorkflowService {
 	public function overview(string $userUid, int $galleryId): array {
 		$gallery = $this->access->view($userUid, $galleryId);
 		$items = [];
-		foreach ($this->links->findForGallery($galleryId) as $link) {
+		$links = $this->links->findForGallery($galleryId);
+		$shareIds = array_values(array_filter(array_map(static fn (PublicLink $link): ?int => $link->getCoreShareId(), $links), static fn (?int $id): bool => $id !== null));
+		$expirations = $this->links->shareExpirations($shareIds);
+		foreach ($links as $link) {
 			$current = $link->getReviewEnabled() ? $this->ensure($link) : null;
+			$expiration = $expirations[$link->getCoreShareId()] ?? null;
+			$timestamp = $expiration === null ? false : strtotime($expiration);
 			$items[] = [
 				'linkId' => (int)$link->getId(), 'name' => $link->getName(), 'linkStatus' => $link->getStatus(),
+				'expiresAt' => $expiration === null ? null : substr($expiration, 0, 10),
+				'expired' => $timestamp !== false && $timestamp <= $this->clock->getTime(),
 				'enabled' => $link->getReviewEnabled(), 'dueDate' => $this->rules($gallery, $link)['dueDate'],
 				'rules' => $this->rules($gallery, $link),
 				'current' => $current === null ? null : $this->present($current, true),

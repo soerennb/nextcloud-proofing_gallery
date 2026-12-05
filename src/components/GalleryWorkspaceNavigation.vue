@@ -16,6 +16,7 @@ const strip = ref<HTMLElement | null>(null)
 const primary = computed(() => props.tabs.filter(tab => tab.group === 'primary'))
 const more = computed(() => props.tabs.filter(tab => tab.group === 'more'))
 const activeMore = computed(() => more.value.find(tab => tab.id === props.active))
+const activeLabel = computed(() => props.tabs.find(tab => tab.id === props.active)?.label ?? '')
 const icons = { team: AccountGroupOutlineIcon, automation: LightningBoltOutlineIcon, history: HistoryIcon, privacy: ShieldAccountOutlineIcon }
 async function revealActive() {
 	await nextTick()
@@ -32,6 +33,22 @@ onBeforeUnmount(() => window.removeEventListener('resize', revealActive))
 
 <template>
 	<nav class="workspace-navigation" :aria-label="t('proofing_gallery', 'Gallery settings')">
+		<div class="workspace-navigation__mobile">
+			<GalleryActionsMenu named :label="t('proofing_gallery', 'Switch gallery section, current: {section}', { section: activeLabel })">
+				<template #trigger>
+					<span>{{ activeLabel }}</span><ChevronDownIcon aria-hidden="true" :size="16" />
+				</template>
+				<button v-for="tab in tabs"
+					:key="tab.id"
+					class="workspace-menu-item"
+					type="button"
+					role="menuitem"
+					:aria-current="active === tab.id ? 'page' : undefined"
+					@click="emit('select', tab.id)">
+					{{ tab.label }}
+				</button>
+			</GalleryActionsMenu>
+		</div>
 		<div ref="strip" class="workspace-navigation__tabs">
 			<button v-for="tab in primary"
 				:key="tab.id"
@@ -76,9 +93,16 @@ onBeforeUnmount(() => window.removeEventListener('resize', revealActive))
 
 .workspace-navigation__more { position: relative; flex: none; }
 
+.workspace-navigation__mobile { display: none; }
+
 .workspace-menu-item { display: flex; align-items: center; gap: 10px; font: inherit; }
 
 .workspace-navigation__more--active :deep(.gallery-actions__trigger) { background: var(--studio-accent-soft); color: var(--studio-accent); }
 
-@media (max-width: 640px) { .workspace-navigation { gap: 8px; margin-top: 12px; } .workspace-navigation__tabs button { padding-inline: 10px; font-size: 14px; } }
+@media (max-width: 700px) {
+	.workspace-navigation { padding-inline-start: 32px; }
+	.workspace-navigation__tabs, .workspace-navigation__more { display: none; }
+	.workspace-navigation__mobile { display: block; min-width: 0; }
+	.workspace-navigation__mobile :deep(.gallery-actions__trigger) { min-height: 44px; }
+}
 </style>

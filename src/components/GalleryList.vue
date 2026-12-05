@@ -8,27 +8,46 @@ import { ownerCoverPreviewUrl } from '../services/galleryCoverPreview.ts'
 import type { GalleryListItem } from '../types.ts'
 import GalleryActionsMenu from './GalleryActionsMenu.vue'
 import { formatDate } from '../domain/dateFormat.ts'
+import type { AttentionItem } from '../domain/galleryPhase.ts'
 import { attentionItems, clientActivityLabel, galleryPhase, galleryPhaseLabel } from '../domain/galleryPhase.ts'
 
 defineProps<{ galleries: GalleryListItem[]; archived: boolean; view: 'list' | 'grid' }>()
 const emit = defineEmits<{
 	select: [gallery: GalleryListItem]
+	task: [gallery: GalleryListItem, item: AttentionItem]
 	share: [gallery: GalleryListItem]
 	archive: [gallery: GalleryListItem]
 	restore: [gallery: GalleryListItem]
 	cover: [gallery: GalleryListItem]
 }>()
 
-const failedPreviews = ref(new WeakSet<GalleryListItem>())
+const failedPreviews = ref<Record<number, string>>({})
+const retries = ref<Record<number, number>>({})
 
 function formattedDate(timestamp: number): string {
 	return formatDate(timestamp)
 }
 
 function previewUrl(gallery: GalleryListItem): string {
-	return ownerCoverPreviewUrl(gallery.id, gallery.revision ?? gallery.updatedAt)
+	const stamp = gallery.revision ?? gallery.updatedAt
+	return ownerCoverPreviewUrl(gallery.id, stamp) + `&count=${gallery.mediaSummary.countedAt ?? 0}&retry=${retries.value[gallery.id] ?? 0}`
 }
 
+function hasCover(gallery: GalleryListItem): boolean {
+	const media = gallery.mediaSummary
+	if (media.countState === 'unavailable') return false
+	if (gallery.coverFileId) return true
+	if (media.countState === 'ready') return media.total > 0
+	return Boolean(media.coverFileId)
+}
+
+function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
+	if (item.workspace === 'share') return gallery.permissions.canManageAccess
+	return gallery.mode === 'collaboration'
+		&& (item.key === 'uploads'
+			? gallery.permissions.canEdit || ['selection', 'proofing', 'uploads'].includes(gallery.purpose)
+			: gallery.permissions.role === 'owner')
+}
 </script>
 
 <template>
@@ -36,11 +55,12 @@ function previewUrl(gallery: GalleryListItem): string {
 		<article v-for="gallery in galleries" :key="gallery.id" class="gallery-row">
 			<button class="gallery-row__main" type="button" @click="emit('select', gallery)">
 				<span class="gallery-row__cover">
-					<img v-if="!failedPreviews.has(gallery)"
+					<img v-if="hasCover(gallery) && failedPreviews[gallery.id] !== previewUrl(gallery)"
+						:key="previewUrl(gallery)"
 						:src="previewUrl(gallery)"
 						alt=""
 						loading="lazy"
-						@error="failedPreviews.add(gallery)">
+						@error="failedPreviews[gallery.id] = previewUrl(gallery)">
 					<span v-else class="gallery-row__fallback" aria-hidden="true">
 						<CheckIcon v-if="gallery.mode === 'collaboration'" :size="26" />
 						<ImageMultipleIcon v-else :size="26" />
@@ -58,10 +78,7 @@ function previewUrl(gallery: GalleryListItem): string {
 							? t('proofing_gallery', 'Proofing')
 							: t('proofing_gallery', 'Presentation') }}
 					</small>
-					<span v-if="gallery.attention?.needsAttention" class="gallery-row__attention">
-						<span v-for="item in attentionItems(gallery.attention).slice(0, 2)" :key="item.key" :data-tone="item.tone">{{ item.label }}</span>
-					</span>
-					<small v-else-if="clientActivityLabel(gallery.attention)" class="gallery-row__activity">{{ clientActivityLabel(gallery.attention) }}</small>
+					<small v-if="!gallery.attention?.needsAttention && clientActivityLabel(gallery.attention)" class="gallery-row__activity">{{ clientActivityLabel(gallery.attention) }}</small>
 				</span>
 				<span class="gallery-row__date">{{ formattedDate(gallery.updatedAt) }}</span>
 			</button>
@@ -96,6 +113,23 @@ function previewUrl(gallery: GalleryListItem): string {
 					{{ t('proofing_gallery', 'Archive') }}
 				</button>
 			</GalleryActionsMenu>
+			<div v-if="gallery.attention?.needsAttention || failedPreviews[gallery.id] === previewUrl(gallery)" class="gallery-row__attention">
+				<component :is="canOpenTask(gallery, item) ? 'button' : 'span'"
+					v-for="item in attentionItems(gallery.attention?.needsAttention ? gallery.attention : null)"
+					:key="item.key"
+					:type="canOpenTask(gallery, item) ? 'button' : undefined"
+					:data-tone="item.tone"
+					@click="canOpenTask(gallery, item) && emit('task', gallery, item)">
+					{{ item.label }}<template v-if="item.due">
+						· {{ formatDate(item.due) }}
+					</template>
+				</component>
+				<button v-if="failedPreviews[gallery.id] === previewUrl(gallery)"
+					type="button"
+					@click="retries[gallery.id] = (retries[gallery.id] ?? 0) + 1">
+					{{ t('proofing_gallery', 'Retry preview') }}
+				</button>
+			</div>
 		</article>
 	</div>
 </template>
@@ -274,11 +308,11 @@ function previewUrl(gallery: GalleryListItem): string {
 
 .gallery-row__phase[data-phase='responded'] { color: var(--studio-accent, var(--color-primary-element)); }
 
-.gallery-row__attention { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.gallery-row__attention { display: flex; grid-column: 1 / -1; flex-wrap: wrap; gap: 6px; padding: 0 54px 12px 12px; min-width: 0; }
 
-.gallery-row__attention span { padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--studio-accent, var(--color-primary-element)) 14%, transparent); color: var(--studio-ink, var(--color-main-text)); font-size: 12px; font-weight: 650; line-height: 1.6; }
+.gallery-row__attention :is(button, span) { border: 0; max-width: 100%; overflow-wrap: anywhere; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--studio-accent, var(--color-primary-element)) 14%, transparent); color: var(--studio-ink, var(--color-main-text)); font-size: 12px; font-weight: 650; line-height: 1.6; }
 
-.gallery-row__attention span[data-tone='warning'] { background: color-mix(in srgb, var(--color-warning) 22%, transparent); }
+.gallery-row__attention [data-tone='warning'] { background: color-mix(in srgb, var(--color-warning) 22%, transparent); }
 
 .gallery-row__activity { display: block; }
 @media (max-width: 760px) {

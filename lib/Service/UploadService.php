@@ -34,7 +34,7 @@ final class UploadService {
 	}
 
 	/** @return array<string, mixed> */
-	public function initiate(Gallery $gallery, Guest $guest, string $filename, string $mimeType, int $size): array {
+	public function initiate(Gallery $gallery, Guest $guest, string $filename, string $mimeType, int $size, ?int $publicLinkId): array {
 		$this->assertEnabled($gallery);
 		$filename = $this->safeFilename($filename);
 		if ($size <= 0 || $size > $this->policies->get('maxUploadBytes')) {
@@ -47,7 +47,7 @@ final class UploadService {
 		$now = $this->clock->getTime();
 		$folder = $this->uploadRoot()->newFolder($uploadId);
 		try {
-			$this->repository->insert($gallery->getId(), $guest->getId(), $uploadId, $filename, $mimeType, $size, $now);
+			$this->repository->insert($gallery->getId(), $guest->getId(), $uploadId, $filename, $mimeType, $size, $now, $publicLinkId);
 		} catch (\Throwable $exception) {
 			$folder->delete();
 			throw $exception;
@@ -158,15 +158,16 @@ final class UploadService {
 	}
 
 	/** @return array{items:list<array<string,mixed>>,total:int,nextCursor:?string} */
-	public function pageForGallery(Gallery $gallery, int $limit, ?string $cursor, ScopedCursorCodec $cursors, string $status = ''): array {
+	public function pageForGallery(Gallery $gallery, int $limit, ?string $cursor, ScopedCursorCodec $cursors, string $status = '', ?int $linkId = null, bool $includeLinks = false): array {
 		$limit = max(1, min(100, $limit));
 		if (!in_array($status, ['', 'pending', 'awaiting_review', 'accepted', 'rejected'], true)) throw new InvalidArgumentException('Invalid upload status');
 		$scope = 'gallery-inbox:' . $gallery->getId() . ':' . $status;
-		$rows = $this->repository->page($gallery->getId(), $cursors->decode($cursor, $scope), $limit + 1, $status);
+		if ($linkId !== null) $scope .= ':link:' . $linkId;
+		$rows = $this->repository->page($gallery->getId(), $cursors->decode($cursor, $scope), $limit + 1, $status, $linkId, $includeLinks);
 		$hasMore = count($rows) > $limit;
 		if ($hasMore) array_pop($rows);
 		$last = $rows === [] ? null : $rows[array_key_last($rows)];
-		return ['items' => array_map($this->presentInboxRow(...), $rows), 'total' => $this->repository->countGallery($gallery->getId(), $status), 'nextCursor' => $hasMore && $last !== null ? $cursors->encode($scope, (int)$last['id']) : null];
+		return ['items' => array_map($this->presentInboxRow(...), $rows), 'total' => $this->repository->countGallery($gallery->getId(), $status, $linkId), 'nextCursor' => $hasMore && $last !== null ? $cursors->encode($scope, (int)$last['id']) : null];
 	}
 
 	public function moderate(Gallery $gallery, string $uploadId, bool $accept): void {
@@ -278,7 +279,10 @@ final class UploadService {
 	/** @param array<string, mixed> $row
 	 * @return array<string, mixed> */
 	private function presentInboxRow(array $row): array {
-		unset($row['private_key'], $row['legacy_file_id'], $row['staging_file_id'], $row['chunks_cleaned']);
+		if (array_key_exists('resolved_link_id', $row)) {
+			$row['publicLink'] = $row['resolved_link_id'] === null ? null : ['id' => (int)$row['resolved_link_id'], 'name' => (string)$row['link_name']];
+		}
+		unset($row['public_link_id'], $row['resolved_link_id'], $row['link_name'], $row['private_key'], $row['legacy_file_id'], $row['staging_file_id'], $row['chunks_cleaned']);
 		return $row;
 	}
 
