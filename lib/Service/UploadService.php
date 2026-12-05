@@ -34,7 +34,7 @@ final class UploadService {
 	}
 
 	/** @return array<string, mixed> */
-	public function initiate(Gallery $gallery, Guest $guest, string $filename, string $mimeType, int $size, int $publicLinkId): array {
+	public function initiate(Gallery $gallery, Guest $guest, string $filename, string $mimeType, int $size, ?int $publicLinkId): array {
 		$this->assertEnabled($gallery);
 		$filename = $this->safeFilename($filename);
 		if ($size <= 0 || $size > $this->policies->get('maxUploadBytes')) {
