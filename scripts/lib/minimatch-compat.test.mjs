@@ -13,7 +13,7 @@ const consumers = ['webdav', 'glob', 'editorconfig', 'eslint', '@eslint/config-a
 test('each legacy consumer resolves the reviewed minimatch implementation', () => {
 	for (const consumer of consumers) {
 		const fromConsumer = createRequire(require.resolve(consumer))
-		assert.equal(fromConsumer('minimatch/package.json').version, '11.0.5', consumer)
+		assert.equal(fromConsumer('minimatch/package.json').version, '11.0.10', consumer)
 		const { Minimatch } = fromConsumer('minimatch')
 		assert.equal(new Minimatch('**/*.{jpg,png}', { dot: true }).match('album/.hidden/photo.jpg'), true, consumer)
 		assert.equal(new Minimatch('**/*.jpg').match('album/photo.png'), false, consumer)
