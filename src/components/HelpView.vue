@@ -23,7 +23,6 @@ function selectLanguage(value: DocumentationLanguage) {
 	<section class="proofing-help" aria-labelledby="proofing-help-title">
 		<header class="proofing-help__header">
 			<div>
-				<p>{{ t('proofing_gallery', 'Offline documentation') }}</p>
 				<h1 id="proofing-help-title">
 					{{ t('proofing_gallery', 'Proofing Gallery help') }}
 				</h1>
@@ -58,15 +57,6 @@ function selectLanguage(value: DocumentationLanguage) {
 	margin-bottom: 38px;
 	padding-bottom: 24px;
 	border-bottom: 1px solid var(--color-border);
-}
-
-.proofing-help__header p {
-	margin: 0 0 6px;
-	color: var(--color-text-maxcontrast);
-	font-size: 13px;
-	font-weight: 650;
-	letter-spacing: .04em;
-	text-transform: uppercase;
 }
 
 .proofing-help__header h1 {

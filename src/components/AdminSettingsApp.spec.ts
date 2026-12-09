@@ -11,11 +11,13 @@ vi.mock('@nextcloud/l10n', () => ({
 		.reduce((result, [key, value]) => result.replace(`{${key}}`, String(value)), message),
 }))
 vi.mock('@nextcloud/router', () => ({ generateOcsUrl: (path: string) => path }))
+vi.mock('../services/confirmAction.ts', () => ({ confirmAction: vi.fn(async () => true), promptText: vi.fn(async () => null) }))
 vi.mock('@nextcloud/vue/components/NcButton', () => ({ default: { emits: ['click'], template: '<button @click="$emit(\'click\')"><slot /></button>' } }))
 vi.mock('@nextcloud/vue/components/NcCheckboxRadioSwitch', () => ({ default: { template: '<label><slot /></label>' } }))
 vi.mock('@nextcloud/vue/components/NcNoteCard', () => ({ default: { template: '<div><slot /></div>' } }))
 vi.mock('@nextcloud/vue/components/NcSettingsSection', () => ({ default: { template: '<section><slot /></section>' } }))
 vi.mock('@nextcloud/vue/components/NcTextField', () => ({ default: { template: '<input>' } }))
+vi.mock('./AdminGroupSelect.vue', () => ({ default: { template: '<div />' } }))
 vi.mock('./AdminDocumentation.vue', () => ({ default: { template: '<div />' } }))
 vi.mock('./SettingsSaveBar.vue', () => ({ default: { template: '<div />' } }))
 import type { AdminSettingsState } from '../types/adminSettings.ts'
@@ -74,7 +76,6 @@ describe('AdminSettingsApp domain operations', () => {
 			return Promise.resolve({ data: { items: Array.from({ length: 50 }, (_, index) => domain(index + 1)), total: 51, nextCursor: 'second' } })
 		})
 		del.mockResolvedValue({ data: null })
-		vi.spyOn(window, 'confirm').mockReturnValue(true)
 	})
 
 	afterEach(() => {

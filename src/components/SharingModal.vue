@@ -5,6 +5,7 @@ import { t } from '@nextcloud/l10n'
 import { missingPublicShare, publicShareError, shareRecoveryMessage } from '../domain/publicShareRecovery.ts'
 import type { ShareRecoveryChoices } from '../domain/publicShareRecovery.ts'
 import PublicShareRecoveryForm from './PublicShareRecoveryForm.vue'
+import { confirmAction } from '../services/confirmAction.ts'
 import { generateUrl } from '@nextcloud/router'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcDialog from '@nextcloud/vue/components/NcDialog'
@@ -145,7 +146,13 @@ async function saveTemplate() {
 
 async function removeTemplate() {
 	if (selectedTemplateId.value === null) return
-	if (!window.confirm(t('proofing_gallery', 'Delete this invitation template?'))) return
+	const name = templates.value.find(template => template.id === selectedTemplateId.value)?.name ?? ''
+	if (!await confirmAction({
+		name: t('proofing_gallery', 'Delete template “{name}”?', { name }),
+		message: t('proofing_gallery', 'Invitations that were already sent are not affected.'),
+		confirmLabel: t('proofing_gallery', 'Delete template'),
+		destructive: true,
+	})) return
 	try {
 		await deleteInvitationTemplate(selectedTemplateId.value)
 		templates.value = templates.value.filter(template => template.id !== selectedTemplateId.value)
@@ -182,9 +189,13 @@ async function publish(choices?: ShareRecoveryChoices) {
 }
 
 async function revoke() {
-	if (!window.confirm(t('proofing_gallery', 'Revoke this public link? Existing guests will lose access.'))) {
-		return
-	}
+	const confirmed = await confirmAction({
+		name: t('proofing_gallery', 'Stop sharing “{title}”?', { title: props.gallery.title }),
+		message: t('proofing_gallery', 'Every client link of this gallery stops working at once and the gallery returns to draft. Publishing again creates new links; the old ones cannot be restored.'),
+		confirmLabel: t('proofing_gallery', 'Stop sharing'),
+		destructive: true,
+	})
+	if (!confirmed) return
 	try {
 		const gallery = await revokeGallery(props.gallery.id)
 		publicUrl.value = ''
@@ -328,9 +339,6 @@ function updateOpen(open: boolean) {
 					<NcButton variant="secondary" :href="`#gallery/${gallery.id}/share`" @click="updateOpen(false)">
 						{{ t('proofing_gallery', 'Manage links') }}
 					</NcButton>
-					<NcButton variant="tertiary" @click="revoke">
-						{{ t('proofing_gallery', 'Revoke link') }}
-					</NcButton>
 				</div>
 			</section>
 			<section v-if="published">
@@ -378,6 +386,14 @@ function updateOpen(open: boolean) {
 					{{ sending ? t('proofing_gallery', 'Sending…') : t('proofing_gallery', 'Send invitation') }}
 				</NcButton>
 			</section>
+			<section v-if="published" class="sharing-dialog__stop">
+				<p class="sharing-dialog__hint">
+					{{ t('proofing_gallery', 'Stopping sharing turns off every client link and returns the gallery to draft.') }}
+				</p>
+				<NcButton variant="tertiary" @click="revoke">
+					{{ t('proofing_gallery', 'Stop sharing…') }}
+				</NcButton>
+			</section>
 		</div>
 	</NcDialog>
 </template>
@@ -410,6 +426,16 @@ function updateOpen(open: boolean) {
 }
 
 .sharing-dialog__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.sharing-dialog__stop {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px 16px;
+	padding-block-start: 16px;
+	border-block-start: 1px solid var(--color-border);
+}
 
 .sharing-dialog__hint {
 	margin: 0;

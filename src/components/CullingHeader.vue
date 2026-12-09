@@ -16,9 +16,7 @@ const emit = defineEmits<{ exit: [] }>()
 				<ArrowLeftIcon :size="20" />
 			</button>
 			<div>
-				<p class="culling-header__eyebrow">
-					{{ t('proofing_gallery', 'Darkroom') }}
-				</p><h2 id="culling-title">
+				<h2 id="culling-title">
 					{{ title }}
 				</h2>
 			</div>

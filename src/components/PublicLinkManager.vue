@@ -6,6 +6,8 @@ import { n, t } from '@nextcloud/l10n'
 import { missingPublicShare, publicShareError, shareRecoveryMessage } from '../domain/publicShareRecovery.ts'
 import type { ShareRecoveryChoices } from '../domain/publicShareRecovery.ts'
 import PublicShareRecoveryForm from './PublicShareRecoveryForm.vue'
+import { confirmAction, promptText } from '../services/confirmAction.ts'
+import { pickGalleryFolder } from '../services/galleryFolderPicker.ts'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcModal from '@nextcloud/vue/components/NcModal'
 import ArrowRightIcon from 'vue-material-design-icons/ArrowRight.vue'
@@ -23,7 +25,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import FeedbackPermissionFields from './FeedbackPermissionFields.vue'
 import PublicLinkAccessFields from './PublicLinkAccessFields.vue'
 import { inheritedLinkNavigation, inheritedLinkPermissions } from '../domain/publicLinkInheritance.ts'
-import { inheritedFeedback } from '../domain/feedbackPermissions.ts'
+import { feedbackBlock, feedbackFeatures, feedbackLabels, inheritedFeedback } from '../domain/feedbackPermissions.ts'
 import type { GallerySettings } from '../domain/gallerySettings.ts'
 import type { GalleryReviewArea, GalleryWorkspace } from '../domain/gallerySettingsOptions.ts'
 import { fetchGallery, fetchPublicLinks, fetchShareAudit, makePublicLinkPrimary, requestCustomDomain, revokeCustomDomain, revokePublicLink, savePublicLink } from '../services/galleryApi.ts'
@@ -92,6 +94,24 @@ const reviewStatusLabels: Record<string, string> = {
 const draft = ref(createDraft())
 const editingPrimary = computed(() => links.value.some(link => link.id === editingId.value && link.primary))
 const feedbackPermissions = computed(() => draft.value.feedbackPolicyMode === 'inherit' ? inheritedFeedback(props.settings) : draft.value.policy)
+const inheritsEverything = computed(() => editingPrimary.value && draft.value.feedbackPolicyMode === 'inherit' && draft.value.permissionsPolicyMode === 'inherit' && draft.value.navigationPolicyMode === 'inherit')
+/** One line that says what the collapsed feedback, download and navigation settings amount to. */
+const advancedSummary = computed(() => {
+	if (inheritsEverything.value) return t('proofing_gallery', 'Follows the gallery settings')
+	const labels = feedbackLabels()
+	const feedback = feedbackFeatures
+		.filter(feature => feedbackPermissions.value[feature] && feedbackBlock(feature, props.settings, props.gallery.availableCapabilities, feedbackPermissions.value) === null)
+		.map(feature => labels[feature])
+	const permissions = draft.value.permissionsPolicyMode === 'inherit' && editingPrimary.value ? inheritedLinkPermissions(props.settings) : draft.value.policy
+	const navigation = draft.value.navigationPolicyMode === 'inherit' && editingPrimary.value ? inheritedLinkNavigation(props.settings) : { viewMode: draft.value.viewMode }
+	return [
+		feedback.length ? feedback.join(', ') : t('proofing_gallery', 'No client feedback'),
+		scopeLabels()[permissions.downloadScope],
+		navigation.viewMode === 'recursive' ? t('proofing_gallery', 'All photos incl. subfolders') : t('proofing_gallery', 'Folder view'),
+	].join(' · ')
+})
+// A new link starts collapsed; an existing link that differs from the gallery opens so its own settings are visible.
+const advancedOpen = computed(() => editingId.value !== 'new' && editingPrimary.value && !inheritsEverything.value)
 
 function createDraft() {
 	return {
@@ -206,7 +226,12 @@ async function makePrimary(link: GalleryPublicLink) {
 }
 
 async function revoke(link: GalleryPublicLink) {
-	if (!window.confirm(t('proofing_gallery', 'Revoke {name}? Guests using this URL will immediately lose access.', { name: link.name }))) return
+	if (!await confirmAction({
+		name: t('proofing_gallery', 'Revoke “{name}”?', { name: link.name }),
+		message: t('proofing_gallery', 'Guests using this link lose access immediately. A revoked link cannot be turned back on; create a new link instead.'),
+		confirmLabel: t('proofing_gallery', 'Revoke link'),
+		destructive: true,
+	})) return
 	try {
 		const updated = await revokePublicLink(props.gallery.id, link.id)
 		links.value = links.value.map(item => item.id === updated.id ? updated : item)
@@ -235,13 +260,25 @@ async function copy(link: GalleryPublicLink) {
 }
 
 async function addDomain(link: GalleryPublicLink) {
-	const domain = window.prompt(t('proofing_gallery', 'Enter the custom domain for this link'))?.trim()
+	const domain = await promptText({
+		name: t('proofing_gallery', 'Add a custom domain'),
+		message: t('proofing_gallery', 'After the request you get a DNS TXT record to add at your domain provider. An administrator then verifies it.'),
+		inputLabel: t('proofing_gallery', 'Domain'),
+		inputPlaceholder: 'photos.example.com',
+		confirmLabel: t('proofing_gallery', 'Request domain'),
+	})
 	if (!domain) return
 	try {
 		await requestCustomDomain(props.gallery.id, link.id, domain)
 		await load()
 		showSuccess(t('proofing_gallery', 'Domain requested. Add the displayed DNS TXT record, then ask an administrator to verify it.'))
 	} catch { showError(t('proofing_gallery', 'The custom domain could not be requested.')) }
+}
+
+async function chooseStartFolder() {
+	const pick = await pickGalleryFolder(props.gallery, t('proofing_gallery', 'Choose start folder'), draft.value.startPath)
+	if (pick.status === 'picked') draft.value.startPath = pick.path
+	else if (pick.status === 'outside') showError(t('proofing_gallery', 'Choose a folder inside this gallery.'))
 }
 
 async function copyDomainRecord(link: GalleryPublicLink) {
@@ -251,7 +288,12 @@ async function copyDomainRecord(link: GalleryPublicLink) {
 }
 
 async function removeDomain(link: GalleryPublicLink) {
-	if (!link.customDomain || !window.confirm(t('proofing_gallery', 'Revoke this custom domain? The standard gallery link remains available.'))) return
+	if (!link.customDomain || !await confirmAction({
+		name: t('proofing_gallery', 'Remove the custom domain?'),
+		message: t('proofing_gallery', 'The gallery is no longer reachable at {domain}. The standard gallery link keeps working.', { domain: link.customDomain.domain }),
+		confirmLabel: t('proofing_gallery', 'Remove domain'),
+		destructive: true,
+	})) return
 	try {
 		await revokeCustomDomain(props.gallery.id, link.customDomain.id)
 		await load()
@@ -290,7 +332,7 @@ onMounted(load)
 				:aria-label="link.name"
 				tabindex="-1">
 				<div class="link-card__top">
-					<h4>{{ link.name }}</h4>
+					<h3>{{ link.name }}</h3>
 					<span v-if="link.primary" class="link-card__primary"><PinIcon :size="14" aria-hidden="true" />{{ t('proofing_gallery', 'Primary link') }}</span>
 					<span class="link-card__status" :data-status="linkState(link)">{{ linkStateLabel(link) }}</span>
 				</div>
@@ -318,7 +360,7 @@ onMounted(load)
 					</li>
 				</ul>
 				<p class="link-card__meta">
-					{{ link.scopeMode === 'empty' ? t('proofing_gallery', 'No folders shared') : link.allowedRoots?.length ? link.allowedRoots.map(root => root || t('proofing_gallery', 'Gallery root')).join(' + ') : (link.startPath || t('proofing_gallery', 'Gallery root')) }}
+					{{ link.scopeMode === 'empty' ? t('proofing_gallery', 'No folders shared') : link.allowedRoots?.length ? link.allowedRoots.map(root => root || t('proofing_gallery', 'Main folder')).join(' + ') : (link.startPath || t('proofing_gallery', 'Main folder')) }}
 					· {{ link.viewMode === 'recursive' ? t('proofing_gallery', 'Includes subfolders') : t('proofing_gallery', 'Folder view') }}
 					· {{ customizedAreas(link) }}
 				</p>
@@ -403,44 +445,45 @@ onMounted(load)
 			size="large"
 			label-id="link-editor-title"
 			@close="editingId = null">
-			<form class="link-editor" @submit.prevent="save()">
-				<h3 id="link-editor-title" class="link-editor__title">
+			<form class="link-editor" @submit.prevent="save()" @keydown.esc.prevent="editingId = null">
+				<h2 id="link-editor-title" class="link-editor__title">
 					{{ editingId === 'new' ? t('proofing_gallery', 'Create client link') : t('proofing_gallery', 'Edit client link') }}
-				</h3>
+				</h2>
 				<PublicShareRecoveryForm v-if="recoveryNeeded"
 					:busy="saving"
 					@confirm="save"
 					@cancel="recoveryNeeded = false" />
 				<section class="link-editor__section">
-					<h4>{{ t('proofing_gallery', 'Link') }}</h4>
-					<div class="link-editor__grid">
-						<label><span>{{ t('proofing_gallery', 'Link name') }}</span><input v-model="draft.name"
-							name="linkName"
-							required
-							maxlength="120"></label>
-						<label><span>{{ t('proofing_gallery', 'Permission preset') }}</span><select v-model="draft.preset" name="linkPreset" @change="applyPreset(draft.preset)"><option v-if="draft.preset === 'custom'" value="custom">{{ t('proofing_gallery', 'Custom (current permissions)') }}</option><option v-for="(_, name) in presets" :key="name" :value="name">{{ presetLabels[name] ?? name }}</option></select></label>
-						<label><span>{{ t('proofing_gallery', 'Public language') }}</span><select v-model="draft.publicLocale" name="linkLocale"><option :value="null">{{ t('proofing_gallery', 'Gallery default') }}</option><option value="de">{{ t('proofing_gallery', 'German') }}</option><option value="en">{{ t('proofing_gallery', 'English') }}</option></select></label>
-					</div>
-				</section>
-				<section class="link-editor__section">
-					<h4>{{ t('proofing_gallery', 'Protection') }}</h4>
+					<h3>{{ t('proofing_gallery', 'Name and protection') }}</h3>
+					<label><span>{{ t('proofing_gallery', 'Link name') }}</span><input v-model="draft.name"
+						name="linkName"
+						required
+						maxlength="120"></label>
 					<div class="link-editor__grid">
 						<label><span>{{ t('proofing_gallery', 'Password') }}</span><input v-model="draft.password"
 							name="linkPassword"
 							type="password"
-							autocomplete="new-password"></label>
+							autocomplete="new-password"
+							:placeholder="t('proofing_gallery', 'No password')"></label>
 						<label><span>{{ t('proofing_gallery', 'Expires on') }}</span><input v-model="draft.expiresAt" name="linkExpiry" type="date"></label>
 					</div>
 				</section>
 				<section class="link-editor__section">
-					<h4>{{ t('proofing_gallery', 'Visible photos') }}</h4>
+					<h3>{{ t('proofing_gallery', 'What clients see') }}</h3>
 					<div class="link-editor__grid">
-						<label><span>{{ t('proofing_gallery', 'Start folder') }}</span><input v-model="draft.startPath" name="linkStartPath" :placeholder="t('proofing_gallery', 'Client / Finals')"></label>
-						<label><span>{{ t('proofing_gallery', 'Minimum owner rating') }}</span><select v-model.number="draft.minOwnerRating" name="linkMinRating"><option v-for="rating in 6" :key="rating - 1" :value="rating - 1">{{ rating - 1 }} ★</option></select></label>
+						<label><span>{{ t('proofing_gallery', 'Permission preset') }}</span><select v-model="draft.preset" name="linkPreset" @change="applyPreset(draft.preset)"><option v-if="draft.preset === 'custom'" value="custom">{{ t('proofing_gallery', 'Custom (current permissions)') }}</option><option v-for="(_, name) in presets" :key="name" :value="name">{{ presetLabels[name] ?? name }}</option></select></label>
+						<label><span>{{ t('proofing_gallery', 'Client language') }}</span><select v-model="draft.publicLocale" name="linkLocale"><option :value="null">{{ t('proofing_gallery', 'Gallery default') }}</option><option value="de">{{ t('proofing_gallery', 'German') }}</option><option value="en">{{ t('proofing_gallery', 'English') }}</option></select></label>
+						<div class="link-editor__folder">
+							<label><span>{{ t('proofing_gallery', 'Start folder') }}</span><input v-model="draft.startPath" name="linkStartPath" :placeholder="t('proofing_gallery', 'Whole gallery')"></label>
+							<NcButton v-if="gallery.source?.type === 'folder' && gallery.source.displayPath" variant="secondary" @click="chooseStartFolder">
+								{{ t('proofing_gallery', 'Choose…') }}
+							</NcButton>
+						</div>
+						<label><span>{{ t('proofing_gallery', 'Only photos you rated at least') }}</span><select v-model.number="draft.minOwnerRating" name="linkMinRating"><option :value="0">{{ t('proofing_gallery', 'All photos') }}</option><option v-for="rating in 5" :key="rating" :value="rating">{{ '★'.repeat(rating) }}</option></select></label>
 					</div>
 				</section>
 				<section class="link-editor__section">
-					<h4>{{ t('proofing_gallery', 'Review round') }}</h4>
+					<h3>{{ t('proofing_gallery', 'Review round') }}</h3>
 					<div class="link-editor__grid">
 						<label class="link-editor__review"><input v-model="draft.reviewEnabled" name="reviewEnabled" type="checkbox"><span>{{ t('proofing_gallery', 'Let guests submit this link for approval') }}</span></label>
 						<label v-if="draft.reviewEnabled"><span>{{ t('proofing_gallery', 'Review due date') }}</span><input v-model="draft.reviewDueDate" name="reviewDueDate" type="date"></label>
@@ -458,27 +501,33 @@ onMounted(load)
 							:placeholder="t('proofing_gallery', 'Gallery default')"></label>
 					</div>
 				</section>
-				<fieldset class="link-editor__feedback">
-					<legend>{{ t('proofing_gallery', 'Client feedback') }}</legend>
-					<label v-if="editingPrimary" class="link-editor__feedback-mode"><span>{{ t('proofing_gallery', 'Feedback permissions') }}</span><select :value="draft.feedbackPolicyMode" name="feedbackPolicyMode" @change="setFeedbackMode(($event.target as HTMLSelectElement).value as 'inherit' | 'custom')"><option value="inherit">{{ t('proofing_gallery', 'Use gallery feedback permissions') }}</option><option value="custom">{{ t('proofing_gallery', 'Configure this link separately') }}</option></select></label>
-					<FeedbackPermissionFields :settings="settings"
-						:available-capabilities="gallery.availableCapabilities"
-						:permissions="feedbackPermissions"
-						:inherited="draft.feedbackPolicyMode === 'inherit'"
-						context="link"
-						@change="updatePermission" />
-					<NcButton variant="tertiary" @click="emit('navigate', settings.mode === 'collaboration' ? 'review' : 'overview')">
-						{{ settings.mode === 'collaboration' ? t('proofing_gallery', 'Configure gallery feedback') : t('proofing_gallery', 'Change gallery mode') }}
-					</NcButton>
-				</fieldset>
-				<PublicLinkAccessFields v-model:policy="draft.policy"
-					v-model:permissions-mode="draft.permissionsPolicyMode"
-					v-model:navigation-mode="draft.navigationPolicyMode"
-					v-model:view-mode="draft.viewMode"
-					v-model:group-depth="draft.groupDepth"
-					:settings="settings"
-					:primary="editingPrimary"
-					:multi-root="draft.allowedRoots.length > 0" />
+				<details class="link-editor__advanced" :open="advancedOpen || undefined">
+					<summary>
+						<span>{{ t('proofing_gallery', 'Feedback, downloads and navigation') }}</span>
+						<small>{{ advancedSummary }}</small>
+					</summary>
+					<fieldset class="link-editor__feedback">
+						<legend>{{ t('proofing_gallery', 'Client feedback') }}</legend>
+						<label v-if="editingPrimary" class="link-editor__feedback-mode"><span>{{ t('proofing_gallery', 'Feedback permissions') }}</span><select :value="draft.feedbackPolicyMode" name="feedbackPolicyMode" @change="setFeedbackMode(($event.target as HTMLSelectElement).value as 'inherit' | 'custom')"><option value="inherit">{{ t('proofing_gallery', 'Use gallery feedback permissions') }}</option><option value="custom">{{ t('proofing_gallery', 'Configure this link separately') }}</option></select></label>
+						<FeedbackPermissionFields :settings="settings"
+							:available-capabilities="gallery.availableCapabilities"
+							:permissions="feedbackPermissions"
+							:inherited="draft.feedbackPolicyMode === 'inherit'"
+							context="link"
+							@change="updatePermission" />
+						<NcButton variant="tertiary" @click="emit('navigate', settings.mode === 'collaboration' ? 'review' : 'overview')">
+							{{ settings.mode === 'collaboration' ? t('proofing_gallery', 'Configure gallery feedback') : t('proofing_gallery', 'Change gallery mode') }}
+						</NcButton>
+					</fieldset>
+					<PublicLinkAccessFields v-model:policy="draft.policy"
+						v-model:permissions-mode="draft.permissionsPolicyMode"
+						v-model:navigation-mode="draft.navigationPolicyMode"
+						v-model:view-mode="draft.viewMode"
+						v-model:group-depth="draft.groupDepth"
+						:settings="settings"
+						:primary="editingPrimary"
+						:multi-root="draft.allowedRoots.length > 0" />
+				</details>
 
 				<div class="link-editor__actions">
 					<NcButton type="submit" variant="primary" :disabled="saving">
@@ -534,7 +583,7 @@ onMounted(load)
 
 .link-card__top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 
-.link-card__top h4 { margin: 0 auto 0 0; overflow-wrap: anywhere; font: var(--studio-type-subsection); }
+.link-card__top h3 { margin: 0 auto 0 0; overflow-wrap: anywhere; font: var(--studio-type-subsection); }
 
 .link-card__primary { display: inline-flex; align-items: center; gap: 4px; color: var(--color-primary-element-light-text); font-size: 12px; font-weight: 600; }
 
@@ -588,11 +637,35 @@ onMounted(load)
 
 .link-editor__section { display: grid; gap: 12px; padding-top: 20px; border-top: 1px solid var(--color-border); }
 
-.link-editor__section h4, .link-editor fieldset legend { margin: 0; font-size: 16px; font-weight: 650; }
+.link-editor__section h3, .link-editor fieldset legend { margin: 0; font-size: 16px; font-weight: 650; }
 
 .link-editor fieldset legend { float: inline-start; width: 100%; padding: 0; }
 
-.link-editor label.link-editor__review { display: flex; grid-column: 1 / -1; align-items: center; gap: 10px; font-size: 14px; }
+.link-editor label.link-editor__review { display: flex; grid-column: 1 / -1; min-height: 44px; align-items: center; gap: 10px; font-size: 14px; cursor: pointer; }
+
+.link-editor__advanced { padding-top: 20px; border-top: 1px solid var(--color-border); }
+
+.link-editor__advanced > summary { display: grid; gap: 2px; min-height: 44px; padding-inline-start: 24px; cursor: pointer; list-style: none; position: relative; }
+
+.link-editor__advanced > summary::-webkit-details-marker { display: none; }
+
+.link-editor__advanced > summary::before { position: absolute; inset: 2px auto auto 0; content: '›'; color: var(--color-text-maxcontrast); font-size: 20px; line-height: 1; transition: transform 160ms cubic-bezier(.2, .8, .2, 1); }
+
+.link-editor__advanced[open] > summary::before { transform: rotate(90deg); }
+
+.link-editor__advanced > summary > span { font-size: 16px; font-weight: 650; }
+
+.link-editor__advanced > summary > small { color: var(--color-text-maxcontrast); font-size: 13px; overflow-wrap: anywhere; }
+
+.link-editor__advanced[open] { display: grid; gap: 20px; }
+
+@media (prefers-reduced-motion: reduce) { .link-editor__advanced > summary::before { transition: none; } }
+
+.link-editor__folder { display: flex; min-width: 0; align-items: end; gap: 8px; }
+
+.link-editor__folder > label { flex: 1; }
+
+.link-editor__folder > .button-vue { min-height: 42px; }
 
 .link-editor label.link-editor__review input { width: 18px; min-height: 0; height: 18px; margin: 0; }
 

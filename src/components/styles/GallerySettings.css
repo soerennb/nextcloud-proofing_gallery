@@ -297,6 +297,20 @@
 	font-weight: 400;
 }
 
+.mode-field input[type='radio'] { accent-color: var(--color-primary-element); }
+
+.mode-field__warning {
+	grid-column: 1 / -1;
+	margin: 0;
+	padding: 10px 12px;
+	border: 1px solid color-mix(in srgb, var(--color-warning) 55%, transparent);
+	border-radius: 8px;
+	background: color-mix(in srgb, var(--color-warning) 10%, var(--color-main-background));
+	color: var(--color-main-text);
+	font-size: 14px;
+	line-height: 1.45;
+}
+
 .gallery-facts {
 	display: grid;
 	grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
@@ -338,13 +352,15 @@
 	display: grid;
 	overflow: hidden;
 	grid-template-columns: repeat(8, minmax(80px, 1fr));
-	gap: 3px;
-	background: var(--color-background-dark);
+	gap: 4px;
+	margin-block-end: 8px;
 }
 
 .contact-strip img {
 	width: 100%;
 	aspect-ratio: 4 / 3;
+	border-radius: 6px;
+	background: var(--color-background-dark);
 	object-fit: cover;
 }
 

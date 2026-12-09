@@ -368,8 +368,6 @@ function reset() {
 
 .wizard-intro{max-width:650px;padding:8px 0 24px}
 
-.wizard-intro>span,.selected-purpose>div>span{color:var(--studio-accent,var(--color-primary-element));font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
-
 .wizard-intro h2,.selected-purpose h2{margin:5px 0 8px;font-family:inherit;font-size:28px;font-weight:700;letter-spacing:-.03em;line-height:1.04}
 
 .wizard-intro p,.selected-purpose p{margin:0;color:var(--wizard-muted);line-height:1.5}
@@ -450,7 +448,7 @@ function reset() {
 
 .project-summary div:last-child{border:0}
 
-.project-summary dt{color:var(--wizard-muted);font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.project-summary dt{color:var(--wizard-muted);font-size:12px}
 
 .project-summary dd{margin:4px 0 0;font-weight:700}
 

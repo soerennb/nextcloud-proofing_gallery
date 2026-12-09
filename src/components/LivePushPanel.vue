@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { confirmAction } from '../services/confirmAction.ts'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { t } from '@nextcloud/l10n'
 import NcButton from '@nextcloud/vue/components/NcButton'
@@ -25,7 +26,7 @@ async function load() {
 	try {
 		overview.value = await fetchLivePush(props.galleryId)
 	} catch {
-		showError(t('proofing_gallery', 'Live Push settings could not be loaded.'))
+		showError(t('proofing_gallery', 'Camera upload settings could not be loaded.'))
 	} finally { loading.value = false }
 }
 
@@ -34,13 +35,18 @@ async function createCredential() {
 	working.value = true
 	try {
 		revealed.value = await createLivePushCredential(props.galleryId, label.value.trim(), path.value.trim())
-		showSuccess(t('proofing_gallery', 'Live Push credential created. Save the password now.'))
+		showSuccess(t('proofing_gallery', 'Camera connection created. Save the password now; it is shown only once.'))
 		await load()
-	} catch { showError(t('proofing_gallery', 'Live Push credential could not be created.')) } finally { working.value = false }
+	} catch { showError(t('proofing_gallery', 'The camera connection could not be created.')) } finally { working.value = false }
 }
 
 async function rotate(item: LivePushCredential) {
-	if (!window.confirm(t('proofing_gallery', 'Rotate this credential? The current camera password will stop working immediately.'))) return
+	if (!await confirmAction({
+		name: t('proofing_gallery', 'Create a new camera password?'),
+		message: t('proofing_gallery', 'The current password stops working immediately. Enter the new one in the camera before the next upload.'),
+		confirmLabel: t('proofing_gallery', 'Create new password'),
+		destructive: true,
+	})) return
 	working.value = true
 	try {
 		revealed.value = await rotateLivePushCredential(props.galleryId, item.id)
@@ -50,12 +56,17 @@ async function rotate(item: LivePushCredential) {
 }
 
 async function revoke(item: LivePushCredential) {
-	if (!window.confirm(t('proofing_gallery', 'Revoke this credential? Uploads from this camera will stop immediately.'))) return
+	if (!await confirmAction({
+		name: t('proofing_gallery', 'Disconnect this camera?'),
+		message: t('proofing_gallery', 'Uploads from this camera stop immediately. Photos that were already uploaded stay in the gallery.'),
+		confirmLabel: t('proofing_gallery', 'Disconnect camera'),
+		destructive: true,
+	})) return
 	working.value = true
 	try {
 		await revokeLivePushCredential(props.galleryId, item.id)
 		revealed.value = null
-		showSuccess(t('proofing_gallery', 'Live Push credential revoked.'))
+		showSuccess(t('proofing_gallery', 'Camera disconnected.'))
 		await load()
 	} catch { showError(t('proofing_gallery', 'Credential could not be revoked.')) } finally { working.value = false }
 }
@@ -84,7 +95,7 @@ function formatBytes(bytes: number): string {
 		<header>
 			<div>
 				<h3 id="live-push-title">
-					{{ t('proofing_gallery', 'HTTPS Live Push') }}
+					{{ t('proofing_gallery', 'Camera uploads') }}
 				</h3>
 			</div>
 			<span v-if="overview" class="live-push__state" :data-enabled="overview.connection.enabled">{{ overview.connection.enabled ? t('proofing_gallery', 'Ready') : t('proofing_gallery', 'Disabled by administrator') }}</span>
@@ -146,9 +157,7 @@ function formatBytes(bytes: number): string {
 
 .live-push h3 { margin: 2px 0 0; font-size: 20px; }
 
-.live-push__eyebrow, .live-push small { color: var(--color-text-maxcontrast); font-size: 12px; }
-
-.live-push__eyebrow { letter-spacing: .08em; text-transform: uppercase; }
+.live-push small { color: var(--color-text-maxcontrast); font-size: 12px; }
 
 .live-push__state { padding: 5px 10px; border-radius: 999px; background: var(--color-background-dark); font-size: 12px; font-weight: 700; }
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { confirmAction } from '../services/confirmAction.ts'
 import { showError, showSuccess } from '@nextcloud/dialogs'
-import { t } from '@nextcloud/l10n'
+import { n, t } from '@nextcloud/l10n'
 import { missingPublicShare, publicShareError, shareRecoveryMessage } from '../domain/publicShareRecovery.ts'
 import type { ShareRecoveryChoices } from '../domain/publicShareRecovery.ts'
 import NcButton from '@nextcloud/vue/components/NcButton'
@@ -141,8 +142,17 @@ function replaceOperationalRecipient(nextRecipient: EventRecipient) {
 	legacyRecipients.value = legacyRecipients.value.map(item => item.id === nextRecipient.id ? nextRecipient : item)
 }
 
+async function confirmRecipientAction(recipient: EventRecipient, action: 'revoke' | 'delete' | 'rotate_link'): Promise<boolean> {
+	const copy = {
+		revoke: [t('proofing_gallery', 'Revoke the link for {name}?', { name: recipient.name }), t('proofing_gallery', 'Their personal link stops working immediately. Other recipients are not affected.'), t('proofing_gallery', 'Revoke link')],
+		delete: [t('proofing_gallery', 'Remove {name} from this event?', { name: recipient.name }), t('proofing_gallery', 'Their link and delivery history are removed. Their photos stay in the event folder.'), t('proofing_gallery', 'Remove recipient')],
+		rotate_link: [t('proofing_gallery', 'Send {name} a new link?', { name: recipient.name }), t('proofing_gallery', 'The current link stops working immediately; only the new link opens their photos.'), t('proofing_gallery', 'Create new link')],
+	}[action]
+	return await confirmAction({ name: copy[0], message: copy[1], confirmLabel: copy[2], destructive: true })
+}
+
 async function operate(recipient: EventRecipient, action: 'resend' | 'revoke' | 'delete' | 'rotate_pin' | 'rotate_link') {
-	if (['revoke', 'delete', 'rotate_link'].includes(action) && !window.confirm(t('proofing_gallery', 'Apply this action to {name}?', { name: recipient.name }))) return
+	if (['revoke', 'delete', 'rotate_link'].includes(action) && !await confirmRecipientAction(recipient, action as 'revoke' | 'delete' | 'rotate_link')) return
 	recipientAction.value = recipient.id
 	try {
 		const result = await operateEventRecipient(props.gallery.id, recipient.id, action)
@@ -197,7 +207,7 @@ onBeforeUnmount(linkRequests.dispose)
 		<div class="toolbar-search">
 			<LinkVariantIcon :size="18" aria-hidden="true" /><input v-model="query" type="search" :placeholder="t('proofing_gallery', 'Search recipients or folders')">
 		</div>
-		<label class="filter-chip"><input v-model="needsAttention" type="checkbox"> {{ t('proofing_gallery', 'Needs attention') }}</label><span>{{ t('proofing_gallery', '{count} recipients', { count: filtered.length }) }}</span>
+		<label class="filter-chip"><input v-model="needsAttention" type="checkbox"> {{ t('proofing_gallery', 'Needs attention') }}</label><span>{{ n('proofing_gallery', '%n recipient', '%n recipients', filtered.length) }}</span>
 	</div>
 	<div v-if="linkCheck === 'error'" class="event-list-toolbar" role="status">
 		{{ t('proofing_gallery', 'Recipient links could not be checked.') }}

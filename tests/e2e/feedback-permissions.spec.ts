@@ -3,6 +3,11 @@ import type { APIRequestContext, APIResponse, Page } from '@playwright/test'
 import { expect, request as requests, test } from '@playwright/test'
 import type { Gallery, GalleryPublicLink, GalleryPurpose } from '../../src/types.ts'
 
+async function openLinkSettings(page: Page): Promise<void> {
+	const details = page.locator('.link-editor__advanced')
+	if (!await details.evaluate(element => (element as HTMLDetailsElement).open)) await details.locator('summary').click()
+}
+
 const headers = { Authorization: `Basic ${Buffer.from('admin:admin').toString('base64')}`, 'OCS-APIRequest': 'true' }
 const api = '/ocs/v2.php/apps/proofing_gallery/api/v1/galleries'
 const settingsApi = '/ocs/v2.php/apps/proofing_gallery/api/v1/admin/settings?format=json'
@@ -128,9 +133,10 @@ test(`owners understand and configure feedback restrictions at ${width}px`, asyn
 		await page.getByText('Configure review', { exact: true }).click()
 		const ratings = page.getByRole('switch', { name: 'Star ratings', exact: true })
 		const picks = page.getByRole('switch', { name: 'Pick or reject', exact: true })
-		await expect(ratings).toBeDisabled(); await expect(picks).toBeDisabled()
-		await expect(page.getByText('Ask your administrator to enable the disabled features in Proofing Gallery settings.', { exact: true })).toBeVisible()
-		await ratings.scrollIntoViewIfNeeded()
+		await expect(ratings).toHaveCount(0); await expect(picks).toHaveCount(0)
+		const restriction = page.getByText(/^Turned off for this Nextcloud by your administrator: .*Star ratings, Pick or reject\.$/)
+		await expect(restriction).toBeVisible()
+		await restriction.scrollIntoViewIfNeeded()
 		await page.screenshot({ path: testInfo.outputPath('feedback-admin-restriction.png'), fullPage: true })
 		await checked(await request.put(settingsApi, { headers, data: { instanceSettings: { features: { guestRatings: true, comments: true } } } }))
 		await page.reload(); await page.getByText('Configure review', { exact: true }).click()
@@ -140,6 +146,7 @@ test(`owners understand and configure feedback restrictions at ${width}px`, asyn
 		await expect(ratings).not.toBeChecked(); expect((await saved).status()).toBe(200)
 		await page.goto(`/apps/proofing_gallery/#gallery/${id}/share`)
 		await page.locator('.link-cards article').first().getByRole('button', { name: 'Edit', exact: true }).click()
+		await openLinkSettings(page)
 		const mode = page.getByRole('combobox', { name: 'Feedback permissions', exact: true })
 		await expect(mode).toHaveValue('inherit')
 		await expect(page.getByRole('switch', { name: 'Star ratings', exact: true })).toBeDisabled()
@@ -152,6 +159,7 @@ test(`owners understand and configure feedback restrictions at ${width}px`, asyn
 		await expect(page.locator('.link-editor')).toBeHidden()
 		expect((await links(request, id)).find(link => link.primary)!).toMatchObject({ feedbackPolicyMode: 'custom', policy: { ratings: true } })
 		await page.locator('.link-cards article').first().getByRole('button', { name: 'Edit', exact: true }).click()
+		await openLinkSettings(page)
 		await mode.selectOption('inherit')
 		await page.getByRole('button', { name: 'Save link', exact: true }).click()
 		await expect(page.locator('.link-editor')).toBeHidden()
@@ -162,6 +170,7 @@ test(`owners understand and configure feedback restrictions at ${width}px`, asyn
 		const formerPrimary = page.locator('.link-cards article').filter({ has: page.getByRole('heading', { name: 'Primary link', exact: true }) })
 		await expect(formerPrimary.getByText(/Own settings for feedback/)).toBeVisible()
 		await formerPrimary.getByRole('button', { name: 'Edit', exact: true }).click()
+		await openLinkSettings(page)
 		await expect(mode).toHaveCount(0)
 		await expect(page.getByRole('switch', { name: 'Star ratings', exact: true })).toBeEnabled()
 		await page.getByRole('button', { name: 'Save link', exact: true }).click()

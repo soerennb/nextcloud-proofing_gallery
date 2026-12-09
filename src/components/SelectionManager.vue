@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { confirmAction } from '../services/confirmAction.ts'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { t } from '@nextcloud/l10n'
 import NcButton from '@nextcloud/vue/components/NcButton'
@@ -95,7 +96,12 @@ function thumbnailUrl(fileId: number): string {
 }
 
 async function remove(selection: OwnerSelection) {
-	if (!window.confirm(t('proofing_gallery', 'Delete selection “{name}”?', { name: selection.name }))) return
+	if (!await confirmAction({
+		name: t('proofing_gallery', 'Delete selection “{name}”?', { name: selection.name }),
+		message: t('proofing_gallery', 'The photos stay in the gallery; only this saved selection is removed.'),
+		confirmLabel: t('proofing_gallery', 'Delete selection'),
+		destructive: true,
+	})) return
 	workingId.value = selection.id
 	try {
 		await deleteOwnerSelection(props.galleryId, selection.id)

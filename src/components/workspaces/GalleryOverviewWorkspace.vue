@@ -10,6 +10,8 @@ import type { GalleryWorkspace } from '../../domain/gallerySettingsOptions.ts'
 import { ownerPreviewUrl } from '../../services/galleryApi.ts'
 import type { Gallery, MediaItem } from '../../types.ts'
 import { formatDateTime } from '../../domain/dateFormat.ts'
+import { galleryPhase } from '../../domain/galleryPhase.ts'
+import { computed } from 'vue'
 
 const props = defineProps<{
 	gallery: Gallery
@@ -33,6 +35,8 @@ const settings = defineModel<GallerySettings>('settings', { required: true })
 const selectedPresetId = defineModel<number | null>('selectedPresetId', { required: true })
 const presetName = defineModel<string>('presetName', { required: true })
 
+const withClient = computed(() => ['shared', 'responded'].includes(galleryPhase(props.gallery)))
+
 function previewUrl(fileId: number): string {
 	return ownerPreviewUrl(props.gallery.id, fileId, 260, 180)
 }
@@ -42,25 +46,8 @@ function previewUrl(fileId: number): string {
 	<GalleryStatusPanel :gallery="gallery" @navigate="emit('navigate', $event)" />
 	<section class="settings-section">
 		<div class="section-heading">
-			<h2>{{ t('proofing_gallery', 'Gallery details') }}</h2><p>{{ t('proofing_gallery', 'Choose the purpose and the title your clients will recognize.') }}</p>
+			<h2>{{ t('proofing_gallery', 'Gallery details') }}</h2><p>{{ t('proofing_gallery', 'What the gallery contains, and the title and mode your clients see.') }}</p>
 		</div>
-		<NcTextField v-if="gallery.permissions.canEdit"
-			v-model="title"
-			name="title"
-			:label="t('proofing_gallery', 'Gallery title')" />
-		<fieldset v-if="gallery.permissions.canEdit" class="mode-field">
-			<legend>{{ t('proofing_gallery', 'Gallery mode') }}</legend>
-			<label><input v-model="settings.mode"
-				name="galleryMode"
-				type="radio"
-				value="presentation"><span><strong>{{ t('proofing_gallery', 'Presentation') }}</strong><small>{{ t('proofing_gallery', 'Deliver finished work without review controls.') }}</small></span></label>
-			<label><input v-model="settings.mode"
-				name="galleryMode"
-				type="radio"
-				value="collaboration"><span><strong>{{ t('proofing_gallery', 'Proofing') }}</strong><small>{{ t('proofing_gallery', 'Collect selections, likes, colors and comments.') }}</small></span></label>
-		</fieldset>
-		<label v-if="gallery.permissions.canEdit" class="select-field"><span>{{ t('proofing_gallery', 'Public gallery language') }}</span><select v-model="settings.publicLocale" name="publicLocale"><option value="auto">{{ t('proofing_gallery', 'Automatic') }}</option><option value="en">{{ t('proofing_gallery', 'English') }}</option><option value="de">{{ t('proofing_gallery', 'German') }}</option></select></label>
-
 		<dl class="gallery-facts">
 			<div v-if="gallery.source.type === 'folder'">
 				<dt>{{ t('proofing_gallery', 'Source folder') }}</dt><dd>
@@ -88,6 +75,26 @@ function previewUrl(fileId: number): string {
 				:src="previewUrl(item.id)"
 				:alt="item.name">
 		</div>
+		<NcTextField v-if="gallery.permissions.canEdit"
+			v-model="title"
+			name="title"
+			:label="t('proofing_gallery', 'Gallery title')" />
+		<fieldset v-if="gallery.permissions.canEdit" class="mode-field">
+			<legend>{{ t('proofing_gallery', 'Gallery mode') }}</legend>
+			<label><input v-model="settings.mode"
+				name="galleryMode"
+				type="radio"
+				value="presentation"><span><strong>{{ t('proofing_gallery', 'Presentation') }}</strong><small>{{ t('proofing_gallery', 'Deliver finished work without review controls.') }}</small></span></label>
+			<label><input v-model="settings.mode"
+				name="galleryMode"
+				type="radio"
+				value="collaboration"><span><strong>{{ t('proofing_gallery', 'Proofing') }}</strong><small>{{ t('proofing_gallery', 'Collect selections, likes, colors and comments.') }}</small></span></label>
+			<p v-if="withClient" class="mode-field__warning" role="note">
+				{{ t('proofing_gallery', 'Clients already have this gallery. A new mode changes what they can do the next time they open it.') }}
+			</p>
+		</fieldset>
+		<label v-if="gallery.permissions.canEdit" class="select-field"><span>{{ t('proofing_gallery', 'Public gallery language') }}</span><select v-model="settings.publicLocale" name="publicLocale"><option value="auto">{{ t('proofing_gallery', 'Automatic') }}</option><option value="en">{{ t('proofing_gallery', 'English') }}</option><option value="de">{{ t('proofing_gallery', 'German') }}</option></select></label>
+
 		<details v-if="gallery.permissions.role === 'owner'" class="preset-panel">
 			<summary role="button">
 				<h3>{{ t('proofing_gallery', 'Reusable preset') }}</h3><p>{{ t('proofing_gallery', 'Apply saved design, access and feedback defaults without changing this gallery’s link or source.') }}</p>

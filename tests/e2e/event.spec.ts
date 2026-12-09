@@ -168,11 +168,12 @@ test('event delivery exposes shared and assigned folders but rejects siblings', 
 	const renamedRoot = await request.get(`${publicEndpoint}/gallery`).then((response) => response.json()) as { items: Array<{ name: string }> }
 	expect(renamedRoot.items.map((item) => item.name).sort()).toEqual(['Allgemein', 'Anna-Renamed'])
 
+	// The studio follows the Nextcloud theme; with the default theme that means the system colour scheme.
+	await page.emulateMedia({ colorScheme: 'dark' })
 	await page.goto(`${baseURL}/apps/proofing_gallery/`)
 	await page.getByRole('textbox', { name: /Account name/ }).fill('admin')
 	await page.getByRole('textbox', { name: 'Password' }).fill('admin')
 	await page.getByRole('button', { name: 'Log in', exact: true }).click()
-	await page.getByRole('button', { name: 'Use dark appearance' }).click()
 	await expect(page.locator('#proofing_gallery')).toHaveAttribute('data-studio-theme', 'dark')
 	await page.goto(`${baseURL}/apps/proofing_gallery/#gallery/${gallery.id}/share`)
 	await expect(page.locator('.event-workflow')).toBeVisible()

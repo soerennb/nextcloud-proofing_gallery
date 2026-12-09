@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { confirmAction } from '../services/confirmAction.ts'
 import { requestLifetime } from '../services/requestLifetime.ts'
 import { useGalleryDraft } from '../composables/useGalleryDraft.ts'
+import { useDismissibleDetails } from '../composables/useDismissibleDetails.ts'
 import { FilePickerType, getFilePickerBuilder, showError, showSuccess } from '@nextcloud/dialogs'
 import { t } from '@nextcloud/l10n'
 import NcButton from '@nextcloud/vue/components/NcButton'
@@ -240,7 +242,12 @@ function syncTabFromHistory() {
 
 async function leave() {
 	const saved = await flushSave()
-	if (!saved && dirty.value && !window.confirm(t('proofing_gallery', 'Leave with changes that could not be saved?'))) return
+	if (!saved && dirty.value && !await confirmAction({
+		name: t('proofing_gallery', 'Leave without saving?'),
+		message: t('proofing_gallery', 'Some changes could not be saved. If you leave now, they are lost.'),
+		confirmLabel: t('proofing_gallery', 'Leave anyway'),
+		destructive: true,
+	})) return
 	emit('back')
 }
 
@@ -458,6 +465,8 @@ function handleOffline() {
 	if (dirty.value) saveState.value = 'offline'
 }
 
+const readinessPopover = useDismissibleDetails()
+
 onMounted(() => {
 	setTab(activeTab.value, 'replace')
 	resetDraft(); loadMedia(); loadReadiness(); loadPresets(); loadDesignAssets()
@@ -490,7 +499,7 @@ onBeforeUnmount(() => {
 				<div class="project-meta">
 					<span class="project-status" :data-phase="galleryPhase(gallery)">{{ galleryPhaseLabel(galleryPhase(gallery)) }}</span>
 					<span class="purpose-name">{{ purposeLabels[gallery.purpose] }}</span>
-					<details v-if="!isArchived && gallery.permissions.canManageAccess" class="readiness-popover">
+					<details v-if="!isArchived && gallery.permissions.canManageAccess" ref="readinessPopover" class="readiness-popover">
 						<summary>
 							<span :class="{ ready: publishReady }" aria-hidden="true">
 								<CheckIcon v-if="publishReady" :size="14" />

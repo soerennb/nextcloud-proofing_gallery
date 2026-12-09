@@ -69,7 +69,7 @@ function updateSelectionDueDate(event: Event) {
 		</div>
 
 		<details v-if="gallery.permissions.canEdit" class="review-config">
-			<summary><strong>{{ t('proofing_gallery', 'Configure review') }}</strong><span>{{ t('proofing_gallery', 'Choose what clients can contribute.') }}</span></summary>
+			<summary><strong>{{ t('proofing_gallery', 'Configure review') }}</strong> <span>{{ t('proofing_gallery', 'Choose what clients can contribute.') }}</span></summary>
 			<div class="review-config__content">
 				<NcCheckboxRadioSwitch :model-value="settings.review.visibility === 'collaborative'" type="switch" @update:model-value="settings.review.visibility = $event ? 'collaborative' : 'private'">
 					{{ t('proofing_gallery', 'Reviewers see each other’s feedback') }}

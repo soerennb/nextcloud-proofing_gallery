@@ -45,3 +45,6 @@ __pycache__/
 
 # Beads / Dolt files (added by bd init)
 *.gate.lock*
+
+# Impeccable design tooling: local runtime state and reports
+/.impeccable/

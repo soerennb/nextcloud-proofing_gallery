@@ -47,8 +47,6 @@ const lead = computed(() => props.context === 'event'
 
 .download-policy__heading { display: grid; gap: 5px; }
 
-.download-policy__heading span { color: var(--color-primary-element); font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
-
 .download-policy h3, .download-policy p { margin: 0; }
 
 .download-policy h3 { font: var(--studio-type-subsection, 650 16px sans-serif); }

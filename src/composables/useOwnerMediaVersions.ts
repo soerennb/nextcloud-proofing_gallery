@@ -1,3 +1,4 @@
+import { confirmAction } from '../services/confirmAction.ts'
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { t } from '@nextcloud/l10n'
@@ -62,7 +63,11 @@ export function useOwnerMediaVersions(options: { galleryId(): number; reload(): 
 
 	async function restoreVersion(version: MediaVersion) {
 		const item = versionItem.value
-		if (!item || !window.confirm(t('proofing_gallery', 'Restore this file version? The current file will be archived first.'))) return
+		if (!item || !await confirmAction({
+			name: t('proofing_gallery', 'Restore this version?'),
+			message: t('proofing_gallery', 'The current file is kept as an older version, so you can switch back later.'),
+			confirmLabel: t('proofing_gallery', 'Restore version'),
+		})) return
 		await mutate(item, id => restoreMediaVersion(id, item.id, version.id), t('proofing_gallery', 'File version restored.'), t('proofing_gallery', 'The file version could not be restored.'))
 	}
 	watch(options.galleryId, () => { request++; controller?.abort(); versionItem.value = null; versionsLoading.value = false })

@@ -1,0 +1,65 @@
+<script setup lang="ts">
+import axios from '@nextcloud/axios'
+import { t } from '@nextcloud/l10n'
+import { generateOcsUrl } from '@nextcloud/router'
+import NcSelect from '@nextcloud/vue/components/NcSelect'
+import { computed, onMounted, ref } from 'vue'
+
+interface GroupOption { id: string; displayname: string }
+
+/**
+ * Searchable group picker for access settings. An empty selection means
+ * everyone may use the feature, which the placeholder says out loud.
+ */
+const model = defineModel<string[]>({ required: true })
+defineProps<{ label: string; emptyLabel: string }>()
+
+const options = ref<GroupOption[]>([])
+const loading = ref(false)
+let searchTimer: ReturnType<typeof setTimeout> | undefined
+let request = 0
+
+const selected = computed<GroupOption[]>(() => model.value.map(id => options.value.find(option => option.id === id) ?? { id, displayname: id }))
+
+async function search(query = '') {
+	const current = ++request
+	loading.value = true
+	try {
+		const { data } = await axios.get<{ ocs: { data: { groups: GroupOption[] } } }>(generateOcsUrl('cloud/groups/details'), { params: { search: query, limit: 20 } })
+		if (current !== request) return
+		const known = new Map(options.value.map(option => [option.id, option]))
+		for (const group of data.ocs.data.groups) known.set(group.id, { id: group.id, displayname: group.displayname || group.id })
+		options.value = [...known.values()]
+	} catch {
+		// Keep the groups that are already selected; the field still saves them.
+	} finally {
+		if (current === request) loading.value = false
+	}
+}
+
+function onSearch(query: string) {
+	clearTimeout(searchTimer)
+	searchTimer = setTimeout(() => { void search(query) }, 250)
+}
+
+onMounted(() => { void search() })
+</script>
+
+<template>
+	<NcSelect
+		:model-value="selected"
+		:options="options"
+		:input-label="label"
+		:placeholder="emptyLabel"
+		:loading="loading"
+		label="displayname"
+		track-by="id"
+		multiple
+		keep-open
+		@search="onSearch"
+		@update:model-value="(value: GroupOption[] | null) => { model = (value ?? []).map(group => group.id) }">
+		<template #no-options>
+			{{ t('proofing_gallery', 'No matching groups') }}
+		</template>
+	</NcSelect>
+</template>

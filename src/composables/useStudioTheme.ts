@@ -1,42 +1,61 @@
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { onBeforeUnmount, ref, watch } from 'vue'
 
-export type StudioThemePreference = 'auto' | 'light' | 'dark'
+/**
+ * Nextcloud's stock primary colours. An instance that still uses one of them
+ * has no branding of its own, so the studio may use its petrol accent; any
+ * other colour is the instance's or the user's choice and wins.
+ */
+const stockPrimaryColors = new Set(['#00679e', '#0082c9'])
 
-const storageKey = 'proofing-gallery-studio-theme'
+export type StudioAppearance = 'light' | 'dark' | 'native'
+export type StudioAccent = 'studio' | 'instance'
 
-function storedPreference(): StudioThemePreference {
-	const stored = localStorage.getItem(storageKey)
-	return stored === 'light' || stored === 'dark' ? stored : 'auto'
+function enabledThemes(): string[] {
+	return (document.body.dataset.themes ?? '').split(',').map(theme => theme.trim()).filter(Boolean)
 }
 
+function resolveAppearance(systemDark: boolean): StudioAppearance {
+	const themes = enabledThemes()
+	// High-contrast and dyslexia-friendly themes carry their own tested palette; never paint over them.
+	if (themes.some(theme => theme.includes('highcontrast'))) return 'native'
+	if (themes.some(theme => theme.startsWith('dark'))) return 'dark'
+	if (themes.includes('light')) return 'light'
+	return systemDark ? 'dark' : 'light'
+}
+
+function resolveAccent(): StudioAccent {
+	const theming = (window as Window & { OCA?: { Theming?: { primaryColor?: string } } }).OCA?.Theming
+	const primary = (theming?.primaryColor
+		?? getComputedStyle(document.body).getPropertyValue('--color-primary').trim()).toLowerCase()
+	return primary === '' || stockPrimaryColors.has(primary) ? 'studio' : 'instance'
+}
+
+/**
+ * The studio follows the appearance the user chose in Nextcloud and the
+ * instance's primary colour instead of keeping its own switch.
+ */
 export function useStudioTheme() {
 	const systemTheme = window.matchMedia('(prefers-color-scheme: dark)')
-	const preference = ref<StudioThemePreference>(storedPreference())
-	const systemDark = ref(systemTheme.matches)
-	const resolved = computed<'light' | 'dark'>(() => preference.value === 'auto'
-		? (systemDark.value ? 'dark' : 'light')
-		: preference.value)
+	const appearance = ref<StudioAppearance>(resolveAppearance(systemTheme.matches))
+	const accent = resolveAccent()
 	const apply = () => {
 		const root = document.getElementById('proofing_gallery')
 		if (root) {
-			root.dataset.studioTheme = resolved.value
-			root.dataset.studioThemePreference = preference.value
+			root.dataset.studioTheme = appearance.value
+			root.dataset.studioAccent = accent
 		}
-		document.body.dataset.proofingGalleryTheme = resolved.value
+		document.body.dataset.proofingGalleryTheme = appearance.value
+		document.body.dataset.proofingGalleryAccent = accent
 	}
-	const onSystemTheme = (event: MediaQueryListEvent) => { systemDark.value = event.matches }
+	const onSystemTheme = (event: MediaQueryListEvent) => { appearance.value = resolveAppearance(event.matches) }
 
-	watch(preference, value => {
-		if (value === 'auto') localStorage.removeItem(storageKey)
-		else localStorage.setItem(storageKey, value)
-		apply()
-	}, { immediate: true })
-	watch(resolved, apply)
+	watch(appearance, apply, { immediate: true })
 	systemTheme.addEventListener('change', onSystemTheme)
 	onBeforeUnmount(() => {
 		systemTheme.removeEventListener('change', onSystemTheme)
 		delete document.body.dataset.proofingGalleryTheme
+		delete document.body.dataset.proofingGalleryAccent
 	})
 
-	return { preference, resolved }
+	return { appearance, accent }
 }

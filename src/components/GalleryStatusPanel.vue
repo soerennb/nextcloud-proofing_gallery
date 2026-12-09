@@ -8,7 +8,6 @@ import { computed } from 'vue'
 import { formatRelative } from '../domain/dateFormat.ts'
 import { attentionItems, galleryPhase, galleryPhaseLabel } from '../domain/galleryPhase.ts'
 import { galleryPhaseHint } from '../domain/galleryPhaseHint.ts'
-import { galleryMediaCountLabel } from '../domain/galleryMediaCounts.ts'
 import type { GalleryWorkspace } from '../domain/gallerySettingsOptions.ts'
 import type { Gallery } from '../types.ts'
 
@@ -45,26 +44,31 @@ async function copyLink() {
 		</div>
 
 		<div v-if="phase !== 'archived'" class="status-panel__card">
-			<h3 class="status-panel__title">
-				{{ t('proofing_gallery', 'Client link') }}
-			</h3>
+			<header class="status-panel__header">
+				<h2 class="status-panel__title">
+					{{ t('proofing_gallery', 'Client link') }}
+				</h2>
+				<button v-if="shareUrl && gallery.deliveryMode !== 'event'"
+					type="button"
+					class="status-panel__more"
+					@click="emit('navigate', 'share')">
+					{{ t('proofing_gallery', 'All links') }}
+				</button>
+			</header>
 			<template v-if="shareUrl && gallery.deliveryMode !== 'event'">
 				<a class="status-panel__link"
 					:href="shareUrl"
 					target="_blank"
 					rel="noopener">{{ shareUrl.replace(/^https?:\/\//, '') }}</a>
 				<div class="status-panel__actions">
-					<NcButton @click="copyLink">
+					<NcButton variant="secondary" @click="copyLink">
 						{{ t('proofing_gallery', 'Copy link') }}
 					</NcButton>
-					<NcButton variant="tertiary"
+					<NcButton variant="secondary"
 						:href="shareUrl"
 						target="_blank"
 						rel="noopener">
 						{{ t('proofing_gallery', 'Open as client') }}
-					</NcButton>
-					<NcButton variant="tertiary" @click="emit('navigate', 'share')">
-						{{ t('proofing_gallery', 'All links') }}
 					</NcButton>
 				</div>
 			</template>
@@ -80,9 +84,9 @@ async function copyLink() {
 		</div>
 
 		<div v-if="gallery.status === 'published'" class="status-panel__card">
-			<h3 class="status-panel__title">
+			<h2 class="status-panel__title">
 				{{ t('proofing_gallery', 'Waiting for you') }}
-			</h3>
+			</h2>
 			<ul v-if="items.length" class="status-panel__tasks">
 				<li v-for="item in items" :key="item.key" :data-tone="item.tone">
 					<button type="button" @click="emit('navigate', item.workspace)">
@@ -93,10 +97,8 @@ async function copyLink() {
 			<p v-else>
 				{{ t('proofing_gallery', 'Nothing is waiting for you right now.') }}
 			</p>
-			<small>
-				{{ galleryMediaCountLabel(gallery.mediaSummary) }}<template v-if="lastActivity">
-					· {{ t('proofing_gallery', 'Client active {time}', { time: lastActivity }) }}
-				</template>
+			<small v-if="lastActivity">
+				{{ t('proofing_gallery', 'Client active {time}', { time: lastActivity }) }}
 			</small>
 		</div>
 	</section>
@@ -108,6 +110,12 @@ async function copyLink() {
 .status-panel > div { display: grid; align-content: start; gap: 8px; min-width: 0; padding: 18px; border: 1px solid var(--studio-line, var(--color-border)); border-radius: var(--studio-radius, 14px); background: var(--studio-surface, var(--color-main-background)); }
 
 .status-panel__title { margin: 0; font: var(--studio-type-subsection); }
+
+.status-panel__header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+
+.status-panel__more { min-height: 32px; margin: 0; padding: 0 4px; border: 0; background: transparent; color: var(--studio-accent, var(--color-primary-element)); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+
+.status-panel__more:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 .status-panel__phase strong { font: var(--studio-type-section); letter-spacing: -.015em; }
 

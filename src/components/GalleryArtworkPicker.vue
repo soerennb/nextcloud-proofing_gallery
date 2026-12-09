@@ -93,7 +93,7 @@ onBeforeUnmount(invalidate)
 			<p>{{ t('proofing_gallery', 'Only images inside this gallery can be selected.') }}</p>
 			<nav v-if="!scope" class="artwork-picker__path" :aria-label="t('proofing_gallery', 'Gallery folders')">
 				<NcButton :disabled="busy || loading" variant="tertiary" @click="navigate('')">
-					{{ t('proofing_gallery', 'Gallery root') }}
+					{{ t('proofing_gallery', 'Main folder') }}
 				</NcButton>
 				<NcButton v-for="crumb in breadcrumbs"
 					:key="crumb.path"

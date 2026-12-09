@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { confirmAction } from '../services/confirmAction.ts'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { t } from '@nextcloud/l10n'
 import NcButton from '@nextcloud/vue/components/NcButton'
@@ -89,11 +90,12 @@ async function accept(upload: InboxUpload) {
 }
 
 async function reject(upload: InboxUpload) {
-	if (!window.confirm(t(
-		'proofing_gallery',
-		'Permanently delete “{filename}”? This cannot be undone.',
-		{ filename: upload.filename },
-	))) return
+	if (!await confirmAction({
+		name: t('proofing_gallery', 'Reject “{filename}”?', { filename: upload.filename }),
+		message: t('proofing_gallery', 'The guest upload is deleted permanently and never appears in the gallery. This cannot be undone.'),
+		confirmLabel: t('proofing_gallery', 'Reject and delete'),
+		destructive: true,
+	})) return
 	busyUpload.value = upload.upload_id
 	try {
 		await rejectUpload(props.galleryId, upload.upload_id)
