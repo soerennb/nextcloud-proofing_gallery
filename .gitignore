@@ -42,3 +42,6 @@ __pycache__/
 /.idea/
 /.vscode/
 *.log
+
+# Beads / Dolt files (added by bd init)
+*.gate.lock*

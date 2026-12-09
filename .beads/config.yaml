@@ -65,8 +65,7 @@
 # - linear.api_key  → use LINEAR_API_KEY env var instead
 # - github.token    → use GITHUB_TOKEN env var instead
 
-export.auto: true
-
+export.auto: false
 export.path: "issues.jsonl"
-
-sync.remote: "git+ssh://git@git-internal/soeren/nextcloud-proofing-gallery.git"
+sync:
+    remote: "git+ssh://git@github.com/soerennb/nextcloud-proofing_gallery.git"

@@ -323,7 +323,7 @@ Signing is performed afterward with the maintainer's Nextcloud certificate and
 private key outside this repository. `make appstore` remains the credential-free
 unsigned build. Once the official certificate is available, use
 `make verify-signed-package` with `APP_PRIVATE_KEY_FILE` and
-`APP_PUBLIC_CRT_FILE`; see the [App Store publishing runbook](APPSTORE-PUBLISHING.md).
+`APP_PUBLIC_CRT_FILE`; see the [release runbook](RELEASING.md).
 
 Metadata changes must retain the public allowlist boundary, source-ETag binding,
 1 MiB sidecar limit, DTD/network rejection, and preservation of unknown XMP

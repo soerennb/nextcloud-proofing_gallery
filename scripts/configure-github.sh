@@ -65,4 +65,4 @@ else
 fi
 
 echo "Configured repository metadata, community features, security settings, selected SHA-pinned Actions permissions, and Pages."
-echo "Complete environments and rulesets using docs/GITHUB-SETUP.md."
+echo "Complete environments and rulesets using docs/RELEASING.md."
