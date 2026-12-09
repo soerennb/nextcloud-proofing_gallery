@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { mediaSortOptions } from '../domain/mediaSorting.ts'
 import { showError, showSuccess } from '@nextcloud/dialogs'
-import { t } from '@nextcloud/l10n'
+import { n, t } from '@nextcloud/l10n'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import OwnerSortControl from './OwnerSortControl.vue'
+import GalleryActionsMenu from './GalleryActionsMenu.vue'
 import CloseIcon from 'vue-material-design-icons/Close.vue'
 import DotsHorizontalIcon from 'vue-material-design-icons/DotsHorizontal.vue'
 import FolderIcon from 'vue-material-design-icons/Folder.vue'
@@ -22,6 +23,8 @@ import type { Gallery, MediaItem } from '../types.ts'
 import ProgressiveImage from './ProgressiveImage.vue'
 import VirtualMediaGrid from './VirtualMediaGrid.vue'
 import { formatDateTime } from '../domain/dateFormat.ts'
+import { confirmAction, promptText } from '../services/confirmAction.ts'
+import { pickGalleryFolder } from '../services/galleryFolderPicker.ts'
 
 const props = defineProps<{ gallery: Gallery }>()
 const emit = defineEmits<{ changed: []; 'guest-order': []; cull: [] }>()
@@ -152,14 +155,19 @@ function toggleAllVisible() {
 }
 
 async function bulkDelete() {
-	if (!window.confirm(t('proofing_gallery', 'Delete {count} selected files permanently from Nextcloud?', { count: selectedIds.value.length }))) return
+	if (!await confirmAction({
+		name: n('proofing_gallery', 'Delete %n file from Nextcloud?', 'Delete %n files from Nextcloud?', selectedIds.value.length),
+		message: t('proofing_gallery', 'The originals are removed from the gallery folder in Nextcloud, together with their client feedback. Nextcloud may keep them in its trash bin for a while.'),
+		confirmLabel: t('proofing_gallery', 'Delete files'),
+		destructive: true,
+	})) return
 	bulkWorking.value = true
 	try {
 		const count = await bulkGalleryMedia(props.gallery.id, 'delete', selectedIds.value)
 		selectedIds.value = []
 		await load()
 		emit('changed')
-		showSuccess(t('proofing_gallery', '{count} files deleted.', { count }))
+		showSuccess(n('proofing_gallery', '%n file deleted.', '%n files deleted.', count))
 	} catch {
 		showError(t('proofing_gallery', 'The selected files could not be deleted. Reload the folder to verify its current state.'))
 	} finally {
@@ -167,8 +175,26 @@ async function bulkDelete() {
 	}
 }
 
+async function chooseDestination(): Promise<string | null> {
+	const pick = await pickGalleryFolder(props.gallery, t('proofing_gallery', 'Move to folder'), path.value)
+	if (pick.status === 'picked') return pick.path
+	if (pick.status === 'cancelled') return null
+	if (pick.status === 'outside') {
+		showError(t('proofing_gallery', 'Choose a folder inside this gallery.'))
+		return null
+	}
+	return await promptText({
+		name: t('proofing_gallery', 'Move to folder'),
+		message: t('proofing_gallery', 'Enter a folder inside this gallery, for example “Finals/Edited”. Leave it empty to move the files to the gallery’s main folder.'),
+		inputLabel: t('proofing_gallery', 'Folder inside this gallery'),
+		inputValue: path.value,
+		confirmLabel: t('proofing_gallery', 'Move files'),
+		allowEmpty: true,
+	})
+}
+
 async function bulkMove() {
-	const destination = window.prompt(t('proofing_gallery', 'Destination path inside this gallery (leave empty for gallery root)'))
+	const destination = await chooseDestination()
 	if (destination === null) return
 	bulkWorking.value = true
 	try {
@@ -176,7 +202,7 @@ async function bulkMove() {
 		selectedIds.value = []
 		await load()
 		emit('changed')
-		showSuccess(t('proofing_gallery', '{count} files moved.', { count }))
+		showSuccess(n('proofing_gallery', '%n file moved.', '%n files moved.', count))
 	} catch {
 		showError(t('proofing_gallery', 'The selected files could not be moved. Check the destination and duplicate names.'))
 	} finally {
@@ -201,7 +227,11 @@ async function upload(event: Event) {
 }
 
 async function addFolder() {
-	const name = window.prompt(t('proofing_gallery', 'Folder name'))?.trim()
+	const name = await promptText({
+		name: t('proofing_gallery', 'New folder'),
+		inputLabel: t('proofing_gallery', 'Folder name'),
+		confirmLabel: t('proofing_gallery', 'Create folder'),
+	})
 	if (!name) return
 	try {
 		await createGalleryFolder(props.gallery.id, name, path.value)
@@ -213,7 +243,12 @@ async function addFolder() {
 }
 
 async function rename(item: MediaItem) {
-	const name = window.prompt(t('proofing_gallery', 'New name'), item.name)?.trim()
+	const name = await promptText({
+		name: t('proofing_gallery', 'Rename “{name}”', { name: item.name }),
+		inputLabel: t('proofing_gallery', 'New name'),
+		inputValue: item.name,
+		confirmLabel: t('proofing_gallery', 'Rename'),
+	})
 	if (!name || name === item.name) return
 	try {
 		await renameGalleryMedia(props.gallery.id, item.id, name)
@@ -225,7 +260,14 @@ async function rename(item: MediaItem) {
 }
 
 async function remove(item: MediaItem) {
-	if (!window.confirm(t('proofing_gallery', 'Delete “{name}” permanently from Nextcloud?', { name: item.name }))) return
+	if (!await confirmAction({
+		name: t('proofing_gallery', 'Delete “{name}” from Nextcloud?', { name: item.name }),
+		message: item.folder
+			? t('proofing_gallery', 'The folder and everything in it are removed from Nextcloud, together with their client feedback. Nextcloud may keep them in its trash bin for a while.')
+			: t('proofing_gallery', 'The original is removed from Nextcloud, together with its client feedback. Nextcloud may keep it in its trash bin for a while.'),
+		confirmLabel: item.folder ? t('proofing_gallery', 'Delete folder') : t('proofing_gallery', 'Delete file'),
+		destructive: true,
+	})) return
 	try {
 		await deleteGalleryMedia(props.gallery.id, item.id)
 		await load()
@@ -275,7 +317,8 @@ onBeforeUnmount(() => {
 					accept="image/*,video/*"
 					multiple
 					@change="upload">
-				<NcButton :disabled="uploading"
+				<NcButton variant="primary"
+					:disabled="uploading"
 					:title="t('proofing_gallery', 'Interrupted uploads resume when you select the same files again.')"
 					@click="fileInput?.click()">
 					{{ uploading ? t('proofing_gallery', 'Uploading…') : t('proofing_gallery', 'Upload files') }}
@@ -290,15 +333,20 @@ onBeforeUnmount(() => {
 					@click="folderToolsOpen = !folderToolsOpen">
 					{{ t('proofing_gallery', 'File tools') }}
 				</NcButton>
-				<NcButton class="folder-tool" variant="tertiary" @click="addFolder">
-					{{ t('proofing_gallery', 'New folder') }}
-				</NcButton>
-				<NcButton class="folder-tool"
-					variant="tertiary"
-					:disabled="metadataIndexing"
-					@click="indexMetadata">
-					{{ metadataIndexing ? t('proofing_gallery', 'Updating photo details…') : t('proofing_gallery', 'Update photo details') }}
-				</NcButton>
+				<GalleryActionsMenu :label="t('proofing_gallery', 'More file actions')">
+					<button role="menuitem" type="button" @click="addFolder">
+						{{ t('proofing_gallery', 'New folder') }}
+					</button>
+					<button role="menuitem"
+						type="button"
+						:disabled="metadataIndexing"
+						@click="indexMetadata">
+						{{ metadataIndexing ? t('proofing_gallery', 'Updating photo details…') : t('proofing_gallery', 'Update photo details') }}
+					</button>
+					<button role="menuitem" type="button" @click="emit('guest-order')">
+						{{ t('proofing_gallery', 'Order for guests…') }}
+					</button>
+				</GalleryActionsMenu>
 			</div>
 		</header>
 
@@ -315,7 +363,7 @@ onBeforeUnmount(() => {
 		<div class="folder-toolbar-row">
 			<nav class="breadcrumbs" :class="{ 'breadcrumbs--root': !path }" :aria-label="t('proofing_gallery', 'Current folder')">
 				<button type="button" @click="path = ''; load()">
-					{{ t('proofing_gallery', 'Gallery root') }}
+					{{ t('proofing_gallery', 'Main folder') }}
 				</button>
 				<span v-for="(crumb, index) in crumbs" :key="`${crumb}-${index}`" class="breadcrumb-part">
 					<span>/</span><button type="button" @click="openCrumb(index)">{{ crumb }}</button>
@@ -327,9 +375,6 @@ onBeforeUnmount(() => {
 					v-model:direction="sortDirection"
 					:options="mediaSortOptions(gallery.sourceType === 'collection')"
 					:label="t('proofing_gallery', 'Sort files')" />
-				<NcButton variant="tertiary" @click="emit('guest-order')">
-					{{ t('proofing_gallery', 'Order for guests') }}
-				</NcButton>
 				<NcButton variant="tertiary" :aria-expanded="metadataFiltersOpen" @click="metadataFiltersOpen = !metadataFiltersOpen">
 					{{ t('proofing_gallery', 'Metadata filters') }}
 				</NcButton>
@@ -355,7 +400,7 @@ onBeforeUnmount(() => {
 			class="selection-rail"
 			role="region"
 			:aria-label="t('proofing_gallery', 'Selected file actions')">
-			<strong>{{ t('proofing_gallery', '{count} files selected', { count: selectedIds.length }) }}</strong>
+			<strong>{{ n('proofing_gallery', '%n file selected', '%n files selected', selectedIds.length) }}</strong>
 			<div>
 				<NcButton :href="ownerMediaDownloadUrl(gallery.id, selectedIds)" :disabled="bulkWorking">
 					{{ t('proofing_gallery', 'Download ZIP') }}

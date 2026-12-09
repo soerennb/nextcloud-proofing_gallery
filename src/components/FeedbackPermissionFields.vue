@@ -17,7 +17,9 @@ const props = defineProps<{
 const emit = defineEmits<{ change: [feature: FeedbackFeature, enabled: boolean] }>()
 const fieldId = useId()
 const labels = feedbackLabels()
-const administratorRestriction = computed(() => feedbackFeatures.some(feature => reason(feature) === 'administrator'))
+// Features the administrator turned off are named once instead of shown as dead switches.
+const administratorDisabled = computed(() => feedbackFeatures.filter(feature => reason(feature) === 'administrator'))
+const visibleFeatures = computed(() => feedbackFeatures.filter(feature => reason(feature) !== 'administrator'))
 function reason(feature: FeedbackFeature) {
 	return feedbackBlock(feature, props.settings, props.availableCapabilities, props.context === 'link' ? props.permissions : undefined)
 }
@@ -30,15 +32,12 @@ function disabled(feature: FeedbackFeature): boolean {
 </script>
 
 <template>
-	<p v-if="administratorRestriction" :id="`${fieldId}-policy`" class="feedback-permission-field__hint">
-		{{ t('proofing_gallery', 'Ask your administrator to enable the disabled features in Proofing Gallery settings.') }}
-	</p>
 	<div class="feedback-permission-fields">
-		<div v-for="feature in feedbackFeatures" :key="feature" class="feedback-permission-field">
+		<div v-for="feature in visibleFeatures" :key="feature" class="feedback-permission-field">
 			<NcCheckboxRadioSwitch :model-value="permissions[feature]"
 				type="switch"
 				:disabled="disabled(feature)"
-				:aria-describedby="hint(feature) ? `${fieldId}-${feature}${reason(feature) === 'administrator' ? ` ${fieldId}-policy` : ''}` : undefined"
+				:aria-describedby="hint(feature) ? `${fieldId}-${feature}` : undefined"
 				@update:model-value="emit('change', feature, $event)">
 				{{ labels[feature] }}
 			</NcCheckboxRadioSwitch>
@@ -47,6 +46,9 @@ function disabled(feature: FeedbackFeature): boolean {
 			</p>
 		</div>
 	</div>
+	<p v-if="administratorDisabled.length" class="feedback-permission-field__hint">
+		{{ t('proofing_gallery', 'Turned off for this Nextcloud by your administrator: {features}.', { features: administratorDisabled.map(feature => labels[feature]).join(', ') }) }}
+	</p>
 </template>
 
 <style scoped>

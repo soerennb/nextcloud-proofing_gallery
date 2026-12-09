@@ -54,6 +54,9 @@ body[data-proofing-gallery-theme='dark'] {
 
 #proofing_gallery[data-studio-theme='dark'] { color-scheme: dark; }
 
+/* Browser form controls do not inherit the page font on their own. */
+#proofing_gallery :is(button, input, select, textarea) { font-family: inherit; }
+
 #proofing_gallery[data-studio-theme='light'],
 body[data-proofing-gallery-theme='light'] .modal-container,
 body[data-proofing-gallery-theme='light'] .gallery-actions__menu {
@@ -65,6 +68,11 @@ body[data-proofing-gallery-theme='light'] .gallery-actions__menu {
 	--color-background-dark: #e3e7e7;
 	--color-border: rgb(16 21 25 / 13%);
 	--color-border-maxcontrast: rgb(16 21 25 / 25%);
+}
+
+/* The petrol accent applies only while the instance keeps Nextcloud's stock colour. */
+#proofing_gallery[data-studio-theme='light'][data-studio-accent='studio'],
+body[data-proofing-gallery-theme='light'][data-proofing-gallery-accent='studio'] :is(.modal-container, .gallery-actions__menu) {
 	--color-primary-element: #086f80;
 	--color-primary-element-text: #fff;
 	--color-primary-element-light: #e2f0f1;
@@ -82,10 +90,42 @@ body[data-proofing-gallery-theme='dark'] .gallery-actions__menu {
 	--color-background-dark: #22313a;
 	--color-border: rgb(238 245 246 / 13%);
 	--color-border-maxcontrast: rgb(238 245 246 / 25%);
+}
+
+#proofing_gallery[data-studio-theme='dark'][data-studio-accent='studio'],
+body[data-proofing-gallery-theme='dark'][data-proofing-gallery-accent='studio'] :is(.modal-container, .gallery-actions__menu) {
 	--color-primary-element: #48c5d6;
 	--color-primary-element-text: #0b1418;
 	--color-primary-element-light: #213e46;
 	--color-primary-element-light-text: #78d9e6;
+}
+
+/* A branded instance keeps its own primary colour throughout the studio. */
+body[data-proofing-gallery-accent='instance'] {
+	--studio-accent: var(--color-primary-element);
+	--studio-accent-ink: var(--color-primary-element-text);
+	--studio-accent-soft: var(--color-primary-element-light);
+}
+
+/* High-contrast Nextcloud themes: studio tokens point at Nextcloud's own palette. */
+body[data-proofing-gallery-theme='native'] {
+	--studio-canvas: var(--color-main-background);
+	--studio-surface: var(--color-main-background);
+	--studio-surface-raised: var(--color-background-hover);
+	--studio-surface-high: var(--color-background-dark);
+	--studio-ink: var(--color-main-text);
+	--studio-muted: var(--color-text-maxcontrast);
+	--studio-line: var(--color-border);
+	--studio-line-strong: var(--color-border-maxcontrast);
+	--studio-accent: var(--color-primary-element);
+	--studio-accent-ink: var(--color-primary-element-text);
+	--studio-accent-soft: var(--color-primary-element-light);
+	--studio-success: var(--color-success-text, var(--color-success));
+	--studio-warning: var(--color-warning-text, var(--color-warning));
+	--studio-danger: var(--color-error-text, var(--color-error));
+	--studio-shadow: none;
+	--studio-control-shadow: none;
+	--studio-radius: 12px;
 }
 
 #proofing_gallery .app-content { background: var(--studio-canvas); scrollbar-gutter: stable; }
@@ -109,14 +149,6 @@ body[data-proofing-gallery-theme='dark'] .gallery-actions__menu {
 
 
 #proofing_gallery .studio-brand strong { font-family: var(--studio-font-display); font-size: 22px; font-weight: 550; letter-spacing: -.02em; line-height: 1.15; }
-
-#proofing_gallery .studio-theme-switch { display: inline-grid; grid-template-columns: repeat(3, 26px); flex: none; padding: 2px; border: 1px solid var(--studio-line); border-radius: 9px; background: var(--studio-canvas); }
-
-#proofing_gallery .studio-theme-switch button { display: grid; width: 26px; height: 26px; place-items: center; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--studio-muted); cursor: pointer; }
-
-#proofing_gallery .studio-theme-switch button:hover { color: var(--studio-ink); }
-
-#proofing_gallery .studio-theme-switch button[aria-pressed='true'] { background: var(--studio-accent); box-shadow: var(--studio-control-shadow); color: var(--studio-accent-ink); }
 
 #proofing_gallery .gallery-page__title { display: grid; max-width: 650px; gap: 4px; }
 

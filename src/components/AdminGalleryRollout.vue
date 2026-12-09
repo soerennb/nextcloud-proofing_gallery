@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { confirmAction } from '../services/confirmAction.ts'
 import axios from '@nextcloud/axios'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { n, t } from '@nextcloud/l10n'
@@ -60,7 +61,11 @@ async function inspect() {
 
 async function apply() {
 	const changed = inspected.value.filter(item => item.changed)
-	if (!changed.length || !window.confirm(n('proofing_gallery', 'Apply the new design to %n gallery?', 'Apply the new design to %n galleries?', changed.length))) return
+	if (!changed.length || !await confirmAction({
+		name: n('proofing_gallery', 'Apply the new design to %n gallery?', 'Apply the new design to %n galleries?', changed.length),
+		message: t('proofing_gallery', 'Clients see the new design the next time they open these galleries.'),
+		confirmLabel: t('proofing_gallery', 'Apply design'),
+	})) return
 	applying.value = true
 	try {
 		const expectedRevisions = Object.fromEntries(inspected.value.map(item => [item.id, item.revision]))

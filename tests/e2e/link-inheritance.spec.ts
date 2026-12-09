@@ -5,6 +5,11 @@ import type { APIRequestContext, APIResponse, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import type { Gallery, GalleryPublicLink } from '../../src/types.ts'
 
+async function openLinkSettings(page: Page): Promise<void> {
+	const details = page.locator('.link-editor__advanced')
+	if (!await details.evaluate(element => (element as HTMLDetailsElement).open)) await details.locator('summary').click()
+}
+
 const headers = { Authorization: `Basic ${Buffer.from('admin:admin').toString('base64')}`, 'OCS-APIRequest': 'true' }
 const api = '/ocs/v2.php/apps/proofing_gallery/api/v1/galleries'
 const execute = promisify(execFile)
@@ -168,6 +173,7 @@ test(`owner can separate permissions and navigation independently at ${width}px`
 		const page = await context.newPage(); await login(page)
 		await page.goto(`/apps/proofing_gallery/#gallery/${gallery.id}/share`)
 		await page.locator('.link-cards article').first().getByRole('button', { name: 'Edit', exact: true }).click()
+		await openLinkSettings(page)
 		await expect(page.getByRole('combobox', { name: 'Link permissions', exact: true })).toHaveValue('inherit')
 		await expect(page.locator('.link-editor').getByRole('combobox', { name: 'Download access', exact: true })).toBeDisabled()
 		await page.getByRole('combobox', { name: 'Link permissions', exact: true }).selectOption('custom')

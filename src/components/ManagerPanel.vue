@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { confirmAction } from '../services/confirmAction.ts'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { t } from '@nextcloud/l10n'
 import NcButton from '@nextcloud/vue/components/NcButton'
@@ -60,7 +61,12 @@ async function add() {
 	if (!selected.value) return
 	const previous = managers.value.find(manager => manager.type === selected.value?.type && manager.principalId === selected.value?.id)
 	if (previous?.role === 'editor' && role.value === 'viewer'
-		&& !window.confirm(t('proofing_gallery', 'Change the assignment for “{name}” from editing to viewing? Other assignments still apply.', { name: selected.value.label }))) return
+		&& !await confirmAction({
+			name: t('proofing_gallery', 'Let {name} only view this gallery?', { name: selected.value.label }),
+			message: t('proofing_gallery', 'They can no longer change photos, links or settings. Access granted through other assignments still applies.'),
+			confirmLabel: t('proofing_gallery', 'Change to viewing'),
+			destructive: true,
+		})) return
 	saving.value = true
 	try {
 		const manager = await saveManager(props.galleryId, {
@@ -83,7 +89,12 @@ async function add() {
 }
 
 async function remove(manager: GalleryManager) {
-	if (!window.confirm(t('proofing_gallery', 'Remove the gallery assignment for “{name}”? Other assignments still apply.', { name: manager.principalId }))) return
+	if (!await confirmAction({
+		name: t('proofing_gallery', 'Remove {name} from this gallery?', { name: manager.principalId }),
+		message: t('proofing_gallery', 'They lose the access this assignment gave them. Access granted through other assignments still applies.'),
+		confirmLabel: t('proofing_gallery', 'Remove'),
+		destructive: true,
+	})) return
 	try {
 		await removeManager(props.galleryId, manager.id)
 		managers.value = managers.value.filter(item => item.id !== manager.id)

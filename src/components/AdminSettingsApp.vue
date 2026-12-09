@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { confirmAction } from '../services/confirmAction.ts'
 import { mediaSortOptions, sortDirectionLabel } from '../domain/mediaSorting.ts'
 import axios from '@nextcloud/axios'
 import { showError, showSuccess } from '@nextcloud/dialogs'
@@ -9,7 +10,7 @@ import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwit
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import NcSettingsSection from '@nextcloud/vue/components/NcSettingsSection'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
-import { computed, onBeforeUnmount, onMounted, ref, toRaw, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, toRaw, watch } from 'vue'
 
 import { adminSettingsCategoryPath, normalizeAdminSettingsCategory } from '../domain/adminSettingsNavigation.ts'
 import type { AdminSettingsCategory as Category } from '../domain/adminSettingsNavigation.ts'
@@ -17,6 +18,7 @@ import { galleryPurposeLabels } from '../domain/gallerySettingsOptions.ts'
 import type { AdminDomain, AdminDomainPage, AdminSettingsState } from '../types/adminSettings.ts'
 import AdminDocumentation from './AdminDocumentation.vue'
 import AdminGalleryRollout from './AdminGalleryRollout.vue'
+import AdminGroupSelect from './AdminGroupSelect.vue'
 import SettingsSaveBar from './SettingsSaveBar.vue'
 import { formatDateTime } from '../domain/dateFormat.ts'
 
@@ -72,11 +74,16 @@ const mainFeatures = [
 	['nextcloudNotifications', t('proofing_gallery', 'Nextcloud notifications'), t('proofing_gallery', 'Show important gallery updates in the Nextcloud notification center.')],
 ] as const
 const workflowFeatures = [
-	['likes', t('proofing_gallery', 'Likes')], ['colors', t('proofing_gallery', 'Color workflow')],
-	['comments', t('proofing_gallery', 'Comments')], ['annotations', t('proofing_gallery', 'Image annotations')],
-	['selections', t('proofing_gallery', 'Client selections')], ['lifecycleAutomation', t('proofing_gallery', 'Lifecycle automation')],
-	['ownerCulling', t('proofing_gallery', 'Photographer culling')], ['guestRatings', t('proofing_gallery', 'Client star ratings and pick or reject')],
-	['recursiveGalleries', t('proofing_gallery', 'Galleries with subfolders')], ['multiplePublicLinks', t('proofing_gallery', 'Multiple public links')],
+	['likes', t('proofing_gallery', 'Likes'), t('proofing_gallery', 'Clients mark the photos they like with a heart.')],
+	['colors', t('proofing_gallery', 'Color workflow'), t('proofing_gallery', 'Clients sort photos with color labels, for example for retouching.')],
+	['comments', t('proofing_gallery', 'Comments'), t('proofing_gallery', 'Clients write notes on individual photos.')],
+	['annotations', t('proofing_gallery', 'Image annotations'), t('proofing_gallery', 'Clients mark a spot in a photo and comment on it. Needs comments.')],
+	['selections', t('proofing_gallery', 'Client selections'), t('proofing_gallery', 'Clients put together and submit a selection of photos.')],
+	['guestRatings', t('proofing_gallery', 'Client star ratings and pick or reject'), t('proofing_gallery', 'Clients rate photos with stars and keep or reject them.')],
+	['ownerCulling', t('proofing_gallery', 'Photographer culling'), t('proofing_gallery', 'Photographers rate and sort their own photos before sharing.')],
+	['lifecycleAutomation', t('proofing_gallery', 'Lifecycle automation'), t('proofing_gallery', 'Galleries are archived and cleaned up automatically after the periods you set.')],
+	['recursiveGalleries', t('proofing_gallery', 'Galleries with subfolders'), t('proofing_gallery', 'Galleries can show the photos of all subfolders together.')],
+	['multiplePublicLinks', t('proofing_gallery', 'Multiple public links'), t('proofing_gallery', 'A gallery can have several client links, each with its own permissions.')],
 ] as const
 
 const limitFields = [
@@ -89,8 +96,6 @@ const limitFields = [
 	['shareAuditRetentionDays', t('proofing_gallery', 'Share audit retention (days)'), 1, 7, 3650],
 ] as const
 
-function groupString(key: string) { return (settings.value.access[key] ?? []).join(', ') }
-function setGroups(key: string, value: string | number) { settings.value.access[key] = String(value).split(',').map(item => item.trim()).filter(Boolean) }
 function scaledPolicy(key: string, scale: number) { return Math.round(policies.value[key] / scale) }
 function setScaledPolicy(key: string, scale: number, value: string | number) { policies.value[key] = Number(value) * scale }
 function discard() { draft.value = clone(saved.value) }
@@ -128,6 +133,8 @@ function setCategory(next: Category, historyMode: 'push' | 'replace' = 'push') {
 	const changed = category.value !== next
 	category.value = next
 	if (changed) document.querySelector('.admin-settings')?.scrollIntoView({ block: 'start' })
+	// On narrow screens the category bar scrolls sideways; keep the active category in view.
+	void nextTick(() => document.querySelector('.admin-settings__nav [aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }))
 	const path = adminSettingsCategoryPath(next)
 	if (window.location.hash !== path) history[historyMode === 'push' ? 'pushState' : 'replaceState'](null, '', path)
 	if (next === 'operations') {
@@ -200,13 +207,19 @@ async function save() {
 		draft.value = { ...draft.value, ...data }
 		saved.value = clone(draft.value)
 		showSuccess(t('proofing_gallery', 'Settings saved.'))
-	} catch {
-		showError(t('proofing_gallery', 'Settings could not be saved.'))
+	} catch (error) {
+		const message = (error as { response?: { data?: { message?: string, ocs?: { data?: { message?: string } } } } }).response?.data
+		showError(message?.ocs?.data?.message || message?.message || t('proofing_gallery', 'Settings could not be saved. Your changes are still here; try again in a moment.'))
 	} finally { saving.value = false }
 }
 
 async function deleteSemanticIndex() {
-	if (!window.confirm(t('proofing_gallery', 'Delete every semantic search index? This cannot be undone.'))) return
+	if (!await confirmAction({
+		name: t('proofing_gallery', 'Delete the whole semantic search index?'),
+		message: t('proofing_gallery', 'Search by image content stops working until every gallery has been indexed again. This cannot be undone.'),
+		confirmLabel: t('proofing_gallery', 'Delete index'),
+		destructive: true,
+	})) return
 	try {
 		const { data } = await axios.delete<{ deleted: number }>(generateOcsUrl('/apps/proofing_gallery/api/v1/admin/semantic-index'))
 		showSuccess(t('proofing_gallery', 'Deleted {count} semantic index entries.', { count: data.deleted }))
@@ -214,7 +227,12 @@ async function deleteSemanticIndex() {
 }
 
 async function domainAction(id: number, action: 'verify' | 'revoke') {
-	if (action === 'revoke' && !window.confirm(t('proofing_gallery', 'Revoke this custom domain?'))) return
+	if (action === 'revoke' && !await confirmAction({
+		name: t('proofing_gallery', 'Revoke this custom domain?'),
+		message: t('proofing_gallery', 'The gallery is no longer reachable at this domain. Its standard link keeps working.'),
+		confirmLabel: t('proofing_gallery', 'Revoke domain'),
+		destructive: true,
+	})) return
 	domainActionId.value = id
 	try {
 		const endpoint = generateOcsUrl(`/apps/proofing_gallery/api/v1/admin/domains/${id}`)
@@ -294,7 +312,8 @@ onBeforeUnmount(() => {
 						</NcCheckboxRadioSwitch>
 					</div>
 					<div class="admin-field-grid">
-						<NcTextField :model-value="groupString('creatorGroups')" :label="t('proofing_gallery', 'Groups allowed to create')" @update:model-value="setGroups('creatorGroups', $event)" /><NcTextField :model-value="groupString('publisherGroups')" :label="t('proofing_gallery', 'Groups allowed to publish')" @update:model-value="setGroups('publisherGroups', $event)" />
+						<AdminGroupSelect v-model="settings.access.creatorGroups" :label="t('proofing_gallery', 'Who can create galleries')" :empty-label="t('proofing_gallery', 'Everyone')" />
+						<AdminGroupSelect v-model="settings.access.publisherGroups" :label="t('proofing_gallery', 'Who can share galleries with clients')" :empty-label="t('proofing_gallery', 'Everyone')" />
 					</div>
 					<NcNoteCard type="info">
 						<strong>{{ t('proofing_gallery', 'Inherited Nextcloud sharing rules') }}</strong><dl class="admin-facts">
@@ -303,12 +322,12 @@ onBeforeUnmount(() => {
 					</NcNoteCard>
 				</NcSettingsSection>
 				<NcSettingsSection :name="t('proofing_gallery', 'Workflow features')" :description="t('proofing_gallery', 'Enable only the tools your teams actually use.')">
-					<div class="admin-switch-grid">
+					<div class="admin-switch-list admin-switch-list--columns">
 						<NcCheckboxRadioSwitch v-for="feature in workflowFeatures"
 							:key="feature[0]"
 							v-model="features[feature[0]]"
 							type="switch">
-							{{ feature[1] }}
+							<strong>{{ feature[1] }}</strong><small>{{ feature[2] }}</small>
 						</NcCheckboxRadioSwitch>
 					</div>
 				</NcSettingsSection>
@@ -317,15 +336,15 @@ onBeforeUnmount(() => {
 			<template v-else-if="category === 'defaults'">
 				<NcSettingsSection :name="t('proofing_gallery', 'Defaults for new galleries')" :description="t('proofing_gallery', 'Existing galleries keep their current configuration.')">
 					<div class="admin-field-grid">
-						<label>{{ t('proofing_gallery', 'Default purpose') }}<select v-model="settings.workflow.defaultPurpose"><option v-for="(label, purpose) in galleryPurposeLabels" :key="purpose" :value="purpose">{{ label }}</option></select></label>
-						<label>{{ t('proofing_gallery', 'Public language') }}<select v-model="defaults.publicLocale"><option value="auto">{{ t('proofing_gallery', 'Automatic') }}</option><option value="de">{{ t('proofing_gallery', 'German') }}</option><option value="en">{{ t('proofing_gallery', 'English') }}</option></select></label>
+						<label>{{ t('proofing_gallery', 'Purpose') }}<select v-model="settings.workflow.defaultPurpose"><option v-for="(label, purpose) in galleryPurposeLabels" :key="purpose" :value="purpose">{{ label }}</option></select></label>
+						<label>{{ t('proofing_gallery', 'Client language') }}<select v-model="defaults.publicLocale"><option value="auto">{{ t('proofing_gallery', 'Automatic') }}</option><option value="de">{{ t('proofing_gallery', 'German') }}</option><option value="en">{{ t('proofing_gallery', 'English') }}</option></select></label>
 						<label>{{ t('proofing_gallery', 'Theme') }}<select v-model="defaults.presentation.theme"><option value="auto">{{ t('proofing_gallery', 'Automatic') }}</option><option value="light">{{ t('proofing_gallery', 'Light') }}</option><option value="dark">{{ t('proofing_gallery', 'Dark') }}</option></select></label>
 						<label>{{ t('proofing_gallery', 'Layout') }}<select v-model="defaults.presentation.layout"><option value="grid">{{ t('proofing_gallery', 'Grid') }}</option><option value="masonry">{{ t('proofing_gallery', 'Masonry') }}</option><option value="list">{{ t('proofing_gallery', 'List') }}</option><option value="story">{{ t('proofing_gallery', 'Story') }}</option></select></label>
 						<label>{{ t('proofing_gallery', 'Default sort') }}<select v-model="defaults.navigation.sortBy" name="defaultSort"><option v-for="option in mediaSortOptions()" :key="option.value" :value="option.value">{{ option.label }}</option></select></label>
 						<label>{{ t('proofing_gallery', 'Sort direction') }}<select v-model="defaults.navigation.sortDirection" name="defaultSortDirection"><option v-for="direction in (['asc', 'desc'] as const)" :key="direction" :value="direction">{{ sortDirectionLabel(defaults.navigation.sortBy, direction) }}</option></select></label>
-						<label>{{ t('proofing_gallery', 'Tile size') }}<select v-model="defaults.presentation.tileSize"><option value="small">{{ t('proofing_gallery', 'Small') }}</option><option value="medium">{{ t('proofing_gallery', 'Medium') }}</option><option value="large">{{ t('proofing_gallery', 'Large') }}</option></select></label>
-						<label>{{ t('proofing_gallery', 'Spacing') }}<select v-model="defaults.presentation.tileGap"><option value="tight">{{ t('proofing_gallery', 'Tight') }}</option><option value="normal">{{ t('proofing_gallery', 'Normal') }}</option><option value="wide">{{ t('proofing_gallery', 'Wide') }}</option></select></label>
-						<label>{{ t('proofing_gallery', 'Corners') }}<select v-model="defaults.presentation.tileRadius"><option value="square">{{ t('proofing_gallery', 'Square') }}</option><option value="soft">{{ t('proofing_gallery', 'Soft') }}</option></select></label>
+						<label>{{ t('proofing_gallery', 'Thumbnail size') }}<select v-model="defaults.presentation.tileSize"><option value="small">{{ t('proofing_gallery', 'Small') }}</option><option value="medium">{{ t('proofing_gallery', 'Medium') }}</option><option value="large">{{ t('proofing_gallery', 'Large') }}</option></select></label>
+						<label>{{ t('proofing_gallery', 'Spacing') }}<select v-model="defaults.presentation.tileGap"><option value="tight">{{ t('proofing_gallery', 'Tight') }}</option><option value="normal">{{ t('proofing_gallery', 'Balanced') }}</option><option value="wide">{{ t('proofing_gallery', 'Wide') }}</option></select></label>
+						<label>{{ t('proofing_gallery', 'Image corners') }}<select v-model="defaults.presentation.tileRadius"><option value="square">{{ t('proofing_gallery', 'Square') }}</option><option value="soft">{{ t('proofing_gallery', 'Soft') }}</option></select></label>
 					</div>
 				</NcSettingsSection>
 				<NcSettingsSection :name="t('proofing_gallery', 'Studio branding')" :description="t('proofing_gallery', 'Accent color, studio name and logo for new galleries.')">
@@ -394,7 +413,7 @@ onBeforeUnmount(() => {
 					<NcCheckboxRadioSwitch v-model="settings.customDomains.enabled" type="switch">
 						{{ t('proofing_gallery', 'Allow custom domain requests') }}
 					</NcCheckboxRadioSwitch><NcCheckboxRadioSwitch v-model="settings.livePush.enabled" type="switch">
-						{{ t('proofing_gallery', 'Enable Live Push credentials') }}
+						{{ t('proofing_gallery', 'Allow uploads directly from cameras') }}
 					</NcCheckboxRadioSwitch>
 				</NcSettingsSection>
 				<NcSettingsSection :name="t('proofing_gallery', 'Nextcloud Files Retention handoff')" :description="t('proofing_gallery', 'Optionally assign one existing system tag when an opted-in gallery is archived.')">

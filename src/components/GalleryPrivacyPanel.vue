@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { confirmAction } from '../services/confirmAction.ts'
 import GalleryHelpTopic from './GalleryHelpTopic.vue'
 import { showError, showSuccess } from '@nextcloud/dialogs'
-import { t } from '@nextcloud/l10n'
+import { n, t } from '@nextcloud/l10n'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import { onMounted, ref } from 'vue'
@@ -29,7 +30,12 @@ async function load() {
 }
 
 async function schedule() {
-	if (!preview.value || !window.confirm(t('proofing_gallery', 'Schedule permanent deletion of this gallery’s app data in {days} days? Nextcloud keeps the original files.', { days: preview.value.graceDays }))) return
+	if (!preview.value || !await confirmAction({
+		name: t('proofing_gallery', 'Delete this gallery’s client data?'),
+		message: n('proofing_gallery', 'Client feedback, selections and links are deleted permanently in %n day. Until then you can cancel. Nextcloud keeps the original files.', 'Client feedback, selections and links are deleted permanently in %n days. Until then you can cancel. Nextcloud keeps the original files.', preview.value.graceDays),
+		confirmLabel: t('proofing_gallery', 'Schedule deletion'),
+		destructive: true,
+	})) return
 	working.value = true
 	try { await scheduleGalleryPurge(props.galleryId); await load(); showSuccess(t('proofing_gallery', 'Gallery data deletion scheduled.')) } catch { showError(t('proofing_gallery', 'Gallery data deletion could not be scheduled.')) } finally { working.value = false }
 }

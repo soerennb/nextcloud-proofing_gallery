@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { confirmGuestSignalApply, confirmXmpApply, promptViewName } from '../services/cullingDialogs.ts'
 import GalleryHelpTopic from './GalleryHelpTopic.vue'
 import { cancelledRequest, fetchCullingPage } from '../services/cullingPage.ts'
 import { mediaSortOptions } from '../domain/mediaSorting.ts'
@@ -205,7 +206,7 @@ async function applySavedView() {
 }
 
 async function saveCurrentView() {
-	const name = window.prompt(t('proofing_gallery', 'Name this saved view'))?.trim()
+	const name = await promptViewName()
 	if (!name || viewWorking.value) return
 	viewWorking.value = true
 	try {
@@ -312,7 +313,7 @@ async function openXmp() {
 
 async function runXmp(mode: 'report' | 'app' | 'xmp' | 'merge', dryRun: boolean) {
 	if (xmpWorking.value) return
-	if (!dryRun && !window.confirm(t('proofing_gallery', 'Apply this XMP resolution to the loaded recursive batch? Source images are never modified.'))) return
+	if (!dryRun && !await confirmXmpApply()) return
 	xmpWorking.value = true
 	try {
 		const combined: CullingXmpReport = { items: [], total: 0, offset: 0, limit: dryRun ? 500 : 200, nextOffset: 0, dryRun }
@@ -352,9 +353,7 @@ async function openGuestSignals(force = false) {
 		guestPlan.value = []
 		await nextTick()
 		document.getElementById('guest-signal-title')?.closest('section')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-	} catch {
-		showError(t('proofing_gallery', 'Client ratings could not be loaded.'))
-	} finally { guestWorking.value = false }
+	} catch { showError(t('proofing_gallery', 'Client ratings could not be loaded.')) } finally { guestWorking.value = false }
 }
 
 async function loadMoreGuestSignals() {
@@ -381,7 +380,7 @@ async function buildGuestPlan() {
 
 async function applyGuestPlan() {
 	if (!guestPlan.value.length || guestWorking.value) return
-	if (!window.confirm(t('proofing_gallery', 'Apply the previewed client signal to owner culling? XMP remains unchanged.'))) return
+	if (!await confirmGuestSignalApply()) return
 	guestWorking.value = true
 	try {
 		const updated = await promoteGuestRatings(props.gallery.id, guestPlan.value)
@@ -543,9 +542,9 @@ onBeforeUnmount(() => {
 		<section v-if="xmpOpen" class="xmp-sync" aria-labelledby="xmp-sync-title">
 			<header>
 				<div>
-					<p>{{ t('proofing_gallery', 'Non-destructive sidecar workflow') }}</p><h3 id="xmp-sync-title">
+					<h3 id="xmp-sync-title">
 						{{ t('proofing_gallery', 'Resolve App and XMP') }}
-					</h3>
+					</h3><p>{{ t('proofing_gallery', 'Works on XMP sidecar files; your images are never changed.') }}</p>
 				</div>
 				<NcButton variant="tertiary" :disabled="xmpWorking" @click="runXmp('report', true)">
 					{{ t('proofing_gallery', 'Scan again') }}
@@ -584,9 +583,9 @@ onBeforeUnmount(() => {
 		<section v-if="guestOpen" class="guest-signal" aria-labelledby="guest-signal-title">
 			<header>
 				<div>
-					<p>{{ t('proofing_gallery', 'Private guest feedback') }}</p><h3 id="guest-signal-title">
+					<h3 id="guest-signal-title">
 						{{ t('proofing_gallery', 'Client signal') }}
-					</h3>
+					</h3><p>{{ t('proofing_gallery', 'Private feedback from your clients; guests never see each other’s ratings.') }}</p>
 				</div>
 				<NcButton variant="tertiary" :disabled="guestWorking" @click="openGuestSignals(true)">
 					{{ t('proofing_gallery', 'Refresh') }}

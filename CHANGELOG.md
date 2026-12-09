@@ -28,6 +28,24 @@ already run 0.13.2 apply the new guest-upload link migration.
   technical labels such as "Index metadata" and "Recursive" with plain wording
 - edit client links in a dialog with sections for the link, protection,
   visible photos, review round, feedback, permissions and navigation
+- ask for confirmation in Nextcloud dialogs that name the consequence, instead
+  of browser pop-ups; archiving a gallery acts at once and offers Undo
+- choose folders with the Nextcloud file picker and administrator groups from
+  a searchable list
+- show a client link's name, password and expiry first and summarize the
+  inherited feedback, download and navigation settings; switches turned off
+  by the administrator are named once instead of shown disabled
+- follow the Nextcloud theme, dark mode, high contrast and instance colour;
+  the studio's own colour remains only for instances with the default colour
+- move "Stop sharing" out of the share dialog's main actions and explain what
+  it does
+- start the gallery overview with its content and warn before changing the
+  mode of a gallery clients already have; keep Upload and Cull in the Photos
+  toolbar and move the other file actions to a menu
+- describe every workflow feature in the administration and keep the active
+  category visible on small screens
+- count recipients, links and files with correct singular and plural forms,
+  and replace jargon such as "Gallery root" and "HTTPS Live Push"
 
 ## 0.13.2 — 2026-11-27
 

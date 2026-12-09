@@ -48,7 +48,7 @@ async function editLink(item: GalleryPublicLink) {
 	api.fetchPublicLinks.mockResolvedValue({ items: [item], presets: { presentation, proofing } })
 	api.savePublicLink.mockResolvedValue(item)
 	const wrapper = shallowMount(PublicLinkManager, {
-		props: { gallery: { id: 3, status: 'published', purpose: 'proofing' } as Gallery, settings: createDefaultGallerySettings() },
+		props: { gallery: { id: 3, status: 'published', purpose: 'proofing', source: { type: 'folder', folderId: 1, displayPath: '/Photos/Client', state: 'readable' }, availableCapabilities: {} } as unknown as Gallery, settings: createDefaultGallerySettings() },
 		global: { renderStubDefaultSlot: true },
 	})
 	await flushPromises()

@@ -1,3 +1,4 @@
+import { confirmAction } from '../services/confirmAction.ts'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { t } from '@nextcloud/l10n'
 import { ref } from 'vue'
@@ -41,7 +42,12 @@ export function useGalleryPresets(options: GalleryPresetOptions) {
 
 	async function applySelectedPreset(): Promise<void> {
 		if (selectedPresetId.value === null) return
-		if (options.dirty.value && !window.confirm(t('proofing_gallery', 'Apply the preset and discard unsaved changes?'))) return
+		if (options.dirty.value && !await confirmAction({
+			name: t('proofing_gallery', 'Apply the preset?'),
+			message: t('proofing_gallery', 'Your unsaved changes are replaced by the preset’s settings.'),
+			confirmLabel: t('proofing_gallery', 'Apply preset'),
+			destructive: true,
+		})) return
 		await withSaving(async () => {
 			const gallery = await applyPreset(selectedPresetId.value!, options.gallery().id)
 			options.resetDraft(gallery)
@@ -73,7 +79,12 @@ export function useGalleryPresets(options: GalleryPresetOptions) {
 	}
 
 	async function removeSelectedPreset(): Promise<void> {
-		if (selectedPresetId.value === null || !window.confirm(t('proofing_gallery', 'Delete this preset? Existing galleries will not change.'))) return
+		if (selectedPresetId.value === null || !await confirmAction({
+			name: t('proofing_gallery', 'Delete this preset?'),
+			message: t('proofing_gallery', 'Galleries that already use it keep their settings.'),
+			confirmLabel: t('proofing_gallery', 'Delete preset'),
+			destructive: true,
+		})) return
 		await withSaving(async () => {
 			await deletePreset(selectedPresetId.value!)
 			presets.value = presets.value.filter(preset => preset.id !== selectedPresetId.value)

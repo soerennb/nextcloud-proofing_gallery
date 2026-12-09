@@ -14,7 +14,6 @@ import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import GalleryList from './components/GalleryList.vue'
-import StudioThemeSwitch from './components/StudioThemeSwitch.vue'
 import { useStudioTheme } from './composables/useStudioTheme.ts'
 import { useGalleryMediaCounts } from './composables/useGalleryMediaCounts.ts'
 import { requestLifetime } from './services/requestLifetime.ts'
@@ -30,7 +29,7 @@ const GallerySettings = defineAsyncComponent(() => import('./components/GalleryS
 const HelpView = defineAsyncComponent(() => import('./components/HelpView.vue'))
 const GalleryCoverDialog = defineAsyncComponent(() => import('./components/GalleryCoverDialog.vue'))
 const SharingModal = defineAsyncComponent(() => import('./components/SharingModal.vue'))
-const { preference: studioTheme } = useStudioTheme()
+useStudioTheme()
 
 const galleries = ref<GalleryListItem[]>([])
 const loading = ref(true)
@@ -182,7 +181,7 @@ async function saveBeforeNavigation(galleryId: number | null, request: number, p
 	const saved = await galleryEditor.value.flushSave()
 	if (!saved && request === routeRequest && previousRoute) {
 		history.replaceState(null, '', previousRoute)
-		notify('error', t('proofing_gallery', 'Settings could not be saved.')).catch(() => {})
+		notify('error', t('proofing_gallery', 'Your last change could not be saved, so you stayed on this gallery. Check your connection and try again.')).catch(() => {})
 	}
 	return saved
 }
@@ -275,14 +274,29 @@ function updateRestoredGallery(gallery: Gallery) {
 	else void load()
 }
 
+async function notifyUndo(message: string, onUndo: () => void) {
+	const dialogs = await import('@nextcloud/dialogs')
+	dialogs.showUndo(message, onUndo)
+}
+
+/**
+ * Archiving is reversible, so it acts at once and offers undo instead of asking first.
+ *
+ * @param ids Galleries that were just archived
+ */
+async function undoArchive(ids: number[]) {
+	const results = await Promise.allSettled(ids.map(id => restoreGallery(id)))
+	const failed = results.filter(result => result.status === 'rejected').length
+	if (failed > 0) notify('error', n('proofing_gallery', '%n gallery could not be restored.', '%n galleries could not be restored.', failed)).catch(() => {})
+	else notify('success', t('proofing_gallery', 'Archiving undone.')).catch(() => {})
+	if (!archived.value) void load()
+}
+
 async function archive(gallery: GalleryListItem) {
-	if (!window.confirm(t('proofing_gallery', 'Archive “{title}”? Its public link will stop working until the gallery is restored.', { title: gallery.title }))) {
-		return
-	}
 	try {
 		await archiveGallery(gallery.id)
 		galleries.value = galleries.value.filter(item => item.id !== gallery.id)
-		notify('success', t('proofing_gallery', 'Gallery archived.')).catch(() => {})
+		notifyUndo(t('proofing_gallery', '“{title}” archived. Its client links are paused until you restore it.', { title: gallery.title }), () => { void undoArchive([gallery.id]) }).catch(() => {})
 	} catch {
 		notify('error', t('proofing_gallery', 'The gallery could not be archived.')).catch(() => {})
 	}
@@ -305,7 +319,6 @@ async function bulkArchiveOrRestore() {
 	const ids = [...selectedIds.value]
 	if (ids.length === 0) return
 	const restoring = archived.value
-	if (!restoring && !window.confirm(n('proofing_gallery', 'Archive %n gallery? Its public links stop working until it is restored.', 'Archive %n galleries? Their public links stop working until they are restored.', ids.length))) return
 	bulkBusy.value = true
 	const results = await Promise.allSettled(ids.map(id => restoring ? restoreGallery(id) : archiveGallery(id)))
 	bulkBusy.value = false
@@ -314,10 +327,9 @@ async function bulkArchiveOrRestore() {
 	selectedIds.value = ids.filter(id => !done.includes(id))
 	const failed = ids.length - done.length
 	if (failed > 0) notify('error', n('proofing_gallery', '%n gallery could not be changed.', '%n galleries could not be changed.', failed)).catch(() => {})
+	else if (restoring) notify('success', n('proofing_gallery', '%n gallery restored.', '%n galleries restored.', done.length)).catch(() => {})
 	else {
-		notify('success', restoring
-			? n('proofing_gallery', '%n gallery restored.', '%n galleries restored.', done.length)
-			: n('proofing_gallery', '%n gallery archived.', '%n galleries archived.', done.length)).catch(() => {})
+		notifyUndo(n('proofing_gallery', '%n gallery archived. Its client links are paused until you restore it.', '%n galleries archived. Their client links are paused until you restore them.', done.length), () => { void undoArchive(done) }).catch(() => {})
 	}
 }
 
@@ -364,7 +376,6 @@ function onMobileViewportChange(event: MediaQueryListEvent) {
 			<template #list>
 				<li class="studio-brand">
 					<div><strong>{{ t('proofing_gallery', 'Proofing Gallery') }}</strong></div>
-					<StudioThemeSwitch v-model="studioTheme" />
 				</li>
 				<li class="gallery-nav__entry">
 					<button
@@ -549,7 +560,7 @@ function onMobileViewportChange(event: MediaQueryListEvent) {
 						<NcButton variant="tertiary" @click="selectedIds = []">
 							{{ t('proofing_gallery', 'Clear selection') }}
 						</NcButton>
-						<NcButton variant="primary" :disabled="bulkBusy" @click="bulkArchiveOrRestore">
+						<NcButton :variant="archived ? 'primary' : 'secondary'" :disabled="bulkBusy" @click="bulkArchiveOrRestore">
 							{{ archived ? t('proofing_gallery', 'Restore selected') : t('proofing_gallery', 'Archive selected') }}
 						</NcButton>
 					</div>
@@ -572,9 +583,9 @@ function onMobileViewportChange(event: MediaQueryListEvent) {
 					v-else-if="search || activeFilterCount"
 					:name="t('proofing_gallery', 'No matching galleries')"
 					:description="search ? t('proofing_gallery', 'Try another title.') : t('proofing_gallery', 'No gallery matches the selected filters.')">
-					<template v-if="activeFilterCount" #action>
-						<NcButton @click="resetFilters">
-							{{ t('proofing_gallery', 'Reset filters') }}
+					<template #action>
+						<NcButton @click="search = ''; resetFilters()">
+							{{ activeFilterCount && search ? t('proofing_gallery', 'Clear search and filters') : search ? t('proofing_gallery', 'Clear search') : t('proofing_gallery', 'Reset filters') }}
 						</NcButton>
 					</template>
 				</NcEmptyContent>

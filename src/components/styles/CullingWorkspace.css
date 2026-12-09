@@ -8,8 +8,6 @@
 
 .culling-header p:last-child { max-width: 720px; margin-top: 7px; color: var(--color-text-maxcontrast); }
 
-.culling-header__eyebrow { margin-bottom: 5px !important; color: var(--color-primary-element); font-size: 10px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
-
 .culling-progress { display: grid; min-width: 150px; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 12px; }
 
 .culling-progress strong { font-size: 26px; }
@@ -46,9 +44,9 @@
 
 .guest-signal header p, .guest-signal header h3 { margin: 0; }
 
-.guest-signal header p { color: #7b5bec; font-size: 11px; font-weight: 850; letter-spacing: .1em; text-transform: uppercase; }
+.guest-signal header p { margin-top: 4px; color: var(--color-text-maxcontrast); font-size: 13px; }
 
-.guest-signal header h3 { font-size: 25px; }
+.guest-signal header h3 { font: var(--studio-type-section); }
 
 .guest-signal__summary { flex-wrap: wrap; padding: 12px; border-radius: 9px; background: var(--color-background-hover); }
 
@@ -96,9 +94,9 @@
 
 .xmp-sync header p, .xmp-sync header h3, .xmp-sync__merge p, .xmp-sync__notice { margin: 0; }
 
-.xmp-sync header p { color: var(--color-primary-element); font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+.xmp-sync header p { margin-top: 4px; color: var(--color-text-maxcontrast); font-size: 13px; }
 
-.xmp-sync header h3 { font-size: 25px; }
+.xmp-sync header h3 { font: var(--studio-type-section); }
 
 .xmp-sync__summary { flex-wrap: wrap; padding: 12px; border-radius: 9px; background: var(--color-background-hover); }
 
@@ -336,8 +334,6 @@ kbd { padding: 2px 6px; border: 1px solid var(--color-border-maxcontrast); borde
 .culling-header h2 { overflow: hidden; font-size: 17px; letter-spacing: -.01em; text-overflow: ellipsis; white-space: nowrap; }
 
 .culling-header h2 { color: #f5f7fa; }
-
-.culling-header__eyebrow { margin-bottom: 2px !important; color: #969ba8; font-size: 9px; }
 
 .culling-back { --btn-accent: var(--color-primary-element, #627dff); display: grid; width: 38px; height: 38px; flex: 0 0 auto; place-items: center; border: 1px solid #3c404a; border-radius: 8px; background: #202329; color: #f5f7fa; font-size: 20px; cursor: pointer; transition: border-color 120ms ease, background 120ms ease, color 120ms ease; }
 

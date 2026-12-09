@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { confirmAction } from '../services/confirmAction.ts'
+import { confirmEventDelivery } from '../services/eventDeliveryConfirm.ts'
 import { showError, showSuccess } from '@nextcloud/dialogs'
-import { t } from '@nextcloud/l10n'
+import { n, t } from '@nextcloud/l10n'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
@@ -73,7 +75,7 @@ const readinessLabels: Record<string, string> = {
 	folders_classified: t('proofing_gallery', 'Folder visibility is assigned'),
 	private_deliveries: t('proofing_gallery', 'At least one private delivery has a recipient'),
 	recipient_contacts: t('proofing_gallery', 'Every invitation has an email address'),
-	privacy_scopes: t('proofing_gallery', 'No folder scopes overlap'),
+	privacy_scopes: t('proofing_gallery', 'No client can see another client’s private folder'),
 }
 
 async function load() {
@@ -202,7 +204,11 @@ async function actOnWave(wave: EventWave, action: 'release' | 'retry' | 'cancel'
 async function exportStatus() { downloadEventBlob(await downloadEventStatus(props.gallery.id), 'event-recipient-status.csv') }
 async function downloadPins(wave: EventWave) { downloadEventBlob(await downloadEventPins(props.gallery.id, wave.id), `event-pins-${wave.id}.csv`) }
 async function applyDownloadPolicy() {
-	if (!window.confirm(t('proofing_gallery', 'Apply this download policy to all active event links?'))) return
+	if (!await confirmAction({
+		name: t('proofing_gallery', 'Apply downloads to every active link?'),
+		message: t('proofing_gallery', 'All active client links of this event switch to this download setting at once. Links that are already revoked stay unchanged.'),
+		confirmLabel: t('proofing_gallery', 'Apply to all links'),
+	})) return
 	operationBusy.value = true
 	try {
 		if (props.saveGallerySettings && !await props.saveGallerySettings()) {
@@ -332,16 +338,6 @@ async function persistGallerySettings(): Promise<boolean> {
 	return false
 }
 
-function confirmDelivery(releaseMode: EventSetup['delivery']['releaseMode']): boolean {
-	const count = validRecipients.value.length
-	const message = releaseMode === 'now'
-		? t('proofing_gallery', 'Create {count} private client links and release them now?', { count })
-		: releaseMode === 'schedule'
-			? t('proofing_gallery', 'Create a scheduled delivery for {count} recipients?', { count })
-			: t('proofing_gallery', 'Save a link draft for {count} recipients?', { count })
-	return window.confirm(`${message}\n\n${releaseTiming.value}\n${invitationEffect.value}`)
-}
-
 async function deliver() {
 	if (!setup.value || delivering.value) return
 	delivering.value = true
@@ -349,7 +345,7 @@ async function deliver() {
 		if (!await persist('delivery') || !await persistGallerySettings() || disposed) return
 		if (!setup.value.readiness.ready) { showError(t('proofing_gallery', 'Resolve the highlighted checks before creating links.')); return }
 		const releaseMode = setup.value.delivery.releaseMode
-		if (!confirmDelivery(releaseMode)) return
+		if (!await confirmEventDelivery(releaseMode, validRecipients.value.length, [releaseTiming.value, invitationEffect.value])) return
 		const result = await deliverEventSetup(props.gallery.id, setup.value.revision, crypto.randomUUID().replaceAll('-', ''))
 		emit('updated', result.gallery)
 		showSuccess(releaseMode === 'now' ? t('proofing_gallery', 'Client link creation started.') : t('proofing_gallery', 'Delivery round saved.'))
@@ -409,7 +405,7 @@ onBeforeUnmount(() => { disposed = true; operationRequests.dispose(); clearTimeo
 			<div class="event-task">
 				<section v-if="activeStep === 'photos'" aria-labelledby="event-photos-title">
 					<header>
-						<span>{{ t('proofing_gallery', 'Photo source') }}</span><h3 id="event-photos-title" tabindex="-1">
+						<h3 id="event-photos-title" tabindex="-1">
 							{{ t('proofing_gallery', 'Prepare the event photos') }}
 						</h3><p>{{ t('proofing_gallery', 'Use the selected Nextcloud source or upload an exported event folder. Subfolders are preserved.') }}</p>
 					</header>
@@ -438,7 +434,7 @@ onBeforeUnmount(() => { disposed = true; operationRequests.dispose(); clearTimeo
 
 				<section v-else-if="activeStep === 'visibility'" aria-labelledby="event-visibility-title">
 					<header>
-						<span>{{ t('proofing_gallery', 'Access map') }}</span><h3 id="event-visibility-title" tabindex="-1">
+						<h3 id="event-visibility-title" tabindex="-1">
 							{{ t('proofing_gallery', 'Organize folder access') }}
 						</h3><p>{{ t('proofing_gallery', 'Give every folder one clear audience. The colors remain visible throughout delivery.') }}</p>
 					</header>
@@ -515,7 +511,7 @@ onBeforeUnmount(() => { disposed = true; operationRequests.dispose(); clearTimeo
 
 				<section v-else-if="activeStep === 'recipients'" aria-labelledby="event-recipients-title">
 					<header>
-						<span>{{ t('proofing_gallery', 'Delivery ledger') }}</span><h3 id="event-recipients-title" tabindex="-1">
+						<h3 id="event-recipients-title" tabindex="-1">
 							{{ t('proofing_gallery', 'Recipients & links') }}
 						</h3><p>{{ t('proofing_gallery', 'Prepare the next delivery, inspect exact access, and manage released links in one place.') }}</p>
 					</header>
@@ -547,7 +543,7 @@ onBeforeUnmount(() => { disposed = true; operationRequests.dispose(); clearTimeo
 						</div>
 					</details>
 					<div class="task-actions">
-						<span>{{ t('proofing_gallery', '{count} client links prepared', { count: validRecipients.length }) }}</span><NcButton variant="primary" :disabled="saving || validRecipients.length === 0" @click="continueFrom('recipients')">
+						<span>{{ n('proofing_gallery', '%n client link prepared', '%n client links prepared', validRecipients.length) }}</span><NcButton variant="primary" :disabled="saving || validRecipients.length === 0" @click="continueFrom('recipients')">
 							{{ t('proofing_gallery', 'Choose delivery') }}
 						</NcButton>
 					</div>
@@ -555,7 +551,7 @@ onBeforeUnmount(() => { disposed = true; operationRequests.dispose(); clearTimeo
 
 				<section v-else-if="activeStep === 'delivery'" aria-labelledby="event-options-title">
 					<header>
-						<span>{{ t('proofing_gallery', 'Release console') }}</span><h3 id="event-options-title" tabindex="-1">
+						<h3 id="event-options-title" tabindex="-1">
 							{{ t('proofing_gallery', 'Protect, release, and monitor') }}
 						</h3><p>{{ t('proofing_gallery', 'Set this round once, resolve any blockers, then follow every link as it is created.') }}</p>
 					</header>
@@ -586,7 +582,7 @@ onBeforeUnmount(() => { disposed = true; operationRequests.dispose(); clearTimeo
 										:aria-label="t('proofing_gallery', 'Release time')">
 							</fieldset>
 						</div><aside class="release-summary">
-							<span>{{ t('proofing_gallery', 'Ready check') }}</span><strong>{{ validRecipients.length }} {{ t('proofing_gallery', 'client links') }}</strong><small>{{ t('proofing_gallery', '{count} of {capacity} available links', { count: validRecipients.length, capacity: setup.capacity }) }}</small><div class="readiness-checks">
+							<strong>{{ n('proofing_gallery', '%n client link ready', '%n client links ready', validRecipients.length) }}</strong><small>{{ t('proofing_gallery', '{count} of {capacity} available links', { count: validRecipients.length, capacity: setup.capacity }) }}</small><div class="readiness-checks">
 								<component :is="check.state === 'ready' ? 'div' : 'button'"
 									v-for="check in setup.readiness.checks"
 									:key="check.code"

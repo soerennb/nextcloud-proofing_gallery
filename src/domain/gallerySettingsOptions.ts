@@ -84,7 +84,7 @@ export const galleryPurposeLabels: Record<GalleryPurpose, string> = {
 	selection: t('proofing_gallery', 'Collect a selection'),
 	proofing: t('proofing_gallery', 'Review together'),
 	uploads: t('proofing_gallery', 'Receive files'),
-	custom: t('proofing_gallery', 'Custom workflow'),
+	custom: t('proofing_gallery', 'Custom setup'),
 }
 
 export const publicMetadataOptions = [
