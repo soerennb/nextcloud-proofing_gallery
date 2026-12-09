@@ -10,8 +10,6 @@ auto-merge after the required checks pass. Major updates require manual review;
 Ionic packages and Vitest packages each retain a coordinated major-update group.
 The seven-day cooldown applies to version updates, not security updates.
 
-Review dependency updates in the internal tree as well as public GitHub history
-before preparing a sanitized export, so an export cannot undo a merged update.
 For frontend runtime updates, verify gallery and culling layouts on desktop and
 at 390 px, including image reachability, filmstrips and reduced motion.
 

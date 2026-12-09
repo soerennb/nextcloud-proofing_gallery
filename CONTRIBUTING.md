@@ -36,6 +36,10 @@ Keep `docs/USER-GUIDE.md` synchronized with `docs/en/user-guide.md` and run
 
 ## Pull requests
 
+Work on a short-lived branch and open a pull request against `main`. The
+required `CI Gate` and `Workflow policy` checks must pass before merging; squash
+merging keeps `main` readable. Releases follow [docs/RELEASING.md](docs/RELEASING.md).
+
 Keep commits focused and use a clear imperative subject. Explain user-visible
 behavior, security or privacy impact, compatibility, and validation. Update the
 English and German guide together when user or administrator behavior changes.

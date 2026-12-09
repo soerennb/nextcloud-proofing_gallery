@@ -116,7 +116,7 @@ make verify-package
 The reproducible unsigned artifact is written to
 `build/artifacts/appstore/proofing_gallery.tar.gz`. Signing credentials are
 deliberately not stored in this repository. Maintainers should follow the
-[App Store publishing runbook](docs/APPSTORE-PUBLISHING.md) for certificate
+[release runbook](docs/RELEASING.md) for certificate
 registration, signed package verification, and protected release automation.
 
 ### Install a GitHub release
@@ -145,11 +145,10 @@ Nextcloud App Store.
 - [English administrator guide](docs/en/admin-guide.md)
 - [German administrator guide](docs/de/administrationshandbuch.md)
 - [Development guide](docs/DEVELOPMENT.md)
-- [App Store publishing](docs/APPSTORE-PUBLISHING.md)
+- [Releasing](docs/RELEASING.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Operations](docs/OPERATIONS.md)
 - [Privacy and security](docs/PRIVACY.md)
-- [GitHub repository setup](docs/GITHUB-SETUP.md)
 
 The user guide is available through **Help** in the app. The administrator guide
 is embedded in the Proofing Gallery administration settings. Both are built

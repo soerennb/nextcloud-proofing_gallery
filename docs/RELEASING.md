@@ -1,4 +1,43 @@
-# Nextcloud App Store publishing
+# Releasing Proofing Gallery
+
+This runbook covers the one-time GitHub setup, the App Store signing setup and
+every stable release. Day-to-day contribution steps are in
+[CONTRIBUTING.md](../CONTRIBUTING.md).
+
+## Repository settings
+
+1. Set the description to “Branded client galleries and collaborative photo
+   proofing for Nextcloud”, the website to
+   `https://soerennb.github.io/nextcloud-proofing_gallery/`, and add topics
+   `nextcloud`, `gallery`, `photography`, `proofing`, and `vue`.
+2. Enable Issues and Discussions and disable the wiki.
+3. Under Pages, select **GitHub Actions** as the build and deployment source.
+4. Under Actions → General, set the default workflow token to read-only. Allow
+   only selected actions, permit GitHub-owned and verified actions plus the
+   explicitly listed third-party actions used by the workflows, and require
+   every action to be pinned to a full-length commit SHA. The repository script
+   configures this policy and the workflow-policy check audits workflow changes.
+5. Enable Dependabot alerts and security updates, secret scanning, push
+   protection, code scanning, and private vulnerability reporting.
+6. Create a `release` environment with `soerennb` as required reviewer. Allow
+   only tags matching `v*.*.*`; do not enable “prevent self-review” for this
+   single-maintainer repository. Add `APP_PRIVATE_KEY`, `APP_PUBLIC_CRT`, and
+   `APPSTORE_TOKEN` as environment secrets only after completing the
+   [App Store certificate bootstrap](#one-time-certificate-bootstrap).
+
+## Rulesets
+
+Protect `main` with an active branch ruleset that blocks deletion and force
+pushes and requires the `CI Gate` and `Workflow policy` status checks. Every
+change, including dependency updates, goes through a pull request. The
+`Workflow policy` check inspects changed workflow and action files as data and
+runs with read-only permissions; review workflow changes before merging them
+because both checks run the workflow definition from the pull request.
+
+Create a second active tag ruleset for `refs/tags/v*` that blocks update and
+deletion. Create release tags only after the version commit is on `main`.
+
+## App Store signing
 
 Proofing Gallery uses two related signatures for App Store releases:
 
@@ -11,7 +50,7 @@ The private key is release infrastructure. Never commit it, paste it into an
 issue, print it in CI logs, or share it between maintainers. Designate one
 release manager and keep an encrypted recovery copy outside GitHub.
 
-## One-time certificate bootstrap
+### One-time certificate bootstrap
 
 The App Store account must exist, and the email address of the GitHub account
 submitting the request must be visible in its public profile. The public source
@@ -49,7 +88,7 @@ Back up the key and certificate in encrypted offline storage before continuing.
 GitHub environment secrets cannot be exported later and are not a recovery
 backup.
 
-## Register the app ID
+### Register the app ID
 
 Create the ownership signature without a trailing newline:
 
@@ -65,7 +104,7 @@ signature. Registering a replacement certificate later invalidates and removes
 the releases signed with the old certificate, so certificate rotation is a
 manual recovery operation rather than a regular release step.
 
-## Protected GitHub environment
+### Protected GitHub environment
 
 Keep the existing `release` environment restricted to a required reviewer and
 stable tags matching `v*.*.*`. Add these environment secrets through GitHub's
@@ -150,8 +189,7 @@ contain one `proofing_gallery` directory, remain below 20 MiB, and contain both
 2. Review the App Store metadata against the current UI and guides, then align
    `appinfo/info.xml`, `package.json`, and `package-lock.json`; update the
    changelog and run all release gates.
-3. Create the annotated tag from sanitized public `main` and push it to the
-   public repository.
+3. Create the annotated tag from `main` and push it.
 4. Approve the protected environment only after validation, the nine-target
    compatibility matrix, latest-stable upgrades on all three databases with
    absent/disabled/enabled administrative rating choices, and recovery pass.
