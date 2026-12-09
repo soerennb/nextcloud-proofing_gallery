@@ -372,6 +372,8 @@ export interface GalleryListItem {
 	coverFileId?: number | null
 	revision?: number
 	lifecycleNextAt: number | null
+	shareToken?: string | null
+	linkExpiresAt?: string | null
 	mediaSummary: Gallery['mediaSummary']
 	permissions: Gallery['permissions']
 	attention?: GalleryAttention | null

@@ -14,8 +14,8 @@ Nextcloud-Administration einschränken.
    und kuratierte Sammlungen bleiben dort verfügbar, wo sie sinnvoll sind.
    Auslieferung, Präsentation, Auswahl und Korrektur können außerdem private
    Links aus Event-Ordnern erzeugen.
-4. Prüfe Quelle und Medienanzahl, bevor du die Auslieferung konfigurierst. Ein
-   Empfangsprojekt beginnt mit genau einer moderierten Upload-Inbox und kann
+4. Prüfe Quelle und Medienanzahl, bevor du die Auslieferung konfigurierst.
+   Eine Empfangsgalerie beginnt mit genau einer moderierten Upload-Inbox und kann
    weder Sammlungen noch Event-Auslieferung verwenden.
 
 Eine Ordnergalerie verweist auf einen vorhandenen Ordner. Eine Sammlung fasst
@@ -25,7 +25,7 @@ können keine Gast-Uploads empfangen.
 Der Assistent hält drei Entscheidungen getrennt: Der Zweck beschreibt den
 Arbeitsablauf, der Galeriemodus ist **Präsentation** oder **Proofing**, und der
 Auslieferungsmodus ist **Standard** oder **Event**. Event-Auslieferung gibt es
-für Auslieferung, Präsentation, Auswahl und Korrektur; Empfangsprojekte haben
+für Auslieferung, Präsentation, Auswahl und Korrektur; Empfangsgalerien haben
 nur einen moderierten Upload-Eingang und unterstützen weder Sammlungen noch
 Event-Auslieferung.
 
@@ -66,8 +66,8 @@ nicht angezeigt werden darf; Cursor für diese Sortierung sind verschlüsselt.
 
 Für Einschulungen, Sportveranstaltungen und andere Aufträge mit vielen
 Empfängern liegen gemeinsame Fotos und die Fotos jedes Teilnehmers in getrennten
-Unterordnern eines Projektordners. Wähle beim Erstellen **Private Links aus
-Event-Ordnern**. Das Projekt öffnet direkt die Event-Auslieferung; eine
+Unterordnern eines Galerieordners. Wähle beim Erstellen **Private Links aus
+Event-Ordnern**. Die Galerie öffnet direkt die Event-Auslieferung; eine
 separate Veröffentlichung ist nicht nötig.
 
 Arbeite die vier Aufgaben **Fotos**, **Zugriff**, **Empfänger** und
@@ -99,11 +99,11 @@ enthält nur gemeinsame Ordner, zugewiesene Gruppenordner und genau den privaten
 Ordner des Empfängers. Fehlgeschlagene Empfänger können nach einer erfolgreichen
 Auslieferung einzeln wiederholt werden.
 
-## Projekt bearbeiten
+## Galerie bearbeiten
 
 Der Arbeitsbereich ist nach Aufgaben gegliedert:
 
-- **Übersicht** beginnt mit der Projektphase, dem Kundenlink und den offenen
+- **Übersicht** beginnt mit der Galeriephase, dem Kundenlink und den offenen
   Kundenergebnissen, gefolgt von Quelle, Zweck und Medienübersicht.
 - **Fotos** verwaltet Ordnerinhalt, Uploads, Metadaten und Sammlungen.
   **Fotos sichten** wechselt in den Sichtungsmodus mit Bewertungen, Picks,
@@ -122,12 +122,12 @@ Der Arbeitsbereich ist nach Aufgaben gegliedert:
   Export und Löschung der Daten unter Datenschutz sind verfügbar, sobald die
   Galerie archiviert ist.
 
-Galeriekarten zeigen die Projektphase (Entwurf, In Vorbereitung, Beim Kunden,
+Galeriekarten zeigen die Galeriephase (Entwurf, In Vorbereitung, Beim Kunden,
 Kunde hat geantwortet, Abgeschlossen) und was auf dich wartet: offene
 Auswahlen, zu prüfende Uploads, eingereichte oder überfällige Prüfrunden und
 Links, die innerhalb einer Woche ablaufen. **Braucht Aufmerksamkeit** in der
-Navigation listet genau diese Projekte; das Badge zählt sie. Abgeschlossene und
-archivierte Projekte erscheinen dort nie.
+Navigation listet genau diese Galerien; das Badge zählt sie. Abgeschlossene und
+archivierte Galerien erscheinen dort nie.
 
 Galeriekarten und **Übersicht → Galerieinhalt** zeigen getrennte Bild- und
 Videozahlen einschließlich aller Unterordner. Es zählen nur unterstützte, lesbare
@@ -205,13 +205,13 @@ werden übernommene Einstellungen des bisherigen Hauptlinks festgeschrieben.
 Zusätzliche Links behalten eigene Rechte;
 Admin- und Galeriesperren gelten weiterhin für jeden Link.
 
-Neue Projekte für gemeinsame Reviews starten im Proofing-Modus mit
+Neue Galerien für gemeinsame Reviews starten im Proofing-Modus mit
 Sternebewertungen und Auswahl oder Ablehnung. Unter **Prüfung → Prüfung
 konfigurieren** kannst du die Funktionen einstellen. Gesperrte Schalter erklären
 den Grund. Die Administration kann **Sternebewertungen und Auswahl oder
 Ablehnung durch Kunden** in den Einstellungen von Proofing Gallery freigeben.
 Prüfe zusätzlich die Rechte des verwendeten Links unter **Teilen**.
-Bestehende Projekte behalten ihren Modus; bei Bedarf unter **Übersicht → Galeriemodus**
+Bestehende Galerien behalten ihren Modus; bei Bedarf unter **Übersicht → Galeriemodus**
 auf Proofing umstellen. CSV-Exporte bieten nur freigegebene Bewertungsspalten an;
 Dateilisten funktionieren auch bei gesperrten Kundenbewertungen.
 

@@ -18,6 +18,8 @@ already run 0.13.2 apply the new guest-upload link migration.
   limits and sharing, status and domains, and documentation
 - select several galleries to archive or restore them together, and open
   review, design or data export directly from a gallery's menu
+- copy or open a gallery's client link from the gallery list and see when
+  the link expires
 - load the studio typefaces reliably and focus the title when setting up a
   new gallery
 - close gallery menus on navigation, keep the layout steady when a scrollbar

@@ -172,7 +172,7 @@ confuse these operations with general Files or Photos searches.
 
 ### Event delivery administration
 
-Event projects use one source folder with explicit shared, group, private, or
+Event galleries use one source folder with explicit shared, group, private, or
 not-delivered subfolder roles. The owner prepares recipients in the ledger and
 publishes a release wave. Each generated link is restricted to the shared roots,
 the recipient's group roots, and exactly one private root. Recipient email

@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { t } from '@nextcloud/l10n'
+import { generateUrl } from '@nextcloud/router'
 import { galleryMediaCountLabel } from '../domain/galleryMediaCounts.ts'
 import CheckIcon from 'vue-material-design-icons/Check.vue'
 import ImageMultipleIcon from 'vue-material-design-icons/ImageMultiple.vue'
 import { ownerCoverPreviewUrl } from '../services/galleryCoverPreview.ts'
 import type { GalleryListItem } from '../types.ts'
 import GalleryActionsMenu from './GalleryActionsMenu.vue'
-import { formatDate } from '../domain/dateFormat.ts'
+import { formatDate, toDate } from '../domain/dateFormat.ts'
 import type { AttentionItem } from '../domain/galleryPhase.ts'
 import { attentionItems, clientActivityLabel, galleryPhase, galleryPhaseLabel } from '../domain/galleryPhase.ts'
 
@@ -21,6 +22,7 @@ const emit = defineEmits<{
 	cover: [gallery: GalleryListItem]
 	open: [gallery: GalleryListItem, workspace: string]
 	'toggle-select': [gallery: GalleryListItem, selected: boolean]
+	'copy-link': [url: string]
 }>()
 
 function isSelected(gallery: GalleryListItem): boolean {
@@ -32,6 +34,18 @@ const retries = ref<Record<number, number>>({})
 
 function formattedDate(timestamp: number): string {
 	return formatDate(timestamp)
+}
+
+function clientUrl(gallery: GalleryListItem): string {
+	return gallery.shareToken ? `${window.location.origin}${generateUrl('/s/{token}', { token: gallery.shareToken })}` : ''
+}
+
+function linkExpiry(gallery: GalleryListItem): { label: string, tone: 'expired' | 'soon' | 'normal' } | null {
+	const date = toDate(gallery.linkExpiresAt)
+	if (!date || !gallery.linkExpiresAt) return null
+	const days = (date.getTime() - Date.now()) / 86_400_000
+	if (days < 0) return { label: t('proofing_gallery', 'Link expired {date}', { date: formatDate(gallery.linkExpiresAt) }), tone: 'expired' }
+	return { label: t('proofing_gallery', 'Link until {date}', { date: formatDate(gallery.linkExpiresAt) }), tone: days <= 7 ? 'soon' : 'normal' }
 }
 
 function previewUrl(gallery: GalleryListItem): string {
@@ -95,12 +109,26 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 							: t('proofing_gallery', 'Presentation') }}
 					</small>
 					<small v-if="!gallery.attention?.needsAttention && clientActivityLabel(gallery.attention)" class="gallery-row__activity">{{ clientActivityLabel(gallery.attention) }}</small>
+					<small v-if="linkExpiry(gallery) && !(gallery.attention?.needsAttention && linkExpiry(gallery)?.tone !== 'normal')" class="gallery-row__expiry" :data-tone="linkExpiry(gallery)?.tone">{{ linkExpiry(gallery)?.label }}</small>
 				</span>
 				<span class="gallery-row__date">{{ formattedDate(gallery.updatedAt) }}</span>
 			</button>
 			<GalleryActionsMenu
 				class="gallery-row__actions"
 				:label="t('proofing_gallery', 'Actions for {title}', { title: gallery.title })">
+				<button v-if="gallery.shareToken"
+					role="menuitem"
+					type="button"
+					@click="emit('copy-link', clientUrl(gallery))">
+					{{ t('proofing_gallery', 'Copy client link') }}
+				</button>
+				<a v-if="gallery.shareToken"
+					role="menuitem"
+					:href="clientUrl(gallery)"
+					target="_blank"
+					rel="noopener noreferrer">
+					{{ t('proofing_gallery', 'Open as client') }}
+				</a>
 				<button v-if="!archived && gallery.mode === 'collaboration' && gallery.status === 'published' && gallery.permissions.role === 'owner'"
 					role="menuitem"
 					type="button"
@@ -433,5 +461,21 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 
 .gallery-list--grid .gallery-row--selected {
 	border-color: var(--studio-accent, var(--color-primary-element));
+}
+
+.gallery-row__expiry {
+	display: block;
+	margin-top: 2px;
+	font-size: 12px;
+}
+
+.gallery-row__expiry[data-tone='soon'] {
+	color: var(--color-text-warning, var(--color-warning-text));
+	font-weight: 600;
+}
+
+.gallery-row__expiry[data-tone='expired'] {
+	color: var(--color-text-error, var(--color-error-text));
+	font-weight: 600;
 }
 </style>

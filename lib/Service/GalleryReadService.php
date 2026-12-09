@@ -24,6 +24,7 @@ final class GalleryReadService {
 		private GalleryMediaCountService $mediaCounts,
 		private \OCA\ProofingGallery\Db\GalleryMediaCountRepository $countRows,
 		private GalleryAttentionService $attention,
+		private \OCA\ProofingGallery\Db\PublicLinkMapper $links,
 	) {
 	}
 
@@ -82,13 +83,17 @@ final class GalleryReadService {
 		$summaries = $this->summaryRows->findMany($ids);
 		$countRows = $this->countRows->findMany($ids);
 		$attention = $this->attention->summaries($ids);
-		$items = array_map(function (Gallery $gallery) use ($userUid, $page, $summaries, $countRows, $attention): array {
+		$primaryShares = $this->links->primaryShareIds($ids);
+		$expirations = $this->links->shareExpirations(array_values($primaryShares));
+		$items = array_map(function (Gallery $gallery) use ($userUid, $page, $summaries, $countRows, $attention, $primaryShares, $expirations): array {
 			$id = (int)$gallery->getId();
 			$role = $gallery->getOwnerUid() === $userUid ? 'owner' : ($page['roles'][$id] ?? 'viewer');
 			$summary = $summaries[$id] ?? null;
 			$count = $countRows[$id] ?? null;
 			if ($count === null || in_array($count['state'], ['pending', 'updating', 'error'], true)) $this->mediaCounts->queue($id);
 			$presentation = GallerySettings::fromArray(json_decode($gallery->getSettings(), true, flags: JSON_THROW_ON_ERROR))->presentation;
+			$published = $gallery->getStatus() === 'published';
+			$expiration = isset($primaryShares[$id]) ? ($expirations[$primaryShares[$id]] ?? null) : null;
 			return [
 				'id' => $id,
 				'title' => $gallery->getTitle(),
@@ -104,6 +109,8 @@ final class GalleryReadService {
 				'heroFileId' => $presentation->heroFileId,
 				'coverFileId' => $presentation->coverFileId,
 				'lifecycleNextAt' => $gallery->getLifecycleNextAt(),
+				'shareToken' => $published && $role === 'owner' ? $gallery->getShareToken() : null,
+				'linkExpiresAt' => $published && $expiration !== null ? substr($expiration, 0, 10) : null,
 				'mediaSummary' => [
 					...GalleryMediaCountService::present($count),
 					'coverFileId' => isset($summary['cover_file_id']) ? (int)$summary['cover_file_id'] : null,

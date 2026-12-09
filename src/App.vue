@@ -85,6 +85,15 @@ function showArchive(value: boolean) {
 	if (mobileViewport.value) emit('toggle-navigation', { open: false })
 }
 
+async function copyLink(url: string) {
+	try {
+		await navigator.clipboard.writeText(url)
+		notify('success', t('proofing_gallery', 'Client link copied')).catch(() => {})
+	} catch {
+		notify('error', t('proofing_gallery', 'The link could not be copied.')).catch(() => {})
+	}
+}
+
 async function notify(kind: 'error' | 'success', message: string) {
 	const dialogs = await import('@nextcloud/dialogs')
 	if (kind === 'error') dialogs.showError(message)
@@ -526,7 +535,8 @@ function onMobileViewportChange(event: MediaQueryListEvent) {
 						@archive="archive"
 						@restore="restore"
 						@open="(gallery, workspace) => selectGallery(gallery, workspace)"
-						@toggle-select="toggleSelected" />
+						@toggle-select="toggleSelected"
+						@copy-link="copyLink" />
 
 					<div v-if="selectedIds.length"
 						class="bulk-bar"

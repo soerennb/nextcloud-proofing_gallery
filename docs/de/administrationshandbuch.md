@@ -175,7 +175,7 @@ nicht mit allgemeinen Suchen in Files oder Photos verwechselt.
 
 ### Administration der Event-Auslieferung
 
-Event-Projekte verwenden einen Projektordner mit ausdrücklich markierten
+Event-Galerien verwenden einen Quellordner mit ausdrücklich markierten
 Unterordnern für alle, Gruppen, private Empfänger oder „nicht ausliefern“. Im
 Empfänger-Ledger werden Empfänger vorbereitet und anschließend in einer Welle
 freigegeben. Jeder erzeugte Link enthält gemeinsame Ordner, die Gruppenordner
