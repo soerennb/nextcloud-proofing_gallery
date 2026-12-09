@@ -4,7 +4,7 @@ Proofing Gallery provides an authenticated provisioning and JPEG upload API. The
 
 ## Create a gallery from the owner interface
 
-Choose **New project → Fotobox**, enter an event title, select a writable parent folder and a starting design, then choose **Create and publish**. Optional access settings specify a gallery password and expiration date. Nextcloud can require either setting. The new empty gallery is immediately public and shows a waiting state. Copy its public link or copy/download the connection JSON for the kiosk integration. Account credentials and gallery passwords are not included in that JSON.
+Choose **New gallery → Fotobox**, enter an event title, select a writable parent folder and a starting design, then choose **Create and publish**. Optional access settings specify a gallery password and expiration date. Nextcloud can require either setting. The new empty gallery is immediately public and shows a waiting state. Copy its public link or copy/download the connection JSON for the kiosk integration. Account credentials and gallery passwords are not included in that JSON.
 
 The API and this dialog run the same provisioning workflow. User preferences supply a default parent folder and design. Saved designs contribute presentation settings; the Fotobox workflow explicitly sets a shared standard delivery, direct folder listing, newest photos first, individual downloads where permitted, and disables guest uploads and collaboration. This is separate from the existing Event Delivery feature that distributes private recipient albums.
 

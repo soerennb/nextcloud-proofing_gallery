@@ -54,7 +54,7 @@ function changeNavigation(mode: LinkInheritanceMode) {
 			<label><span>{{ t('proofing_gallery', 'View mode') }}</span><select :value="navigation.viewMode"
 				:disabled="navigationMode === 'inherit' || multiRoot"
 				name="linkViewMode"
-				@change="viewMode = ($event.target as HTMLSelectElement).value as 'folder' | 'recursive'"><option value="folder">{{ t('proofing_gallery', 'Folder view') }}</option><option value="recursive">{{ t('proofing_gallery', 'Recursive') }}</option></select></label>
+				@change="viewMode = ($event.target as HTMLSelectElement).value as 'folder' | 'recursive'"><option value="folder">{{ t('proofing_gallery', 'Folder view') }}</option><option value="recursive">{{ t('proofing_gallery', 'All photos incl. subfolders') }}</option></select></label>
 			<label><span>{{ t('proofing_gallery', 'Folder grouping depth') }}</span><input :value="navigation.groupDepth"
 				:disabled="navigationMode === 'inherit'"
 				name="linkGroupDepth"
@@ -67,7 +67,11 @@ function changeNavigation(mode: LinkInheritanceMode) {
 </template>
 
 <style scoped>
-.link-access-fields { display: grid; gap: 12px; }
+.link-access-fields { display: grid; gap: 12px; min-width: 0; margin: 0; padding: 20px 0 0; border: 0; border-top: 1px solid var(--color-border); }
+
+.link-access-fields legend { float: inline-start; width: 100%; margin: 0; padding: 0; font-size: 16px; font-weight: 650; }
+
+.link-access-fields label > span { font-size: 12px; }
 
 .link-access-fields label { display: grid; min-width: 0; gap: 6px; }
 

@@ -12,9 +12,9 @@
 
 .admin-settings__header p, .admin-settings__header h2, .admin-settings__header span { margin: 0; }
 
-.admin-settings__header p { margin-bottom: 4px; color: var(--color-primary-element); font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.admin-settings__header h2 { font-size: 24px; font-weight: 650; letter-spacing: -.015em; }
 
-.admin-settings__header h2 { font-size: 30px; font-weight: 650; letter-spacing: -.025em; }
+.admin-settings .settings-section__name { font-size: 20px; font-weight: 650; letter-spacing: -.01em; }
 
 .admin-settings__header span { display: block; margin-top: 7px; color: var(--color-text-maxcontrast); }
 
@@ -70,6 +70,8 @@
 
 .admin-rollout__intro { justify-content: space-between; }
 
+.admin-rollout__intro > .button-vue { flex: none; }
+
 .admin-rollout__intro p, .admin-rollout__summary { margin: 3px 0; color: var(--color-text-maxcontrast); }
 
 .admin-rollout__toolbar { margin-top: 18px; }
@@ -90,7 +92,7 @@
 
 .admin-rollout__list small { color: var(--color-text-maxcontrast); }
 
-.admin-rollout__list em { color: var(--color-success); font-size: 12px; font-style: normal; }
+.admin-rollout__list em { color: var(--color-text-success); font-size: 12px; font-style: normal; }
 
 .admin-rollout__list .admin-rollout__unchanged { color: var(--color-text-maxcontrast); }
 

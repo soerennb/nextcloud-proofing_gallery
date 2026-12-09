@@ -18,6 +18,13 @@ const emit = defineEmits<{ close: []; created: [gallery: Gallery] }>()
 const purposeOrder: BuiltInGalleryPurpose[] = ['delivery', 'showcase', 'selection', 'proofing', 'uploads']
 const options = ref<ProjectCreationOptions>(fallbackProjectCreationOptions())
 const step = ref<1 | 2>(1)
+
+function focusSetupStep() {
+	if (step.value !== 2) return
+	const input = document.querySelector<HTMLInputElement>('#proofing-gallery-title')
+	input?.focus()
+	input?.select()
+}
 const kiosk = ref(false)
 const purpose = ref<BuiltInGalleryPurpose>('delivery')
 const defaultPurpose = ref<BuiltInGalleryPurpose>('delivery')
@@ -64,7 +71,7 @@ const sourceChoices = computed(() => availableSources.value.map(id => ({
 	title: id === 'existing'
 		? (purpose.value === 'uploads' ? t('proofing_gallery', 'Existing inbox folder') : t('proofing_gallery', 'Existing photo folder'))
 		: id === 'new'
-			? (purpose.value === 'uploads' ? t('proofing_gallery', 'New upload inbox') : t('proofing_gallery', 'New project folder'))
+			? (purpose.value === 'uploads' ? t('proofing_gallery', 'New upload inbox') : t('proofing_gallery', 'New folder for this gallery'))
 			: t('proofing_gallery', 'Curated collection'),
 	description: id === 'existing'
 		? (purpose.value === 'uploads' ? t('proofing_gallery', 'Receive uploads in a folder that already exists.') : t('proofing_gallery', 'Use photos already stored in Nextcloud.'))
@@ -144,14 +151,14 @@ watch([purpose, deliveryMode], () => {
 		sourceMode.value = sources.includes(currentRecipe.defaults.sourceMode) ? currentRecipe.defaults.sourceMode : sources[0]
 		adjusted = true
 	}
-	if (adjusted) liveMessage.value = t('proofing_gallery', 'The setup was adjusted to match the selected project type.')
+	if (adjusted) liveMessage.value = t('proofing_gallery', 'The setup was adjusted to match the selected gallery type.')
 })
 
 async function chooseFolder(kind: 'source' | 'parent') {
 	try {
 		const nodes = await getFilePickerBuilder(kind === 'source'
-			? t('proofing_gallery', 'Choose the project folder')
-			: t('proofing_gallery', 'Choose where the project folder will be created'))
+			? t('proofing_gallery', 'Choose the photo folder')
+			: t('proofing_gallery', 'Choose where the new folder will be created'))
 			.setMultiSelect(false).allowDirectories().setType(FilePickerType.Choose)
 			.setCanPick(node => node.type === 'folder').build().pickNodes()
 		const folder = nodes[0]
@@ -232,7 +239,7 @@ function reset() {
 
 <template>
 	<NcDialog :open="show"
-		:name="kiosk && step === 2 ? t('proofing_gallery', 'Fotobox') : t('proofing_gallery', 'Create a gallery or project')"
+		:name="kiosk && step === 2 ? t('proofing_gallery', 'Fotobox') : t('proofing_gallery', 'New gallery')"
 		:is-form="!(kiosk && step === 2)"
 		size="large"
 		@submit.prevent="step === 2 && submit()"
@@ -256,10 +263,10 @@ function reset() {
 				<span :aria-current="step === 1 ? 'step' : undefined"><b>1</b>{{ t('proofing_gallery', 'Purpose') }}</span>
 				<span :aria-current="step === 2 ? 'step' : undefined"><b>2</b>{{ t('proofing_gallery', 'Set up') }}</span>
 			</div>
-			<Transition name="wizard-step" mode="out-in">
+			<Transition name="wizard-step" mode="out-in" @after-enter="focusSetupStep">
 				<div v-if="step === 1" key="purpose" class="purpose-step">
 					<header class="wizard-intro">
-						<h2>{{ t('proofing_gallery', 'What should happen with these photos?') }}</h2><p>{{ t('proofing_gallery', 'Your choice prepares the right tools. Everything can still be refined inside the project.') }}</p>
+						<h2>{{ t('proofing_gallery', 'What should happen with these photos?') }}</h2><p>{{ t('proofing_gallery', 'Your choice prepares the right tools. Everything can still be refined inside the gallery.') }}</p>
 					</header>
 					<div class="purpose-list">
 						<label v-for="option in purposeChoices" :key="option.id" :class="{ selected: !kiosk && purpose === option.id }"><input v-model="purpose"
@@ -304,11 +311,11 @@ function reset() {
 						class="folder-choice"
 						type="button"
 						@click="chooseFolder('source')">
-						<span><strong>{{ folderName || t('proofing_gallery', 'Choose project folder') }}</strong><small>{{ folderName ? t('proofing_gallery', 'Choose another folder') : t('proofing_gallery', 'Original files stay in this Nextcloud folder.') }}</small></span><b aria-hidden="true">→</b>
+						<span><strong>{{ folderName || t('proofing_gallery', 'Choose photo folder') }}</strong><small>{{ folderName ? t('proofing_gallery', 'Choose another folder') : t('proofing_gallery', 'Original files stay in this Nextcloud folder.') }}</small></span><b aria-hidden="true">→</b>
 					</button>
 					<div v-if="sourceMode === 'new'" class="new-folder-fields">
 						<button class="folder-choice" type="button" @click="chooseFolder('parent')">
-							<span><strong>{{ parentFolderName || t('proofing_gallery', 'Choose parent folder') }}</strong><small>{{ t('proofing_gallery', 'The new project folder will be created here.') }}</small></span><b aria-hidden="true">→</b>
+							<span><strong>{{ parentFolderName || t('proofing_gallery', 'Choose parent folder') }}</strong><small>{{ t('proofing_gallery', 'The new folder will be created here.') }}</small></span><b aria-hidden="true">→</b>
 						</button><NcTextField id="proofing-gallery-folder-name"
 							v-model="newFolderName"
 							:label="t('proofing_gallery', 'New folder name')"
@@ -318,7 +325,7 @@ function reset() {
 					<details class="design-options">
 						<summary>{{ t('proofing_gallery', 'Starting design') }}</summary>
 						<fieldset class="design-choice">
-							<label><span>{{ t('proofing_gallery', 'Design source') }}</span><select v-model="presetMode"><option value="inherit">{{ t('proofing_gallery', 'My default design') }}</option><option value="instance">{{ t('proofing_gallery', 'Studio default') }}</option><option v-if="presets.length" value="preset">{{ t('proofing_gallery', 'Choose a saved design') }}</option></select></label><label v-if="presetMode === 'preset'"><span>{{ t('proofing_gallery', 'Saved design') }}</span><select v-model.number="presetId" required><option :value="null" disabled>{{ t('proofing_gallery', 'Choose a design') }}</option><option v-for="preset in presets" :key="preset.id" :value="preset.id">{{ preset.name }}</option></select></label><label v-if="presetMode !== 'inherit'" class="remember-design"><input v-model="rememberPreset" type="checkbox">{{ t('proofing_gallery', 'Use this design for new projects') }}</label>
+							<label><span>{{ t('proofing_gallery', 'Design source') }}</span><select v-model="presetMode"><option value="inherit">{{ t('proofing_gallery', 'My default design') }}</option><option value="instance">{{ t('proofing_gallery', 'Studio default') }}</option><option v-if="presets.length" value="preset">{{ t('proofing_gallery', 'Choose a saved design') }}</option></select></label><label v-if="presetMode === 'preset'"><span>{{ t('proofing_gallery', 'Saved design') }}</span><select v-model.number="presetId" required><option :value="null" disabled>{{ t('proofing_gallery', 'Choose a design') }}</option><option v-for="preset in presets" :key="preset.id" :value="preset.id">{{ preset.name }}</option></select></label><label v-if="presetMode !== 'inherit'" class="remember-design"><input v-model="rememberPreset" type="checkbox">{{ t('proofing_gallery', 'Use this design for new galleries') }}</label>
 						</fieldset>
 					</details>
 					<dl class="project-summary">
@@ -349,7 +356,7 @@ function reset() {
 <style scoped>
 .project-wizard{--wizard-line:var(--studio-line,var(--color-border));--wizard-muted:var(--studio-muted,var(--color-text-maxcontrast));padding:0 32px 28px;color:var(--studio-ink,var(--color-main-text))}
 
-.wizard-policy-message{margin:0 0 14px;padding:10px 12px;border:1px solid var(--color-warning);border-radius:8px;background:var(--studio-surface-raised,var(--color-background-dark))}
+.wizard-policy-message{margin:0 0 14px;padding:10px 12px;border:1px solid var(--color-element-warning);border-radius:8px;background:var(--studio-surface-raised,var(--color-background-dark))}
 
 .wizard-progress{display:grid;grid-template-columns:1fr 1fr;margin-bottom:24px;border-bottom:1px solid var(--wizard-line);color:var(--wizard-muted)}
 
@@ -383,7 +390,7 @@ function reset() {
 
 .purpose-list strong{font-size:17px;letter-spacing:-.015em}
 
-.purpose-list small,.choice-grid small,.folder-choice small{color:var(--wizard-muted);font-size:13px;line-height:1.4}
+.purpose-list small,.choice-grid small,.folder-choice small{color:var(--wizard-muted);font-size:13px;font-weight:400;line-height:1.4}
 
 .purpose-arrow{color:var(--studio-accent,var(--color-primary-element));font-size:22px;opacity:0;transform:translateX(-5px);transition:opacity 180ms ease,transform 180ms ease}
 

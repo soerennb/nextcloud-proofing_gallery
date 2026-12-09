@@ -4,7 +4,7 @@
 
 .story-gallery__copy { max-width: 680px; }
 
-.story-gallery__copy p, .story-gallery__all > header p { margin: 0 0 14px; color: var(--gallery-text); font-family: Newsreader, Georgia, serif; font-size: clamp(32px, 5vw, 74px); font-weight: 400; letter-spacing: -.035em; line-height: .96; }
+.story-gallery__copy p, .story-gallery__all > header p { margin: 0 0 14px; color: var(--gallery-text); font-family: "Newsreader Variable", Georgia, serif; font-size: clamp(32px, 5vw, 74px); font-weight: 400; letter-spacing: -.035em; line-height: .96; }
 
 .story-gallery__copy div { max-width: 56ch; color: var(--gallery-muted); font-size: clamp(15px, 1.5vw, 19px); line-height: 1.65; white-space: pre-line; }
 

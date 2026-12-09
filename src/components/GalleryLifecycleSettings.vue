@@ -11,14 +11,14 @@ const lifecycle = defineModel<GallerySettings['lifecycle']>({ required: true })
 
 <template>
 	<fieldset class="automation-settings">
-		<legend>{{ t('proofing_gallery', 'Project automation') }}</legend>
+		<legend>{{ t('proofing_gallery', 'Gallery automation') }}</legend>
 		<NcCheckboxRadioSwitch v-model="lifecycle.enabled" type="switch">
 			{{ t('proofing_gallery', 'Automatically revoke and archive this gallery') }}
 		</NcCheckboxRadioSwitch>
 		<template v-if="lifecycle.enabled">
 			<label class="select-field">
 				<span>{{ t('proofing_gallery', 'Revoke public links') }}</span>
-				<select v-model="lifecycle.trigger"><option value="after_completion">{{ t('proofing_gallery', 'After the project is completed') }}</option><option value="fixed_date">{{ t('proofing_gallery', 'On a fixed date') }}</option></select>
+				<select v-model="lifecycle.trigger"><option value="after_completion">{{ t('proofing_gallery', 'After the gallery is completed') }}</option><option value="fixed_date">{{ t('proofing_gallery', 'On a fixed date') }}</option></select>
 			</label>
 			<GalleryHelpTopic topic="expiry" />
 			<label v-if="lifecycle.trigger === 'fixed_date'" class="date-field">

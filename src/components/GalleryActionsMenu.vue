@@ -64,6 +64,10 @@ function onMenuKeyDown(event: KeyboardEvent) {
 	items[index]?.focus()
 }
 
+function onNavigate() {
+	if (open.value) close()
+}
+
 function onMenuClick(event: MouseEvent) {
 	if ((event.target as Element).closest('[role="menuitem"]')) close({ returnFocus: true })
 }
@@ -79,12 +83,14 @@ document.addEventListener('pointerdown', onDocumentPointerDown, true)
 document.addEventListener('keydown', onDocumentKeyDown)
 window.addEventListener('resize', place)
 window.addEventListener('scroll', place, true)
+window.addEventListener('hashchange', onNavigate)
 
 onBeforeUnmount(() => {
 	document.removeEventListener('pointerdown', onDocumentPointerDown, true)
 	document.removeEventListener('keydown', onDocumentKeyDown)
 	window.removeEventListener('resize', place)
 	window.removeEventListener('scroll', place, true)
+	window.removeEventListener('hashchange', onNavigate)
 })
 </script>
 
@@ -173,6 +179,17 @@ onBeforeUnmount(() => {
 	color: var(--color-main-text);
 	text-align: start;
 	cursor: pointer;
+}
+
+.gallery-actions__menu a[role="menuitem"] {
+	display: flex;
+	align-items: center;
+	box-sizing: border-box;
+	text-decoration: none;
+}
+
+.gallery-actions__menu [role="menuitem"][data-tone="danger"] {
+	color: var(--color-text-error);
 }
 
 .gallery-actions__menu [role="menuitem"]:hover,

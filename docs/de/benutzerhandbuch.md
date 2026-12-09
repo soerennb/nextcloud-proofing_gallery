@@ -6,7 +6,7 @@ Nextcloud-Administration einschränken.
 
 ## Galerie erstellen
 
-1. Öffne **Proofing Gallery** und wähle **Neues Projekt**.
+1. Öffne **Proofing Gallery** und wähle **Neue Galerie**.
 2. Wähle den passenden Zweck: **Fotos zeigen**, **Fertige Fotos ausliefern**,
    **Auswahl einsammeln**, **Gemeinsam prüfen** oder **Dateien empfangen**.
 3. Vergib einen Titel und wähle anschließend nur aus den Empfänger- und
@@ -106,15 +106,21 @@ Der Arbeitsbereich ist nach Aufgaben gegliedert:
 - **Übersicht** beginnt mit der Projektphase, dem Kundenlink und den offenen
   Kundenergebnissen, gefolgt von Quelle, Zweck und Medienübersicht.
 - **Fotos** verwaltet Ordnerinhalt, Uploads, Metadaten und Sammlungen.
-- **Auswahl** bietet Bewertungen, Picks, Ablehnungen, Farblabel, gespeicherte
-  Ansichten und eine ausdrücklich ausgelöste XMP-Synchronisation.
-- **Stil** steuert Einstieg, Sichtbarkeit und Größe des Titels, Sichtbarkeit
-  der Fotoanzahl, Titelschrift, Layout, Theme, Logo, Titelbild, Akzentfarbe,
-  Begrüßung, Metadaten und Vorschau-Wasserzeichen. Originale werden niemals
-  mit einem Wasserzeichen verändert.
-- **Teilen** erzeugt voneinander unabhängige öffentliche Links.
+  **Fotos sichten** wechselt in den Sichtungsmodus mit Bewertungen, Picks,
+  Ablehnungen, Farblabeln, gespeicherten Ansichten und einer ausdrücklich
+  ausgelösten XMP-Synchronisation.
+- **Design** steuert Vorschaubild, Einstieg, Sichtbarkeit und Größe des Titels,
+  Sichtbarkeit der Fotoanzahl, Titelschrift, Layout, Ordner und Gruppierung,
+  Theme, Logo, Titelbild, Akzentfarbe, Begrüßung, Metadaten und
+  Vorschau-Wasserzeichen. Originale werden niemals mit einem Wasserzeichen
+  verändert.
+- **Teilen** erzeugt voneinander unabhängige öffentliche Links. Jede Link-Karte
+  zeigt URL, Passwort- und Ablaufstatus, Downloads und Uploads; Passwort,
+  Ablaufdatum und Downloads werden pro Link geändert.
 - **Prüfung** enthält Feedback, Kundenauswahlen, Exporte und Upload-Prüfung.
-- **Verlauf** protokolliert relevante Galerieereignisse.
+- **Einstellungen** bündelt Team, Automatisierung, Datenschutz und Verlauf.
+  Export und Löschung der Daten unter Datenschutz sind verfügbar, sobald die
+  Galerie archiviert ist.
 
 Galeriekarten zeigen die Projektphase (Entwurf, In Vorbereitung, Beim Kunden,
 Kunde hat geantwortet, Abgeschlossen) und was auf dich wartet: offene

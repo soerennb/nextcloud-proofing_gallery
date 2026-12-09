@@ -5,7 +5,7 @@ The controls available to you can be restricted by your Nextcloud administrator.
 
 ## Create a gallery
 
-1. Open **Proofing Gallery** and choose **New project**.
+1. Open **Proofing Gallery** and choose **New gallery**.
 2. Choose the purpose that matches the job: **Show photos only**, **Deliver
    finished photos**, **Collect a selection**, **Review together**, or
    **Receive files**.
@@ -96,14 +96,18 @@ The gallery workspace separates the common tasks:
 - **Overview** starts with the project phase, the client link, and the client
   work waiting for you, followed by source, purpose, and media summary.
 - **Photos** manages folder content, uploads, metadata, and collections.
-- **Cull** provides ratings, picks, rejects, color labels, saved views, and
-  explicit XMP synchronization.
-- **Style** controls the opener, title visibility and size, photo-count
-  visibility, title typeface, layout, theme, logo, cover, accent, welcome text,
-  metadata, and preview watermark. Originals are never watermarked.
-- **Share** creates independently configured public links.
+  **Cull photos** switches to the culling mode with ratings, picks, rejects,
+  color labels, saved views, and explicit XMP synchronization.
+- **Design** controls the preview image, opener, title visibility and size,
+  photo-count visibility, title typeface, layout, folders and grouping, theme,
+  logo, cover, accent, welcome text, metadata, and preview watermark. Originals
+  are never watermarked.
+- **Share** creates independently configured public links. Each link card
+  shows its URL, password and expiry state, downloads, and uploads; password,
+  expiry, and downloads are changed per link.
 - **Review** contains feedback, client selections, exports, and upload moderation.
-- **History** records relevant gallery activity.
+- **Settings** groups Team, Automation, Privacy, and History. Data export and
+  deletion under Privacy become available once the gallery is archived.
 
 Gallery cards show the project phase (Draft, Preparing, With client, Client
 responded, Completed) and what waits for you: open selections, uploads to

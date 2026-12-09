@@ -294,6 +294,7 @@ export interface GalleryPublicLink {
 	status: 'active' | 'suspended' | 'revoked'
 	expiresAt?: string | null
 	expired?: boolean
+	passwordProtected?: boolean
 	primary: boolean
 	policy: PublicLinkPolicy
 	feedbackPolicyMode: 'inherit' | 'custom'

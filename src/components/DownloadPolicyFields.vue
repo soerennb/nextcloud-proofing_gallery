@@ -43,7 +43,7 @@ const lead = computed(() => props.context === 'event'
 </template>
 
 <style scoped>
-.download-policy { display: grid; gap: 14px; padding: 18px; border: 1px solid var(--color-border); border-radius: var(--border-radius-large); background: var(--color-background-dark); }
+.download-policy { display: grid; gap: 14px; }
 
 .download-policy__heading { display: grid; gap: 5px; }
 
@@ -51,7 +51,7 @@ const lead = computed(() => props.context === 'event'
 
 .download-policy h3, .download-policy p { margin: 0; }
 
-.download-policy h3 { font-size: 20px; }
+.download-policy h3 { font: var(--studio-type-subsection, 650 16px sans-serif); }
 
 .download-policy__heading p, .download-policy__hint { color: var(--color-text-maxcontrast); font-size: 13px; line-height: 1.45; }
 

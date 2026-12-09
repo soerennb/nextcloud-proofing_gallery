@@ -152,7 +152,7 @@ function formatBytes(bytes: number): string {
 
 .live-push__state { padding: 5px 10px; border-radius: 999px; background: var(--color-background-dark); font-size: 12px; font-weight: 700; }
 
-.live-push__state[data-enabled="true"] { background: color-mix(in srgb, #20a66a 18%, var(--color-main-background)); color: var(--studio-success, var(--color-success)); }
+.live-push__state[data-enabled="true"] { background: color-mix(in srgb, #20a66a 18%, var(--color-main-background)); color: var(--studio-success, var(--color-text-success)); }
 
 .live-push__connection { flex-wrap: wrap; }
 

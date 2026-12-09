@@ -4,7 +4,7 @@ Proofing Gallery stellt eine authentifizierte Schnittstelle für Galerie-Erstell
 
 ## Galerie einfach vorbereiten
 
-Unter **Neues Projekt → Fotobox** Veranstaltungstitel, beschreibbaren Zielordner und Design wählen. Unter den Zugangseinstellungen lassen sich Galerie-Passwort und Ablaufdatum setzen; Nextcloud-Vorgaben gelten weiterhin. **Erstellen und veröffentlichen** erstellt den neuen Ordner und eine sofort erreichbare, zunächst leere Galerie. Danach Galerie-Link sowie Verbindungskonfiguration kopieren oder als JSON herunterladen. Konto- und Galerie-Passwörter werden nicht exportiert.
+Unter **Neue Galerie → Fotobox** Veranstaltungstitel, beschreibbaren Zielordner und Design wählen. Unter den Zugangseinstellungen lassen sich Galerie-Passwort und Ablaufdatum setzen; Nextcloud-Vorgaben gelten weiterhin. **Erstellen und veröffentlichen** erstellt den neuen Ordner und eine sofort erreichbare, zunächst leere Galerie. Danach Galerie-Link sowie Verbindungskonfiguration kopieren oder als JSON herunterladen. Konto- und Galerie-Passwörter werden nicht exportiert.
 
 Die Galerie verwendet eine gemeinsame Standard-Auslieferung: Alle berechtigten Gäste sehen dieselben Fotos, neue Fotos stehen zuerst, einzelne Downloads sind verfügbar, soweit erlaubt. Gast-Uploads und Zusammenarbeit sind ausgeschaltet. Das vorhandene Event-Delivery-System mit privaten Empfängeralben wird hierfür nicht verwendet. Voreinstellungen liefern Standard-Zielordner und Design; gespeicherte Designs übertragen die Darstellung.
 

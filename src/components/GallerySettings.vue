@@ -39,7 +39,7 @@ const GalleryReviewWorkspace = defineAsyncComponent(() => import('./workspaces/G
 const GalleryShareWorkspace = defineAsyncComponent(() => import('./workspaces/GalleryShareWorkspace.vue'))
 const GalleryTeamWorkspace = defineAsyncComponent(() => import('./workspaces/GalleryTeamWorkspace.vue'))
 
-const props = defineProps<{ gallery: Gallery }>()
+const props = defineProps<{ gallery: Gallery; backLabel?: string }>()
 const emit = defineEmits<{
 	back: []
 	updated: [gallery: Gallery]
@@ -88,7 +88,7 @@ const readinessLabels = computed<Record<GalleryReadiness['checks'][number]['code
 	media_available: t('proofing_gallery', 'At least one image or video is available'),
 	publishing_allowed: t('proofing_gallery', 'Publishing is allowed'),
 	collection_complete: t('proofing_gallery', 'All collection files are available'),
-	artwork_scoped: t('proofing_gallery', 'Gallery artwork is safely scoped'),
+	artwork_scoped: t('proofing_gallery', 'Cover and logo come from this gallery’s photos'),
 }))
 const blockedReadinessLabels: Partial<Record<GalleryReadiness['checks'][number]['code'], string>> = {
 	source_readable: t('proofing_gallery', 'The photo source is unavailable.'),
@@ -484,7 +484,7 @@ onBeforeUnmount(() => {
 			<div class="settings-header__identity">
 				<button class="back-button" type="button" @click="leave">
 					<span aria-hidden="true">←</span>
-					{{ t('proofing_gallery', 'All galleries') }}
+					{{ backLabel ?? t('proofing_gallery', 'All galleries') }}
 				</button>
 				<h1>{{ gallery.title }}</h1>
 				<div class="project-meta">
@@ -534,9 +534,6 @@ onBeforeUnmount(() => {
 					:aria-describedby="gallery.shareToken ? 'archived-link-effect' : undefined"
 					@click="restoreArchivedGallery">
 					{{ t('proofing_gallery', 'Restore') }}
-				</NcButton>
-				<NcButton v-else-if="activeTab === 'share' && gallery.shareToken && gallery.permissions.canManageAccess && gallery.deliveryMode === 'standard'" @click="openSharing">
-					{{ t('proofing_gallery', 'Invite clients') }}
 				</NcButton>
 				<NcButton v-else-if="nextStep && nextStep.tab !== activeTab && !(activeTab === 'share' && gallery.status === 'draft')"
 					class="next-gallery-action"
@@ -592,12 +589,13 @@ onBeforeUnmount(() => {
 				<FolderContent
 					v-else-if="activeTab === 'photos' && gallery.sourceType === 'folder'"
 					:gallery="gallery"
+					@cull="setTab('cull')"
 					@guest-order="setTab('design')"
 					@changed="collectionChanged" />
 				<CullingWorkspace
 					v-else-if="activeTab === 'cull'"
 					:gallery="gallery"
-					@exit="setTab('overview')" />
+					@exit="setTab('photos')" />
 
 				<GalleryDesignWorkspace
 					v-else-if="activeTab === 'design'"

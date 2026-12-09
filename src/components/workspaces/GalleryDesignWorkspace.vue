@@ -18,6 +18,7 @@ import type { DesignAsset } from '../../services/galleryApi.ts'
 import type { EventDesignScope } from '../../services/eventApi.ts'
 import type { Gallery, MediaItem } from '../../types.ts'
 import GalleryArtworkPicker from '../GalleryArtworkPicker.vue'
+import GalleryCoverControl from '../GalleryCoverControl.vue'
 import GalleryDesignPreview from '../GalleryDesignPreview.vue'
 import GalleryMotionControls from '../GalleryMotionControls.vue'
 import GallerySortSettings from '../GallerySortSettings.vue'
@@ -116,14 +117,10 @@ function previewUrl(fileId: number, width = 560, height = 360): string {
 			</label>
 			<DesignSection :title="t('proofing_gallery', 'Gallery preview image')" open>
 				<p>{{ t('proofing_gallery', 'This image identifies the gallery in the studio overview.') }}</p>
-				<div class="asset-fields">
-					<NcButton @click="artworkKind = 'coverFileId'">
-						{{ settings.presentation.coverFileId ? t('proofing_gallery', 'Change preview image') : t('proofing_gallery', 'Choose preview image') }}
-					</NcButton>
-					<NcButton v-if="settings.presentation.coverFileId" variant="tertiary" @click="settings.presentation.coverFileId = null">
-						{{ t('proofing_gallery', 'Choose automatically') }}
-					</NcButton>
-				</div>
+				<GalleryCoverControl v-model="settings.presentation.coverFileId"
+					embedded
+					:gallery="gallery"
+					:hero-source="settings.presentation.heroSource" />
 			</DesignSection>
 			<DesignSection :title="t('proofing_gallery', 'Public title image and opening')" open>
 				<label class="select-field">
@@ -147,7 +144,7 @@ function previewUrl(fileId: number, width = 560, height = 360): string {
 				<NcTextArea v-model="settings.presentation.welcomeMessage" name="welcomeMessage" :label="t('proofing_gallery', 'Welcome message')" />
 				<label class="select-field"><span>{{ t('proofing_gallery', 'Public title image') }}</span><select v-model="settings.presentation.heroSource" name="heroSource"><option value="cover">{{ t('proofing_gallery', 'Use preview image') }}</option><option value="custom">{{ t('proofing_gallery', 'Choose a different image') }}</option><option value="none">{{ t('proofing_gallery', 'No title image') }}</option></select></label>
 				<p v-if="settings.presentation.heroSource === 'cover'" class="field-hint">
-					{{ t('proofing_gallery', 'Follows your manually selected preview image. Choose it in Gallery details or from the overview card.') }}
+					{{ t('proofing_gallery', 'Follows the gallery preview image above.') }}
 				</p>
 				<div v-if="settings.presentation.heroSource === 'custom'" class="asset-fields">
 					<div>
@@ -194,6 +191,18 @@ function previewUrl(fileId: number, width = 560, height = 360): string {
 					:missing-ids="missingStoryMediaIds"
 					:search-media="searchMedia"
 					:preview-url="previewUrl" />
+			</DesignSection>
+			<DesignSection :title="t('proofing_gallery', 'Folders and grouping')">
+				<div class="option-grid">
+					<label class="select-field"><span>{{ t('proofing_gallery', 'Group media') }}</span><select v-model="settings.navigation.groupBy" name="groupBy"><option value="none">{{ t('proofing_gallery', 'No grouping') }}</option><option value="type">{{ t('proofing_gallery', 'By file type') }}</option><option value="folder">{{ t('proofing_gallery', 'By folder') }}</option></select></label>
+					<label v-if="gallery.sourceType === 'folder' && settings.navigation.groupBy === 'folder'" class="select-field"><span>{{ t('proofing_gallery', 'Folder grouping depth') }}</span><select v-model.number="settings.navigation.groupDepth" name="groupDepth"><option v-for="depth in 8" :key="depth" :value="depth">{{ depth }}</option></select></label>
+				</div>
+				<NcCheckboxRadioSwitch v-if="gallery.sourceType === 'folder'" v-model="settings.navigation.folders" type="switch">
+					{{ t('proofing_gallery', 'Let clients browse subfolders') }}
+				</NcCheckboxRadioSwitch>
+				<NcCheckboxRadioSwitch v-if="gallery.sourceType === 'folder'" v-model="settings.navigation.recursive" type="switch">
+					{{ t('proofing_gallery', 'Show media from every subfolder in one continuous gallery') }}
+				</NcCheckboxRadioSwitch>
 			</DesignSection>
 			<DesignSection :title="t('proofing_gallery', 'Branding and colors')">
 				<label class="select-field"><span>{{ t('proofing_gallery', 'Theme') }}</span><select v-model="settings.presentation.theme" name="theme"><option value="auto">{{ t('proofing_gallery', 'Follow device') }}</option><option value="light">{{ t('proofing_gallery', 'Light') }}</option><option value="dark">{{ t('proofing_gallery', 'Dark') }}</option></select></label>

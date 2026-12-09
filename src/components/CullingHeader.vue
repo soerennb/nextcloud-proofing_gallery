@@ -11,7 +11,7 @@ const emit = defineEmits<{ exit: [] }>()
 		<div class="culling-header__identity">
 			<button type="button"
 				class="culling-back"
-				:aria-label="t('proofing_gallery', 'Back to project')"
+				:aria-label="t('proofing_gallery', 'Back to photos')"
 				@click="emit('exit')">
 				<ArrowLeftIcon :size="20" />
 			</button>

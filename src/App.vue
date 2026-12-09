@@ -279,6 +279,39 @@ async function archive(gallery: GalleryListItem) {
 	}
 }
 
+const selectedIds = ref<number[]>([])
+const bulkBusy = ref(false)
+
+function toggleSelected(gallery: GalleryListItem, selected: boolean) {
+	selectedIds.value = selected
+		? [...new Set([...selectedIds.value, gallery.id])]
+		: selectedIds.value.filter(id => id !== gallery.id)
+}
+
+function selectAllShown() {
+	selectedIds.value = visibleGalleries.value.filter(gallery => gallery.permissions.canArchive).map(gallery => gallery.id)
+}
+
+async function bulkArchiveOrRestore() {
+	const ids = [...selectedIds.value]
+	if (ids.length === 0) return
+	const restoring = archived.value
+	if (!restoring && !window.confirm(n('proofing_gallery', 'Archive %n gallery? Its public links stop working until it is restored.', 'Archive %n galleries? Their public links stop working until they are restored.', ids.length))) return
+	bulkBusy.value = true
+	const results = await Promise.allSettled(ids.map(id => restoring ? restoreGallery(id) : archiveGallery(id)))
+	bulkBusy.value = false
+	const done = ids.filter((_, index) => results[index].status === 'fulfilled')
+	galleries.value = galleries.value.filter(item => !done.includes(item.id))
+	selectedIds.value = ids.filter(id => !done.includes(id))
+	const failed = ids.length - done.length
+	if (failed > 0) notify('error', n('proofing_gallery', '%n gallery could not be changed.', '%n galleries could not be changed.', failed)).catch(() => {})
+	else {
+		notify('success', restoring
+			? n('proofing_gallery', '%n gallery restored.', '%n galleries restored.', done.length)
+			: n('proofing_gallery', '%n gallery archived.', '%n galleries archived.', done.length)).catch(() => {})
+	}
+}
+
 async function restore(gallery: GalleryListItem) {
 	try {
 		await restoreGallery(gallery.id)
@@ -289,7 +322,7 @@ async function restore(gallery: GalleryListItem) {
 	}
 }
 
-watch(archived, () => load())
+watch(archived, () => { selectedIds.value = []; load() })
 watch(search, () => {
 	clearTimeout(searchTimer)
 	searchTimer = setTimeout(load, 250)
@@ -340,7 +373,7 @@ function onMobileViewportChange(event: MediaQueryListEvent) {
 						type="button"
 						@click="showAttention">
 						<AlertCircleOutlineIcon aria-hidden="true" :size="20" /><span>{{ t('proofing_gallery', 'Needs attention') }}</span>
-						<span v-if="attentionTotal" class="gallery-nav__count" :aria-label="n('proofing_gallery', '%n project needs attention', '%n projects need attention', attentionTotal)">{{ attentionTotal }}</span>
+						<span v-if="attentionTotal" class="gallery-nav__count" :aria-label="n('proofing_gallery', '%n gallery needs attention', '%n galleries need attention', attentionTotal)">{{ attentionTotal }}</span>
 					</button>
 				</li>
 				<li class="gallery-nav__entry">
@@ -371,6 +404,7 @@ function onMobileViewportChange(event: MediaQueryListEvent) {
 				:key="selectedGallery.id"
 				ref="galleryEditor"
 				:gallery="selectedGallery"
+				:back-label="archived ? t('proofing_gallery', 'Gallery archive') : statusFilter === 'attention' ? t('proofing_gallery', 'Needs attention') : t('proofing_gallery', 'All galleries')"
 				@back="closeSettings"
 				@workspace-mode="immersiveWorkspace = $event"
 				@updated="updateSelected"
@@ -380,7 +414,7 @@ function onMobileViewportChange(event: MediaQueryListEvent) {
 					<div class="gallery-page__title">
 						<h1 id="gallery-page-title">
 							{{ archived ? t('proofing_gallery', 'Gallery archive') : statusFilter === 'attention' ? t('proofing_gallery', 'Needs attention') : t('proofing_gallery', 'Galleries') }}
-						</h1><p>{{ archived ? t('proofing_gallery', 'Completed work kept safely out of the active studio.') : statusFilter === 'attention' ? t('proofing_gallery', 'Client results to review, missed deadlines and links that expire this week.') : t('proofing_gallery', 'Prepare, review and deliver every client project from one workspace.') }}</p>
+						</h1><p>{{ archived ? t('proofing_gallery', 'Completed work kept safely out of the active studio.') : statusFilter === 'attention' ? t('proofing_gallery', 'Client results to review, missed deadlines and links that expire this week.') : t('proofing_gallery', 'Prepare, review and deliver every client gallery from one workspace.') }}</p>
 					</div>
 					<div class="gallery-page__actions">
 						<div class="view-switch" :aria-label="t('proofing_gallery', 'Gallery view')">
@@ -484,12 +518,31 @@ function onMobileViewportChange(event: MediaQueryListEvent) {
 						:galleries="visibleGalleries"
 						:archived="archived"
 						:view="dashboardView"
+						:selected="selectedIds"
 						@select="selectGallery"
 						@task="openGalleryTask"
 						@share="openShare"
 						@cover="openShare($event, true)"
 						@archive="archive"
-						@restore="restore" />
+						@restore="restore"
+						@open="(gallery, workspace) => selectGallery(gallery, workspace)"
+						@toggle-select="toggleSelected" />
+
+					<div v-if="selectedIds.length"
+						class="bulk-bar"
+						role="region"
+						:aria-label="t('proofing_gallery', 'Selected galleries')">
+						<strong>{{ n('proofing_gallery', '%n gallery selected', '%n galleries selected', selectedIds.length) }}</strong>
+						<NcButton variant="tertiary" @click="selectAllShown">
+							{{ t('proofing_gallery', 'Select all shown') }}
+						</NcButton>
+						<NcButton variant="tertiary" @click="selectedIds = []">
+							{{ t('proofing_gallery', 'Clear selection') }}
+						</NcButton>
+						<NcButton variant="primary" :disabled="bulkBusy" @click="bulkArchiveOrRestore">
+							{{ archived ? t('proofing_gallery', 'Restore selected') : t('proofing_gallery', 'Archive selected') }}
+						</NcButton>
+					</div>
 
 					<div class="gallery-page__pagination" aria-live="polite">
 						<span>{{ t('proofing_gallery', '{shown} of {total} galleries', { shown: visibleGalleries.length, total: galleryTotal }) }}</span>
@@ -519,7 +572,7 @@ function onMobileViewportChange(event: MediaQueryListEvent) {
 				<NcEmptyContent
 					v-else
 					:name="archived ? t('proofing_gallery', 'The archive is empty') : t('proofing_gallery', 'No galleries yet')"
-					:description="archived ? t('proofing_gallery', 'Archived projects appear here.') : t('proofing_gallery', 'Turn an existing Nextcloud folder into a polished client gallery.')">
+					:description="archived ? t('proofing_gallery', 'Archived galleries appear here.') : t('proofing_gallery', 'Turn an existing Nextcloud folder into a polished client gallery.')">
 					<template v-if="!archived" #action>
 						<NcButton variant="primary" @click="showCreate = true">
 							{{ t('proofing_gallery', 'Create your first gallery') }}

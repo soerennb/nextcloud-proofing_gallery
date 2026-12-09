@@ -84,13 +84,16 @@ Review public-link, mail, and group policy before onboarding users. Keep guest
 downloads and uploads disabled unless required. Set limits according to PHP,
 proxy, storage, and worker capacity rather than relying on browser validation.
 
-The administration UI is divided into **General**, **Media**, **Security**, and
-**Operations**. General contains access policies, feature switches, groups,
-branding, and defaults for new projects. Media contains video processing and
-local or external media search. Security contains upload and delivery limits,
-Live Push, custom-domain requests, and the optional Files Retention handoff.
-Operations contains health, maintenance, domain approval, and the offline admin
-documentation.
+The administration UI is divided into **Access and features**, **Defaults and
+branding**, **Media**, **Limits and sharing**, **Status and domains**, and
+**Documentation**. Access and features contains access policies, feature
+switches, and groups. Defaults and branding contains defaults for new galleries,
+the accent color, studio name, logo, and the rollout to existing galleries.
+Media contains video processing and local or external media search. Limits and
+sharing contains upload and delivery limits, Live Push, custom-domain requests,
+and the optional Files Retention handoff. Status and domains contains health,
+maintenance, and domain approval. Documentation contains the offline admin
+guide.
 
 The effective public capability is the intersection of the instance policy,
 gallery settings, public-link policy, and— for event delivery—the release-wave

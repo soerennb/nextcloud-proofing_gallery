@@ -45,9 +45,14 @@ async function copyLink() {
 		</div>
 
 		<div v-if="phase !== 'archived'" class="status-panel__card">
-			<span class="status-panel__eyebrow">{{ t('proofing_gallery', 'Client link') }}</span>
+			<h3 class="status-panel__title">
+				{{ t('proofing_gallery', 'Client link') }}
+			</h3>
 			<template v-if="shareUrl && gallery.deliveryMode !== 'event'">
-				<code class="status-panel__link">{{ shareUrl }}</code>
+				<a class="status-panel__link"
+					:href="shareUrl"
+					target="_blank"
+					rel="noopener">{{ shareUrl.replace(/^https?:\/\//, '') }}</a>
 				<div class="status-panel__actions">
 					<NcButton @click="copyLink">
 						{{ t('proofing_gallery', 'Copy link') }}
@@ -75,7 +80,9 @@ async function copyLink() {
 		</div>
 
 		<div v-if="gallery.status === 'published'" class="status-panel__card">
-			<span class="status-panel__eyebrow">{{ t('proofing_gallery', 'Waiting for you') }}</span>
+			<h3 class="status-panel__title">
+				{{ t('proofing_gallery', 'Waiting for you') }}
+			</h3>
 			<ul v-if="items.length" class="status-panel__tasks">
 				<li v-for="item in items" :key="item.key" :data-tone="item.tone">
 					<button type="button" @click="emit('navigate', item.workspace)">
@@ -96,13 +103,13 @@ async function copyLink() {
 </template>
 
 <style scoped>
-.status-panel { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-bottom: 20px; }
+.status-panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; margin-bottom: 20px; }
 
 .status-panel > div { display: grid; align-content: start; gap: 8px; min-width: 0; padding: 18px; border: 1px solid var(--studio-line, var(--color-border)); border-radius: var(--studio-radius, 14px); background: var(--studio-surface, var(--color-main-background)); }
 
-.status-panel__eyebrow { color: var(--studio-muted, var(--color-text-maxcontrast)); font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.status-panel__title { margin: 0; font: var(--studio-type-subsection); }
 
-.status-panel__phase strong { font-size: 22px; line-height: 1.2; }
+.status-panel__phase strong { font: var(--studio-type-section); letter-spacing: -.015em; }
 
 .status-panel__phase[data-phase="responded"] { border-color: var(--studio-accent, var(--color-primary-element)); background: color-mix(in srgb, var(--studio-accent, var(--color-primary-element)) 8%, var(--studio-surface, var(--color-main-background))); }
 
@@ -110,7 +117,9 @@ async function copyLink() {
 
 .status-panel__phase :deep(.button-vue) { justify-self: start; margin-top: 4px; }
 
-.status-panel__link { overflow: hidden; padding: 8px 10px; border-radius: 8px; background: var(--studio-surface-raised, var(--color-background-hover)); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.status-panel__link { overflow: hidden; padding: 8px 10px; border-radius: 8px; background: var(--studio-surface-raised, var(--color-background-hover)); color: var(--studio-ink, var(--color-main-text)); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+
+.status-panel__link:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 .status-panel__actions { display: flex; flex-wrap: wrap; gap: 6px; }
 
@@ -118,11 +127,10 @@ async function copyLink() {
 
 .status-panel__tasks button { display: flex; justify-content: space-between; width: 100%; min-height: 36px; margin: 0; padding: 6px 10px; border: 0; border-radius: 8px; background: color-mix(in srgb, var(--studio-accent, var(--color-primary-element)) 12%, transparent); color: var(--studio-ink, var(--color-main-text)); font: inherit; font-weight: 650; text-align: start; cursor: pointer; }
 
-.status-panel__tasks li[data-tone="warning"] button { background: color-mix(in srgb, var(--color-warning) 20%, transparent); }
+.status-panel__tasks li[data-tone="warning"] button { background: var(--color-warning); color: var(--color-warning-text); }
 
 .status-panel__tasks button:hover { filter: brightness(.96); }
 
 .status-panel small { color: var(--studio-muted, var(--color-text-maxcontrast)); }
 
-@media (max-width: 1100px) { .status-panel { grid-template-columns: 1fr; } }
 </style>

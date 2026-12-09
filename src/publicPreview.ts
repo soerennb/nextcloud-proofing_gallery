@@ -14,7 +14,6 @@ import '@ionic/vue/css/padding.css'
 import '@ionic/vue/css/palettes/dark.system.css'
 import '@ionic/vue/css/palettes/dark.class.css'
 import '@fontsource-variable/geist/wght.css'
-import '@fontsource-variable/manrope/wght.css'
 import '@fontsource-variable/newsreader/wght.css'
 import './public-shell.css'
 

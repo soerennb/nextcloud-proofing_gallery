@@ -42,6 +42,24 @@ final class PublicLinkMapper extends QBMapper {
 		return $expirations;
 	}
 
+	/**
+	 * @param list<int> $shareIds
+	 * @return array<int, true>
+	 */
+	public function passwordProtectedShares(array $shareIds): array {
+		if ($shareIds === []) return [];
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('id')->from('share')
+			->where($qb->expr()->in('id', $qb->createNamedParameter($shareIds, IQueryBuilder::PARAM_INT_ARRAY)))
+			->andWhere($qb->expr()->isNotNull('password'))
+			->andWhere($qb->expr()->neq('password', $qb->createNamedParameter('')));
+		$protected = [];
+		foreach (QueryResult::rows($qb->executeQuery()) as $row) {
+			$protected[(int)$row['id']] = true;
+		}
+		return $protected;
+	}
+
 	/** @throws DoesNotExistException|MultipleObjectsReturnedException */
 	public function find(int $id): PublicLink {
 		$qb = $this->db->getQueryBuilder();
