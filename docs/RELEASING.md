@@ -189,10 +189,13 @@ contain one `proofing_gallery` directory, remain below 20 MiB, and contain both
 2. Review the App Store metadata against the current UI and guides, then align
    `appinfo/info.xml`, `package.json`, and `package-lock.json`; update the
    changelog and run all release gates.
-3. Create the annotated tag from `main` and push it.
-4. Approve the protected environment only after validation, the nine-target
-   compatibility matrix, latest-stable upgrades on all three databases with
-   absent/disabled/enabled administrative rating choices, and recovery pass.
+3. Wait for `CI Gate` on the release commit on `main` and for a green weekly
+   scheduled CI run (or start one manually), which covers the nine-target
+   compatibility matrix. Then create the annotated tag from `main` and push it.
+4. The release workflow refuses tags whose commit has no green `CI Gate`.
+   Approve the protected environment after the package, latest-stable upgrades
+   on all three databases with absent/disabled/enabled administrative rating
+   choices, and recovery pass.
 5. The workflow builds the signed archive twice, checks reproducibility,
    installs it on Nextcloud 35, creates its checksum, SBOM and attestation,
    publishes the GitHub release, then submits the same HTTPS asset to the App

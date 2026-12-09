@@ -346,6 +346,6 @@ Run `UPGRADE_DATABASE=sqlite ./scripts/test-server-upgrade.sh` to test a real
 It preserves original files, galleries, public links and feedback. Existing
 `make test-upgrade` tests remain on 34 so released app baselines can install.
 
-PR compatibility checks cover 33/35 with SQLite; weekly/manual and release
-checks cover 33/34/35 with SQLite, MariaDB and PostgreSQL. Browser suites use
+PR compatibility checks cover 33/35 with SQLite; weekly and manually
+dispatched checks cover 33/34/35 with SQLite, MariaDB and PostgreSQL. Browser suites use
 35, with focused integration and gallery checks on 33/34.
