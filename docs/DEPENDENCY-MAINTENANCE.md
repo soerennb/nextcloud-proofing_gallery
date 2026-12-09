@@ -2,7 +2,7 @@
 
 ## Routine update groups
 
-Weekly npm patch and minor version updates use two groups: `npm-runtime` for
+Monthly npm patch and minor version updates use two groups: `npm-runtime` for
 production dependencies and `npm-development` for development dependencies.
 Runtime updates, including Vue, require manual review. Development, Composer
 development and safe GitHub Actions groups remain eligible for squash

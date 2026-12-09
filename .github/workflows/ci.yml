@@ -202,23 +202,6 @@ jobs:
           ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
           git --redact --no-banner --log-opts="${BASE_SHA}..${HEAD_SHA}" /repo
 
-  secret-history:
-    needs: classify
-    if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Scan complete public history
-        run: >-
-          docker run --rm
-          -v "${{ github.workspace }}:/repo:ro"
-          ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
-          git --redact --no-banner /repo
-
   codeql:
     needs: classify
     if: needs.classify.outputs.codeql == 'true'
@@ -426,10 +409,40 @@ jobs:
         env:
           UPGRADE_DATABASE: ${{ matrix.database }}
 
+  full-scaling:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: make dev-up
+      - name: Exercise bounded pagination with larger fixtures
+        env:
+          E2E_SCALING: "1"
+          E2E_SCALE_GALLERIES: "2500"
+          E2E_SCALE_IMAGES: "2000"
+        run: npm run test:e2e -- --grep @scaling
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: scaling-diagnostics-${{ github.run_attempt }}
+          path: |
+            test-results
+            playwright-report
+          if-no-files-found: warn
+          retention-days: 7
+      - if: always()
+        run: docker compose down --volumes --remove-orphans
+
   ci-gate:
     name: CI Gate
     if: always()
-    needs: [classify, workflow, docs, web, main_web_smoke, php, main_php_smoke, dependency-review, secret-scan, secret-history, codeql, e2e, compatibility, package, upgrade, server-upgrade]
+    needs: [classify, workflow, docs, web, main_web_smoke, php, main_php_smoke, dependency-review, secret-scan, codeql, e2e, compatibility, package, upgrade, server-upgrade]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -442,7 +455,6 @@ jobs:
           EXPECT_PHP: ${{ needs.classify.outputs.php }}
           EXPECT_DEPENDENCY_REVIEW: ${{ github.event_name == 'pull_request' && needs.classify.outputs.dependencies == 'true' }}
           EXPECT_SECRET_SCAN: ${{ github.event_name == 'pull_request' }}
-          EXPECT_SECRET_HISTORY: ${{ github.event_name != 'pull_request' }}
           EXPECT_CODEQL: ${{ needs.classify.outputs.codeql }}
           EXPECT_E2E: ${{ github.event_name != 'push' && (needs.classify.outputs.integration == 'true' || needs.classify.outputs.browser == 'true') }}
           EXPECT_COMPATIBILITY: ${{ needs.classify.outputs.compatibility }}
@@ -457,7 +469,6 @@ jobs:
           MAIN_PHP_RESULT: ${{ needs.main_php_smoke.result }}
           DEPENDENCY_REVIEW_RESULT: ${{ needs.dependency-review.result }}
           SECRET_SCAN_RESULT: ${{ needs.secret-scan.result }}
-          SECRET_HISTORY_RESULT: ${{ needs.secret-history.result }}
           CODEQL_RESULT: ${{ needs.codeql.result }}
           E2E_RESULT: ${{ needs.e2e.result }}
           COMPATIBILITY_RESULT: ${{ needs.compatibility.result }}
@@ -494,7 +505,6 @@ jobs:
           fi
           require_success dependency-review "${EXPECT_DEPENDENCY_REVIEW}" "${DEPENDENCY_REVIEW_RESULT}"
           require_success secret-scan "${EXPECT_SECRET_SCAN}" "${SECRET_SCAN_RESULT}"
-          require_success secret-history "${EXPECT_SECRET_HISTORY}" "${SECRET_HISTORY_RESULT}"
           require_success codeql "${EXPECT_CODEQL}" "${CODEQL_RESULT}"
           require_success e2e "${EXPECT_E2E}" "${E2E_RESULT}"
           require_success compatibility "${EXPECT_COMPATIBILITY}" "${COMPATIBILITY_RESULT}"

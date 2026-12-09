@@ -9,9 +9,12 @@ permissions:
   contents: read
 
 jobs:
-  validate-and-test:
+  verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      checks: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -35,38 +38,22 @@ jobs:
           test "${version}" = "${package_version}"
           test "${version}" = "${lock_version}"
           node scripts/release-notes.mjs "${version}" >/dev/null
-      - run: npm run lint
-      - run: npm test
-      - run: npm run build
-      - run: npm run build:docs
-      - run: composer lint
-      - run: composer test
-      - run: composer analyse
+      - name: Require a green CI Gate on the tagged commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_SHA: ${{ github.sha }}
+        run: |
+          conclusion="$(gh api "repos/${GITHUB_REPOSITORY}/commits/${RELEASE_SHA}/check-runs?check_name=CI%20Gate" \
+            --jq '[.check_runs[] | select(.conclusion != null)] | sort_by(.completed_at) | last | .conclusion // "missing"')"
+          if [[ "${conclusion}" != "success" ]]; then
+            echo "CI Gate on ${RELEASE_SHA} is ${conclusion}; release only commits with a green main build." >&2
+            exit 1
+          fi
       - run: npm run audit:dependencies
       - run: composer audit --no-interaction
 
-  compatibility:
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        nextcloud: ["33", "34", "35"]
-        database: [sqlite, mariadb, postgres]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup-node
-      - run: npm run build
-      - name: Enable and migrate the app
-        env:
-          NEXTCLOUD_VERSIONS: ${{ matrix.nextcloud }}
-          DATABASES: ${{ matrix.database }}
-        run: ./scripts/compatibility-matrix.sh
-
   package:
-    needs: [validate-and-test, compatibility]
+    needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
