@@ -72,8 +72,9 @@ final class PublicLinkManagerService {
 		}
 		$links = $this->links->findForGallery((int)$gallery->getId());
 		$expirations = $this->expirations($links);
+		$protected = $this->passwordProtected($links);
 		return [
-			'items' => array_map(fn (PublicLink $link): array => $this->present($gallery, $link, $expirations), $links),
+			'items' => array_map(fn (PublicLink $link): array => $this->present($gallery, $link, $expirations, $protected), $links),
 			'presets' => $this->policies->presets(),
 		];
 	}
@@ -85,7 +86,8 @@ final class PublicLinkManagerService {
 		$result = [];
 		$links = $this->links->findForGalleryIds((int)$gallery->getId(), $ids);
 		$expirations = $this->expirations($links);
-		foreach ($links as $link) $result[(int)$link->getId()] = $this->present($gallery, $link, $expirations);
+		$protected = $this->passwordProtected($links);
+		foreach ($links as $link) $result[(int)$link->getId()] = $this->present($gallery, $link, $expirations, $protected);
 		return $result;
 	}
 
@@ -436,10 +438,20 @@ final class PublicLinkManagerService {
 	}
 
 	/**
+	 * @param list<PublicLink> $links
+	 * @return array<int, true>
+	 */
+	private function passwordProtected(array $links): array {
+		$ids = array_values(array_filter(array_map(static fn (PublicLink $link): ?int => $link->getCoreShareId(), $links), static fn (?int $id): bool => $id !== null));
+		return $this->links->passwordProtectedShares($ids);
+	}
+
+	/**
 	 * @param array<int, string>|null $expirations
+	 * @param array<int, true>|null $protected
 	 * @return array<string, mixed>
 	 */
-	private function present(Gallery $gallery, PublicLink $link, ?array $expirations = null): array {
+	private function present(Gallery $gallery, PublicLink $link, ?array $expirations = null, ?array $protected = null): array {
 		$domain = $this->customDomains->activeLink((int)$link->getId());
 		$expiration = ($expirations ?? $this->expirations([$link]))[$link->getCoreShareId()] ?? null;
 		$timestamp = $expiration === null ? false : strtotime($expiration);
@@ -447,6 +459,7 @@ final class PublicLinkManagerService {
 			...$link->jsonSerialize(),
 			'expiresAt' => $expiration === null ? null : substr($expiration, 0, 10),
 			'expired' => $timestamp !== false && $timestamp <= $this->clock->getTime(),
+			'passwordProtected' => isset(($protected ?? $this->passwordProtected([$link]))[(int)$link->getCoreShareId()]),
 			...$this->policies->navigation(\OCA\ProofingGallery\Dto\GallerySettings::fromArray(json_decode($gallery->getSettings(), true, flags: JSON_THROW_ON_ERROR)), $link),
 			'policy' => $this->policies->forLink(\OCA\ProofingGallery\Dto\GallerySettings::fromArray(json_decode($gallery->getSettings(), true, flags: JSON_THROW_ON_ERROR)), $link)->jsonSerialize(),
 			'allowedRoots' => $this->scopes->roots($link),

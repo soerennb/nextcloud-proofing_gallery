@@ -195,7 +195,7 @@ test('wizard creates and exports a Fotobox gallery', async ({ page }) => {
 	await page.screenshot({ path: 'test-results/kiosk-wizard-desktop.png' })
 	await dialog.getByRole('button', { name: 'Close', exact: true }).click()
 	await page.getByRole('button', { name: 'New gallery', exact: true }).click()
-	await expect(page.getByRole('dialog', { name: 'Create a gallery or project', exact: true })).toBeVisible()
+	await expect(page.getByRole('dialog', { name: 'New gallery', exact: true })).toBeVisible()
 })
 
 test('ownership checks and ordinary empty-gallery publishing remain enforced', async ({ request, baseURL }) => {

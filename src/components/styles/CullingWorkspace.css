@@ -116,9 +116,9 @@
 
 .xmp-sync__items small { color: var(--color-text-maxcontrast); }
 
-.xmp-sync__items i { width: 10px; height: 10px; border-radius: 50%; background: var(--color-warning); }
+.xmp-sync__items i { width: 10px; height: 10px; border-radius: 50%; background: var(--color-element-warning); }
 
-.xmp-sync__items i.conflict { background: var(--color-error); box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-error) 18%, transparent); }
+.xmp-sync__items i.conflict { background: var(--color-element-error); box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-element-error) 18%, transparent); }
 
 .xmp-sync__merge { flex-wrap: wrap; }
 

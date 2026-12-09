@@ -3,7 +3,6 @@ import { t } from '@nextcloud/l10n'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 
-import GalleryCoverControl from '../GalleryCoverControl.vue'
 import GalleryStatusPanel from '../GalleryStatusPanel.vue'
 import { galleryMediaCountLabel } from '../../domain/galleryMediaCounts.ts'
 import type { GallerySettings } from '../../domain/gallerySettings.ts'
@@ -62,33 +61,6 @@ function previewUrl(fileId: number): string {
 		</fieldset>
 		<label v-if="gallery.permissions.canEdit" class="select-field"><span>{{ t('proofing_gallery', 'Public gallery language') }}</span><select v-model="settings.publicLocale" name="publicLocale"><option value="auto">{{ t('proofing_gallery', 'Automatic') }}</option><option value="en">{{ t('proofing_gallery', 'English') }}</option><option value="de">{{ t('proofing_gallery', 'German') }}</option></select></label>
 
-		<GalleryCoverControl v-model="settings.presentation.coverFileId" :gallery="gallery" :hero-source="settings.presentation.heroSource" />
-
-		<details v-if="gallery.permissions.role === 'owner'" class="preset-panel">
-			<summary role="button">
-				<h3>{{ t('proofing_gallery', 'Reusable preset') }}</h3><p>{{ t('proofing_gallery', 'Apply saved design, access and feedback defaults without changing this gallery’s link or source.') }}</p>
-			</summary>
-			<label><span>{{ t('proofing_gallery', 'Saved preset') }}</span><select v-model="selectedPresetId"
-				name="savedPreset"
-				:disabled="presetsLoading || presetSaving"
-				@change="emit('select-preset')"><option :value="null">{{ presetsLoading ? t('proofing_gallery', 'Loading…') : t('proofing_gallery', 'Choose a preset') }}</option><option v-for="preset in presets" :key="preset.id" :value="preset.id">{{ preset.name }}</option></select></label>
-			<NcTextField v-model="presetName" name="presetName" :label="t('proofing_gallery', 'Preset name')" />
-			<div class="preset-actions">
-				<NcButton :disabled="presetSaving || !presetName.trim()" @click="emit('save-preset')">
-					{{ t('proofing_gallery', 'Save as new') }}
-				</NcButton><NcButton :disabled="presetSaving || selectedPresetId === null" @click="emit('apply-preset')">
-					{{ t('proofing_gallery', 'Apply') }}
-				</NcButton><NcButton variant="tertiary" :disabled="presetSaving || selectedPresetId === null || !presetName.trim()" @click="emit('update-preset')">
-					{{ t('proofing_gallery', 'Update preset') }}
-				</NcButton><NcButton variant="tertiary" :disabled="presetSaving || selectedPresetId === null" @click="emit('remove-preset')">
-					{{ t('proofing_gallery', 'Delete preset') }}
-				</NcButton>
-			</div>
-			<p v-if="!presetsLoading && presets.length === 0" class="preset-empty">
-				{{ t('proofing_gallery', 'No presets yet. Enter a name to save the current settings.') }}
-			</p>
-		</details>
-
 		<dl class="gallery-facts">
 			<div v-if="gallery.source.type === 'folder'">
 				<dt>{{ t('proofing_gallery', 'Source folder') }}</dt><dd>
@@ -116,5 +88,29 @@ function previewUrl(fileId: number): string {
 				:src="previewUrl(item.id)"
 				:alt="item.name">
 		</div>
+		<details v-if="gallery.permissions.role === 'owner'" class="preset-panel">
+			<summary role="button">
+				<h3>{{ t('proofing_gallery', 'Reusable preset') }}</h3><p>{{ t('proofing_gallery', 'Apply saved design, access and feedback defaults without changing this gallery’s link or source.') }}</p>
+			</summary>
+			<label><span>{{ t('proofing_gallery', 'Saved preset') }}</span><select v-model="selectedPresetId"
+				name="savedPreset"
+				:disabled="presetsLoading || presetSaving"
+				@change="emit('select-preset')"><option :value="null">{{ presetsLoading ? t('proofing_gallery', 'Loading…') : t('proofing_gallery', 'Choose a preset') }}</option><option v-for="preset in presets" :key="preset.id" :value="preset.id">{{ preset.name }}</option></select></label>
+			<NcTextField v-model="presetName" name="presetName" :label="t('proofing_gallery', 'Preset name')" />
+			<div class="preset-actions">
+				<NcButton :disabled="presetSaving || !presetName.trim()" @click="emit('save-preset')">
+					{{ t('proofing_gallery', 'Save as new') }}
+				</NcButton><NcButton :disabled="presetSaving || selectedPresetId === null" @click="emit('apply-preset')">
+					{{ t('proofing_gallery', 'Apply') }}
+				</NcButton><NcButton variant="tertiary" :disabled="presetSaving || selectedPresetId === null || !presetName.trim()" @click="emit('update-preset')">
+					{{ t('proofing_gallery', 'Update preset') }}
+				</NcButton><NcButton variant="tertiary" :disabled="presetSaving || selectedPresetId === null" @click="emit('remove-preset')">
+					{{ t('proofing_gallery', 'Delete preset') }}
+				</NcButton>
+			</div>
+			<p v-if="!presetsLoading && presets.length === 0" class="preset-empty">
+				{{ t('proofing_gallery', 'No presets yet. Enter a name to save the current settings.') }}
+			</p>
+		</details>
 	</section>
 </template>

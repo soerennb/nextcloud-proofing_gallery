@@ -41,7 +41,7 @@ describe('gallery workspace availability', () => {
 
 	it('keeps owner tools private and exposes history to viewers', () => {
 		const ownerWorkspaces = availableGalleryWorkspaces(gallery()).map(item => item.id)
-		expect(ownerWorkspaces).toEqual(['overview', 'photos', 'cull', 'design', 'share', 'review', 'team', 'automation', 'history'])
+		expect(ownerWorkspaces).toEqual(['overview', 'photos', 'cull', 'design', 'share', 'review', 'team', 'automation', 'privacy', 'history'])
 
 		const viewerWorkspaces = availableGalleryWorkspaces(gallery({
 			permissions: { role: 'viewer', canEdit: false, canManageAccess: false, canArchive: false },
@@ -50,9 +50,11 @@ describe('gallery workspace availability', () => {
 		expect(viewerWorkspaces).toEqual(['overview', 'history'])
 	})
 
-	it('shows privacy only for archived owner galleries', () => {
+	it('shows privacy to owners in every phase and hides it from viewers', () => {
 		const archived = availableGalleryWorkspaces(gallery({ status: 'archived', archivedAt: 2 })).map(item => item.id)
 		expect(archived).toContain('privacy')
+		const viewer = availableGalleryWorkspaces(gallery({ permissions: { role: 'viewer', canEdit: false, canManageAccess: false, canArchive: false } })).map(item => item.id)
+		expect(viewer).not.toContain('privacy')
 	})
 
 	it('hides review outside proofing mode', () => {

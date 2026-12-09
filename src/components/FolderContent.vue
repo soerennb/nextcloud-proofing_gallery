@@ -24,7 +24,7 @@ import VirtualMediaGrid from './VirtualMediaGrid.vue'
 import { formatDateTime } from '../domain/dateFormat.ts'
 
 const props = defineProps<{ gallery: Gallery }>()
-const emit = defineEmits<{ changed: []; 'guest-order': [] }>()
+const emit = defineEmits<{ changed: []; 'guest-order': []; cull: [] }>()
 
 const items = ref<MediaItem[]>([])
 const { feedback, loadFeedback } = useOwnerMediaFeedback(() => props.gallery.id)
@@ -113,10 +113,10 @@ async function indexMetadata() {
 	metadataIndexing.value = true
 	try {
 		const result = await indexGalleryMetadata(props.gallery.id, path.value)
-		showSuccess(t('proofing_gallery', 'Indexed metadata for {count} files.', { count: result.indexed }))
+		showSuccess(t('proofing_gallery', 'Updated photo details for {count} files.', { count: result.indexed }))
 		await load()
 	} catch {
-		showError(t('proofing_gallery', 'Metadata could not be indexed.'))
+		showError(t('proofing_gallery', 'Photo details could not be updated. Try again in a moment.'))
 	} finally {
 		metadataIndexing.value = false
 	}
@@ -280,6 +280,9 @@ onBeforeUnmount(() => {
 					@click="fileInput?.click()">
 					{{ uploading ? t('proofing_gallery', 'Uploading…') : t('proofing_gallery', 'Upload files') }}
 				</NcButton>
+				<NcButton variant="secondary" @click="emit('cull')">
+					{{ t('proofing_gallery', 'Cull photos') }}
+				</NcButton>
 				<NcButton class="folder-tools-toggle"
 					variant="tertiary"
 					:aria-expanded="folderToolsOpen"
@@ -294,7 +297,7 @@ onBeforeUnmount(() => {
 					variant="tertiary"
 					:disabled="metadataIndexing"
 					@click="indexMetadata">
-					{{ metadataIndexing ? t('proofing_gallery', 'Indexing metadata…') : t('proofing_gallery', 'Index metadata') }}
+					{{ metadataIndexing ? t('proofing_gallery', 'Updating photo details…') : t('proofing_gallery', 'Update photo details') }}
 				</NcButton>
 			</div>
 		</header>

@@ -27,6 +27,25 @@ final class PublicLinkMapper extends QBMapper {
 		return $this->findEntities($qb);
 	}
 
+	/**
+	 * @param list<int> $galleryIds
+	 * @return array<int, int> gallery id => core share id of the active primary link
+	 */
+	public function primaryShareIds(array $galleryIds): array {
+		if ($galleryIds === []) return [];
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('gallery_id', 'core_share_id')->from($this->tableName)
+			->where($qb->expr()->in('gallery_id', $qb->createNamedParameter($galleryIds, IQueryBuilder::PARAM_INT_ARRAY)))
+			->andWhere($qb->expr()->eq('is_primary', $qb->createNamedParameter(true, IQueryBuilder::PARAM_BOOL)))
+			->andWhere($qb->expr()->eq('status', $qb->createNamedParameter('active')))
+			->andWhere($qb->expr()->isNotNull('core_share_id'));
+		$shares = [];
+		foreach (QueryResult::rows($qb->executeQuery()) as $row) {
+			$shares[(int)$row['gallery_id']] = (int)$row['core_share_id'];
+		}
+		return $shares;
+	}
+
 	/** @param list<int> $shareIds
 	 * @return array<int, string> */
 	public function shareExpirations(array $shareIds): array {
@@ -40,6 +59,24 @@ final class PublicLinkMapper extends QBMapper {
 			$expirations[(int)$row['id']] = (string)$row['expiration'];
 		}
 		return $expirations;
+	}
+
+	/**
+	 * @param list<int> $shareIds
+	 * @return array<int, true>
+	 */
+	public function passwordProtectedShares(array $shareIds): array {
+		if ($shareIds === []) return [];
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('id')->from('share')
+			->where($qb->expr()->in('id', $qb->createNamedParameter($shareIds, IQueryBuilder::PARAM_INT_ARRAY)))
+			->andWhere($qb->expr()->isNotNull('password'))
+			->andWhere($qb->expr()->neq('password', $qb->createNamedParameter('')));
+		$protected = [];
+		foreach (QueryResult::rows($qb->executeQuery()) as $row) {
+			$protected[(int)$row['id']] = true;
+		}
+		return $protected;
 	}
 
 	/** @throws DoesNotExistException|MultipleObjectsReturnedException */

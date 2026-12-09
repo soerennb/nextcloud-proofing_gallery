@@ -55,14 +55,16 @@ let domainRequest = 0
 let domainSearchTimer: ReturnType<typeof setTimeout> | null = null
 
 const categories: Array<{ id: Category; label: string; description: string }> = [
-	{ id: 'general', label: t('proofing_gallery', 'General'), description: t('proofing_gallery', 'Access, features and defaults') },
+	{ id: 'general', label: t('proofing_gallery', 'Access and features'), description: t('proofing_gallery', 'Who may use which tools') },
+	{ id: 'defaults', label: t('proofing_gallery', 'Defaults and branding'), description: t('proofing_gallery', 'New galleries and studio look') },
 	{ id: 'media', label: t('proofing_gallery', 'Media'), description: t('proofing_gallery', 'Processing, video and search') },
-	{ id: 'security', label: t('proofing_gallery', 'Security'), description: t('proofing_gallery', 'Limits, retention and sharing') },
-	{ id: 'operations', label: t('proofing_gallery', 'Operations'), description: t('proofing_gallery', 'Health, domains and maintenance') },
+	{ id: 'security', label: t('proofing_gallery', 'Limits and sharing'), description: t('proofing_gallery', 'Uploads, retention and public links') },
+	{ id: 'operations', label: t('proofing_gallery', 'Status and domains'), description: t('proofing_gallery', 'Health checks and custom domains') },
+	{ id: 'documentation', label: t('proofing_gallery', 'Documentation'), description: t('proofing_gallery', 'Administrator guide') },
 ]
 
 const mainFeatures = [
-	['galleryCreation', t('proofing_gallery', 'Create galleries'), t('proofing_gallery', 'Allow permitted users to start new projects.')],
+	['galleryCreation', t('proofing_gallery', 'Create galleries'), t('proofing_gallery', 'Allow permitted users to create new galleries.')],
 	['publicPublishing', t('proofing_gallery', 'Publish public galleries'), t('proofing_gallery', 'Existing public links remain available when this is turned off.')],
 	['guestUploads', t('proofing_gallery', 'Guest uploads'), t('proofing_gallery', 'Immediately disables new client uploads when turned off.')],
 	['downloads', t('proofing_gallery', 'Downloads'), t('proofing_gallery', 'Immediately blocks all public file and selection downloads.')],
@@ -74,7 +76,7 @@ const workflowFeatures = [
 	['comments', t('proofing_gallery', 'Comments')], ['annotations', t('proofing_gallery', 'Image annotations')],
 	['selections', t('proofing_gallery', 'Client selections')], ['lifecycleAutomation', t('proofing_gallery', 'Lifecycle automation')],
 	['ownerCulling', t('proofing_gallery', 'Photographer culling')], ['guestRatings', t('proofing_gallery', 'Client star ratings and pick or reject')],
-	['recursiveGalleries', t('proofing_gallery', 'Recursive galleries')], ['multiplePublicLinks', t('proofing_gallery', 'Multiple public links')],
+	['recursiveGalleries', t('proofing_gallery', 'Galleries with subfolders')], ['multiplePublicLinks', t('proofing_gallery', 'Multiple public links')],
 ] as const
 
 const limitFields = [
@@ -123,7 +125,9 @@ async function removeLogo() {
 }
 
 function setCategory(next: Category, historyMode: 'push' | 'replace' = 'push') {
+	const changed = category.value !== next
 	category.value = next
+	if (changed) document.querySelector('.admin-settings')?.scrollIntoView({ block: 'start' })
 	const path = adminSettingsCategoryPath(next)
 	if (window.location.hash !== path) history[historyMode === 'push' ? 'pushState' : 'replaceState'](null, '', path)
 	if (next === 'operations') {
@@ -266,7 +270,7 @@ onBeforeUnmount(() => {
 <template>
 	<div class="admin-settings">
 		<header class="admin-settings__header">
-			<div><p>{{ t('proofing_gallery', 'Instance settings') }}</p><h2>{{ t('proofing_gallery', 'Proofing Gallery') }}</h2><span>{{ t('proofing_gallery', 'Set reliable defaults without losing sight of Nextcloud’s sharing rules.') }}</span></div>
+			<div><h2>{{ t('proofing_gallery', 'Proofing Gallery') }}</h2><span>{{ t('proofing_gallery', 'Set reliable defaults without losing sight of Nextcloud’s sharing rules.') }}</span></div>
 		</header>
 		<nav class="admin-settings__nav" :aria-label="t('proofing_gallery', 'Proofing Gallery settings')">
 			<button v-for="item in categories"
@@ -308,6 +312,9 @@ onBeforeUnmount(() => {
 						</NcCheckboxRadioSwitch>
 					</div>
 				</NcSettingsSection>
+			</template>
+
+			<template v-else-if="category === 'defaults'">
 				<NcSettingsSection :name="t('proofing_gallery', 'Defaults for new galleries')" :description="t('proofing_gallery', 'Existing galleries keep their current configuration.')">
 					<div class="admin-field-grid">
 						<label>{{ t('proofing_gallery', 'Default purpose') }}<select v-model="settings.workflow.defaultPurpose"><option v-for="(label, purpose) in galleryPurposeLabels" :key="purpose" :value="purpose">{{ label }}</option></select></label>
@@ -319,12 +326,16 @@ onBeforeUnmount(() => {
 						<label>{{ t('proofing_gallery', 'Tile size') }}<select v-model="defaults.presentation.tileSize"><option value="small">{{ t('proofing_gallery', 'Small') }}</option><option value="medium">{{ t('proofing_gallery', 'Medium') }}</option><option value="large">{{ t('proofing_gallery', 'Large') }}</option></select></label>
 						<label>{{ t('proofing_gallery', 'Spacing') }}<select v-model="defaults.presentation.tileGap"><option value="tight">{{ t('proofing_gallery', 'Tight') }}</option><option value="normal">{{ t('proofing_gallery', 'Normal') }}</option><option value="wide">{{ t('proofing_gallery', 'Wide') }}</option></select></label>
 						<label>{{ t('proofing_gallery', 'Corners') }}<select v-model="defaults.presentation.tileRadius"><option value="square">{{ t('proofing_gallery', 'Square') }}</option><option value="soft">{{ t('proofing_gallery', 'Soft') }}</option></select></label>
+					</div>
+				</NcSettingsSection>
+				<NcSettingsSection :name="t('proofing_gallery', 'Studio branding')" :description="t('proofing_gallery', 'Accent color, studio name and logo for new galleries.')">
+					<div class="admin-field-grid">
 						<label class="admin-accent-field">{{ t('proofing_gallery', 'Accent color') }}<span><input v-model="settings.branding.accentColor" type="color"><input v-model="settings.branding.accentColor" type="text" maxlength="7"></span></label>
 						<NcTextField v-model="settings.branding.studioName" :label="t('proofing_gallery', 'Studio name')" />
 					</div>
 					<div class="admin-brand-logo">
 						<img v-if="logoUrl" :src="logoUrl" :alt="t('proofing_gallery', 'Studio logo')">
-						<div><strong>{{ t('proofing_gallery', 'Studio logo') }}</strong><p>{{ t('proofing_gallery', 'Shown in the Ionic app bar of new galleries.') }}</p></div>
+						<div><strong>{{ t('proofing_gallery', 'Studio logo') }}</strong><p>{{ t('proofing_gallery', 'Shown in the header of new client galleries.') }}</p></div>
 						<input ref="logoInput"
 							class="hidden-visually"
 							type="file"
@@ -397,7 +408,7 @@ onBeforeUnmount(() => {
 				</NcSettingsSection>
 			</template>
 
-			<template v-else>
+			<template v-else-if="category === 'operations'">
 				<NcSettingsSection :name="t('proofing_gallery', 'System status')" :description="t('proofing_gallery', 'Start with conditions that need an administrator’s attention.')">
 					<div class="admin-status-actions">
 						<span>{{ refreshedAt ? t('proofing_gallery', 'Updated {time}', { time: new Date(refreshedAt).toLocaleTimeString() }) : t('proofing_gallery', 'Status from page load') }}</span>
@@ -462,6 +473,9 @@ onBeforeUnmount(() => {
 						</NcButton>
 					</div>
 				</NcSettingsSection>
+			</template>
+
+			<template v-else>
 				<NcSettingsSection :name="t('proofing_gallery', 'Administrator documentation')" :description="t('proofing_gallery', 'Operational guidance is bundled with the app and remains available offline.')">
 					<AdminDocumentation />
 				</NcSettingsSection>

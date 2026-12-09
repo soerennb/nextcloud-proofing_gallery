@@ -47,7 +47,7 @@ function setEvent(channel: 'nextcloud' | 'email', event: string, enabled: boolea
 function discard() { draft.value = structuredClone(saved.value) }
 async function chooseFolder() {
 	try {
-		const nodes = await getFilePickerBuilder(t('proofing_gallery', 'Choose the default project folder')).setMultiSelect(false).allowDirectories().setType(FilePickerType.Choose).setCanPick(node => node.type === 'folder').build().pickNodes()
+		const nodes = await getFilePickerBuilder(t('proofing_gallery', 'Choose the default photo folder')).setMultiSelect(false).allowDirectories().setType(FilePickerType.Choose).setCanPick(node => node.type === 'folder').build().pickNodes()
 		const folder = nodes[0]
 		if (folder?.fileid !== undefined) draft.value.parentFolder = { id: folder.fileid, name: folder.displayname }
 	} catch { /* Closing the picker is not an error. */ }
@@ -66,8 +66,8 @@ async function save() {
 
 <template>
 	<div class="personal-settings">
-		<header><h2>{{ t('proofing_gallery', 'Proofing Gallery') }}</h2><p>{{ t('proofing_gallery', 'Your defaults follow you across devices and keep new projects consistent.') }}</p></header>
-		<NcSettingsSection :name="t('proofing_gallery', 'New projects')" :description="t('proofing_gallery', 'Choose a small set of defaults. Every project can still be adjusted later.')">
+		<header><h2>{{ t('proofing_gallery', 'Proofing Gallery') }}</h2><p>{{ t('proofing_gallery', 'Your defaults follow you across devices and keep new galleries consistent.') }}</p></header>
+		<NcSettingsSection :name="t('proofing_gallery', 'New galleries')" :description="t('proofing_gallery', 'Choose a small set of defaults. Every gallery can still be adjusted later.')">
 			<div class="personal-fields">
 				<label>{{ t('proofing_gallery', 'Preferred purpose') }}<select v-model="draft.defaultPurpose"><option :value="null">{{ t('proofing_gallery', 'Use instance default') }} ({{ galleryPurposeLabels[initialState.instanceSettings.workflow.defaultPurpose as keyof typeof galleryPurposeLabels] ?? initialState.instanceSettings.workflow.defaultPurpose }})</option><option v-for="(label, purpose) in galleryPurposeLabels" :key="purpose" :value="purpose">{{ label }}</option></select></label><label>{{ t('proofing_gallery', 'Public language') }}<select v-model="draft.publicLocale"><option value="auto">{{ t('proofing_gallery', 'Automatic') }}</option><option value="de">{{ t('proofing_gallery', 'German') }}</option><option value="en">{{ t('proofing_gallery', 'English') }}</option></select></label><label>{{ t('proofing_gallery', 'Preferred design preset') }}<select v-model="draft.designPresetId"><option :value="null">{{ t('proofing_gallery', 'Use instance design') }}</option><option v-for="preset in initialState.presets" :key="preset.id" :value="preset.id">{{ preset.name }}</option></select></label>
 			</div>
@@ -110,7 +110,7 @@ async function save() {
 			</div>
 		</NcSettingsSection>
 
-		<NcSettingsSection :name="t('proofing_gallery', 'Lifecycle suggestion')" :description="t('proofing_gallery', 'Keep finished client projects from remaining public indefinitely.')">
+		<NcSettingsSection :name="t('proofing_gallery', 'Lifecycle suggestion')" :description="t('proofing_gallery', 'Keep finished client galleries from remaining public indefinitely.')">
 			<NcNoteCard v-if="!lifecycleAllowed" type="info">
 				{{ t('proofing_gallery', 'Lifecycle automation was disabled by the administrator.') }}
 			</NcNoteCard><NcCheckboxRadioSwitch v-model="draft.lifecycle.enabled" type="switch" :disabled="!lifecycleAllowed">

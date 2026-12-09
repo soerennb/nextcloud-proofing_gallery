@@ -294,6 +294,7 @@ export interface GalleryPublicLink {
 	status: 'active' | 'suspended' | 'revoked'
 	expiresAt?: string | null
 	expired?: boolean
+	passwordProtected?: boolean
 	primary: boolean
 	policy: PublicLinkPolicy
 	feedbackPolicyMode: 'inherit' | 'custom'
@@ -371,6 +372,8 @@ export interface GalleryListItem {
 	coverFileId?: number | null
 	revision?: number
 	lifecycleNextAt: number | null
+	shareToken?: string | null
+	linkExpiresAt?: string | null
 	mediaSummary: Gallery['mediaSummary']
 	permissions: Gallery['permissions']
 	attention?: GalleryAttention | null

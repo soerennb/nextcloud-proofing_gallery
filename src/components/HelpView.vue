@@ -71,7 +71,8 @@ function selectLanguage(value: DocumentationLanguage) {
 
 .proofing-help__header h1 {
 	margin: 0;
-	font-size: 30px;
+	font: var(--studio-type-page);
+	letter-spacing: -.02em;
 }
 
 .proofing-help__languages {

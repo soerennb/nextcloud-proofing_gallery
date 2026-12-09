@@ -40,7 +40,7 @@ async function confirm() {
 		emit('completed', await completeGallery(props.galleryId))
 		showSuccess(t('proofing_gallery', 'Gallery marked as complete.'))
 	} catch {
-		showError(t('proofing_gallery', 'The project could not be completed.'))
+		showError(t('proofing_gallery', 'The gallery could not be completed. Try again in a moment.'))
 	} finally { busy.value = false }
 }
 

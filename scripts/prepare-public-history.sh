@@ -10,7 +10,7 @@ private_content_pattern="${PRIVATE_CONTENT_PATTERN:-}"
 public_author_email="${PUBLIC_AUTHOR_EMAIL:-soerennb@users.noreply.github.com}"
 
 # Content alternatives are matched as standalone tokens. This keeps a private
-# token such as "internal.example.invalid" from rewriting the public "soerennb" repository
+# token such as "soeren" from rewriting the public "soerennb" repository
 # identity while still removing standalone private names and domains. Existing
 # author and committer addresses are intentionally not part of this content
 # scan: the public history already contains those identities and they are

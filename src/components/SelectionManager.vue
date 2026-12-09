@@ -350,7 +350,7 @@ onMounted(load)
 
 .selection-card__status { margin-inline-end: 6px; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--studio-accent, var(--color-primary-element)) 14%, transparent); color: var(--studio-ink, var(--color-main-text)); font-size: 12px; font-weight: 700; }
 
-li[data-status="completed"] .selection-card__status { background: color-mix(in srgb, var(--color-success) 18%, transparent); }
+li[data-status="completed"] .selection-card__status { background: var(--color-success); color: var(--color-success-text); }
 
 .selection-card__thumbs { display: flex; gap: 6px; margin-block-start: 12px; overflow-x: auto; }
 

@@ -86,13 +86,16 @@ Prüfe Freigabe-, Mail- und Gruppenrichtlinien vor der Einführung. Aktiviere
 Gast-Downloads und -Uploads nur bei Bedarf. Richte Grenzen nach PHP, Proxy,
 Speicher und Worker-Kapazität aus, nicht nach Browservalidierung.
 
-Die Administration ist in **Allgemein**, **Medien**, **Sicherheit** und
-**Betrieb** gegliedert. Allgemein enthält Zugriffsregeln, Funktionsschalter,
-Gruppen, Branding und Vorgaben für neue Projekte. Medien enthält
-Videoverarbeitung sowie lokale oder externe Mediensuche. Sicherheit enthält
-Upload- und Auslieferungsgrenzen, Live Push, eigene Domains und die optionale
-Übergabe an Files Retention. Betrieb enthält Health, Wartung, Domainfreigaben
-und die offline verfügbare Admin-Dokumentation.
+Die Administration ist in **Zugriff und Funktionen**, **Vorgaben und
+Branding**, **Medien**, **Limits und Freigaben**, **Status und Domains** und
+**Dokumentation** gegliedert. Zugriff und Funktionen enthält Zugriffsregeln,
+Funktionsschalter und Gruppen. Vorgaben und Branding enthält die Vorgaben für
+neue Galerien, Akzentfarbe, Studioname, Logo und die Übernahme in bestehende
+Galerien. Medien enthält Videoverarbeitung sowie lokale oder externe
+Mediensuche. Limits und Freigaben enthält Upload- und Auslieferungsgrenzen,
+Live Push, eigene Domains und die optionale Übergabe an Files Retention. Status
+und Domains enthält Health, Wartung und Domainfreigaben. Dokumentation enthält
+das offline verfügbare Admin-Handbuch.
 
 Die wirksamen öffentlichen Rechte sind die Schnittmenge aus Instanzregel,
 Galerieeinstellungen, öffentlicher Linkregel und – bei Event-Auslieferungen –
@@ -172,7 +175,7 @@ nicht mit allgemeinen Suchen in Files oder Photos verwechselt.
 
 ### Administration der Event-Auslieferung
 
-Event-Projekte verwenden einen Projektordner mit ausdrücklich markierten
+Event-Galerien verwenden einen Quellordner mit ausdrücklich markierten
 Unterordnern für alle, Gruppen, private Empfänger oder „nicht ausliefern“. Im
 Empfänger-Ledger werden Empfänger vorbereitet und anschließend in einer Welle
 freigegeben. Jeder erzeugte Link enthält gemeinsame Ordner, die Gruppenordner

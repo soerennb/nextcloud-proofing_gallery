@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+Upgrade note: this version raises the app version to 0.13.3 so instances that
+already run 0.13.2 apply the new guest-upload link migration.
+
+- keep a public link's expiration date when the link is edited, and show the
+  permission preset that matches the link instead of always "Presentation"
+- make delete, revoke and other destructive buttons readable again and use
+  Nextcloud's status colors for success, warning and error states
+- name guest uploads, not gallery activity, when the upload inbox fails to load
+- show password, expiry, downloads and uploads on each share link card, with
+  copy, QR code, email and revoke actions in one menu
+- group gallery workspaces into Overview, Photos, Design and Review, with Team,
+  Automation, Privacy and History under Settings; culling opens from Photos
+- reorganize the administration into access, defaults and branding, media,
+  limits and sharing, status and domains, and documentation
+- select several galleries to archive or restore them together, and open
+  review, design or data export directly from a gallery's menu
+- copy or open a gallery's client link from the gallery list and see when
+  the link expires
+- load the studio typefaces reliably and focus the title when setting up a
+  new gallery
+- close gallery menus on navigation, keep the layout steady when a scrollbar
+  appears, and widen the team search field
+- say "gallery" throughout instead of mixing it with "project", and replace
+  technical labels such as "Index metadata" and "Recursive" with plain wording
+- edit client links in a dialog with sections for the link, protection,
+  visible photos, review round, feedback, permissions and navigation
+
 ## 0.13.2 — 2026-11-27
 
 Upgrade note: this release adds a per-folder table for media counts. The first

@@ -20,7 +20,7 @@ const forbidden = [
 ]
 const appStoreForbidden = [
 	/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i,
-	/\b(?:internal.example.invalid|internal.example.invalid|internal.example.invalid|internal.example.invalid)\b/i,
+	/\b(?:examplestudio|fledge|soeren|soern)\b/i,
 	/\b(?:v\s*)?\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?\b/i,
 ]
 const appStoreLanguages = ['en', 'de']

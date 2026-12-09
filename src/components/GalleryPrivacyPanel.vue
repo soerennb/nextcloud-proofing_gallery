@@ -53,7 +53,7 @@ onMounted(load)
 			</NcButton>
 		</div>
 		<template v-else-if="preview && !loading">
-			<p>{{ t('proofing_gallery', 'The export contains gallery records as NDJSON, including client feedback, access, deliveries and uploads. The export contains no original media files.') }}</p>
+			<p>{{ t('proofing_gallery', 'The export is a machine-readable file (NDJSON) with the gallery records, including client feedback, access, deliveries and uploads. Original media files are not included.') }}</p>
 			<p>{{ t('proofing_gallery', 'Only Proofing Gallery records and app caches are removed. The source folder and every original Nextcloud file remain untouched.') }}</p>
 			<div class="privacy-panel__counts">
 				<span v-for="(count, category) in preview.categories" :key="category"><strong>{{ count }}</strong>{{ labels[category] }}</span>
@@ -67,7 +67,7 @@ onMounted(load)
 			<GalleryHelpTopic topic="privacy" />
 			<div class="privacy-panel__actions">
 				<NcButton :href="galleryPrivacyExportUrl(galleryId)" variant="tertiary">
-					{{ t('proofing_gallery', 'Export app data (NDJSON)') }}
+					{{ t('proofing_gallery', 'Export gallery data') }}
 				</NcButton>
 				<NcButton v-if="!preview.activeRequest"
 					variant="error"

@@ -61,7 +61,7 @@ replacing newer public release or dependency files.
 
 Content alternatives are matched as standalone tokens. This is important when
 a private name is a prefix of the public repository identity: for example,
-`internal.example.invalid` removes a standalone private name without changing the public
+`soeren` removes a standalone private name without changing the public
 `soerennb` GitHub and Pages URLs. Email addresses listed in
 `PRIVATE_AUTHOR_EMAIL` are retained as historical metadata and are not treated
 as content matches.

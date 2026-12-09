@@ -7,7 +7,7 @@ import { ownerCoverPreviewUrl } from '../services/galleryCoverPreview.ts'
 import { ownerPreviewUrl } from '../services/galleryApi.ts'
 import GalleryArtworkPicker from './GalleryArtworkPicker.vue'
 
-const props = defineProps<{ gallery: Gallery; heroSource: Gallery['settings']['presentation']['heroSource'] }>()
+const props = defineProps<{ gallery: Gallery; heroSource: Gallery['settings']['presentation']['heroSource']; embedded?: boolean }>()
 const cover = defineModel<number | null>({ required: true })
 const open = ref(false)
 const failed = ref('')
@@ -20,7 +20,9 @@ function select(fileId: number | null) { cover.value = fileId; open.value = fals
 <template>
 	<section class="cover-control">
 		<div>
-			<h3>{{ t('proofing_gallery', 'Gallery preview image') }}</h3>
+			<h3 v-if="!embedded">
+				{{ t('proofing_gallery', 'Gallery preview image') }}
+			</h3>
 			<p>{{ cover === null ? t('proofing_gallery', 'Chosen automatically, including images in subfolders.') : t('proofing_gallery', 'A gallery image is selected for the overview.') }}</p>
 			<p>{{ heroSource === 'cover' ? t('proofing_gallery', 'The public title image follows your selected preview image.') : t('proofing_gallery', 'The public title image has its own setting in Design.') }}</p>
 			<NcButton v-if="gallery.permissions.canEdit" @click="open = true">
@@ -47,7 +49,7 @@ function select(fileId: number | null) { cover.value = fileId; open.value = fals
 
 .cover-control > div { flex: 1 1 220px; min-width: 0; }
 
-.cover-control h3 { margin: 0 0 8px; }
+.cover-control h3 { margin: 0 0 8px; font: var(--studio-type-subsection); }
 
 .cover-control p { max-width: 65ch; margin: 0 0 12px; }
 

@@ -112,7 +112,7 @@ function download() {
 
 .kiosk-setup,.kiosk-setup form{display:grid;gap:20px;min-width:0}
 
-.kiosk-setup h2{margin:0 0 8px;font-family:NewsreaderVariable,Newsreader,serif;font-size:32px;font-weight:520;letter-spacing:-.02em}
+.kiosk-setup h2{margin:0 0 8px;font-family:var(--studio-font-display);font-size:32px;font-weight:520;letter-spacing:-.02em}
 
 .kiosk-setup p{margin:0;color:var(--studio-muted,var(--color-text-maxcontrast));line-height:1.5}
 

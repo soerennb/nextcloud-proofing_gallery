@@ -4,7 +4,7 @@ import GalleryActionsMenu from './GalleryActionsMenu.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import AccountGroupOutlineIcon from 'vue-material-design-icons/AccountGroupOutline.vue'
 import ChevronDownIcon from 'vue-material-design-icons/ChevronDown.vue'
-import DotsHorizontalIcon from 'vue-material-design-icons/DotsHorizontal.vue'
+import CogOutlineIcon from 'vue-material-design-icons/CogOutline.vue'
 import HistoryIcon from 'vue-material-design-icons/History.vue'
 import LightningBoltOutlineIcon from 'vue-material-design-icons/LightningBoltOutline.vue'
 import ShieldAccountOutlineIcon from 'vue-material-design-icons/ShieldAccountOutline.vue'
@@ -38,7 +38,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', revealActive))
 				<template #trigger>
 					<span>{{ activeLabel }}</span><ChevronDownIcon aria-hidden="true" :size="16" />
 				</template>
-				<button v-for="tab in tabs"
+				<button v-for="tab in tabs.filter(item => item.group !== 'mode')"
 					:key="tab.id"
 					class="workspace-menu-item"
 					type="button"
@@ -59,10 +59,10 @@ onBeforeUnmount(() => window.removeEventListener('resize', revealActive))
 			</button>
 		</div>
 		<div v-if="more.length" class="workspace-navigation__more" :class="{ 'workspace-navigation__more--active': activeMore }">
-			<GalleryActionsMenu named :label="activeMore?.label ?? t('proofing_gallery', 'More')">
+			<GalleryActionsMenu named :label="activeMore ? t('proofing_gallery', 'Settings: {section}', { section: activeMore.label }) : t('proofing_gallery', 'Settings')">
 				<template #trigger>
-					<DotsHorizontalIcon aria-hidden="true" :size="20" />
-					<span>{{ activeMore?.label ?? t('proofing_gallery', 'More') }}</span>
+					<CogOutlineIcon aria-hidden="true" :size="20" />
+					<span>{{ activeMore?.label ?? t('proofing_gallery', 'Settings') }}</span>
 					<ChevronDownIcon aria-hidden="true" :size="16" />
 				</template>
 				<button v-for="tab in more"

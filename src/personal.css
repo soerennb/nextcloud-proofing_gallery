@@ -4,7 +4,9 @@
 
 .personal-settings > header h2, .personal-settings > header p { margin: 0; }
 
-.personal-settings > header h2 { font-size: 28px; font-weight: 650; letter-spacing: -.025em; }
+.personal-settings > header h2 { font-size: 24px; font-weight: 650; letter-spacing: -.015em; }
+
+.personal-settings .settings-section__name { font-size: 20px; font-weight: 650; letter-spacing: -.01em; }
 
 .personal-settings > header p { margin-top: 7px; color: var(--color-text-maxcontrast); }
 
@@ -26,9 +28,9 @@
 
 .notification-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 
-.notification-groups fieldset { display: grid; align-content: start; gap: 12px; margin: 0; padding: 16px; border: 1px solid var(--color-border); border-radius: 10px; }
+.notification-groups fieldset { display: grid; align-content: start; gap: 12px; min-width: 0; margin: 0; padding: 0; border: 0; }
 
-.notification-groups legend { padding: 0 6px; font-size: 16px; font-weight: 650; }
+.notification-groups legend { margin-bottom: 4px; padding: 0; font-size: 16px; font-weight: 650; }
 
 .notification-events { display: grid; gap: 4px; padding-top: 10px; border-top: 1px solid var(--color-border); }
 

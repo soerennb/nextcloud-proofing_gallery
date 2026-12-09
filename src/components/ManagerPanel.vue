@@ -199,6 +199,8 @@ onMounted(load)
 
 .manager-search input,
 .manager-search select {
+	box-sizing: border-box;
+	width: 100%;
 	min-height: 44px;
 	padding: 0 10px;
 	border: 1px solid var(--color-border-maxcontrast);

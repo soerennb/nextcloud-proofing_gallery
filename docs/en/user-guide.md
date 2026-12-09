@@ -5,7 +5,7 @@ The controls available to you can be restricted by your Nextcloud administrator.
 
 ## Create a gallery
 
-1. Open **Proofing Gallery** and choose **New project**.
+1. Open **Proofing Gallery** and choose **New gallery**.
 2. Choose the purpose that matches the job: **Show photos only**, **Deliver
    finished photos**, **Collect a selection**, **Review together**, or
    **Receive files**.
@@ -14,7 +14,7 @@ The controls available to you can be restricted by your Nextcloud administrator.
    where they make sense. Delivery, presentation, selection, and proofing jobs
    can also create private links from event folders.
 4. Review the source and media count before configuring delivery. A receive-files
-   project starts with one moderated upload inbox and cannot use collections or
+   gallery starts with one moderated upload inbox and cannot use collections or
    event delivery.
 
 For a photobooth event, choose **Fotobox** instead. Enter an event title, parent
@@ -28,10 +28,10 @@ A folder gallery references one existing folder. A collection combines files
 from several folder galleries without copying them. Collection sources must
 belong to the same owner, and collections cannot accept guest uploads.
 
-The wizard keeps three choices separate: the project purpose describes the
+The wizard keeps three choices separate: the gallery purpose describes the
 workflow, the gallery mode is **Presentation** or **Proofing**, and the delivery
 mode is **Standard** or **Event**. Event delivery is available for the delivery,
-showcase, selection, and proofing purposes; receive-files projects use one
+showcase, selection, and proofing purposes; receive-files galleries use one
 moderated upload inbox and do not support collections or event delivery.
 
 ## Image sorting
@@ -60,9 +60,9 @@ hidden by the public metadata policy; capture-date cursors are encrypted.
 ## Deliver a volume event privately
 
 For schools, sports events, and other jobs with many recipients, keep shared
-photos and each participant's photos in separate subfolders of one project
-folder. Choose **Private links from event folders** when creating the project.
-The project opens directly in Event delivery; there is no separate publish step.
+photos and each participant's photos in separate subfolders of one gallery
+folder. Choose **Private links from event folders** when creating the gallery.
+The gallery opens directly in Event delivery; there is no separate publish step.
 
 Work through **Photos**, **Access**, **Recipients**, and **Release**. Use an
 existing Nextcloud folder, or choose or drop a local event folder while
@@ -89,27 +89,31 @@ contains the shared folders, any assigned group folders, and that recipient's
 private folder. A successful release can be inspected in the ledger; failed
 recipients can be retried without recreating successful links.
 
-## Work through a project
+## Work through a gallery
 
 The gallery workspace separates the common tasks:
 
-- **Overview** starts with the project phase, the client link, and the client
+- **Overview** starts with the gallery phase, the client link, and the client
   work waiting for you, followed by source, purpose, and media summary.
 - **Photos** manages folder content, uploads, metadata, and collections.
-- **Cull** provides ratings, picks, rejects, color labels, saved views, and
-  explicit XMP synchronization.
-- **Style** controls the opener, title visibility and size, photo-count
-  visibility, title typeface, layout, theme, logo, cover, accent, welcome text,
-  metadata, and preview watermark. Originals are never watermarked.
-- **Share** creates independently configured public links.
+  **Cull photos** switches to the culling mode with ratings, picks, rejects,
+  color labels, saved views, and explicit XMP synchronization.
+- **Design** controls the preview image, opener, title visibility and size,
+  photo-count visibility, title typeface, layout, folders and grouping, theme,
+  logo, cover, accent, welcome text, metadata, and preview watermark. Originals
+  are never watermarked.
+- **Share** creates independently configured public links. Each link card
+  shows its URL, password and expiry state, downloads, and uploads; password,
+  expiry, and downloads are changed per link.
 - **Review** contains feedback, client selections, exports, and upload moderation.
-- **History** records relevant gallery activity.
+- **Settings** groups Team, Automation, Privacy, and History. Data export and
+  deletion under Privacy become available once the gallery is archived.
 
-Gallery cards show the project phase (Draft, Preparing, With client, Client
+Gallery cards show the gallery phase (Draft, Preparing, With client, Client
 responded, Completed) and what waits for you: open selections, uploads to
 approve, submitted or overdue review rounds, and links that expire within a
-week. **Needs attention** in the navigation lists exactly these projects; its
-badge counts them. Completed and archived projects never appear there.
+week. **Needs attention** in the navigation lists exactly these galleries; its
+badge counts them. Completed and archived galleries never appear there.
 
 Gallery cards and **Overview → Gallery content** show separate image and video
 counts across all subfolders. Only supported, readable media counts; folders,
@@ -199,12 +203,12 @@ Set an expiry date on the client link under **Share**. Once it expires, clients 
 
 ## Client proofing and selections
 
-New **Review together** projects start in Proofing mode with star ratings and
+New **Review together** galleries start in Proofing mode with star ratings and
 pick/reject enabled. Under **Review → Configure review**, configure each
 feedback feature. A disabled switch explains the administrative restriction;
 request **Client star ratings and pick or reject** in the administrator's
 Proofing Gallery settings when those features are blocked. In **Share**, check
-the link's feedback permissions as well. Existing projects keep their settings;
+the link's feedback permissions as well. Existing galleries keep their settings;
 choose Proofing under **Overview → Gallery mode** when needed.
 
 CSV exports offer only permitted rating fields. Filename exports continue to

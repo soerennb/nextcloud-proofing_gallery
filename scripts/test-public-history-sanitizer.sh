@@ -5,17 +5,17 @@ set -Eeuo pipefail
 repo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "${repo_dir}/scripts/lib/public-history-sanitizer.sh"
 
-private_content_pattern='internal.example.invalid|internal.example.invalid|internal.example.invalid|internal.example.invalid'
+private_content_pattern='examplestudio|fledge|soeren|soern'
 scan_regex="$(public_history_scan_regex "${private_content_pattern}")"
 token_regex="$(public_history_token_regex "${private_content_pattern}")"
 
 public_identity='https://github.com/soerennb/nextcloud-proofing_gallery'
-private_content='private owner internal.example.invalid · internal.example.invalid.de · internal.example.invalid'
+private_content='private owner soeren · example.com · fledge'
 
 fixture_dir="$(mktemp -d -t proofing-gallery-sanitizer-test.XXXXXXXX)"
 trap 'rm -rf -- "${fixture_dir}"' EXIT
 git -C "${fixture_dir}" init -q
-git -C "${fixture_dir}" config user.name 'internal.example.invalid'
+git -C "${fixture_dir}" config user.name 'soeren'
 git -C "${fixture_dir}" config user.email 'soerennb@users.noreply.github.com'
 touch "${fixture_dir}/README.md"
 git -C "${fixture_dir}" add README.md

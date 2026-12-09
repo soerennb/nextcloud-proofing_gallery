@@ -38,7 +38,7 @@ final class BackgroundJobsCheck implements ISetupCheck {
 			return SetupResult::error($this->l10n->t('Proofing Gallery background jobs are not registered completely.'), self::DOCS);
 		}
 		if (in_array('error', $backfillStates, true)) {
-			return SetupResult::error($this->l10n->t('Proofing Gallery has a failed data projection that will be retried.'), self::DOCS);
+			return SetupResult::error($this->l10n->t('Proofing Gallery could not update some gallery data and will try again automatically.'), self::DOCS);
 		}
 		if ($cleanup['state'] === 'failed' || $outbox['dead'] > 0) {
 			return SetupResult::error($this->l10n->t('Proofing Gallery has failed background work that requires attention.'), self::DOCS);

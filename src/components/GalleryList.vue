@@ -1,17 +1,18 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { t } from '@nextcloud/l10n'
+import { generateUrl } from '@nextcloud/router'
 import { galleryMediaCountLabel } from '../domain/galleryMediaCounts.ts'
 import CheckIcon from 'vue-material-design-icons/Check.vue'
 import ImageMultipleIcon from 'vue-material-design-icons/ImageMultiple.vue'
 import { ownerCoverPreviewUrl } from '../services/galleryCoverPreview.ts'
 import type { GalleryListItem } from '../types.ts'
 import GalleryActionsMenu from './GalleryActionsMenu.vue'
-import { formatDate } from '../domain/dateFormat.ts'
+import { formatDate, toDate } from '../domain/dateFormat.ts'
 import type { AttentionItem } from '../domain/galleryPhase.ts'
 import { attentionItems, clientActivityLabel, galleryPhase, galleryPhaseLabel } from '../domain/galleryPhase.ts'
 
-defineProps<{ galleries: GalleryListItem[]; archived: boolean; view: 'list' | 'grid' }>()
+const props = defineProps<{ galleries: GalleryListItem[]; archived: boolean; view: 'list' | 'grid'; selected?: number[] }>()
 const emit = defineEmits<{
 	select: [gallery: GalleryListItem]
 	task: [gallery: GalleryListItem, item: AttentionItem]
@@ -19,13 +20,32 @@ const emit = defineEmits<{
 	archive: [gallery: GalleryListItem]
 	restore: [gallery: GalleryListItem]
 	cover: [gallery: GalleryListItem]
+	open: [gallery: GalleryListItem, workspace: string]
+	'toggle-select': [gallery: GalleryListItem, selected: boolean]
+	'copy-link': [url: string]
 }>()
+
+function isSelected(gallery: GalleryListItem): boolean {
+	return props.selected?.includes(gallery.id) ?? false
+}
 
 const failedPreviews = ref<Record<number, string>>({})
 const retries = ref<Record<number, number>>({})
 
 function formattedDate(timestamp: number): string {
 	return formatDate(timestamp)
+}
+
+function clientUrl(gallery: GalleryListItem): string {
+	return gallery.shareToken ? `${window.location.origin}${generateUrl('/s/{token}', { token: gallery.shareToken })}` : ''
+}
+
+function linkExpiry(gallery: GalleryListItem): { label: string, tone: 'expired' | 'soon' | 'normal' } | null {
+	const date = toDate(gallery.linkExpiresAt)
+	if (!date || !gallery.linkExpiresAt) return null
+	const days = (date.getTime() - Date.now()) / 86_400_000
+	if (days < 0) return { label: t('proofing_gallery', 'Link expired {date}', { date: formatDate(gallery.linkExpiresAt) }), tone: 'expired' }
+	return { label: t('proofing_gallery', 'Link until {date}', { date: formatDate(gallery.linkExpiresAt) }), tone: days <= 7 ? 'soon' : 'normal' }
 }
 
 function previewUrl(gallery: GalleryListItem): string {
@@ -51,8 +71,18 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 </script>
 
 <template>
-	<div class="gallery-list" :class="`gallery-list--${view}`">
-		<article v-for="gallery in galleries" :key="gallery.id" class="gallery-row">
+	<div class="gallery-list" :class="[`gallery-list--${view}`, { 'gallery-list--selecting': selected?.length }]">
+		<article v-for="gallery in galleries"
+			:key="gallery.id"
+			class="gallery-row"
+			:class="{ 'gallery-row--selected': isSelected(gallery) }">
+			<label v-if="gallery.permissions.canArchive" class="gallery-row__select">
+				<input type="checkbox"
+					:checked="isSelected(gallery)"
+					:aria-label="t('proofing_gallery', 'Select {title}', { title: gallery.title })"
+					@change="emit('toggle-select', gallery, ($event.target as HTMLInputElement).checked)">
+			</label>
+			<span v-else class="gallery-row__select" aria-hidden="true" />
 			<button class="gallery-row__main" type="button" @click="emit('select', gallery)">
 				<span class="gallery-row__cover">
 					<img v-if="hasCover(gallery) && failedPreviews[gallery.id] !== previewUrl(gallery)"
@@ -79,12 +109,38 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 							: t('proofing_gallery', 'Presentation') }}
 					</small>
 					<small v-if="!gallery.attention?.needsAttention && clientActivityLabel(gallery.attention)" class="gallery-row__activity">{{ clientActivityLabel(gallery.attention) }}</small>
+					<small v-if="linkExpiry(gallery) && !(gallery.attention?.needsAttention && linkExpiry(gallery)?.tone !== 'normal')" class="gallery-row__expiry" :data-tone="linkExpiry(gallery)?.tone">{{ linkExpiry(gallery)?.label }}</small>
 				</span>
 				<span class="gallery-row__date">{{ formattedDate(gallery.updatedAt) }}</span>
 			</button>
 			<GalleryActionsMenu
 				class="gallery-row__actions"
 				:label="t('proofing_gallery', 'Actions for {title}', { title: gallery.title })">
+				<button v-if="gallery.shareToken"
+					role="menuitem"
+					type="button"
+					@click="emit('copy-link', clientUrl(gallery))">
+					{{ t('proofing_gallery', 'Copy client link') }}
+				</button>
+				<a v-if="gallery.shareToken"
+					role="menuitem"
+					:href="clientUrl(gallery)"
+					target="_blank"
+					rel="noopener noreferrer">
+					{{ t('proofing_gallery', 'Open as client') }}
+				</a>
+				<button v-if="!archived && gallery.mode === 'collaboration' && gallery.status === 'published' && gallery.permissions.role === 'owner'"
+					role="menuitem"
+					type="button"
+					@click="emit('open', gallery, 'review')">
+					{{ t('proofing_gallery', 'Review client results') }}
+				</button>
+				<button v-if="!archived && gallery.permissions.canEdit"
+					role="menuitem"
+					type="button"
+					@click="emit('open', gallery, 'design')">
+					{{ t('proofing_gallery', 'Edit design') }}
+				</button>
 				<button v-if="gallery.permissions.canEdit"
 					role="menuitem"
 					type="button"
@@ -104,6 +160,13 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 					type="button"
 					@click="emit('restore', gallery)">
 					{{ t('proofing_gallery', 'Restore') }}
+				</button>
+				<button
+					v-if="archived && gallery.permissions.role === 'owner'"
+					role="menuitem"
+					type="button"
+					@click="emit('open', gallery, 'privacy')">
+					{{ t('proofing_gallery', 'Export or delete data') }}
 				</button>
 				<button
 					v-else-if="gallery.permissions.canArchive"
@@ -152,7 +215,7 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 
 .gallery-row {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) auto;
+	grid-template-columns: 36px minmax(0, 1fr) auto;
 	align-items: center;
 	gap: 12px;
 	border-bottom: 1px solid var(--studio-line, var(--color-border));
@@ -308,11 +371,11 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 
 .gallery-row__phase[data-phase='responded'] { color: var(--studio-accent, var(--color-primary-element)); }
 
-.gallery-row__attention { display: flex; grid-column: 1 / -1; flex-wrap: wrap; gap: 6px; padding: 0 54px 12px 12px; min-width: 0; }
+.gallery-row__attention { display: flex; grid-column: 2 / -1; flex-wrap: wrap; gap: 6px; padding: 0 54px 12px 8px; min-width: 0; }
 
 .gallery-row__attention :is(button, span) { border: 0; max-width: 100%; overflow-wrap: anywhere; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--studio-accent, var(--color-primary-element)) 14%, transparent); color: var(--studio-ink, var(--color-main-text)); font-size: 12px; font-weight: 650; line-height: 1.6; }
 
-.gallery-row__attention [data-tone='warning'] { background: color-mix(in srgb, var(--color-warning) 22%, transparent); }
+.gallery-row__attention [data-tone='warning'] { background: var(--color-warning); color: var(--color-warning-text); }
 
 .gallery-row__activity { display: block; }
 @media (max-width: 760px) {
@@ -326,7 +389,7 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 		max-width: 100%;
 	}
 	.gallery-row {
-		grid-template-columns: minmax(0, 1fr) auto;
+		grid-template-columns: 32px minmax(0, 1fr) auto;
 		gap: 4px;
 		padding: 8px 0;
 	}
@@ -351,5 +414,68 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 	.gallery-list--grid .gallery-row { transition: none; }
 	.gallery-list--grid .gallery-row:hover,
 	.gallery-list--grid .gallery-row:focus-within { transform: none; }
+}
+
+.gallery-row__select {
+	display: grid;
+	place-items: center;
+	align-self: stretch;
+	cursor: pointer;
+}
+
+.gallery-row__select input {
+	width: 18px;
+	height: 18px;
+	margin: 0;
+	accent-color: var(--studio-accent, var(--color-primary-element));
+	cursor: pointer;
+}
+
+.gallery-row--selected {
+	background: color-mix(in srgb, var(--studio-accent, var(--color-primary-element)) 7%, transparent);
+}
+
+.gallery-list--grid .gallery-row__select {
+	position: absolute;
+	z-index: 2;
+	top: 10px;
+	inset-inline-start: 10px;
+	width: 32px;
+	height: 32px;
+	border-radius: 8px;
+	background: color-mix(in srgb, var(--studio-surface, #fff) 88%, transparent);
+	box-shadow: 0 1px 3px rgb(0 0 0 / 18%);
+	opacity: 0;
+	transition: opacity 140ms ease-out;
+}
+
+.gallery-list--grid .gallery-row:is(:hover, :focus-within) .gallery-row__select,
+.gallery-list--grid.gallery-list--selecting .gallery-row__select,
+.gallery-list--grid .gallery-row--selected .gallery-row__select {
+	opacity: 1;
+}
+
+.gallery-list--grid span.gallery-row__select {
+	display: none;
+}
+
+.gallery-list--grid .gallery-row--selected {
+	border-color: var(--studio-accent, var(--color-primary-element));
+}
+
+.gallery-row__expiry {
+	display: block;
+	margin-top: 2px;
+	font-size: 12px;
+}
+
+.gallery-row__expiry[data-tone='soon'] {
+	color: var(--color-text-warning, var(--color-warning-text));
+	font-weight: 600;
+}
+
+.gallery-row__expiry[data-tone='expired'] {
+	color: var(--color-text-error, var(--color-error-text));
+	font-weight: 600;
 }
 </style>

@@ -7,7 +7,6 @@ import type { ShareRecoveryChoices } from '../domain/publicShareRecovery.ts'
 import PublicShareRecoveryForm from './PublicShareRecoveryForm.vue'
 import { generateUrl } from '@nextcloud/router'
 import NcButton from '@nextcloud/vue/components/NcButton'
-import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcDialog from '@nextcloud/vue/components/NcDialog'
 import NcTextArea from '@nextcloud/vue/components/NcTextArea'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
@@ -37,7 +36,6 @@ const emit = defineEmits<{
 }>()
 
 const password = ref('')
-const removePassword = ref(false)
 const expiresAt = ref('')
 const publicUrl = ref(props.gallery.shareToken ? absoluteShareUrl(props.gallery.shareToken) : '')
 const publishing = ref(false)
@@ -164,14 +162,13 @@ async function publish(choices?: ShareRecoveryChoices) {
 	publishing.value = true
 	try {
 		const result = await publishGallery(props.gallery.id, {
-			password: removePassword.value ? '' : password.value || null,
+			password: password.value || null,
 			expiresAt: expiresAt.value,
 			expectedRevision: props.gallery.revision,
 			...choices,
 		})
 		publicUrl.value = result.url
 		password.value = ''
-		removePassword.value = false
 		emit('updated', result.gallery)
 		recoveryNeeded.value = false
 		recoveryNotice.value = shareRecoveryMessage(result.recovery) ?? ''
@@ -290,7 +287,7 @@ function updateOpen(open: boolean) {
 				</div>
 			</section>
 
-			<section>
+			<section v-if="!published">
 				<h3>{{ t('proofing_gallery', 'Protection and delivery') }}</h3>
 				<div class="sharing-fields">
 					<NcTextField
@@ -299,10 +296,7 @@ function updateOpen(open: boolean) {
 						name="password"
 						type="password"
 						autocomplete="new-password"
-						:disabled="removePassword"
-						:label="published
-							? t('proofing_gallery', 'Set or replace password')
-							: t('proofing_gallery', 'Password (optional)')" />
+						:label="t('proofing_gallery', 'Password (optional)')" />
 					<label class="date-field">
 						<span>{{ t('proofing_gallery', 'Expires on (optional)') }}</span>
 						<input id="proofing-gallery-share-expiry"
@@ -311,32 +305,33 @@ function updateOpen(open: boolean) {
 							type="date">
 					</label>
 				</div>
-				<p v-if="published && !removePassword" class="sharing-dialog__hint">
-					{{ t('proofing_gallery', 'Leave the password empty to keep the current protection.') }}
-				</p>
-				<NcCheckboxRadioSwitch v-if="published" v-model="removePassword" type="checkbox">
-					{{ t('proofing_gallery', 'Remove the current password') }}
-				</NcCheckboxRadioSwitch>
 				<div class="delivery-summary">
 					<strong>{{ t('proofing_gallery', 'Downloads') }}</strong>
 					<span>{{ downloadScopeLabels()[gallery.settings.delivery.downloadScope] }}</span>
 					<small>{{ t('proofing_gallery', 'Change downloads in the Share workspace.') }}</small>
 				</div>
-				<p v-if="!published && mediaAvailable !== true" class="sharing-dialog__hint">
+				<p v-if="mediaAvailable !== true" class="sharing-dialog__hint">
 					{{ mediaAvailable === null || gallery.mediaSummary.countState !== 'ready'
 						? t('proofing_gallery', 'Checking media availability…')
 						: t('proofing_gallery', 'Add at least one available image or video before publishing.') }}
 				</p>
 				<NcButton variant="primary" :disabled="publishDisabled" @click="publish()">
-					{{ publishing
-						? t('proofing_gallery', 'Updating…')
-						: published
-							? t('proofing_gallery', 'Update public link')
-							: t('proofing_gallery', 'Publish gallery') }}
+					{{ publishing ? t('proofing_gallery', 'Publishing…') : t('proofing_gallery', 'Publish gallery') }}
 				</NcButton>
-				<NcButton v-if="published" variant="tertiary" @click="revoke">
-					{{ t('proofing_gallery', 'Revoke link') }}
-				</NcButton>
+			</section>
+			<section v-else>
+				<h3>{{ t('proofing_gallery', 'Protection and delivery') }}</h3>
+				<p class="sharing-dialog__hint">
+					{{ t('proofing_gallery', 'Password, expiry date and downloads are set for each link in the Share workspace.') }}
+				</p>
+				<div class="sharing-dialog__actions">
+					<NcButton variant="secondary" :href="`#gallery/${gallery.id}/share`" @click="updateOpen(false)">
+						{{ t('proofing_gallery', 'Manage links') }}
+					</NcButton>
+					<NcButton variant="tertiary" @click="revoke">
+						{{ t('proofing_gallery', 'Revoke link') }}
+					</NcButton>
+				</div>
 			</section>
 			<section v-if="published">
 				<h3>{{ t('proofing_gallery', 'Email invitation') }}</h3>
@@ -413,6 +408,8 @@ function updateOpen(open: boolean) {
 	margin: 0;
 	font-size: 14px;
 }
+
+.sharing-dialog__actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
 .sharing-dialog__hint {
 	margin: 0;

@@ -33,6 +33,9 @@ const uploadTotal = ref(0)
 const eventTotal = ref(0)
 const filter = ref('')
 const busyUpload = ref('')
+const loadErrorMessage = computed(() => props.mode === 'inbox'
+	? t('proofing_gallery', 'Guest uploads could not be loaded.')
+	: t('proofing_gallery', 'Gallery activity could not be loaded.'))
 const pending = computed(() => uploads.value.filter(upload => upload.status === 'awaiting_review'))
 
 async function load() {
@@ -69,7 +72,7 @@ async function loadMore(kind: 'uploads' | 'events') {
 			const page = await fetchActivityPage(props.galleryId, filter.value, cursor)
 			events.value.push(...page.items); eventCursor.value = page.nextCursor; eventTotal.value = page.total
 		}
-	} catch { showError(t('proofing_gallery', 'Gallery activity could not be loaded.')) } finally { loadingMore.value = false }
+	} catch { showError(kind === 'uploads' ? t('proofing_gallery', 'Guest uploads could not be loaded.') : t('proofing_gallery', 'Gallery activity could not be loaded.')) } finally { loadingMore.value = false }
 }
 
 async function accept(upload: InboxUpload) {
@@ -171,7 +174,7 @@ onMounted(load)
 			<NcLoadingIcon :size="24" />
 		</div>
 		<div v-else-if="loadFailed" role="alert">
-			{{ t('proofing_gallery', 'Gallery activity could not be loaded.') }}
+			{{ loadErrorMessage }}
 			<NcButton variant="tertiary" @click="load">
 				{{ t('proofing_gallery', 'Try again') }}
 			</NcButton>

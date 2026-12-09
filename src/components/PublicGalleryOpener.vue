@@ -77,7 +77,7 @@ const titleMode = computed(() => galleryTitleMode(props.settings.presentation))
 
 .gallery-opener__title--modern { font-family: "Geist Variable", sans-serif; }
 
-.gallery-opener__title--editorial { font-family: NewsreaderVariable, serif; }
+.gallery-opener__title--editorial { font-family: "Newsreader Variable", Georgia, serif; }
 
 .gallery-opener__title--system { font-family: system-ui, sans-serif; }
 

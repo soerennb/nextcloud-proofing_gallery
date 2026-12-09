@@ -11,7 +11,7 @@ export type LegacySettingsTab = 'content' | 'culling' | 'access' | 'feedback' | 
 export interface GalleryWorkspaceItem {
 	id: GalleryWorkspace
 	label: string
-	group: 'primary' | 'more'
+	group: 'primary' | 'mode' | 'more'
 }
 
 const legacyWorkspaceAliases: Record<LegacySettingsTab, GalleryWorkspace> = {
@@ -25,7 +25,7 @@ const legacyWorkspaceAliases: Record<LegacySettingsTab, GalleryWorkspace> = {
 export const galleryWorkspaces: GalleryWorkspaceItem[] = [
 	{ id: 'overview', label: t('proofing_gallery', 'Overview'), group: 'primary' },
 	{ id: 'photos', label: t('proofing_gallery', 'Photos'), group: 'primary' },
-	{ id: 'cull', label: t('proofing_gallery', 'Cull'), group: 'primary' },
+	{ id: 'cull', label: t('proofing_gallery', 'Cull'), group: 'mode' },
 	{ id: 'design', label: t('proofing_gallery', 'Design'), group: 'primary' },
 	{ id: 'share', label: t('proofing_gallery', 'Share'), group: 'primary' },
 	{ id: 'review', label: t('proofing_gallery', 'Review'), group: 'primary' },
@@ -51,7 +51,7 @@ export function availableGalleryWorkspaces(gallery: Gallery): GalleryWorkspaceIt
 export function galleryWorkspaceVisible(workspace: GalleryWorkspace, gallery: Gallery): boolean {
 	if (workspace === 'photos') return gallery.permissions.role === 'owner'
 	if (workspace === 'cull') return gallery.permissions.role === 'owner' && gallery.sourceType === 'folder'
-	if (workspace === 'privacy') return gallery.permissions.role === 'owner' && gallery.status === 'archived'
+	if (workspace === 'privacy') return gallery.permissions.role === 'owner'
 	if (workspace === 'share') return gallery.status !== 'archived' && gallery.permissions.canManageAccess
 	if (workspace === 'team' || workspace === 'automation') return gallery.permissions.canManageAccess
 	if (workspace === 'review') {
