@@ -2,7 +2,6 @@
 /* eslint-disable vue/no-deprecated-slot-attribute -- Ionic Vue maps Web Component slots through the slot attribute. */
 import { n, t } from '@nextcloud/l10n'
 import {
-	IonActionSheet,
 	IonButton,
 	IonButtons,
 	IonIcon,
@@ -20,16 +19,25 @@ import {
 	IonToolbar,
 } from '@ionic/vue'
 import {
+	checkmarkCircleOutline,
 	closeOutline,
 	downloadOutline,
+	eyeOutline,
+	gitCompareOutline,
 	gridOutline,
 	imagesOutline,
+	moonOutline,
 	optionsOutline,
+	printOutline,
+	sendOutline,
+	shareOutline,
+	sunnyOutline,
 	swapVerticalOutline,
 } from 'ionicons/icons'
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 
 import { mediaSortOptions, sortDirectionLabel } from '../domain/mediaSorting.ts'
+import PublicActionMenu from './PublicActionMenu.vue'
 import type { MediaSortBy } from '../domain/mediaSorting.ts'
 
 type Panel = 'menu' | 'search' | 'view' | 'pages' | 'download' | 'selection' | null
@@ -52,11 +60,12 @@ const props = withDefaults(defineProps<{
 	canCompare: boolean
 	canSaveSelection: boolean
 	savingSelection: boolean
-	collaboration: boolean
 	albumRoot: boolean
 	theme: 'auto' | 'light' | 'dark'
+	canShare?: boolean
+	menuEvent?: Event | null
 	hideChrome?: boolean
-}>(), { hideChrome: false })
+}>(), { hideChrome: false, menuEvent: null })
 
 const search = defineModel<string>('search', { required: true })
 const sortBy = defineModel<MediaSortBy>('sortBy', { required: true })
@@ -80,9 +89,10 @@ const emit = defineEmits<{
 	'download-selection': []
 	'contact-sheet': []
 	'start-selection': []
-	collaboration: []
 	'compare-selection': []
 	'save-selection': []
+	share: []
+	appearance: []
 }>()
 
 const searchInput = useTemplateRef<InstanceType<typeof IonSearchbar>>('searchInput')
@@ -97,18 +107,19 @@ const pageNumbers = computed(() => {
 })
 const menuButtons = computed(() => props.selectedCount > 0
 	? [
-			...(canDownloadSelection.value ? [{ text: t('proofing_gallery', 'Download ZIP'), handler: () => emit('download-selection') }] : []),
-			...(props.contactSheet ? [{ text: t('proofing_gallery', 'Print contact sheet'), handler: () => emit('contact-sheet') }] : []),
-			...(props.canCompare ? [{ text: t('proofing_gallery', 'Compare'), handler: () => emit('compare-selection') }] : []),
-			...(props.canSaveSelection ? [{ text: t('proofing_gallery', 'Send selection'), handler: () => emit('update:panel', 'selection') }] : []),
+			...(canDownloadSelection.value ? [{ text: t('proofing_gallery', 'Download ZIP'), icon: downloadOutline, handler: () => emit('download-selection') }] : []),
+			...(props.contactSheet ? [{ text: t('proofing_gallery', 'Print contact sheet'), icon: printOutline, handler: () => emit('contact-sheet') }] : []),
+			...(props.canCompare ? [{ text: t('proofing_gallery', 'Compare'), icon: gitCompareOutline, handler: () => emit('compare-selection') }] : []),
+			...(props.canSaveSelection ? [{ text: t('proofing_gallery', 'Send selection'), icon: sendOutline, handler: () => emit('update:panel', 'selection') }] : []),
 			{ text: t('proofing_gallery', 'Cancel'), role: 'cancel' },
 		]
 	: [
-			...(props.canSelect ? [{ text: t('proofing_gallery', 'Select photos'), handler: () => emit('start-selection') }] : []),
-			...(!props.albumRoot ? [{ text: t('proofing_gallery', 'Display'), handler: () => emit('update:panel', 'view') }] : []),
-			...(props.collaboration ? [{ text: t('proofing_gallery', 'Your feedback'), handler: () => emit('collaboration') }] : []),
+			...(props.canSelect ? [{ text: t('proofing_gallery', 'Select photos'), icon: checkmarkCircleOutline, handler: () => emit('start-selection') }] : []),
+			...(!props.albumRoot ? [{ text: t('proofing_gallery', 'Display'), icon: eyeOutline, handler: () => emit('update:panel', 'view') }] : []),
 			...(props.downloadScope === 'all' ? [{ text: t('proofing_gallery', 'Download entire gallery'), icon: downloadOutline, handler: () => emit('download-gallery') }] : []),
-			...(props.downloadScope !== 'none' ? [{ text: props.downloadScope === 'all' ? t('proofing_gallery', 'More download options') : t('proofing_gallery', 'Download'), handler: () => emit('update:panel', 'download') }] : []),
+			...(props.downloadScope !== 'none' ? [{ text: props.downloadScope === 'all' ? t('proofing_gallery', 'More download options') : t('proofing_gallery', 'Download'), icon: optionsOutline, handler: () => emit('update:panel', 'download') }] : []),
+			...(props.canShare ? [{ text: t('proofing_gallery', 'Share gallery'), icon: shareOutline, handler: () => emit('share') }] : []),
+			{ text: t('proofing_gallery', 'Appearance'), icon: props.theme === 'dark' ? moonOutline : sunnyOutline, handler: () => emit('appearance') },
 			{ text: t('proofing_gallery', 'Cancel'), role: 'cancel' },
 		])
 
@@ -130,12 +141,14 @@ function dismissMenu() {
 </script>
 
 <template>
-	<IonActionSheet v-if="!hideChrome"
-		:is-open="panel === 'menu'"
+	<PublicActionMenu v-if="!hideChrome"
+		:open="panel === 'menu'"
+		:event="menuEvent"
+		:sheet="mobile"
 		:css-class="actionSheetClass"
 		:header="t('proofing_gallery', 'Gallery options')"
 		:buttons="menuButtons"
-		@did-dismiss="dismissMenu" />
+		@dismiss="dismissMenu" />
 	<IonModal v-if="!hideChrome && panel !== 'menu'"
 		:is-open="panel !== null"
 		class="gallery-sheet proofing-public-overlay"

@@ -914,8 +914,10 @@ test('public gallery remains usable on a narrow viewport', async ({ page, reques
 	const publicRoot = page.locator('#proofing_gallery_public')
 	expect(await publicRoot.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1)
 	expect((await publicRoot.boundingBox())?.y).toBe(0)
-	await expect(page.getByRole('button', { name: 'Download', exact: true })).toBeVisible()
-	await page.getByRole('button', { name: 'Download', exact: true }).click()
+	// A feedback gallery keeps "Feedback" as its one header action; downloads live in the options menu.
+	await expect(page.getByRole('button', { name: 'Your feedback', exact: true })).toBeVisible()
+	await page.getByRole('button', { name: 'More options', exact: true }).click()
+	await page.locator('ion-action-sheet.gallery-action-sheet').last().getByRole('button', { name: 'More download options' }).click()
 	await expect(page.getByText('File size', { exact: true })).toBeVisible()
 	expect(await publicRoot.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1)
 	await page.getByRole('button', { name: 'Close', exact: true }).click()
@@ -925,7 +927,7 @@ test('public gallery remains usable on a narrow viewport', async ({ page, reques
 	expect(await galleryActions.evaluate(element => ({
 		hoverBackground: getComputedStyle(element).getPropertyValue('--button-background-hover').trim(),
 		hoverColor: getComputedStyle(element).getPropertyValue('--button-color-hover').trim(),
-	}))).toEqual({ hoverBackground: '#e5e5ea', hoverColor: '#1c1c1e' })
+	}))).toEqual({ hoverBackground: '#ece8e1', hoverColor: '#1c1a17' })
 	await page.getByRole('button', { name: 'Display', exact: true }).click()
 	await expect(page.getByText('Group', { exact: true })).toBeVisible()
 	await page.getByRole('button', { name: 'Close', exact: true }).click()
@@ -1057,7 +1059,7 @@ test('large mobile masonry stays reachable and responds to a touch swipe', async
 	await desktopPage.getByRole('button', { name: 'Next photo', exact: true }).click()
 	const linkedViewer = desktopPage.getByRole('dialog', { name: secondName, exact: true })
 	await linkedViewer.getByRole('button', { name: 'More options', exact: true }).click()
-	const viewerMenu = desktopPage.locator('ion-action-sheet.lightbox-action-sheet')
+	const viewerMenu = desktopPage.locator('ion-popover.lightbox-action-sheet')
 	await expect(viewerMenu).toBeVisible()
 	await desktopPage.keyboard.press('ArrowRight')
 	await expect(linkedViewer).toBeVisible()

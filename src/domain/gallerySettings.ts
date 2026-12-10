@@ -160,7 +160,7 @@ export function createDefaultGallerySettings(): GallerySettings {
 		layout: 'grid',
 		tileSize: 'medium',
 		tileGap: 'normal',
-		tileRadius: 'soft',
+		tileRadius: 'square',
 		titleAlignment: 'left',
 		titleMode: 'large',
 		showMediaCount: true,

@@ -59,7 +59,7 @@ final class PresentationSettings implements JsonSerializable {
 			'watermarkText' => '', 'watermarkOpacity' => 24, 'watermarkTextPosition' => 'tile', 'watermarkTextSize' => 18,
 			'watermarkImageAssetId' => null, 'watermarkImageOpacity' => 24, 'watermarkImagePosition' => 'bottom-right', 'watermarkImageScale' => 20,
 			'theme' => 'auto', 'layout' => 'grid',
-			'tileSize' => 'medium', 'tileGap' => 'normal', 'tileRadius' => 'soft', 'titleAlignment' => 'left',
+			'tileSize' => 'medium', 'tileGap' => 'normal', 'tileRadius' => 'square', 'titleAlignment' => 'left',
 			'titleMode' => 'large', 'showMediaCount' => true, 'titleSize' => 'medium',
 			'showFilenames' => false, 'slideshowInterval' => 5, 'motionPreset' => 'subtle',
 			'lightboxFilmstripPlacement' => 'auto', 'lightboxChromeBehavior' => 'autoHide',

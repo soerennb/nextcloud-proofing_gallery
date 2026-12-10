@@ -11,7 +11,7 @@ const api = '/ocs/v2.php/apps/proofing_gallery/api/v1/galleries'
 const coreApi = '/ocs/v2.php/apps/files_sharing/api/v1/shares'
 const exec = promisify(execFile)
 const policy = { view: true, selections: true, comments: true, downloadScope: 'all' }
-type Gallery = { id: number; revision: number; shareToken: string; settings: Record<string, unknown> }
+type Gallery = { id: number; title: string; revision: number; shareToken: string; settings: Record<string, unknown> }
 type Link = { id: number; url: string; name: string; policy: typeof policy; primary: boolean; startPath: string; allowedRoots: string[]; scopeMode: string; review: { current: { id: number; round: number; status: string } }; recovery: 'restored' | 'replaced' | null }
 
 async function checked<T>(response: Awaited<ReturnType<APIRequestContext['get']>>, status = 200): Promise<T> {
@@ -315,3 +315,39 @@ test(`share recovery form works for primary and secondary links at ${width}px`, 
 		await expect(page.locator('.link-manager > [role="status"]').filter({ hasText: 'Your gallery URL has been restored.' })).toBeVisible()
 	} finally { await context.close().catch(() => {}); await cleanup(request, created.id); await restore() }
 })
+
+for (const state of ['expired', 'deleted'] as const) {
+	test(`a ${state} gallery share shows the gallery's own page on desktop and phone`, async ({ browser, request, baseURL }) => {
+		const created = await gallery(request)
+		try {
+			const published = await publish(request, created.id)
+			const token = published.gallery.shareToken
+			// A deleted source folder takes its share along, so a removed share stands in for it.
+			if (state === 'deleted') {
+				await removeNative(request, token)
+			} else {
+				const expire = `UPDATE oc_share SET expiration='2000-01-01 00:00:00' WHERE token='${token}' AND share_type=3`
+				await exec('docker', ['compose', 'exec', '-T', 'db', 'mariadb', '--user=nextcloud', '--password=nextcloud', 'nextcloud', '--execute', expire])
+			}
+			for (const width of [1440, 390]) {
+				const context = await browser.newContext({ viewport: { width, height: 844 } })
+				try {
+					const page = await context.newPage()
+					const response = await page.goto(`${baseURL}/s/${token}`)
+					expect(response?.status()).toBe(404)
+					await expect(page.locator('main.proofing-unavailable')).toHaveAttribute('data-reason', 'ended')
+					await expect(page.getByRole('heading', { name: 'This link is no longer available' })).toBeVisible()
+					await expect(page.locator('body')).not.toContainText(created.title)
+					await expect(page.locator('body')).not.toContainText('Get your own free account')
+					const geometry = await page.evaluate(() => {
+						const card = document.querySelector('.proofing-unavailable__card')!.getBoundingClientRect()
+						return { overflow: document.documentElement.scrollWidth - innerWidth, offCenter: Math.abs(card.x + card.width / 2 - document.documentElement.clientWidth / 2) }
+					})
+					expect(geometry.overflow).toBeLessThanOrEqual(0)
+					// Nextcloud keeps an 8 px gutter around #content on public pages.
+					expect(geometry.offCenter).toBeLessThan(12)
+				} finally { await context.close() }
+			}
+		} finally { await cleanup(request, created.id) }
+	})
+}

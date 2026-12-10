@@ -26,6 +26,14 @@ final class PublicUnavailableStateTest extends TestCase {
 		self::assertNull($state['title']);
 	}
 
+	public function testVanishedShareEndsAnActiveLinkWithoutItsTitle(): void {
+		$state = PublicUnavailableState::shareGone($this->state('published', null, 'active', []));
+		self::assertSame('ended', $state['reason']);
+		self::assertNull($state['title']);
+		self::assertSame('archived', PublicUnavailableState::shareGone($this->state('archived', null, 'active', []))['reason']);
+		self::assertSame('withdrawn', PublicUnavailableState::shareGone($this->state('published', null, 'revoked', []))['reason']);
+	}
+
 	public function testUnreadableSettingsFallBackToNeutralCopy(): void {
 		$gallery = new Gallery();
 		$gallery->setTitle('Private');

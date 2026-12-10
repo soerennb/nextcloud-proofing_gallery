@@ -272,8 +272,8 @@
 .media-tile__likes {
 	position: absolute;
 	inset: 8px auto auto 8px;
-	padding: 4px 7px;
-	border-radius: 4px;
+	padding: 4px 8px;
+	border-radius: 999px;
 	background: rgb(0 0 0 / 72%);
 	color: #fff;
 	font-size: 11px;

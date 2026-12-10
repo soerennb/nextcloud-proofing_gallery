@@ -59,7 +59,7 @@ final class PublicShareMetadataService {
 	/** @return array<string, mixed> */
 	public function manifest(string $token, string $title, string $welcomeMessage, string $accentColor, string $theme, bool $hasHero, string $language): array {
 		$start = $this->shareUrl($token);
-		$background = $theme === 'light' ? '#f2f2f7' : '#000000';
+		$background = $theme === 'light' ? '#f7f5f1' : '#000000';
 		$icons = [];
 		if ($hasHero) {
 			foreach ([192, 512] as $size) {

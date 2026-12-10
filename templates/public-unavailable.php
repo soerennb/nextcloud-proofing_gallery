@@ -6,15 +6,16 @@ declare(strict_types=1);
 $l10n = $_['l'];
 $copy = match ($_['reason']) {
 	'archived' => [$l10n->t('This gallery has been archived'), $l10n->t('The photographer has archived this gallery. If you still need your photos, please get in touch with them.')],
+	'ended' => [$l10n->t('This link is no longer available'), $l10n->t('This gallery link has expired or been closed. If you still need your photos, please ask the photographer for a new link.')],
 	'withdrawn' => [$l10n->t('This link is no longer active'), $l10n->t('The photographer has paused or withdrawn this link. Ask them for a new link if you still need access.')],
 	default => [$l10n->t('This gallery is not available right now'), $l10n->t('The photos cannot be shown at the moment. Please try again later or contact the photographer.')],
 };
 $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES);
 ?>
 <style>
-	html, body#body-public { background: #f6f4f1 !important; }
+	html, body#body-public { background: #f7f5f1 !important; }
 	body#body-public #content { margin: 0; border-radius: 0; background: none; }
-	.proofing-unavailable { --accent: <?= $e($_['accent']) ?>; --bg: #f6f4f1; --text: #1c1c1e; --muted: #5c5c60; display: grid; min-height: 100vh; place-items: center; margin: 0; padding: 32px 20px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Georgia, 'Times New Roman', serif; }
+	.proofing-unavailable { --accent: <?= $e($_['accent']) ?>; --bg: #f7f5f1; --text: #1c1a17; --muted: #67625a; display: grid; flex: 1 1 auto; width: 100%; min-height: 100vh; place-items: center; margin: 0; padding: 32px 20px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Georgia, 'Times New Roman', serif; }
 	.proofing-unavailable--dark { --bg: #0b0b0c; --text: #f5f5f7; --muted: #b0b0b5; }
 	html:has(.proofing-unavailable--dark), html:has(.proofing-unavailable--dark) body#body-public { background: #0b0b0c !important; }
 	@media (prefers-color-scheme: dark) {

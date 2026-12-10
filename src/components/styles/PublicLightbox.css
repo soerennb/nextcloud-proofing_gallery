@@ -84,7 +84,7 @@
 	padding: 8px 14px;
 	border: 0;
 	border-radius: 8px;
-	background: #1c1c1e;
+	background: #1c1a17;
 	color: #fff;
 	opacity: 0;
 	pointer-events: none;
@@ -168,6 +168,17 @@
 
 :global(ion-modal.lightbox-sheet.lightbox-feedback-sheet .ion-page) { height: 100%; max-height: none; contain: size layout style; }
 
+/* Docked side panel: feedback and image information sit beside the photograph instead of over it. */
+:global(ion-modal.lightbox-sheet.lightbox-sheet--dock),
+:global(ion-modal.lightbox-sheet.lightbox-feedback-sheet--dock) { --width: 380px; --height: 100%; --border-radius: 0; align-items: stretch; justify-content: flex-end; padding: 0; }
+
+:global(body.proofing-gallery-public-page ion-modal.lightbox-sheet.lightbox-sheet--dock::part(content)),
+:global(body.proofing-gallery-public-page ion-modal.lightbox-sheet.lightbox-feedback-sheet--dock::part(content)) { box-sizing: border-box; height: 100%; max-height: none; border-width: 0 0 0 1px; box-shadow: none; }
+
+:global(ion-modal.lightbox-sheet.lightbox-sheet--dock .ion-page) { height: 100%; max-height: none; }
+
+.lightbox-shell--panel-docked { inset-inline-end: 380px; }
+
 :global(ion-modal.lightbox-dialog) { --width: min(430px, calc(100% - 32px)); --height: auto; --border-radius: 16px; }
 
 :global(ion-modal.lightbox-dialog::part(content)) { max-height: min(560px, calc(100dvh - 48px)); }
@@ -178,20 +189,6 @@
 .lightbox-sheet__filename { overflow: hidden; margin: 0 0 18px; color: var(--ion-color-medium); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
 
 .lightbox-sheet__filename--feedback { margin-bottom: 10px; font-size: 12px; }
-
-.lightbox-shortcuts { --color: var(--ion-text-color); }
-
-.lightbox-shortcuts dl { display: grid; gap: 0; margin: 0 0 18px; }
-
-.lightbox-shortcuts dl div { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--ion-border-color); }
-
-.lightbox-shortcuts dt { min-width: 102px; }
-
-.lightbox-shortcuts dd { margin: 0; color: var(--ion-color-medium); text-align: end; }
-
-.lightbox-shortcuts kbd { padding: 4px 7px; border: 1px solid var(--ion-border-color); border-radius: 6px; background: var(--ion-color-light); font: inherit; font-size: 12px; }
-
-.lightbox-shortcuts small { color: var(--ion-color-medium); }
 
 .lightbox-metadata { --color: var(--ion-text-color); }
 
@@ -285,8 +282,8 @@
 	:global(ion-modal.lightbox-sheet) { --width: 100%; --height: auto; --border-radius: 18px 18px 0 0; align-items: flex-end; }
 	:global(ion-modal.lightbox-sheet::part(content)),
 	:global(ion-modal.lightbox-sheet .ion-page) { max-height: min(78dvh, 680px); }
-	:global(ion-modal.lightbox-sheet.lightbox-feedback-sheet) { --width: 100%; --height: min(78dvh, var(--feedback-panel-height, 680px)); --border-radius: 18px 18px 0 0; align-items: flex-end; justify-content: center; }
-	:global(ion-modal.lightbox-sheet.lightbox-feedback-sheet::part(content)) { max-height: min(78dvh, 680px); box-shadow: 0 -18px 54px rgb(0 0 0 / 42%); }
+	:global(ion-modal.lightbox-sheet.lightbox-feedback-sheet) { --width: 100%; --height: 56dvh; --border-radius: 18px 18px 0 0; align-items: flex-end; justify-content: center; }
+	:global(ion-modal.lightbox-sheet.lightbox-feedback-sheet::part(content)) { max-height: 56dvh; box-shadow: 0 -18px 54px rgb(0 0 0 / 42%); }
 	.annotation-reply-form { grid-template-columns: 1fr; }
 	.annotation-reply-form button { width: 100%; }
 }

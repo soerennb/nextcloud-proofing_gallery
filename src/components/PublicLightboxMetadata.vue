@@ -7,14 +7,14 @@ import CloseIcon from 'vue-material-design-icons/Close.vue'
 import type { MediaItem } from '../publicTypes.ts'
 import { formatDateTime } from '../domain/dateFormat.ts'
 
-defineProps<{ open: boolean; item: MediaItem }>()
+defineProps<{ open: boolean; item: MediaItem; docked?: boolean }>()
 const emit = defineEmits<{ close: [] }>()
 </script>
 
 <template>
 	<IonModal :is-open="open && item.metadata?.state === 'ready'"
 		:show-backdrop="false"
-		css-class="proofing-public-overlay lightbox-sheet"
+		:css-class="`proofing-public-overlay lightbox-sheet${docked ? ' lightbox-sheet--dock' : ''}`"
 		@did-dismiss="emit('close')">
 		<IonHeader>
 			<IonToolbar>

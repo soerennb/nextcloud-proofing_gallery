@@ -2,7 +2,7 @@ import { computed, ref, watch } from 'vue'
 import type { ComputedRef, Ref } from 'vue'
 import type { GallerySettings } from '../domain/gallerySettings.ts'
 import type { GuestIdentity, PublicReviewState } from '../publicTypes.ts'
-import type { SentSelection } from './usePublicSelectionSending.ts'
+import type { PublicGalleryStatus } from '../domain/publicGalleryStatus.ts'
 
 // The public page has one bottom bar at a time: the selection bar for review galleries,
 // otherwise the upload bar for upload albums, which usually run in presentation mode.
@@ -15,7 +15,7 @@ export function usePublicBottomBars(options: {
 	selectedIds: Ref<number[]>
 	savingSelection: Ref<boolean>
 	review: Ref<PublicReviewState>
-	lastSentSelection: Ref<SentSelection | null>
+	status: Ref<PublicGalleryStatus | null>
 	hidden: ComputedRef<boolean>
 	guest: Ref<GuestIdentity | null>
 	nonce: Ref<string>
@@ -28,11 +28,11 @@ export function usePublicBottomBars(options: {
 	const selectionBar = computed(() => ({
 		selecting: options.selectionMode.value,
 		selectedCount: options.selectedIds.value.length,
-		canSave: options.settings.value.mode === 'collaboration' && options.settings.value.review?.selections !== false,
+		canSave: options.settings.value.mode === 'collaboration' && options.settings.value.review?.selections !== false && options.status.value?.tone !== 'delivery',
 		canDownload: ['selection', 'all'].includes(options.downloadScope.value),
 		saving: options.savingSelection.value,
 		review: options.review.value,
-		sent: options.lastSentSelection.value,
+		status: options.status.value,
 	}))
 	// The lightbox offers the same album selection as the grid: while the guest chooses, or wherever the gallery collects one.
 	const lightboxSelection = computed(() => ({

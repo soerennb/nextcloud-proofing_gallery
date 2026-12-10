@@ -26,8 +26,7 @@ final class PublicShareTemplateProvider implements IPublicShareTemplateProvider 
 		private \OCA\ProofingGallery\Service\PublicStartupAssets $startupAssets,
 		private \OCA\ProofingGallery\Service\PublicShareMetadataService $metadata,
 		private \OCA\ProofingGallery\Service\GalleryArtworkService $artwork,
-		private \OCA\ProofingGallery\Service\PublicUnavailableState $unavailable,
-		private \OCP\L10N\IFactory $l10nFactory,
+		private PublicUnavailablePage $unavailable,
 	) {
 	}
 
@@ -38,13 +37,7 @@ final class PublicShareTemplateProvider implements IPublicShareTemplateProvider 
 	public function renderPage(IShare $share, string $token, string $path): TemplateResponse {
 		$context = $this->contexts->tryResolveShare($share);
 		if ($context === null) {
-			// A branded page in the gallery's language, without Nextcloud chrome or account upsell.
-			$state = $this->unavailable->forToken($token);
-			$l10n = $this->l10nFactory->get(Application::APP_ID, $state['language'] ?? $this->l10nFactory->findLanguage(Application::APP_ID));
-			$response = new TemplateResponse(Application::APP_ID, 'public-unavailable', $state + ['l' => $l10n], TemplateResponse::RENDER_AS_BASE, \OCP\AppFramework\Http::STATUS_NOT_FOUND);
-			$response->addHeader('Cache-Control', 'private, no-store');
-			Util::addHeader('meta', ['name' => 'robots', 'content' => 'noindex, nofollow']);
-			return $response;
+			return $this->unavailable->render($token);
 		}
 		$gallery = $context->gallery;
 		$user = $this->userSession->getUser();

@@ -62,7 +62,7 @@ for (const [name, engine] of Object.entries(engines)) {
 		if (!mobileStrip || mobileStrip.y < 0 || mobileStrip.y + mobileStrip.height > 844) {
 			throw new Error(`${name} mobile lightbox filmstrip left the viewport: ${JSON.stringify({ mobileStrip, shell: await shell.getAttribute('class') })}`)
 		}
-		const lightboxActions = page.locator('ion-action-sheet.lightbox-action-sheet').last()
+		const lightboxActions = page.locator('.lightbox-action-sheet').last()
 		await tapTouchButton('More options')
 		await lightboxActions.waitFor()
 		await lightboxActions.getByRole('button', { name: 'Hide thumbnails', exact: true }).click()

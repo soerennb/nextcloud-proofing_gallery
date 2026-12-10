@@ -13,19 +13,31 @@ use OCA\ProofingGallery\Dto\GallerySettings;
 
 /**
  * Explains why a managed gallery link cannot be shown, in the gallery's language and colours.
- * Only an archived gallery reveals its title; withdrawn or paused links reveal nothing beyond the studio name.
+ * Only an archived gallery reveals its title; withdrawn, paused or ended links reveal nothing beyond the studio name.
+ * A link has ended when Nextcloud no longer knows its share: it expired, or its folder or share was deleted.
  */
 final class PublicUnavailableState {
 	public function __construct(private PublicLinkMapper $links, private GalleryMapper $galleries) {}
 
-	/** @return array{reason: 'archived'|'withdrawn'|'unavailable', title: ?string, studioName: string, accent: string, theme: string, language: ?string} */
-	public function forToken(string $token): array {
+	/** @return array{reason: 'archived'|'withdrawn'|'ended'|'unavailable', title: ?string, studioName: string, accent: string, theme: string, language: ?string} */
+	public function forToken(string $token, bool $shareGone = false): array {
 		try {
 			$link = $this->links->findByToken($token);
-			return self::describe($link, $this->galleries->find($link->getGalleryId()));
+			$state = self::describe($link, $this->galleries->find($link->getGalleryId()));
 		} catch (\Throwable) {
-			return self::NEUTRAL;
+			$state = self::NEUTRAL;
 		}
+		return $shareGone ? self::shareGone($state) : $state;
+	}
+
+	/**
+	 * An otherwise healthy link whose Nextcloud share vanished has ended; archived or withdrawn keep their reason.
+	 *
+	 * @param array{reason: 'archived'|'withdrawn'|'ended'|'unavailable', title: ?string, studioName: string, accent: string, theme: string, language: ?string} $state
+	 * @return array{reason: 'archived'|'withdrawn'|'ended'|'unavailable', title: ?string, studioName: string, accent: string, theme: string, language: ?string}
+	 */
+	public static function shareGone(array $state): array {
+		return $state['reason'] === 'unavailable' ? ['reason' => 'ended'] + $state : $state;
 	}
 
 	private const NEUTRAL = ['reason' => 'unavailable', 'title' => null, 'studioName' => '', 'accent' => '#E85D4A', 'theme' => 'auto', 'language' => null];

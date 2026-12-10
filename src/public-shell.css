@@ -34,24 +34,28 @@ body.proofing-gallery-public-page ion-button.button-solid:not(.lightbox-nav, .li
 
 body.proofing-gallery-public-page[data-proofing-public-theme='light'] {
 	--proofing-overlay-surface: #fff;
-	--proofing-overlay-raised: #f2f2f7;
-	--proofing-overlay-hover: #e5e5ea;
-	--proofing-overlay-active: #d1d1d6;
-	--proofing-overlay-text: #1c1c1e;
-	--proofing-overlay-muted: #636366;
-	--proofing-overlay-border: rgb(60 60 67 / 22%);
+	--proofing-overlay-raised: #f7f5f1;
+	--proofing-overlay-hover: #ece8e1;
+	--proofing-overlay-active: #ddd8cf;
+	--proofing-overlay-text: #1c1a17;
+	--proofing-overlay-muted: #67625a;
+	--proofing-overlay-border: rgb(45 38 28 / 18%);
 	--proofing-overlay-shadow: 0 22px 60px rgb(17 19 24 / 22%);
+	--proofing-overlay-field: #fff;
+	--proofing-overlay-field-border: rgb(45 38 28 / 26%);
 }
 
 body.proofing-gallery-public-page[data-proofing-public-theme='dark'] {
-	--proofing-overlay-surface: #1c1c1e;
-	--proofing-overlay-raised: #2c2c2e;
-	--proofing-overlay-hover: #3a3a3c;
-	--proofing-overlay-active: #48484a;
-	--proofing-overlay-text: #f2f2f7;
-	--proofing-overlay-muted: #aeaeb2;
+	--proofing-overlay-surface: #1c1a17;
+	--proofing-overlay-raised: #2a2826;
+	--proofing-overlay-hover: #393633;
+	--proofing-overlay-active: #474440;
+	--proofing-overlay-text: #f7f5f1;
+	--proofing-overlay-muted: #aea9a1;
 	--proofing-overlay-border: rgb(255 255 255 / 17%);
 	--proofing-overlay-shadow: 0 24px 72px rgb(0 0 0 / 56%);
+	--proofing-overlay-field: #121110;
+	--proofing-overlay-field-border: rgb(255 255 255 / 24%);
 }
 
 body.proofing-gallery-public-page .proofing-public-overlay {
@@ -83,7 +87,7 @@ body.proofing-gallery-public-page .proofing-public-overlay {
 }
 
 body.proofing-gallery-public-page[data-proofing-public-theme='dark'] .proofing-public-overlay {
-	--ion-background-color-rgb: 28, 28, 30;
+	--ion-background-color-rgb: 28, 26, 23;
 }
 
 body.proofing-gallery-public-page ion-modal.proofing-public-overlay::part(content),
@@ -159,16 +163,133 @@ ion-popover.public-appearance-popover ion-label small { display: block; color: v
 }
 
 .public-gallery-app--theme-light {
-	--ion-background-color: #ffffff;
-	--ion-background-color-rgb: 255, 255, 255;
-	--ion-text-color: #1c1c1e;
-	--ion-text-color-rgb: 28, 28, 30;
+	--ion-background-color: #f7f5f1;
+	--ion-background-color-rgb: 247, 245, 241;
+	--ion-text-color: #1c1a17;
+	--ion-text-color-rgb: 28, 26, 23;
 	--ion-item-background: #ffffff;
-	--ion-toolbar-background: #ffffff;
-	--gallery-bg: #f2f2f7;
+	--ion-toolbar-background: #f7f5f1;
+	--gallery-bg: #f7f5f1;
 	--gallery-surface: #fff;
-	--gallery-surface-raised: #e5e5ea;
-	--gallery-border: rgb(60 60 67 / 20%);
-	--gallery-text: #1c1c1e;
-	--gallery-muted: #636366;
+	--gallery-surface-raised: #ece8e1;
+	--gallery-border: rgb(45 38 28 / 16%);
+	--gallery-text: #1c1a17;
+	--gallery-muted: #67625a;
+}
+
+/* Selection and upload bars float as one rounded pill over the photographs instead of a full-width footer. */
+body.proofing-gallery-public-page ion-footer.public-floating-bar {
+	position: absolute;
+	z-index: 10;
+	bottom: 0;
+	inset-inline: 0;
+	display: flex;
+	justify-content: center;
+	padding: 0 12px max(12px, env(safe-area-inset-bottom));
+	box-shadow: none;
+	pointer-events: none;
+}
+
+body.proofing-gallery-public-page ion-footer.public-floating-bar::before { display: none; }
+
+body.proofing-gallery-public-page ion-footer.public-floating-bar ion-toolbar {
+	overflow: hidden;
+	width: min(100%, 720px);
+	border: 1px solid var(--gallery-border);
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--gallery-surface) 74%, transparent);
+	box-shadow: 0 12px 36px rgb(20 16 10 / 18%);
+	pointer-events: auto;
+	backdrop-filter: blur(20px) saturate(1.4);
+	--background: transparent;
+	--border-width: 0;
+}
+
+/* Editorial dialogs: generous corners, flat headers, and white fields framed by a hairline. */
+body.proofing-gallery-public-page ion-modal.proofing-public-overlay:not(.lightbox-sheet, .lightbox-dialog) { --border-radius: 18px; }
+
+body.proofing-gallery-public-page ion-alert.proofing-public-overlay,
+body.proofing-gallery-public-page ion-popover.proofing-public-overlay { --border-radius: 16px; }
+
+body.proofing-gallery-public-page ion-alert.proofing-public-overlay::part(content),
+body.proofing-gallery-public-page ion-popover.proofing-public-overlay::part(content) { border-radius: 16px; }
+
+body.proofing-gallery-public-page .proofing-public-overlay ion-header { box-shadow: none; }
+
+body.proofing-gallery-public-page .proofing-public-overlay ion-header::after { display: none; }
+
+body.proofing-gallery-public-page .proofing-public-overlay ion-header ion-toolbar { --border-width: 0 0 1px; --border-color: var(--proofing-overlay-border); }
+
+body.proofing-gallery-public-page .proofing-public-overlay ion-button.button-solid { --border-radius: 999px; --box-shadow: none; }
+
+body.proofing-gallery-public-page .proofing-public-overlay ion-list[inset] { margin: 0; border-radius: 0; background: transparent; }
+
+body.proofing-gallery-public-page .proofing-public-overlay ion-item:has(ion-select) {
+	margin-bottom: 10px;
+	border: 1px solid var(--proofing-overlay-field-border);
+	border-radius: 12px;
+	--background: var(--proofing-overlay-field);
+	--border-width: 0;
+	--inner-border-width: 0;
+}
+
+body.proofing-gallery-public-page .proofing-public-overlay ion-item:has(ion-input, ion-textarea) { --background: transparent; --border-width: 0; --inner-border-width: 0; --padding-start: 0; --inner-padding-end: 0; }
+
+body.proofing-gallery-public-page .proofing-public-overlay :is(ion-input, ion-textarea) {
+	--background: var(--proofing-overlay-field);
+	--border-color: var(--proofing-overlay-field-border);
+	--border-radius: 12px;
+	--border-width: 1px;
+	--highlight-color-focused: var(--proofing-public-accent, #e85d4a);
+}
+
+body.proofing-gallery-public-page .proofing-public-overlay :is(input:not([type='checkbox'], [type='radio'], [type='range']), textarea, select) {
+	box-sizing: border-box;
+	min-height: 44px;
+	padding: 10px 12px;
+	border: 1px solid var(--proofing-overlay-field-border);
+	border-radius: 12px;
+	background: var(--proofing-overlay-field);
+	box-shadow: none;
+	color: var(--proofing-overlay-text);
+	font: inherit;
+	font-size: 15px;
+}
+
+body.proofing-gallery-public-page .proofing-public-overlay :is(input:not([type='checkbox'], [type='radio'], [type='range']), textarea, select):focus-visible {
+	border-color: var(--proofing-public-accent, #e85d4a);
+	outline: 2px solid color-mix(in srgb, var(--proofing-public-accent, #e85d4a) 40%, transparent);
+	outline-offset: 1px;
+}
+
+/* Desktop menus open as a popover at their trigger; the page stays undimmed. */
+body.proofing-gallery-public-page ion-popover.proofing-public-overlay { --backdrop-opacity: 0; }
+
+body.proofing-gallery-public-page ion-popover.public-action-popover { --width: 280px; }
+
+ion-popover.public-action-popover ion-list { padding: 6px; background: var(--proofing-overlay-surface); }
+
+ion-popover.public-action-popover ion-list-header { min-height: 0; padding: 8px 10px 6px; }
+
+ion-popover.public-action-popover ion-list-header ion-label { display: grid; gap: 2px; margin: 0; }
+
+ion-popover.public-action-popover ion-list-header strong { overflow: hidden; font-size: 13px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+
+ion-popover.public-action-popover ion-list-header small { color: var(--proofing-overlay-muted); font-size: 12px; }
+
+ion-popover.public-action-popover ion-item { --min-height: 42px; --padding-start: 10px; --inner-padding-end: 10px; --background-hover: var(--proofing-overlay-hover); --background-hover-opacity: 1; border-radius: 9px; font-size: 14px; }
+
+ion-popover.public-action-popover ion-item ion-icon { margin-inline-end: 12px; color: var(--proofing-overlay-muted); font-size: 19px; }
+
+/* The lightbox is always dark, whatever the gallery theme. */
+body.proofing-gallery-public-page ion-popover.public-action-popover--dark {
+	--proofing-overlay-surface: #1c1a17;
+	--proofing-overlay-hover: #393633;
+	--proofing-overlay-text: #f7f5f1;
+	--proofing-overlay-muted: #aea9a1;
+	--proofing-overlay-border: rgb(255 255 255 / 17%);
+	--ion-item-background: #1c1a17;
+	--ion-text-color: #f7f5f1;
+	--color: #f7f5f1;
+	z-index: 100160;
 }

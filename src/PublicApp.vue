@@ -3,15 +3,13 @@ import { matchesInitialGalleryPage } from './composables/usePublicGallerySort.ts
 import { n, t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { IonAlert, IonApp, IonContent, IonLoading, IonPage } from '@ionic/vue'
-import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
 
 import { groupLabel } from './domain/publicGalleryMedia.ts'
 import { usePublicGridGeometry } from './composables/usePublicGridGeometry.ts'
 import { publicGalleryThemeStyle } from './domain/publicGalleryThemeStyle.ts'
 import { PUBLIC_GALLERY_PAGE_SIZE } from './domain/publicGalleryNavigation.ts'
 import { galleryHasLogo, galleryTitleMode } from './domain/galleryTitlePresentation.ts'
-import { downloadQuery } from './domain/publicDownloadOptions.ts'
-import type { PublicDownloadPreset } from './domain/publicDownloadOptions.ts'
 import type { MediaItem, PublicGallery, PublicGalleryPage } from './publicTypes.ts'
 import { publicGalleryPageQuery } from './services/publicGalleryApi.ts'
 import { usePublicPageSwipe } from './composables/usePublicPageSwipe.ts'
@@ -20,6 +18,7 @@ import { usePublicSelectionSending } from './composables/usePublicSelectionSendi
 import { usePublicBottomBars } from './composables/usePublicBottomBars.ts'
 import { publicMediaCountLabel } from './domain/publicMediaCount.ts'
 import { publicEmptyState } from './domain/publicEmptyState.ts'
+import { publicGalleryStatus } from './domain/publicGalleryStatus.ts'
 import { usePublicHero } from './composables/usePublicHero.ts'
 import { usePublicGalleryControls } from './composables/usePublicGalleryControls.ts'
 import { usePublicGalleryNavigation } from './composables/usePublicGalleryNavigation.ts'
@@ -29,6 +28,9 @@ import { usePublicCollaboration } from './composables/usePublicCollaboration.ts'
 import { usePublicLiveUpdates } from './composables/usePublicLiveUpdates.ts'
 import PublicKioskPhotoNotice from './components/PublicKioskPhotoNotice.vue'
 import { usePublicAppearance } from './composables/usePublicAppearance.ts'
+import { usePublicDownloads } from './composables/usePublicDownloads.ts'
+import { usePublicMediaDimensions } from './composables/usePublicMediaDimensions.ts'
+import { usePublicGalleryFilter } from './composables/usePublicGalleryFilter.ts'
 const PublicGalleryControls = defineAsyncComponent(() => import('./components/PublicGalleryControls.vue'))
 const PublicLightbox = defineAsyncComponent(() => import('./components/PublicLightbox.vue'))
 const PublicGalleryHeader = defineAsyncComponent(() => import('./components/PublicGalleryHeader.vue'))
@@ -36,6 +38,8 @@ const PublicGalleryOpener = defineAsyncComponent(() => import('./components/Publ
 const PublicCompareLightTable = defineAsyncComponent(() => import('./components/PublicCompareLightTable.vue'))
 const PublicStoryGallery = defineAsyncComponent(() => import('./components/PublicStoryGallery.vue'))
 const PublicGuestDialog = defineAsyncComponent(() => import('./components/PublicGuestDialog.vue'))
+const PublicSelectionThanks = defineAsyncComponent(() => import('./components/PublicSelectionThanks.vue'))
+const PublicGalleryFilter = defineAsyncComponent(() => import('./components/PublicGalleryFilter.vue'))
 const PublicCollaborationSheet = defineAsyncComponent(() => import('./components/PublicCollaborationSheet.vue'))
 const PublicSelectionBar = defineAsyncComponent(() => import('./components/PublicSelectionBar.vue'))
 const PublicGuestUploadBar = defineAsyncComponent(() => import('./components/PublicGuestUploadBar.vue'))
@@ -120,12 +124,11 @@ const reviewMedia = computed(() => {
 const { guest, collaboration, nonce, requestAsGuest, clearIdentity, joining, collaborationError, guestDialogOpen, initializeCollaboration, loadCollaboration, joinCollaboration, mutateCollaboration, cancelPendingMutation } = usePublicCollaboration({
 	token: props.gallery.token, enabled: !isStaticPreview, settings, mediaItems: reviewMedia, endpoint: publicEndpoint, reloadPage: () => loadPage(currentPage.value),
 })
-const { selectedIds, selectionMode, compareOpen, compareItems, selectionName, selectionMessage, savingSelection, saveSelection, prepareSave, toggleSelection, startSelectionMode, finishSelectionMode, openSelectionCompare, toggleCompare } = usePublicSelection({
+const { sentMoment, selectedIds, selectionMode, compareOpen, compareItems, selectionName, selectionMessage, savingSelection, saveSelection, prepareSave, toggleSelection, startSelectionMode, finishSelectionMode, openSelectionCompare, toggleCompare } = usePublicSelection({
 	token: props.gallery.token, preview: isStaticPreview, settings, mediaItems, mutate: mutateCollaboration, closePanel: () => { activePanel.value = null },
 })
-const galleryDownloadBusy = ref(false)
-const galleryDownloadError = ref('')
-const [downloadPreset, downloadWatermark] = [ref<PublicDownloadPreset>('original'), ref(false)]
+const { filter: galleryFilter, counts: filterCounts, apply: applyFilter } = usePublicGalleryFilter({ collaboration }), shownGridItems = computed(() => applyFilter(gridItems.value))
+const { busy: galleryDownloadBusy, error: galleryDownloadError, preset: downloadPreset, watermark: downloadWatermark, downloadUrl, selectionUrl, startDownload, downloadEntireGallery } = usePublicDownloads({ endpoint: publicEndpoint, selectedIds, closePanel: () => { activePanel.value = null } })
 const review = ref(props.gallery.review ?? { enabled: false, dueDate: null, rules: { minimum: 0, maximum: 0 }, progress: null, current: null })
 const lightboxMediaItems = computed(() => {
 	if (layout.value !== 'story') return mediaItems.value
@@ -156,7 +159,7 @@ const searchOpen = ref(false)
 const collaborationSheetOpen = ref(false)
 const collaborationSheetLoaded = ref(false)
 watch(collaborationSheetOpen, open => { if (open) collaborationSheetLoaded.value = true })
-const mediaDimensions = ref<Record<number, { width: number; height: number }>>({})
+const { dimensions: mediaDimensions, itemRatio, rememberDimensions } = usePublicMediaDimensions()
 // Panel mode changes only on phone-sized viewports. Narrow desktop windows keep
 // centered dialogs and floating annotation controls instead of mobile sheets.
 const mobileViewportQuery = window.matchMedia('(max-width: 520px)')
@@ -185,8 +188,9 @@ const lightboxPaging = computed(() => {
 	}
 })
 const downloadScope = computed(() => settings.value.delivery.downloadScope)
+const galleryStatus = computed(() => publicGalleryStatus({ delivered: !!(pageState.snapshot.value?.gallery ?? props.gallery.initialPage?.gallery)?.delivered, canDownload: downloadScope.value !== 'none', review: review.value, sentAt: lastSentSelection.value?.sentAt ?? null }))
 const { selectionBar, lightboxSelection, guestUploadBar, guestDialogPurpose, identifyForUpload } = usePublicBottomBars({
-	preview: isStaticPreview, token: props.gallery.token, settings, downloadScope, selectionMode, selectedIds, savingSelection, review, lastSentSelection, guest, nonce, guestDialogOpen, request: requestAsGuest,
+	preview: isStaticPreview, token: props.gallery.token, settings, downloadScope, selectionMode, selectedIds, savingSelection, review, status: galleryStatus, guest, nonce, guestDialogOpen, request: requestAsGuest,
 	hidden: computed(() => activeIndex.value !== null || compareOpen.value || eventAlbumRoot.value),
 })
 // An event's main link only lists shared albums; an empty one means guests need their personal link.
@@ -196,6 +200,7 @@ const emptyState = computed(() => publicEmptyState({ event: deliveryMode.value =
 const galleryControls = usePublicGalleryControls({ total, currentPage, visiblePageCount, mobileViewport, activePanel, scope, sortOverride, settings, galleryEmpty, downloadScope, selectedIds, savingSelection, effectiveTheme, eventAlbumRoot })
 const { tileGap, tileMinWidth, targetRowHeight, gridPlaceholderStyle } = usePublicGridGeometry({ settings, mobile: mobileViewport, width: viewportWidth, items: gridItems, layout: gridLayout, resolved: virtualGridResolved, ratio: itemRatio })
 const leadPhotoId = computed(() => mediaItems.value[0]?.id)
+const galleryHeader = useTemplateRef<{ openAppearance(): void }>('galleryHeader'), menuEvent = shallowRef<Event | null>(null)
 
 // The gallery prop is immutable on the public page; the design preview
 // iframe mutates it to stream unsaved settings changes into the app.
@@ -239,9 +244,7 @@ function onMobileViewportChange(event: MediaQueryListEvent) {
 
 function onViewportResize() { viewportWidth.value = window.innerWidth }
 
-function setPanel(panel: 'menu' | 'search' | 'view' | 'pages' | 'download' | 'selection' | null) {
-	activePanel.value = panel
-}
+function setPanel(panel: typeof activePanel.value) { activePanel.value = panel }
 
 function deferCollaborationInitialization() {
 	if (disposed) return
@@ -309,73 +312,11 @@ function scrollToGrid(behavior: ScrollBehavior = 'smooth') {
 function previewUrl(item: Pick<MediaItem, 'id'>, width = 900, height = 900, mode: 'cover' | 'fit' = 'cover'): string {
 	return publicEndpoint(`media/${item.id}/preview?x=${width}&y=${height}&mode=${mode}`)
 }
-
-function tilePreviewUrl(item: MediaItem): string {
-	return previewUrl(item, 900, 900, 'fit')
-}
-
-function itemRatio(item: MediaItem): number {
-	const dimensions = mediaDimensions.value[item.id]
-	const width = dimensions?.width ?? item.width ?? item.metadata?.width ?? 0
-	const height = dimensions?.height ?? item.height ?? item.metadata?.height ?? 0
-	if (width > 0 && height > 0) return width / height
-	return item.mimeType.startsWith('video/') ? 16 / 9 : 4 / 3
-}
-
-function rememberDimensions(item: MediaItem, event: Event) {
-	const image = event.currentTarget as HTMLImageElement
-	if (!image.naturalWidth || !image.naturalHeight) return
-	const previous = mediaDimensions.value[item.id]
-	if (previous?.width === image.naturalWidth && previous.height === image.naturalHeight) return
-	mediaDimensions.value = {
-		...mediaDimensions.value,
-		[item.id]: { width: image.naturalWidth, height: image.naturalHeight },
-	}
-}
+const tilePreviewUrl = (item: MediaItem) => previewUrl(item, 900, 900, 'fit')
+const streamUrl = (item: MediaItem) => publicEndpoint(`media/${item.id}/stream`)
 
 function assetUrl(kind: 'logo' | 'hero'): string {
 	return publicEndpoint(`asset/${kind}${kind === 'hero' ? `?v=${settings.value.presentation.heroFileId}` : ''}`)
-}
-
-function streamUrl(item: MediaItem): string {
-	return publicEndpoint(`media/${item.id}/stream`)
-}
-
-const downloadUrl = (item: MediaItem) => publicEndpoint(`media/${item.id}/download?${downloadQuery(downloadPreset.value, downloadWatermark.value)}`)
-const selectionUrl = (kind: 'download/selection' | 'contact-sheet') => publicEndpoint(`${kind}?${downloadQuery(kind === 'download/selection' ? downloadPreset.value : 'original', kind === 'download/selection' && downloadWatermark.value, selectedIds.value)}`)
-
-async function startDownload(url: string, newTab = false) {
-	const { triggerPublicDownload } = await import('./domain/publicGalleryActions.ts')
-	triggerPublicDownload(url, newTab)
-	activePanel.value = null
-}
-
-type GalleryDownloadStatus = { available: boolean, reason: 'empty' | 'too_many_files' | 'too_large' | 'index_incomplete' | null, fileCount: number, totalBytes: number, maxFiles: number, maxBytes: number }
-
-async function downloadEntireGallery() {
-	activePanel.value = null
-	galleryDownloadError.value = ''
-	galleryDownloadBusy.value = true
-	try {
-		const response = await fetch(publicEndpoint('download/gallery/status'), { headers: { Accept: 'application/json' } })
-		if (!response.ok) throw new Error()
-		const status = await response.json() as GalleryDownloadStatus
-		if (!status.available) {
-			galleryDownloadError.value = status.reason === 'too_many_files'
-				? t('proofing_gallery', 'This gallery contains more than {limit} downloadable files.', { limit: status.maxFiles })
-				: status.reason === 'too_large'
-					? t('proofing_gallery', 'This gallery is larger than the configured download limit.')
-					: status.reason === 'index_incomplete'
-						? t('proofing_gallery', 'This gallery is still being prepared. Try the download again later.')
-						: t('proofing_gallery', 'This gallery does not contain downloadable files.')
-			return
-		}
-		await startDownload(publicEndpoint('download/gallery'))
-	} catch {
-		galleryDownloadError.value = t('proofing_gallery', 'The gallery download could not be prepared.')
-	} finally {
-		galleryDownloadBusy.value = false
-	}
 }
 
 function openItem(item: MediaItem, event?: MouseEvent) {
@@ -401,8 +342,7 @@ function openItem(item: MediaItem, event?: MouseEvent) {
 
 function openPhotoFromLocation(fileId: number) {
 	const index = lightboxMediaItems.value.findIndex(item => item.id === fileId)
-	if (index < 0) return
-	activeIndex.value = index
+	if (index >= 0) activeIndex.value = index
 }
 
 function onLightboxActive(item: MediaItem) {
@@ -428,6 +368,7 @@ function closeLightbox() {
 		:style="pageStyle">
 		<IonPage>
 			<PublicGalleryHeader v-if="activeIndex === null && !compareOpen"
+				ref="galleryHeader"
 				v-model:search="search"
 				v-model:appearance="appearancePreference"
 				v-bind="hero.headerBindings(searchOpen || selectionMode)"
@@ -441,7 +382,6 @@ function closeLightbox() {
 				:selection-mode="selectionMode"
 				:selected-count="selectedIds.length"
 				:can-download="downloadScope !== 'none' && !galleryEmpty"
-				:can-share="!galleryEmpty"
 				:can-search="!galleryEmpty"
 				:can-compare="settings.mode === 'collaboration' && selectedIds.length >= 2"
 				:collaboration="settings.mode === 'collaboration'"
@@ -450,10 +390,9 @@ function closeLightbox() {
 				:search-target="eventAlbumRoot ? 'albums' : 'photos'"
 				@search="queueSearch"
 				@toggle-search="searchOpen = !searchOpen"
-				@share="shareGallery"
 				@download="selectionMode && selectedIds.length ? startDownload(selectionUrl('download/selection')) : setPanel('download')"
 				@compare="openSelectionCompare"
-				@more="setPanel('menu')"
+				@more="menuEvent = $event; setPanel('menu')"
 				@pages="setPanel('pages')"
 				@navigate="navigateToPage"
 				@collaboration="collaborationSheetOpen = true"
@@ -480,7 +419,9 @@ function closeLightbox() {
 						:live="liveUpdates"
 						:settings="settings"
 						v-bind="hero.openerBindings.value"
-						@continue="scrollToGrid()" />
+						:status="galleryStatus"
+						@continue="scrollToGrid()"
+						@download="downloadScope === 'all' ? downloadEntireGallery() : setPanel('download')" />
 					<PublicKioskPhotoNotice :endpoint="publicEndpoint" :enabled="!isStaticPreview" />
 					<div v-if="continueVisible" class="continuation-banner" role="status">
 						<span>{{ t('proofing_gallery', 'Continue where you left off?') }}</span>
@@ -514,6 +455,7 @@ function closeLightbox() {
 							v-model:download-preset="downloadPreset"
 							v-model:download-watermark="downloadWatermark"
 							v-bind="galleryControls"
+							:menu-event="menuEvent"
 							:hide-chrome="activeIndex !== null || compareOpen"
 							@apply="applyView"
 							@sort-change="changeSort"
@@ -522,13 +464,14 @@ function closeLightbox() {
 							@navigate="navigateToPage"
 							@update:panel="setPanel"
 							@start-selection="startSelectionMode"
-							@collaboration="collaborationSheetOpen = true"
 							@select-downloads="startSelectionMode"
 							@download-gallery="downloadEntireGallery"
 							@download-selection="startDownload(selectionUrl('download/selection'))"
 							@contact-sheet="startDownload(selectionUrl('contact-sheet'), true)"
 							@compare-selection="openSelectionCompare"
-							@save-selection="saveSelection" />
+							@save-selection="saveSelection"
+							@share="shareGallery"
+							@appearance="galleryHeader?.openAppearance()" />
 
 						<nav v-if="currentPath" class="public-gallery__summary" :aria-label="t('proofing_gallery', 'Folder navigation')">
 							<button type="button" class="public-gallery__back" @click="upOneLevel">
@@ -538,6 +481,7 @@ function closeLightbox() {
 								{{ currentFolderName }}
 							</h2>
 						</nav>
+						<PublicGalleryFilter v-if="settings.mode === 'collaboration' && !eventAlbumRoot" v-model="galleryFilter" :counts="filterCounts" />
 						<div v-if="groupBy !== 'none' && Object.keys(groups).length" class="gallery-group-summary" :aria-label="t('proofing_gallery', 'Gallery groups')">
 							<span v-for="(count, group) in groups" :key="group">
 								<strong>{{ groupLabel(group) }}</strong>{{ count }}
@@ -590,7 +534,7 @@ function closeLightbox() {
 									{{ t('proofing_gallery', 'All photos') }}
 								</h2>
 								<PublicPhotoGrid
-									:items="gridItems"
+									:items="shownGridItems"
 									:layout="gridLayout"
 									:min-item-width="tileMinWidth"
 									:target-row-height="targetRowHeight"
@@ -637,6 +581,12 @@ function closeLightbox() {
 						@updated="review = $event"
 						@error="collaborationError = $event" />
 
+					<PublicSelectionThanks v-if="sentMoment"
+						:open="sentMoment !== null"
+						:count="sentMoment.count"
+						:cover-url="previewUrl({ id: sentMoment.coverId }, 900, 900, 'cover')"
+						:studio-name="settings.presentation.instanceStudioName"
+						@close="sentMoment = null" />
 					<PublicGuestDialog :open="guestDialogOpen"
 						:purpose="guestDialogPurpose"
 						:joining="joining"

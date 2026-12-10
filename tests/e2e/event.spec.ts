@@ -127,7 +127,8 @@ test('event delivery exposes shared and assigned folders but rejects siblings', 
 	await page.goto(new URL(delivery.items[0].link.url).pathname)
 	await expect(page.locator('.event-album').filter({ hasText: 'Allgemein' })).toContainText(/1 (photo|Foto)/)
 	await expect(page.locator('.event-album').filter({ hasText: 'Anna' })).toContainText(/1 (photo|Foto)/)
-	await page.locator('.public-appearance-button').click()
+	await page.getByRole('button', { name: /More options|Weitere Optionen/ }).click()
+	await page.locator('ion-popover.gallery-action-sheet').getByRole('button', { name: /^(Appearance|Erscheinungsbild)$/ }).click()
 	await page.locator('.public-appearance-list ion-item').filter({ hasText: /^(Dark|Dunkel)$/ }).click()
 	await expect(page.locator('body')).toHaveAttribute('data-proofing-public-theme', 'dark')
 	await page.reload()
@@ -141,7 +142,7 @@ test('event delivery exposes shared and assigned folders but rejects siblings', 
 	await page.getByRole('dialog', { name: 'anna.png' }).locator('ion-buttons ion-button').last().click()
 	const publicActions = page.locator('ion-action-sheet.proofing-public-overlay').last()
 	await expect(publicActions).toBeVisible()
-	expect(await publicActions.evaluate((element) => getComputedStyle(element).getPropertyValue('--background').trim())).toBe('#1c1c1e')
+	expect(await publicActions.evaluate((element) => getComputedStyle(element).getPropertyValue('--background').trim())).toBe('#1c1a17')
 	expect(await publicActions.locator('.action-sheet-group').first().evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1)
 	await page.setViewportSize({ width: 1280, height: 844 })
 	const masterRoot = await request.get(`${baseURL}/index.php/apps/proofing_gallery/public/${masterToken}/gallery`).then((response) => response.json()) as { items: Array<{ name: string }> }
