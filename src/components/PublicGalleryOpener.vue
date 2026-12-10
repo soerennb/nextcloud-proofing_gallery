@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { IonNote, IonTitle, IonToolbar } from '@ionic/vue'
-import { n } from '@nextcloud/l10n'
+import { n, t } from '@nextcloud/l10n'
 import { computed } from 'vue'
 
 import type { GallerySettings } from '../domain/gallerySettings.ts'
@@ -12,6 +12,8 @@ const props = defineProps<{
 	settings: GallerySettings
 	heroUrl?: string | null
 	totalLabel?: string
+	/** Photo booth galleries receive new photos while the page is open. */
+	live?: boolean
 }>()
 const titleMode = computed(() => galleryTitleMode(props.settings.presentation))
 </script>
@@ -38,8 +40,9 @@ const titleMode = computed(() => galleryTitleMode(props.settings.presentation))
 			:src="heroUrl"
 			alt=""
 			:style="{ objectPosition: `${settings.presentation.heroFocusX}% ${settings.presentation.heroFocusY}%` }">
-		<div v-if="settings.presentation.showMediaCount || settings.presentation.welcomeMessage" class="gallery-opener__meta ion-padding-horizontal">
-			<IonNote v-if="settings.presentation.showMediaCount">
+		<div v-if="(settings.presentation.showMediaCount && total > 0) || settings.presentation.welcomeMessage" class="gallery-opener__meta ion-padding-horizontal">
+			<IonNote v-if="settings.presentation.showMediaCount && total > 0">
+				<span v-if="live" class="gallery-opener__live">{{ t('proofing_gallery', 'Live') }}</span>
 				{{ totalLabel ?? n('proofing_gallery', '%n photo', '%n photos', total) }}
 			</IonNote>
 			<p v-if="settings.presentation.welcomeMessage">
@@ -75,6 +78,12 @@ const titleMode = computed(() => galleryTitleMode(props.settings.presentation))
 
 /* Ionic's note step colour is unset in the dark palette and fell to #666 on black. */
 .gallery-opener__meta ion-note { --color: var(--gallery-muted, var(--ion-color-medium)); }
+
+.gallery-opener__live { display: inline-flex; align-items: center; gap: 5px; margin-inline-end: 8px; color: var(--gallery-text, var(--ion-text-color)); font-weight: 600; }
+
+.gallery-opener__live::before { width: 7px; height: 7px; border-radius: 50%; background: #d93025; content: ''; animation: gallery-live-pulse 2s ease-in-out infinite; }
+@keyframes gallery-live-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .gallery-opener__live::before { animation: none; } }
 
 .gallery-opener__meta p { max-width: 70ch; margin: 0; color: var(--ion-text-color); font-size: 15px; line-height: 1.45; white-space: pre-line; }
 

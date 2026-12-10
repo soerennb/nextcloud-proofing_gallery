@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace OCA\ProofingGallery\Service;
 
 use OCA\ProofingGallery\Dto\PublicShareContext;
+use OCA\ProofingGallery\Db\EventWaveRepository;
 use OCA\ProofingGallery\Db\KioskRepository;
 
 final class PublicGalleryPresenter {
-	public function __construct(private FeedbackPolicyService $feedback, private CapabilityPolicyService $capabilities, private GalleryArtworkService $artwork, private PublicMediaResolver $publicMedia, private MediaMetadataService $metadata, private VideoTranscodeService $videoTranscodes, private KioskRepository $kiosks) {}
+	public function __construct(private FeedbackPolicyService $feedback, private CapabilityPolicyService $capabilities, private GalleryArtworkService $artwork, private PublicMediaResolver $publicMedia, private MediaMetadataService $metadata, private VideoTranscodeService $videoTranscodes, private KioskRepository $kiosks, private EventWaveRepository $waves) {}
 	/** @return array<string, mixed> */
 	public function present(PublicShareContext $context, \OCA\ProofingGallery\Dto\PublicGalleryPage $page): array {
 		$items = $page->items; $total = $page->total; $offset = $page->offset;
@@ -46,6 +47,7 @@ final class PublicGalleryPresenter {
 				'title' => $gallery->getTitle(),
 				'deliveryMode' => $gallery->getDeliveryMode(),
 				'liveUpdates' => $this->kiosks->forGallery((int)$gallery->getId()) !== null,
+				'eventDelivery' => $gallery->getDeliveryMode() === 'event' ? $this->eventDelivery((int)$gallery->getId()) : null,
 				'settings' => $serialized,
 				'effectiveCapabilities' => $effective,
 			],
@@ -68,6 +70,20 @@ final class PublicGalleryPresenter {
 			'scope' => $scope,
 			'view' => compact('search', 'sortBy', 'sortDirection', 'groupBy'),
 		];
+	}
+
+	/**
+	 * Where personal links stand, so the shared main link can say "on their way" or "sent" without naming recipients.
+	 * @return array{state: 'waiting'|'scheduled'|'released', releaseAt: ?int}
+	 */
+	private function eventDelivery(int $galleryId): array {
+		$scheduled = null;
+		foreach ($this->waves->gallery($galleryId) as $wave) {
+			$status = (string)$wave['status'];
+			if (in_array($status, ['releasing', 'released', 'partial_failed'], true)) return ['state' => 'released', 'releaseAt' => null];
+			if ($status === 'scheduled' && $wave['release_at'] !== null) $scheduled = min($scheduled ?? PHP_INT_MAX, (int)$wave['release_at']);
+		}
+		return $scheduled === null ? ['state' => 'waiting', 'releaseAt' => null] : ['state' => 'scheduled', 'releaseAt' => $scheduled];
 	}
 
 	/** @param array<string, mixed> $settings

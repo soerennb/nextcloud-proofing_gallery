@@ -36,6 +36,7 @@ defineProps<{
 	selectedCount: number
 	canDownload: boolean
 	canShare?: boolean
+	canSearch?: boolean
 	canCompare: boolean
 	collaboration: boolean
 	configuredTheme: 'auto' | 'light' | 'dark'
@@ -106,7 +107,7 @@ const emit = defineEmits<{
 					</h1>
 				</IonTitle>
 				<IonButtons slot="end">
-					<IonButton :aria-label="searchTarget === 'albums' ? t('proofing_gallery', 'Search albums') : t('proofing_gallery', 'Search photos')" @click="emit('toggle-search')">
+					<IonButton v-if="canSearch !== false" :aria-label="searchTarget === 'albums' ? t('proofing_gallery', 'Search albums') : t('proofing_gallery', 'Search photos')" @click="emit('toggle-search')">
 						<IonIcon slot="icon-only" aria-hidden="true" :icon="searchOutline" />
 					</IonButton>
 					<IonButton v-if="canDownload"

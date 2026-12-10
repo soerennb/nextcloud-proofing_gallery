@@ -19,6 +19,7 @@ import { usePublicSelection } from './composables/usePublicSelection.ts'
 import { usePublicSelectionSending } from './composables/usePublicSelectionSending.ts'
 import { usePublicBottomBars } from './composables/usePublicBottomBars.ts'
 import { publicMediaCountLabel } from './domain/publicMediaCount.ts'
+import { publicEmptyState } from './domain/publicEmptyState.ts'
 import { usePublicGalleryControls } from './composables/usePublicGalleryControls.ts'
 import { usePublicGalleryNavigation } from './composables/usePublicGalleryNavigation.ts'
 import { usePublicGalleryPage } from './composables/usePublicGalleryPage.ts'
@@ -188,7 +189,8 @@ const { selectionBar, guestUploadBar, guestDialogPurpose, identifyForUpload } = 
 })
 // An event's main link only lists shared albums; an empty one means guests need their personal link.
 const galleryEmpty = computed(() => total.value === 0 && currentPath.value === '' && search.value.trim() === '')
-const deliveredPersonally = computed(() => galleryEmpty.value && deliveryMode.value === 'event')
+const liveUpdates = computed(() => !!props.gallery.initialPage?.gallery.liveUpdates)
+const emptyState = computed(() => publicEmptyState({ event: deliveryMode.value === 'event', eventDelivery: props.gallery.initialPage?.gallery.eventDelivery, live: liveUpdates.value }))
 const galleryControls = usePublicGalleryControls({ total, currentPage, visiblePageCount, mobileViewport, activePanel, scope, sortOverride, settings, galleryEmpty, downloadScope, selectedIds, savingSelection, effectiveTheme, eventAlbumRoot })
 const { tileGap, tileMinWidth, targetRowHeight, gridPlaceholderStyle } = usePublicGridGeometry({ settings, mobile: mobileViewport, width: viewportWidth, items: gridItems, layout: gridLayout, resolved: virtualGridResolved, ratio: itemRatio })
 const leadPhotoId = computed(() => mediaItems.value[0]?.id)
@@ -444,7 +446,8 @@ function closeLightbox() {
 				:selection-mode="selectionMode"
 				:selected-count="selectedIds.length"
 				:can-download="downloadScope !== 'none' && !galleryEmpty"
-				:can-share="!deliveredPersonally"
+				:can-share="!galleryEmpty"
+				:can-search="!galleryEmpty"
 				:can-compare="settings.mode === 'collaboration' && selectedIds.length >= 2"
 				:collaboration="settings.mode === 'collaboration'"
 				:configured-theme="settings.presentation.theme"
@@ -476,6 +479,7 @@ function closeLightbox() {
 						:title="title"
 						:total="total"
 						:total-label="openerTotalLabel"
+						:live="liveUpdates"
 						:settings="settings"
 						:hero-url="headerHeroUrl" />
 					<PublicKioskPhotoNotice :endpoint="publicEndpoint" :enabled="!isStaticPreview" />
@@ -558,8 +562,9 @@ function closeLightbox() {
 						</div>
 
 						<div v-else-if="items.length === 0" class="public-gallery__message">
-							<h2>{{ deliveredPersonally ? t('proofing_gallery', 'Your photos come with a personal link') : t('proofing_gallery', 'This gallery is empty') }}</h2>
-							<p>{{ deliveredPersonally ? t('proofing_gallery', 'Open the personal link you received to see your photos.') : props.gallery.initialPage?.gallery.liveUpdates ? t('proofing_gallery', 'New photographs will appear here automatically.') : t('proofing_gallery', 'No photos have been added yet.') }}</p>
+							<span v-if="liveUpdates" class="public-gallery__live">{{ t('proofing_gallery', 'Live') }}</span>
+							<h2>{{ emptyState.title }}</h2>
+							<p>{{ emptyState.text }}</p>
 						</div>
 
 						<PublicEventAlbumGrid v-else-if="eventAlbumRoot"
