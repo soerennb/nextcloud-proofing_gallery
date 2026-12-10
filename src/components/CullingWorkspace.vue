@@ -77,6 +77,8 @@ const viewportWidth = ref(typeof window === 'undefined' ? 1280 : window.innerWid
 let disposed = false
 let controller: AbortController | undefined
 
+function isReviewed(state: MediaCull) { return state.rating > 0 || state.pick !== 'none' || state.color !== 'none' }
+
 const stateFor = (fileId: number) => states.value[fileId] ?? defaultCullState(fileId)
 const filters = computed(() => ({ ownerRating: ratingFilter.value < 0 ? undefined : ratingFilter.value, ownerPick: pickFilter.value === 'all' ? undefined : pickFilter.value, ownerColor: colorFilter.value === 'all' ? undefined : colorFilter.value, fileIds: semanticMatches.value ?? undefined, clientFeedback: clientFilter.value === 'all' ? undefined : clientFilter.value }))
 const filteredItems = computed(() => items.value)
@@ -84,22 +86,14 @@ const activeIndex = computed(() => filteredItems.value.findIndex(item => item.id
 const activeItem = computed(() => activeIndex.value < 0 ? null : filteredItems.value[activeIndex.value])
 const effectiveFilmstripPlacement = computed(() => effectiveCullingFilmstripPlacement(filmstripPlacement.value, viewportWidth.value))
 const targetIds = computed(() => selectedIds.value.length ? selectedIds.value : activeId.value === null ? [] : [activeId.value])
-const progress = computed(() => {
-	const reviewed = items.value.filter(item => {
-		const state = stateFor(item.id)
-		return state.rating > 0 || state.pick !== 'none' || state.color !== 'none'
-	}).length
-	return { reviewed, percent: items.value.length ? Math.round(reviewed / items.value.length * 100) : 0 }
-})
+const reviewedCount = computed(() => items.value.filter(item => isReviewed(stateFor(item.id))).length)
+const progress = computed(() => ({ reviewed: reviewedCount.value, percent: items.value.length ? Math.round(reviewedCount.value / items.value.length * 100) : 0 }))
 
 watch(filters, () => { void loadPage(true) })
 
+// Keep the focus on a visible photo: the first one when the current one was filtered out, none when nothing is left.
 watch(filteredItems, visibleItems => {
-	if (!visibleItems.length) {
-		activeId.value = null
-		return
-	}
-	if (!visibleItems.some(item => item.id === activeId.value)) activeId.value = visibleItems[0].id
+	if (!visibleItems.some(item => item.id === activeId.value)) activeId.value = visibleItems[0]?.id ?? null
 })
 
 function finishLoading() { loading.value = false; loadingMore.value = false; indexing.value = false }
