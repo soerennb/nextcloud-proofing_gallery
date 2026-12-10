@@ -192,6 +192,14 @@ function previewUrl(fileId: number, width = 560, height = 360): string {
 					:search-media="searchMedia"
 					:preview-url="previewUrl" />
 			</DesignSection>
+			<DesignSection :title="t('proofing_gallery', 'Photos clients see')">
+				<NcCheckboxRadioSwitch v-model="settings.security.hideRejectedInPresentation" type="switch">
+					{{ t('proofing_gallery', 'Hide photos rejected while culling') }}
+				</NcCheckboxRadioSwitch>
+				<p class="field-hint">
+					{{ t('proofing_gallery', 'Rejected photos stay in your folder but clients cannot open, preview or download them.') }}
+				</p>
+			</DesignSection>
 			<DesignSection :title="t('proofing_gallery', 'Folders and grouping')">
 				<div class="option-grid">
 					<label class="select-field"><span>{{ t('proofing_gallery', 'Group media') }}</span><select v-model="settings.navigation.groupBy" name="groupBy"><option value="none">{{ t('proofing_gallery', 'No grouping') }}</option><option value="type">{{ t('proofing_gallery', 'By file type') }}</option><option value="folder">{{ t('proofing_gallery', 'By folder') }}</option></select></label>

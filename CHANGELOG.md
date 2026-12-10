@@ -5,6 +5,11 @@
 Upgrade note: this version raises the app version to 0.13.3 so instances that
 already run 0.13.2 apply the new guest-upload link migration.
 
+- hide photos rejected while culling from clients by default, with a switch in
+  Design; existing galleries switch to hiding them on upgrade. A link's minimum
+  owner rating and the rejection now bound listings in folder mode, previews,
+  streams, downloads, contact sheets and feedback, not only the recursive list
+
 - keep a public link's expiration date when the link is edited, and show the
   permission preset that matches the link instead of always "Presentation"
 - make delete, revoke and other destructive buttons readable again and use

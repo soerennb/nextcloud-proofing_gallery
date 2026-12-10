@@ -21,7 +21,7 @@ final class CollectionPublicPageReader {
 	private const LISTING_TTL = 3600;
 	private readonly CompressedListCache $listings;
 
-	public function __construct(private CollectionService $collections, private MediaMetadataService $metadata, ICacheFactory $cacheFactory) {
+	public function __construct(private CollectionService $collections, private MediaMetadataService $metadata, private PublicMediaVisibility $visibility, ICacheFactory $cacheFactory) {
 		$this->listings = new CompressedListCache($cacheFactory->createDistributed('proofing_gallery_collection_listing'));
 	}
 
@@ -50,6 +50,8 @@ final class CollectionPublicPageReader {
 			$nodes = array_values(array_filter($this->listing($gallery), $matches));
 			$captureById = [];
 		}
+		$visible = array_flip($this->visibility->filter($context, array_map(static fn (array $item): int => (int)$item['id'], $nodes)));
+		$nodes = array_values(array_filter($nodes, static fn (array $item): bool => isset($visible[(int)$item['id']])));
 		if ($sortBy !== 'collection') usort($nodes, static fn (array $left, array $right): int => MediaSort::compare(
 			[...$left, 'capturedAt' => $captureById[$left['id']] ?? null], [...$right, 'capturedAt' => $captureById[$right['id']] ?? null], $sortBy, $sortDirection,
 		));

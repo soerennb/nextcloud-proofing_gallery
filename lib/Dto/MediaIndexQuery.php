@@ -19,6 +19,7 @@ final class MediaIndexQuery {
 		public readonly int $minOwnerRating,
 		public readonly string $sortRevision = '',
 		public readonly CullingFilter $culling = new CullingFilter(),
+		public readonly bool $excludeRejected = false,
 	) {
 		if ($galleryId <= 0 || $ownerUid === '') throw new \InvalidArgumentException('Invalid media index owner');
 		if ($limit < 1 || $limit > 201) throw new \InvalidArgumentException('Invalid media index limit');
@@ -42,6 +43,7 @@ final class MediaIndexQuery {
 		int $minOwnerRating,
 		string $sortRevision = '',
 		CullingFilter $culling = new CullingFilter(),
+		bool $excludeRejected = false,
 	): self {
 		return new self(
 			$galleryId,
@@ -54,6 +56,7 @@ final class MediaIndexQuery {
 			$minOwnerRating,
 			$sortRevision,
 			$culling,
+			$excludeRejected,
 		);
 	}
 
@@ -61,6 +64,7 @@ final class MediaIndexQuery {
 		$scope = [(string)$this->galleryId, $this->ownerUid, $this->pathPrefix, $this->search, (string)$this->minOwnerRating];
 		if (!$legacy) $scope[] = $this->sortRevision;
 		if ($this->culling->active()) $scope[] = json_encode($this->culling, JSON_THROW_ON_ERROR);
+		if ($this->excludeRejected) $scope[] = 'without-rejected';
 		return hash('sha256', implode("\0", $scope));
 	}
 
@@ -76,6 +80,7 @@ final class MediaIndexQuery {
 			$this->minOwnerRating,
 			$this->sortRevision,
 			$this->culling,
+			$this->excludeRejected,
 		);
 	}
 }
