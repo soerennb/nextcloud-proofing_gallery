@@ -33,7 +33,8 @@ const tokenOf = url => new URL(url).pathname.split('/').filter(Boolean).at(-1)
 const targets = []
 for (const [key, entry] of Object.entries(state.galleries)) {
 	if (only && !only.includes(key)) continue
-	if (entry.shareToken && entry.status === 'published' && !entry.expected?.publicDenied) targets.push({ key, label: 'primary', token: entry.shareToken, expect: 'gallery' })
+	// An event's main link and an empty gallery show a hint instead of a grid.
+	if (entry.shareToken && entry.status === 'published' && !entry.expected?.publicDenied) targets.push({ key, label: 'primary', token: entry.shareToken, expect: key.startsWith('D') || entry.expected?.mediaCount === 0 ? 'other' : 'gallery' })
 	if (entry.formerToken) targets.push({ key, label: 'former-link', token: entry.formerToken, expect: 'closed' })
 	if (entry.status === 'archived' && entry.shareToken) targets.push({ key, label: 'archived-link', token: entry.shareToken, expect: 'closed' })
 	if (entry.expected?.publicDenied && entry.shareToken) targets.push({ key, label: 'deleted-source', token: entry.shareToken, expect: 'closed' })
@@ -57,6 +58,12 @@ const darkKeys = new Set(['A4', 'A5', 'B2', 'C3', 'D4', 'E2'])
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {})
 const findings = []
 const views = []
+
+// Which photo the lightbox shows. Evaluated in the page so that a missing
+// element answers null at once instead of waiting for a locator timeout.
+const currentSlide = () => document.querySelector('.pswp__counter')?.textContent?.trim()
+	|| [...document.querySelectorAll('.pswp__item')].find(item => item.getAttribute('aria-hidden') !== 'true')?.querySelector('img.pswp__img, video')?.getAttribute('alt')
+	|| null
 
 for (const run of runs) {
 	for (const target of targets) {
@@ -117,10 +124,14 @@ for (const run of runs) {
 				const below = await page.evaluate(() => {
 					const lead = document.querySelector('.media-tile--lead')
 					if (!lead) return null
-					const bottom = lead.getBoundingClientRect().bottom
-					return [...document.querySelectorAll('.media-tile')].some(tile => tile !== lead && tile.getBoundingClientRect().top >= bottom - 2)
+					const hero = lead.getBoundingClientRect()
+					const rest = [...document.querySelectorAll('.media-tile')].filter(tile => tile !== lead).map(tile => tile.getBoundingClientRect())
+					const beside = rest.filter(rect => rect.top < hero.bottom - 2 && rect.bottom > hero.top + 2).length
+					const under = rest.filter(rect => rect.top >= hero.bottom - 2).length
+					// A few photos may all fit beside the hero; only tiles that are neither beside nor below it are lost.
+					return { lost: rest.length - beside - under, under, rest: rest.length }
 				})
-				if (below === false && previous > 1) add('rows-stop-at-hero', 'no tile continues below the hero tile')
+				if (below && below.lost > 0) add('rows-stop-at-hero', `${below.lost} of ${below.rest} tiles are neither beside nor below the hero tile`)
 
 				await page.evaluate(() => window.scrollTo(0, 0))
 				const first = page.locator('.media-tile:not(.media-tile--folder) .media-tile__open').first()
@@ -144,10 +155,10 @@ for (const run of runs) {
 						})
 						view.filmstrip = strip
 						if (strip && !strip.inside) add('filmstrip-outside-viewport', JSON.stringify(strip.rect))
-						const before = await page.locator('.pswp').first().getAttribute('aria-label').catch(() => null) ?? await page.locator('.lightbox-bar__count').first().textContent().catch(() => null)
+						const before = await page.evaluate(currentSlide)
 						await page.keyboard.press('ArrowRight')
 						await page.waitForTimeout(500)
-						const after = await page.locator('.pswp').first().getAttribute('aria-label').catch(() => null) ?? await page.locator('.lightbox-bar__count').first().textContent().catch(() => null)
+						const after = await page.evaluate(currentSlide)
 						if ((view.tiles ?? 0) > 1 && before !== null && before === after) add('lightbox-arrow-key', `ArrowRight did not move (${before})`)
 						await page.keyboard.press('Escape')
 						const closed = await page.locator('.pswp').first().waitFor({ state: 'hidden', timeout: 4000 }).then(() => true).catch(() => false)
