@@ -988,7 +988,6 @@ OC.L10N.register("proofing_gallery", {
   "Import many recipients from CSV": "Viele Empfänger aus CSV importieren",
   "Important events": "Wichtige Ereignisse",
   "Important updates appear in the Nextcloud bell and supported clients. Repeated events are grouped.": "Wichtige Neuigkeiten erscheinen in der Nextcloud-Glocke und unterstützten Clients. Wiederholte Ereignisse werden gebündelt.",
-  "In client selections": "In Kundenauswahlen",
   "In your selection": "In Ihrer Auswahl",
   "In your sent selections": "In Ihren abgeschickten Auswahlen",
   "Inactive links ({count})": "Inaktive Links ({count})",

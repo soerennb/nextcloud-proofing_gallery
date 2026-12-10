@@ -464,9 +464,10 @@ onBeforeUnmount(() => {
 					<div class="file-card__meta">
 						<strong :title="item.name">{{ item.name }}</strong><small>{{ item.folder ? t('proofing_gallery', 'Folder') : formatSize(item.size) }}</small>
 						<span v-if="feedback[item.id] && (feedback[item.id]!.likes || feedback[item.id]!.selections || feedback[item.id]!.comments)" class="file-card__feedback">
-							<span v-if="feedback[item.id]!.likes" :title="t('proofing_gallery', 'Likes')"><HeartOutlineIcon :size="13" aria-hidden="true" />{{ feedback[item.id]!.likes }}</span>
-							<span v-if="feedback[item.id]!.selections" :title="t('proofing_gallery', 'In client selections')"><CheckCircleOutlineIcon :size="13" aria-hidden="true" />{{ feedback[item.id]!.selections }}</span>
-							<span v-if="feedback[item.id]!.comments" :title="t('proofing_gallery', 'Comments')"><CommentOutlineIcon :size="13" aria-hidden="true" />{{ feedback[item.id]!.comments }}</span>
+							<!-- The visible numbers stay terse; screen readers hear what each one counts. -->
+							<span v-if="feedback[item.id]!.likes" :title="n('proofing_gallery', '%n like', '%n likes', feedback[item.id]!.likes)"><HeartOutlineIcon :size="13" aria-hidden="true" /><span aria-hidden="true">{{ feedback[item.id]!.likes }}</span><span class="hidden-visually">{{ n('proofing_gallery', '%n like', '%n likes', feedback[item.id]!.likes) }}</span></span>
+							<span v-if="feedback[item.id]!.selections" :title="n('proofing_gallery', 'In %n selection', 'In %n selections', feedback[item.id]!.selections)"><CheckCircleOutlineIcon :size="13" aria-hidden="true" /><span aria-hidden="true">{{ feedback[item.id]!.selections }}</span><span class="hidden-visually">{{ n('proofing_gallery', 'In %n selection', 'In %n selections', feedback[item.id]!.selections) }}</span></span>
+							<span v-if="feedback[item.id]!.comments" :title="n('proofing_gallery', '%n comment', '%n comments', feedback[item.id]!.comments)"><CommentOutlineIcon :size="13" aria-hidden="true" /><span aria-hidden="true">{{ feedback[item.id]!.comments }}</span><span class="hidden-visually">{{ n('proofing_gallery', '%n comment', '%n comments', feedback[item.id]!.comments) }}</span></span>
 						</span>
 						<span v-if="item.metadata?.state === 'ready' && (item.metadata.capturedAt || item.metadata.camera)" class="file-card__capture">
 							{{ [formatCapture(item.metadata.capturedAt), item.metadata.camera].filter(Boolean).join(' · ') }}
