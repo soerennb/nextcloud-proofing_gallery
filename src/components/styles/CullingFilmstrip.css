@@ -47,6 +47,8 @@
 
 .filmstrip-item__focus :deep(.progressive-image img) { object-fit: cover; }
 
+.filmstrip-item__video { display: grid; height: 100%; place-items: center; color: #c9ccd3; }
+
 .filmstrip-item--reject .filmstrip-item__focus :deep(.progressive-image) { opacity: .38; filter: grayscale(.6); }
 
 .filmstrip-item--pick .filmstrip-item__focus { border-color: #1eaf73; }

@@ -5,6 +5,7 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 
 import CheckIcon from 'vue-material-design-icons/Check.vue'
 import FlagIcon from 'vue-material-design-icons/Flag.vue'
+import PlayIcon from 'vue-material-design-icons/Play.vue'
 import PlusIcon from 'vue-material-design-icons/Plus.vue'
 import StarIcon from 'vue-material-design-icons/Star.vue'
 import type { IndexedMediaItem, MediaCull } from '../types.ts'
@@ -102,7 +103,11 @@ onMounted(() => virtualizer.value.measure())
 					:aria-current="activeId === items[virtualItem.index].id ? 'true' : undefined"
 					:aria-label="focusLabel(items[virtualItem.index])"
 					@click="emit('focus', items[virtualItem.index], $event.shiftKey)">
-					<ProgressiveImage :src="previewUrl(items[virtualItem.index].id)" :alt="items[virtualItem.index].name" />
+					<ProgressiveImage v-if="items[virtualItem.index].mimeType.startsWith('image/')" :src="previewUrl(items[virtualItem.index].id)" :alt="items[virtualItem.index].name" />
+					<PlayIcon v-else
+						class="filmstrip-item__video"
+						:size="22"
+						aria-hidden="true" />
 					<span v-if="stateFor(items[virtualItem.index].id)?.rating" class="filmstrip-rating"><StarIcon :size="10" /> {{ stateFor(items[virtualItem.index].id)?.rating }}</span>
 					<i :class="`color-${stateFor(items[virtualItem.index].id)?.color ?? 'none'}`" />
 					<b v-if="stateFor(items[virtualItem.index].id)?.pick === 'pick' || stateFor(items[virtualItem.index].id)?.pick === 'reject'"
