@@ -18,6 +18,7 @@ import { usePublicSelectionSending } from './composables/usePublicSelectionSendi
 import { usePublicBottomBars } from './composables/usePublicBottomBars.ts'
 import { publicMediaCountLabel } from './domain/publicMediaCount.ts'
 import { publicEmptyState } from './domain/publicEmptyState.ts'
+import { publicGalleryStatus } from './domain/publicGalleryStatus.ts'
 import { usePublicHero } from './composables/usePublicHero.ts'
 import { usePublicGalleryControls } from './composables/usePublicGalleryControls.ts'
 import { usePublicGalleryNavigation } from './composables/usePublicGalleryNavigation.ts'
@@ -29,6 +30,7 @@ import PublicKioskPhotoNotice from './components/PublicKioskPhotoNotice.vue'
 import { usePublicAppearance } from './composables/usePublicAppearance.ts'
 import { usePublicDownloads } from './composables/usePublicDownloads.ts'
 import { usePublicMediaDimensions } from './composables/usePublicMediaDimensions.ts'
+import { usePublicGalleryFilter } from './composables/usePublicGalleryFilter.ts'
 const PublicGalleryControls = defineAsyncComponent(() => import('./components/PublicGalleryControls.vue'))
 const PublicLightbox = defineAsyncComponent(() => import('./components/PublicLightbox.vue'))
 const PublicGalleryHeader = defineAsyncComponent(() => import('./components/PublicGalleryHeader.vue'))
@@ -36,6 +38,8 @@ const PublicGalleryOpener = defineAsyncComponent(() => import('./components/Publ
 const PublicCompareLightTable = defineAsyncComponent(() => import('./components/PublicCompareLightTable.vue'))
 const PublicStoryGallery = defineAsyncComponent(() => import('./components/PublicStoryGallery.vue'))
 const PublicGuestDialog = defineAsyncComponent(() => import('./components/PublicGuestDialog.vue'))
+const PublicSelectionThanks = defineAsyncComponent(() => import('./components/PublicSelectionThanks.vue'))
+const PublicGalleryFilter = defineAsyncComponent(() => import('./components/PublicGalleryFilter.vue'))
 const PublicCollaborationSheet = defineAsyncComponent(() => import('./components/PublicCollaborationSheet.vue'))
 const PublicSelectionBar = defineAsyncComponent(() => import('./components/PublicSelectionBar.vue'))
 const PublicGuestUploadBar = defineAsyncComponent(() => import('./components/PublicGuestUploadBar.vue'))
@@ -120,9 +124,10 @@ const reviewMedia = computed(() => {
 const { guest, collaboration, nonce, requestAsGuest, clearIdentity, joining, collaborationError, guestDialogOpen, initializeCollaboration, loadCollaboration, joinCollaboration, mutateCollaboration, cancelPendingMutation } = usePublicCollaboration({
 	token: props.gallery.token, enabled: !isStaticPreview, settings, mediaItems: reviewMedia, endpoint: publicEndpoint, reloadPage: () => loadPage(currentPage.value),
 })
-const { selectedIds, selectionMode, compareOpen, compareItems, selectionName, selectionMessage, savingSelection, saveSelection, prepareSave, toggleSelection, startSelectionMode, finishSelectionMode, openSelectionCompare, toggleCompare } = usePublicSelection({
+const { sentMoment, selectedIds, selectionMode, compareOpen, compareItems, selectionName, selectionMessage, savingSelection, saveSelection, prepareSave, toggleSelection, startSelectionMode, finishSelectionMode, openSelectionCompare, toggleCompare } = usePublicSelection({
 	token: props.gallery.token, preview: isStaticPreview, settings, mediaItems, mutate: mutateCollaboration, closePanel: () => { activePanel.value = null },
 })
+const { filter: galleryFilter, counts: filterCounts, apply: applyFilter } = usePublicGalleryFilter({ collaboration }), shownGridItems = computed(() => applyFilter(gridItems.value))
 const { busy: galleryDownloadBusy, error: galleryDownloadError, preset: downloadPreset, watermark: downloadWatermark, downloadUrl, selectionUrl, startDownload, downloadEntireGallery } = usePublicDownloads({ endpoint: publicEndpoint, selectedIds, closePanel: () => { activePanel.value = null } })
 const review = ref(props.gallery.review ?? { enabled: false, dueDate: null, rules: { minimum: 0, maximum: 0 }, progress: null, current: null })
 const lightboxMediaItems = computed(() => {
@@ -183,8 +188,9 @@ const lightboxPaging = computed(() => {
 	}
 })
 const downloadScope = computed(() => settings.value.delivery.downloadScope)
+const galleryStatus = computed(() => publicGalleryStatus({ delivered: !!(pageState.snapshot.value?.gallery ?? props.gallery.initialPage?.gallery)?.delivered, canDownload: downloadScope.value !== 'none', review: review.value, sentAt: lastSentSelection.value?.sentAt ?? null }))
 const { selectionBar, lightboxSelection, guestUploadBar, guestDialogPurpose, identifyForUpload } = usePublicBottomBars({
-	preview: isStaticPreview, token: props.gallery.token, settings, downloadScope, selectionMode, selectedIds, savingSelection, review, lastSentSelection, guest, nonce, guestDialogOpen, request: requestAsGuest,
+	preview: isStaticPreview, token: props.gallery.token, settings, downloadScope, selectionMode, selectedIds, savingSelection, review, status: galleryStatus, guest, nonce, guestDialogOpen, request: requestAsGuest,
 	hidden: computed(() => activeIndex.value !== null || compareOpen.value || eventAlbumRoot.value),
 })
 // An event's main link only lists shared albums; an empty one means guests need their personal link.
@@ -413,7 +419,9 @@ function closeLightbox() {
 						:live="liveUpdates"
 						:settings="settings"
 						v-bind="hero.openerBindings.value"
-						@continue="scrollToGrid()" />
+						:status="galleryStatus"
+						@continue="scrollToGrid()"
+						@download="downloadScope === 'all' ? downloadEntireGallery() : setPanel('download')" />
 					<PublicKioskPhotoNotice :endpoint="publicEndpoint" :enabled="!isStaticPreview" />
 					<div v-if="continueVisible" class="continuation-banner" role="status">
 						<span>{{ t('proofing_gallery', 'Continue where you left off?') }}</span>
@@ -473,6 +481,7 @@ function closeLightbox() {
 								{{ currentFolderName }}
 							</h2>
 						</nav>
+						<PublicGalleryFilter v-if="settings.mode === 'collaboration' && !eventAlbumRoot" v-model="galleryFilter" :counts="filterCounts" />
 						<div v-if="groupBy !== 'none' && Object.keys(groups).length" class="gallery-group-summary" :aria-label="t('proofing_gallery', 'Gallery groups')">
 							<span v-for="(count, group) in groups" :key="group">
 								<strong>{{ groupLabel(group) }}</strong>{{ count }}
@@ -525,7 +534,7 @@ function closeLightbox() {
 									{{ t('proofing_gallery', 'All photos') }}
 								</h2>
 								<PublicPhotoGrid
-									:items="gridItems"
+									:items="shownGridItems"
 									:layout="gridLayout"
 									:min-item-width="tileMinWidth"
 									:target-row-height="targetRowHeight"
@@ -572,6 +581,12 @@ function closeLightbox() {
 						@updated="review = $event"
 						@error="collaborationError = $event" />
 
+					<PublicSelectionThanks v-if="sentMoment"
+						:open="sentMoment !== null"
+						:count="sentMoment.count"
+						:cover-url="previewUrl({ id: sentMoment.coverId }, 900, 900, 'cover')"
+						:studio-name="settings.presentation.instanceStudioName"
+						@close="sentMoment = null" />
 					<PublicGuestDialog :open="guestDialogOpen"
 						:purpose="guestDialogPurpose"
 						:joining="joining"

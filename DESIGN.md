@@ -108,7 +108,7 @@ Current state (2026-12): the Studio tokens below are implemented in `src/styles/
 
 ## Layout
 
-- Public gallery: justified photo rows below an opener (title, optional hero, count, welcome text); bottom bars for selection and guest uploads; lightbox with filmstrip. Must work at 390 px without horizontal overflow, with rows continuing below the hero.
+- Public gallery: justified photo rows below an opener (title, optional hero, count, welcome text); bottom bars for selection and guest uploads; lightbox with filmstrip. The selection pill carries the guest's status (deadline, overdue, sent with date, changes requested, approved); a finished gallery leads with a delivery banner and one large download instead. After sending a selection, a thank-you dialog shows the first chosen photo, and chips let guests filter to their sent selection or likes. Must work at 390 px without horizontal overflow, with rows continuing below the hero.
 - Studio: gallery list (rows or grid) and per-gallery workspaces with a workspace switcher; long-loading workspaces show a skeleton after 120 ms.
 
 ## Elevation & Depth

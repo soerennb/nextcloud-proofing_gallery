@@ -1,8 +1,4 @@
 OC.L10N.register("proofing_gallery", {
-  "_“{name}” · %n photo_::_“{name}” · %n photos_": [
-    "„{name}“ · %n Foto",
-    "„{name}“ · %n Fotos"
-  ],
   "_{count} entry_::_{count} entries_": [
     "{count} Eintrag",
     "{count} Einträge"
@@ -103,6 +99,10 @@ OC.L10N.register("proofing_gallery", {
     "%n Foto zur Prüfung gesendet",
     "%n Fotos zur Prüfung gesendet"
   ],
+  "_%n photo sent_::_%n photos sent_": [
+    "%n Foto gesendet",
+    "%n Fotos gesendet"
+  ],
   "_%n photo_::_%n photos_": [
     "%n Foto",
     "%n Fotos"
@@ -175,6 +175,14 @@ OC.L10N.register("proofing_gallery", {
     "%n ausgewähltes Foto herunterladen",
     "%n ausgewählte Fotos herunterladen"
   ],
+  "_Liked · %n_::_Liked · %n_": [
+    "Gefällt mir · %n",
+    "Gefällt mir · %n"
+  ],
+  "_My selection · %n_::_My selection · %n_": [
+    "Meine Auswahl · %n",
+    "Meine Auswahl · %n"
+  ],
   "_Updated %n gallery._::_Updated %n galleries._": [
     "%n Galerie aktualisiert.",
     "%n Galerien aktualisiert."
@@ -223,6 +231,7 @@ OC.L10N.register("proofing_gallery", {
   "{shown} of {total} domains": "{shown} von {total} Domains",
   "{shown} of {total} galleries": "{shown} von {total} Galerien",
   "{shown} of {total} source results": "{shown} von {total} Treffern in der Quelle",
+  "{studio} has your choice and will get back to you.": "{studio} hat Ihre Auswahl erhalten und meldet sich bei Ihnen.",
   "{visible} of {total} selections": "{visible} von {total} Auswahlen",
   "{visible} visible · {loaded} of {total} loaded": "{visible} sichtbar · {loaded} von {total} geladen",
   "%1$d %2$s need attention": "%1$d %2$s erfordern Aufmerksamkeit",
@@ -361,6 +370,7 @@ OC.L10N.register("proofing_gallery", {
   "Back": "Zurück",
   "Back to {folder}": "Zurück zu {folder}",
   "Back to photos": "Zurück zu den Fotos",
+  "Back to the gallery": "Zurück zur Galerie",
   "Background cleanup": "Hintergrundbereinigung",
   "Balanced": "Ausgewogen",
   "Bearer token": "Bearer-Token",
@@ -688,6 +698,7 @@ OC.L10N.register("proofing_gallery", {
   "Domain verified.": "Domain verifiziert.",
   "Download": "Herunterladen",
   "Download access": "Download-Zugriff",
+  "Download all photos": "Alle Fotos herunterladen",
   "Download configuration": "Konfiguration herunterladen",
   "Download entire gallery": "Gesamte Galerie herunterladen",
   "Download PIN list": "PIN-Liste herunterladen",
@@ -695,6 +706,7 @@ OC.L10N.register("proofing_gallery", {
   "Download policy applied to {updated} active links.": "Download-Regel auf {updated} aktive Links angewendet.",
   "Download selected photos": "Ausgewählte Fotos herunterladen",
   "Download SVG": "SVG herunterladen",
+  "Download them in full quality whenever you like.": "Laden Sie sie in voller Qualität herunter, wann immer Sie möchten.",
   "Download UTF-8 CSV": "UTF-8-CSV herunterladen",
   "Download ZIP": "ZIP herunterladen",
   "Downloads": "Downloads",
@@ -1328,6 +1340,8 @@ OC.L10N.register("proofing_gallery", {
   "Pick or reject": "Auswählen oder ablehnen",
   "Picks": "Ausgewählt",
   "Please choose by {date}": "Bitte bis {date} auswählen",
+  "Please update your selection by {date}": "Bitte passen Sie Ihre Auswahl bis {date} an",
+  "Please update your selection.": "Bitte passen Sie Ihre Auswahl an.",
   "PNG, JPEG, WebP or SVG, up to 5 MiB.": "PNG, JPEG, WebP oder SVG bis 5 MiB.",
   "Point comment": "Punktkommentar",
   "Point comment {number}": "Punktkommentar {number}",
@@ -1659,7 +1673,6 @@ OC.L10N.register("proofing_gallery", {
   "Selection name": "Name der Auswahl",
   "Selection reopened.": "Auswahl wieder geöffnet.",
   "Selection saved": "Auswahl gespeichert",
-  "Selection sent to your photographer": "Auswahl an Ihre Fotografin oder Ihren Fotografen gesendet",
   "Selection updated.": "Auswahl aktualisiert.",
   "Selections": "Auswahlen",
   "Selections from this link": "Auswahlen aus diesem Link",
@@ -1675,6 +1688,7 @@ OC.L10N.register("proofing_gallery", {
   "Send selection": "Auswahl abschicken",
   "Sending as {name} · the photographer reviews every upload": "Senden als {name} · der Fotograf prüft jeden Upload",
   "Sending…": "Wird gesendet …",
+  "Sent on {date}, thank you": "Am {date} gesendet, danke",
   "Sent to your photographer": "An Ihre Fotografin oder Ihren Fotografen gesendet",
   "Separate client deliveries": "Getrennte Kundenauslieferungen",
   "Separate private presentations": "Getrennte private Präsentationen",
@@ -1715,6 +1729,7 @@ OC.L10N.register("proofing_gallery", {
   "Show media from every subfolder in one continuous gallery": "Medien aus allen Unterordnern in einer durchgehenden Galerie anzeigen",
   "Show photo controls": "Fotoaktionen einblenden",
   "Show photo count in header": "Fotoanzahl im Kopfbereich anzeigen",
+  "Show photos": "Fotos anzeigen",
   "Show QR code": "QR-Code anzeigen",
   "Show review rounds": "Prüfrunden anzeigen",
   "Show selections": "Auswahlen anzeigen",
@@ -1800,6 +1815,7 @@ OC.L10N.register("proofing_gallery", {
   "Text opacity": "Textdeckkraft",
   "Text position": "Textposition",
   "Text size": "Textgröße",
+  "Thank you for your selection": "Danke für Ihre Auswahl",
   "The archive is empty": "Das Archiv ist leer",
   "The Calendar event could not be created.": "Der Kalendereintrag konnte nicht erstellt werden.",
   "The camera connection could not be created.": "Die Kameraverbindung konnte nicht erstellt werden.",
@@ -2102,6 +2118,7 @@ OC.L10N.register("proofing_gallery", {
   "Yellow": "Gelb",
   "You can add or replace photos later without recreating existing links.": "Sie können Fotos später ergänzen oder ersetzen, ohne vorhandene Links neu zu erstellen.",
   "You can now manage {gallery}": "Sie können {gallery} jetzt verwalten",
+  "You can still choose and send your photos.": "Sie können Ihre Fotos weiterhin auswählen und senden.",
   "You subscribed to these gallery updates. Unsubscribe: %s": "Sie haben diese Galerieaktualisierungen abonniert. Abmelden: %s",
   "Your changes remain in this browser.": "Ihre Änderungen bleiben in diesem Browser erhalten.",
   "Your choice for this photo": "Ihre Entscheidung zu diesem Foto",
@@ -2122,12 +2139,17 @@ OC.L10N.register("proofing_gallery", {
   "Your photo is not here yet. It appears as soon as the photo booth is online again; this page keeps checking.": "Ihr Foto ist noch nicht da. Es erscheint, sobald die Fotobox wieder online ist; diese Seite prüft weiter.",
   "Your photo is on its way and opens here by itself in a moment.": "Ihr Foto ist unterwegs und öffnet sich hier gleich von selbst.",
   "Your photographer asked for changes": "Ihre Fotografin oder Ihr Fotograf bittet um Änderungen",
-  "Your photographer has completed your selection": "Ihre Fotografin oder Ihr Fotograf hat Ihre Auswahl abgeschlossen",
+  "Your photographer has your choice and will get back to you.": "Ihre Fotografin oder Ihr Fotograf hat Ihre Auswahl erhalten und meldet sich bei Ihnen.",
+  "Your photographer is now finishing your photos.": "Ihre Fotografin oder Ihr Fotograf bearbeitet jetzt Ihre Fotos.",
+  "Your photographer will get back to you.": "Ihre Fotografin oder Ihr Fotograf meldet sich bei Ihnen.",
   "Your photos are on their way": "Ihre Fotos sind unterwegs",
+  "Your photos are ready": "Ihre Fotos sind fertig",
   "Your photos come with a personal link": "Ihre Fotos erhalten Sie über einen persönlichen Link",
   "Your private rating": "Ihre private Bewertung",
   "Your review data could not be deleted.": "Ihre Bewertungsdaten konnten nicht gelöscht werden.",
   "Your review data was deleted.": "Ihre Bewertungsdaten wurden gelöscht.",
+  "Your selection is approved": "Ihre Auswahl ist bestätigt",
+  "Your selection was due {date}": "Ihre Auswahl war bis {date} fällig",
   "Your unsaved changes are replaced by the preset’s settings.": "Ihre nicht gespeicherten Änderungen werden durch die Einstellungen der Voreinstellung ersetzt.",
   "Z to A": "Z bis A",
   "ZIP archive": "ZIP-Archiv",

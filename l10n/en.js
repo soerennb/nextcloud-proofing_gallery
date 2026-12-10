@@ -1,8 +1,4 @@
 OC.L10N.register("proofing_gallery", {
-  "_“{name}” · %n photo_::_“{name}” · %n photos_": [
-    "“{name}” · %n photo",
-    "“{name}” · %n photos"
-  ],
   "_{count} entry_::_{count} entries_": [
     "{count} entry",
     "{count} entries"
@@ -103,6 +99,10 @@ OC.L10N.register("proofing_gallery", {
     "%n photo sent for review",
     "%n photos sent for review"
   ],
+  "_%n photo sent_::_%n photos sent_": [
+    "%n photo sent",
+    "%n photos sent"
+  ],
   "_%n photo_::_%n photos_": [
     "%n photo",
     "%n photos"
@@ -175,6 +175,14 @@ OC.L10N.register("proofing_gallery", {
     "Download %n selected photo",
     "Download %n selected photos"
   ],
+  "_Liked · %n_::_Liked · %n_": [
+    "Liked · %n",
+    "Liked · %n"
+  ],
+  "_My selection · %n_::_My selection · %n_": [
+    "My selection · %n",
+    "My selection · %n"
+  ],
   "_Updated %n gallery._::_Updated %n galleries._": [
     "Updated %n gallery.",
     "Updated %n galleries."
@@ -223,6 +231,7 @@ OC.L10N.register("proofing_gallery", {
   "{shown} of {total} domains": "{shown} of {total} domains",
   "{shown} of {total} galleries": "{shown} of {total} galleries",
   "{shown} of {total} source results": "{shown} of {total} source results",
+  "{studio} has your choice and will get back to you.": "{studio} has your choice and will get back to you.",
   "{visible} of {total} selections": "{visible} of {total} selections",
   "{visible} visible · {loaded} of {total} loaded": "{visible} visible · {loaded} of {total} loaded",
   "%1$d %2$s need attention": "%1$d %2$s need attention",
@@ -361,6 +370,7 @@ OC.L10N.register("proofing_gallery", {
   "Back": "Back",
   "Back to {folder}": "Back to {folder}",
   "Back to photos": "Back to photos",
+  "Back to the gallery": "Back to the gallery",
   "Background cleanup": "Background cleanup",
   "Balanced": "Balanced",
   "Bearer token": "Bearer token",
@@ -688,6 +698,7 @@ OC.L10N.register("proofing_gallery", {
   "Domain verified.": "Domain verified.",
   "Download": "Download",
   "Download access": "Download access",
+  "Download all photos": "Download all photos",
   "Download configuration": "Download configuration",
   "Download entire gallery": "Download entire gallery",
   "Download PIN list": "Download PIN list",
@@ -695,6 +706,7 @@ OC.L10N.register("proofing_gallery", {
   "Download policy applied to {updated} active links.": "Download policy applied to {updated} active links.",
   "Download selected photos": "Download selected photos",
   "Download SVG": "Download SVG",
+  "Download them in full quality whenever you like.": "Download them in full quality whenever you like.",
   "Download UTF-8 CSV": "Download UTF-8 CSV",
   "Download ZIP": "Download ZIP",
   "Downloads": "Downloads",
@@ -1328,6 +1340,8 @@ OC.L10N.register("proofing_gallery", {
   "Pick or reject": "Pick or reject",
   "Picks": "Picks",
   "Please choose by {date}": "Please choose by {date}",
+  "Please update your selection by {date}": "Please update your selection by {date}",
+  "Please update your selection.": "Please update your selection.",
   "PNG, JPEG, WebP or SVG, up to 5 MiB.": "PNG, JPEG, WebP or SVG, up to 5 MiB.",
   "Point comment": "Point comment",
   "Point comment {number}": "Point comment {number}",
@@ -1659,7 +1673,6 @@ OC.L10N.register("proofing_gallery", {
   "Selection name": "Selection name",
   "Selection reopened.": "Selection reopened.",
   "Selection saved": "Selection saved",
-  "Selection sent to your photographer": "Selection sent to your photographer",
   "Selection updated.": "Selection updated.",
   "Selections": "Selections",
   "Selections from this link": "Selections from this link",
@@ -1675,6 +1688,7 @@ OC.L10N.register("proofing_gallery", {
   "Send selection": "Send selection",
   "Sending as {name} · the photographer reviews every upload": "Sending as {name} · the photographer reviews every upload",
   "Sending…": "Sending…",
+  "Sent on {date}, thank you": "Sent on {date}, thank you",
   "Sent to your photographer": "Sent to your photographer",
   "Separate client deliveries": "Separate client deliveries",
   "Separate private presentations": "Separate private presentations",
@@ -1715,6 +1729,7 @@ OC.L10N.register("proofing_gallery", {
   "Show media from every subfolder in one continuous gallery": "Show media from every subfolder in one continuous gallery",
   "Show photo controls": "Show photo controls",
   "Show photo count in header": "Show photo count in header",
+  "Show photos": "Show photos",
   "Show QR code": "Show QR code",
   "Show review rounds": "Show review rounds",
   "Show selections": "Show selections",
@@ -1800,6 +1815,7 @@ OC.L10N.register("proofing_gallery", {
   "Text opacity": "Text opacity",
   "Text position": "Text position",
   "Text size": "Text size",
+  "Thank you for your selection": "Thank you for your selection",
   "The archive is empty": "The archive is empty",
   "The Calendar event could not be created.": "The Calendar event could not be created.",
   "The camera connection could not be created.": "The camera connection could not be created.",
@@ -2102,6 +2118,7 @@ OC.L10N.register("proofing_gallery", {
   "Yellow": "Yellow",
   "You can add or replace photos later without recreating existing links.": "You can add or replace photos later without recreating existing links.",
   "You can now manage {gallery}": "You can now manage {gallery}",
+  "You can still choose and send your photos.": "You can still choose and send your photos.",
   "You subscribed to these gallery updates. Unsubscribe: %s": "You subscribed to these gallery updates. Unsubscribe: %s",
   "Your changes remain in this browser.": "Your changes remain in this browser.",
   "Your choice for this photo": "Your choice for this photo",
@@ -2122,12 +2139,17 @@ OC.L10N.register("proofing_gallery", {
   "Your photo is not here yet. It appears as soon as the photo booth is online again; this page keeps checking.": "Your photo is not here yet. It appears as soon as the photo booth is online again; this page keeps checking.",
   "Your photo is on its way and opens here by itself in a moment.": "Your photo is on its way and opens here by itself in a moment.",
   "Your photographer asked for changes": "Your photographer asked for changes",
-  "Your photographer has completed your selection": "Your photographer has completed your selection",
+  "Your photographer has your choice and will get back to you.": "Your photographer has your choice and will get back to you.",
+  "Your photographer is now finishing your photos.": "Your photographer is now finishing your photos.",
+  "Your photographer will get back to you.": "Your photographer will get back to you.",
   "Your photos are on their way": "Your photos are on their way",
+  "Your photos are ready": "Your photos are ready",
   "Your photos come with a personal link": "Your photos come with a personal link",
   "Your private rating": "Your private rating",
   "Your review data could not be deleted.": "Your review data could not be deleted.",
   "Your review data was deleted.": "Your review data was deleted.",
+  "Your selection is approved": "Your selection is approved",
+  "Your selection was due {date}": "Your selection was due {date}",
   "Your unsaved changes are replaced by the preset’s settings.": "Your unsaved changes are replaced by the preset’s settings.",
   "Z to A": "Z to A",
   "ZIP archive": "ZIP archive",

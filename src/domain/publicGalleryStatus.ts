@@ -1,0 +1,46 @@
+import { t } from '@nextcloud/l10n'
+
+import { formatDate, isOverdue } from './dateFormat.ts'
+import type { PublicReviewState } from '../publicTypes.ts'
+
+export type PublicGalleryStatusTone = 'delivery' | 'due' | 'overdue' | 'sent' | 'changes' | 'approved'
+
+export interface PublicGalleryStatus {
+	tone: PublicGalleryStatusTone
+	title: string
+	text: string
+}
+
+/**
+ * The one status line a guest sees above the photos and in the selection bar:
+ * delivery first, then the review round, then the guest's own sent selection.
+ *
+ * @param state What the page knows about the gallery and this guest.
+ * @param state.delivered The photographer finished the gallery.
+ * @param state.canDownload Guests may download photos.
+ * @param state.review The link's review round.
+ * @param state.sentAt When this guest last sent a selection (Unix seconds), if at all.
+ */
+export function publicGalleryStatus(state: { delivered: boolean; canDownload: boolean; review: PublicReviewState; sentAt: number | null }): PublicGalleryStatus | null {
+	if (state.delivered && state.canDownload) {
+		return { tone: 'delivery', title: t('proofing_gallery', 'Your photos are ready'), text: t('proofing_gallery', 'Download them in full quality whenever you like.') }
+	}
+	const round = state.review.enabled ? state.review.current : null
+	const due = state.review.dueDate
+	if (round?.status === 'approved') {
+		return { tone: 'approved', title: t('proofing_gallery', 'Your selection is approved'), text: t('proofing_gallery', 'Your photographer is now finishing your photos.') }
+	}
+	if (round?.status === 'changes_requested') {
+		return { tone: 'changes', title: t('proofing_gallery', 'Your photographer asked for changes'), text: due ? t('proofing_gallery', 'Please update your selection by {date}', { date: formatDate(due) }) : t('proofing_gallery', 'Please update your selection.') }
+	}
+	const submittedAt = round?.status === 'submitted' ? round.submittedAt : state.sentAt
+	if (submittedAt) {
+		return { tone: 'sent', title: t('proofing_gallery', 'Sent on {date}, thank you', { date: formatDate(submittedAt) }), text: t('proofing_gallery', 'Your photographer will get back to you.') }
+	}
+	if (round?.status === 'awaiting_feedback' && due) {
+		return isOverdue(due)
+			? { tone: 'overdue', title: t('proofing_gallery', 'Your selection was due {date}', { date: formatDate(due) }), text: t('proofing_gallery', 'You can still choose and send your photos.') }
+			: { tone: 'due', title: t('proofing_gallery', 'Please choose by {date}', { date: formatDate(due) }), text: '' }
+	}
+	return null
+}

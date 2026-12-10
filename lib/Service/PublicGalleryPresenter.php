@@ -47,6 +47,8 @@ final class PublicGalleryPresenter {
 				'title' => $gallery->getTitle(),
 				'deliveryMode' => $gallery->getDeliveryMode(),
 				'liveUpdates' => $this->kiosks->forGallery((int)$gallery->getId()) !== null,
+				// The photographer marked the gallery finished: guests see their delivery, not the proofing prompt.
+				'delivered' => $gallery->getWorkflowState() === 'completed',
 				'eventDelivery' => $gallery->getDeliveryMode() === 'event' ? $this->eventDelivery((int)$gallery->getId()) : null,
 				'settings' => $serialized,
 				'effectiveCapabilities' => $effective,

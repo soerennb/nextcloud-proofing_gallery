@@ -4,6 +4,7 @@ import { n, t } from '@nextcloud/l10n'
 import { computed } from 'vue'
 
 import type { GallerySettings } from '../domain/gallerySettings.ts'
+import type { PublicGalleryStatus } from '../domain/publicGalleryStatus.ts'
 import { galleryTitleMode } from '../domain/galleryTitlePresentation.ts'
 
 const props = defineProps<{
@@ -17,8 +18,10 @@ const props = defineProps<{
 	/** Fill the first screen with the hero and set the title on the photograph. */
 	overlay?: boolean
 	heroFocus?: { x: number; y: number }
+	/** A finished delivery leads the page; deadlines and thanks live in the selection bar. */
+	status?: PublicGalleryStatus | null
 }>()
-const emit = defineEmits<{ continue: [] }>()
+const emit = defineEmits<{ continue: []; download: [] }>()
 const titleMode = computed(() => galleryTitleMode(props.settings.presentation))
 const countLabel = computed(() => props.totalLabel ?? n('proofing_gallery', '%n photo', '%n photos', props.total))
 const showCount = computed(() => props.settings.presentation.showMediaCount && props.total > 0)
@@ -84,6 +87,18 @@ const focus = computed(() => props.heroFocus ?? { x: props.settings.presentation
 				{{ settings.presentation.welcomeMessage }}
 			</p>
 		</div>
+		<section v-if="status?.tone === 'delivery'" class="gallery-delivery" aria-labelledby="gallery-delivery-title">
+			<div>
+				<h2 id="gallery-delivery-title">
+					{{ status.title }}
+				</h2>
+				<p>{{ status.text }}</p>
+			</div>
+			<button type="button" class="gallery-delivery__download" @click="emit('download')">
+				<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14" /></svg>
+				{{ t('proofing_gallery', 'Download all photos') }}
+			</button>
+		</section>
 	</div>
 </template>
 
@@ -121,6 +136,24 @@ const focus = computed(() => props.heroFocus ?? { x: props.settings.presentation
 @media (prefers-reduced-motion: reduce) { .gallery-opener__live::before { animation: none; } }
 
 .gallery-opener__meta p { max-width: 70ch; margin: 0; color: var(--ion-text-color); font-size: 15px; line-height: 1.45; white-space: pre-line; }
+
+/* Delivery: the finished gallery leads with one large download. */
+.gallery-delivery { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; margin: 4px 16px 18px; padding: 20px 22px; border-radius: 18px; background: var(--gallery-surface, var(--ion-item-background)); box-shadow: 0 1px 0 var(--gallery-border, var(--ion-border-color)) inset, 0 0 0 1px var(--gallery-border, var(--ion-border-color)); color: var(--ion-text-color); }
+
+.gallery-delivery h2 { margin: 0 0 4px; font-family: "Newsreader Variable", Georgia, serif; font-size: clamp(24px, 3vw, 32px); font-weight: 400; letter-spacing: -.02em; line-height: 1.1; text-wrap: balance; }
+
+.gallery-delivery p { margin: 0; color: var(--gallery-muted, var(--ion-color-medium)); font-size: 15px; text-wrap: pretty; }
+
+.gallery-delivery__download { display: inline-flex; align-items: center; gap: 10px; min-height: 52px; margin: 0; padding: 0 26px; border: 0; border-radius: 999px; background: var(--gallery-accent); color: var(--proofing-public-accent-contrast, #fff); cursor: pointer; font: inherit; font-size: 16px; font-weight: 700; }
+
+.gallery-delivery__download svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2; }
+
+.gallery-delivery__download:focus-visible { outline: 3px solid var(--gallery-accent-readable, currentColor); outline-offset: 3px; }
+
+@media (max-width: 520px) {
+	.gallery-delivery { padding: 18px; }
+	.gallery-delivery__download { width: 100%; justify-content: center; }
+}
 
 .gallery-opener__title--modern { font-family: "Geist Variable", sans-serif; }
 

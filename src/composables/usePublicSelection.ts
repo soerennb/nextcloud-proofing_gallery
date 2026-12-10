@@ -21,6 +21,8 @@ export function usePublicSelection(options: {
 	const selectionName = ref('')
 	const selectionMessage = ref('')
 	const savingSelection = ref(false)
+	/** The moment right after sending: how many photos went out and which one leads the thanks. */
+	const sentMoment = ref<{ count: number; coverId: number } | null>(null)
 	async function saveSelection() {
 		if (!selectionName.value.trim() || selectedIds.value.length === 0) return
 		savingSelection.value = true
@@ -29,6 +31,7 @@ export function usePublicSelection(options: {
 			message: selectionMessage.value,
 			fileIds: selectedIds.value,
 		})) {
+			sentMoment.value = { count: selectedIds.value.length, coverId: selectedIds.value[0] }
 			selectionName.value = ''
 			selectionMessage.value = ''
 			selectedIds.value = []
@@ -74,5 +77,5 @@ export function usePublicSelection(options: {
 			: compareIds.value.length < 4 ? [...compareIds.value, item.id] : compareIds.value
 		if (!options.preview) safelyStore(() => localStorage.setItem(`proofing-gallery-compare:${options.token}`, JSON.stringify(compareIds.value)))
 	}
-	return { selectedIds, selectionMode, compareIds, compareOpen, compareItems, selectionName, selectionMessage, savingSelection, saveSelection, prepareSave, toggleSelection, startSelectionMode, finishSelectionMode, openSelectionCompare, toggleCompare }
+	return { sentMoment, selectedIds, selectionMode, compareIds, compareOpen, compareItems, selectionName, selectionMessage, savingSelection, saveSelection, prepareSave, toggleSelection, startSelectionMode, finishSelectionMode, openSelectionCompare, toggleCompare }
 }

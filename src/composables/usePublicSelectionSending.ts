@@ -3,7 +3,7 @@ import { computed, watch } from 'vue'
 import type { Ref } from 'vue'
 import type { CollaborationState } from '../publicTypes.ts'
 
-export interface SentSelection { name: string; count: number; status: 'open' | 'completed' }
+export interface SentSelection { name: string; count: number; status: 'open' | 'completed'; sentAt: number }
 
 // Sending a selection asks who is sending first, so the identity dialog never covers a filled-in form,
 // and the guest's latest selection stays visible after it was sent.
@@ -38,7 +38,7 @@ export function usePublicSelectionSending(options: {
 		for (const selection of options.collaboration.value?.selections ?? []) {
 			if (selection.mine && (latest === null || selection.updatedAt > latest.updatedAt)) latest = selection
 		}
-		return latest === null ? null : { name: latest.name, count: latest.fileIds.length, status: latest.status }
+		return latest === null ? null : { name: latest.name, count: latest.fileIds.length, status: latest.status, sentAt: latest.updatedAt }
 	})
 
 	return { openSendSelection, lastSentSelection }

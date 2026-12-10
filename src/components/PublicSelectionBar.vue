@@ -5,7 +5,7 @@ import { n, t } from '@nextcloud/l10n'
 import { checkmarkCircleOutline, downloadOutline } from 'ionicons/icons'
 import { computed } from 'vue'
 
-import { formatDate, isOverdue } from '../domain/dateFormat.ts'
+import type { PublicGalleryStatus } from '../domain/publicGalleryStatus.ts'
 import { selectionProgress, selectionRangeLabel } from '../domain/selectionRules.ts'
 import type { PublicReviewState } from '../publicTypes.ts'
 
@@ -16,7 +16,7 @@ const props = defineProps<{
 	canDownload: boolean
 	saving: boolean
 	review: PublicReviewState
-	sent?: { name: string; count: number; status: 'open' | 'completed' } | null
+	status?: PublicGalleryStatus | null
 }>()
 const emit = defineEmits<{ start: []; save: []; download: [] }>()
 
@@ -24,12 +24,6 @@ const coarsePointer = window.matchMedia?.('(pointer: coarse)').matches ?? false
 const rules = computed(() => props.review.enabled ? props.review.rules : { minimum: 0, maximum: 0 })
 const rangeLabel = computed(() => selectionRangeLabel(rules.value)
 	|| (coarsePointer ? t('proofing_gallery', 'Tap the photos you love') : t('proofing_gallery', 'Click the photos you love')))
-const reviewOpen = computed(() => props.review.enabled && (props.review.current?.status ?? 'awaiting_feedback') === 'awaiting_feedback')
-const dueLabel = computed(() => {
-	if (!reviewOpen.value || !props.review.dueDate) return ''
-	const date = formatDate(props.review.dueDate)
-	return isOverdue(props.review.dueDate) ? t('proofing_gallery', 'Was due {date}', { date }) : t('proofing_gallery', 'Please choose by {date}', { date })
-})
 const progress = computed(() => selectionProgress(props.selectedCount, rules.value))
 const visible = computed(() => props.selecting || props.canSave)
 </script>
@@ -42,13 +36,13 @@ const visible = computed(() => props.selecting || props.canSave)
 					<strong :data-progress="progress">{{ n('proofing_gallery', '%n selected', '%n selected', selectedCount) }}</strong>
 					<span>{{ rangeLabel }}</span>
 				</template>
-				<template v-else-if="sent">
-					<strong data-progress="ok">{{ sent.status === 'completed' ? t('proofing_gallery', 'Your photographer has completed your selection') : t('proofing_gallery', 'Selection sent to your photographer') }}</strong>
-					<span>{{ n('proofing_gallery', '“{name}” · %n photo', '“{name}” · %n photos', sent.count, { name: sent.name }) }}</span>
+				<template v-else-if="status">
+					<strong :data-progress="['sent', 'approved'].includes(status.tone) ? 'ok' : undefined">{{ status.title }}</strong>
+					<span :class="{ 'selection-bar__overdue': ['overdue', 'changes'].includes(status.tone) }">{{ status.text || rangeLabel }}</span>
 				</template>
 				<template v-else>
 					<strong>{{ t('proofing_gallery', 'Choose your photos') }}</strong>
-					<span :class="{ 'selection-bar__overdue': dueLabel && isOverdue(review.dueDate) }">{{ dueLabel || rangeLabel }}</span>
+					<span>{{ rangeLabel }}</span>
 				</template>
 			</div>
 			<IonButtons slot="end">
@@ -64,7 +58,7 @@ const visible = computed(() => props.selecting || props.canSave)
 					shape="round"
 					@click="emit('start')">
 					<IonIcon slot="start" :icon="checkmarkCircleOutline" aria-hidden="true" />
-					{{ sent ? t('proofing_gallery', 'Send another selection') : t('proofing_gallery', 'Select photos') }}
+					{{ status?.tone === 'sent' ? t('proofing_gallery', 'Send another selection') : t('proofing_gallery', 'Select photos') }}
 				</IonButton>
 				<IonButton v-else-if="canSave"
 					class="selection-bar__primary"
