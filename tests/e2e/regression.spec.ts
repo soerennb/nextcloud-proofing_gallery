@@ -610,25 +610,31 @@ test('Live Push credentials are upload-only, independently rotated and revoked',
 			data: { label: 'E2E camera', path: '' },
 		})
 		expect(created.status()).toBe(201)
-		const credential = await created.json() as { id: number; username: string; password: string }
-		expect(credential.password).toHaveLength(48)
+		const credential = await created.json() as { id: number; username: string; token: string }
+		expect(credential.token).toMatch(new RegExp(`^${credential.username}\\.[A-Za-z0-9]{48}$`))
 
+		// A camera has no Nextcloud session. Upload from a cookie-free context:
+		// the shared admin context would let core skip its own login handling.
+		const camera = await requestFactory.newContext()
 		const ingress = `${baseURL}/apps/proofing_gallery/live-push/upload?filename=live-push.png`
-		expect((await request.put(ingress, { headers: { Authorization: 'Basic invalid' }, data: Buffer.from('invalid') })).status()).toBe(401)
-		const uploaded = await request.put(ingress, {
-			headers: { Authorization: `Basic ${Buffer.from(`${credential.username}:${credential.password}`).toString('base64')}`, 'Content-Type': 'image/png' },
-			data: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M/wHwAF/gL+3vTnWQAAAABJRU5ErkJggg==', 'base64'),
-		})
-		expect(uploaded.status()).toBe(201)
-		uploadedFileId = (await uploaded.json() as { item: { id: number } }).item.id
+		const bearer = (token: string) => ({ Authorization: `Bearer ${token}` })
+		const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M/wHwAF/gL+3vTnWQAAAABJRU5ErkJggg==', 'base64')
+		try {
+			expect((await camera.put(ingress, { headers: { Authorization: 'Bearer invalid' }, data: Buffer.from('invalid') })).status()).toBe(401)
+			const uploaded = await camera.put(ingress, { headers: { ...bearer(credential.token), 'Content-Type': 'image/png' }, data: pixel })
+			expect(uploaded.status(), await uploaded.text()).toBe(201)
+			uploadedFileId = (await uploaded.json() as { item: { id: number } }).item.id
 
-		const rotated = await request.post(livePush.replace('?format=json', `/${credential.id}/rotate?format=json`), { headers: apiHeaders })
-		expect(rotated.status()).toBe(200)
-		const replacement = await rotated.json() as { password: string }
-		expect(replacement.password).not.toBe(credential.password)
-		expect((await request.put(ingress, { headers: { Authorization: `Basic ${Buffer.from(`${credential.username}:${credential.password}`).toString('base64')}` }, data: Buffer.from('old') })).status()).toBe(401)
-		expect((await request.delete(livePush.replace('?format=json', `/${credential.id}?format=json`), { headers: apiHeaders })).status()).toBe(204)
-		expect((await request.put(ingress, { headers: { Authorization: `Basic ${Buffer.from(`${credential.username}:${replacement.password}`).toString('base64')}` }, data: Buffer.from('revoked') })).status()).toBe(401)
+			const rotated = await request.post(livePush.replace('?format=json', `/${credential.id}/rotate?format=json`), { headers: apiHeaders })
+			expect(rotated.status()).toBe(200)
+			const replacement = await rotated.json() as { token: string }
+			expect(replacement.token).not.toBe(credential.token)
+			expect((await camera.put(ingress, { headers: bearer(credential.token), data: Buffer.from('old') })).status()).toBe(401)
+			expect((await request.delete(livePush.replace('?format=json', `/${credential.id}?format=json`), { headers: apiHeaders })).status()).toBe(204)
+			expect((await camera.put(ingress, { headers: bearer(replacement.token), data: Buffer.from('revoked') })).status()).toBe(401)
+		} finally {
+			await camera.dispose()
+		}
 	} finally {
 		if (uploadedFileId !== null) await request.delete(`${baseURL}/ocs/v2.php/apps/proofing_gallery/api/v1/galleries/${stable.galleryId}/media/${uploadedFileId}?format=json`, { headers: apiHeaders })
 		await request.put(adminSettings, {

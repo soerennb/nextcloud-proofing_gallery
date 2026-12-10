@@ -266,8 +266,12 @@ Auflisten, Lesen oder Löschen. Clients senden den Dateiinhalt per HTTPS `PUT` a
 /apps/proofing_gallery/live-push/upload?filename=<url-kodierter-name>
 ```
 
-Die Anmeldung verwendet die erzeugten HTTP-Basic-Daten. Zugänge können getrennt
-von öffentlichen Links rotiert oder widerrufen werden. FTP/FTPS ist nicht Teil
+Die Anmeldung verwendet das erzeugte Zugriffstoken im Header
+`Authorization: Bearer <token>`; es wird nur beim Erstellen oder Erneuern
+angezeigt. HTTP Basic wird nicht angenommen: Nextcloud wertet Basic-Daten als
+Konto-Anmeldung und weist die Anfrage ab, bevor die App sie prüfen kann. Clients,
+die nur Basic beherrschen, brauchen ein Gateway. Zugänge können getrennt von
+öffentlichen Links rotiert oder widerrufen werden. FTP/FTPS ist nicht Teil
 der App. Ein Protokoll-Gateway liegt außerhalb ihrer Sicherheitsgrenze und muss
 TLS prüfen, Zugangsdaten schützen, Lesen verbieten und sichere Logs führen.
 

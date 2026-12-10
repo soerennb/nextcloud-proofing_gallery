@@ -61,6 +61,12 @@ test('dependency group and auto-merge changes cannot bypass policy tests', () =>
 	}
 })
 
+test('runs browser suites when the E2E runner or its cleanup changes', () => {
+	for (const path of ['scripts/run-e2e.mjs', 'scripts/e2e-cleanup.mjs']) {
+		assert.equal(classifyCiChanges([path]).integration, true)
+	}
+})
+
 test('runs browser suites when their workflow or runtime preparation changes', () => {
 	for (const path of ['.github/workflows/ci.yml', '.github/actions/setup-browsers/action.yml', 'scripts/check-browser-runtimes.mjs']) {
 		const selected = classifyCiChanges([path])

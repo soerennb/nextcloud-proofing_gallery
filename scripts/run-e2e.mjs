@@ -2,6 +2,8 @@
 
 import { spawnSync } from 'node:child_process'
 
+import { cleanup, column, localStackAvailable, snapshot } from './e2e-cleanup.mjs'
+
 const baseUrl = new URL(process.env.NEXTCLOUD_URL ?? 'http://127.0.0.1:8080')
 const localHosts = new Set(['127.0.0.1', 'localhost', '::1'])
 const securityProtections = process.env.E2E_SECURITY_PROTECTIONS === '1'
@@ -58,6 +60,10 @@ function prepareLocalNextcloud() {
 }
 
 const restoreLocalNextcloud = prepareLocalNextcloud()
+// Remove everything the run creates afterwards. Set E2E_KEEP_DATA=1 to keep
+// the galleries for debugging a failure.
+const keepData = process.env.E2E_KEEP_DATA === '1'
+const before = !keepData && localStackAvailable() ? snapshot() : null
 const separator = process.argv.indexOf('--')
 const playwrightArguments = separator === -1 ? process.argv.slice(2) : process.argv.slice(separator + 1)
 let result
@@ -65,5 +71,14 @@ try {
 	result = run('npm', ['exec', '--', 'playwright', 'test', ...playwrightArguments], { optional: true })
 } finally {
 	restoreLocalNextcloud?.()
+	if (before) {
+		try {
+			const galleryIds = column(`SELECT id FROM oc_proofing_galleries WHERE id > ${before.galleryId}`).map(Number)
+			const removed = await cleanup({ galleryIds, trashSince: before.startedAt })
+			console.log(`E2E cleanup removed ${removed.galleries} galleries, ${removed.linkShares} link shares, ${removed.folders} folders and ${removed.trash} trash entries.`)
+		} catch (error) {
+			console.error(`E2E cleanup failed: ${error.message}`)
+		}
+	}
 }
 process.exit(result.status ?? 1)

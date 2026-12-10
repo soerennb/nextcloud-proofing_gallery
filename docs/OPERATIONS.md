@@ -168,8 +168,10 @@ and can be rotated or revoked without changing public links.
 
 Clients send each file as an HTTPS `PUT` to
 `/apps/proofing_gallery/live-push/upload?filename=<url-encoded-name>` on the
-Nextcloud origin using the generated username and password as HTTP Basic
-authentication. The request body is the file body; success returns HTTP 201.
+Nextcloud origin with the generated access token in the header
+`Authorization: Bearer <token>`. HTTP Basic cannot be used: for requests without
+a session, Nextcloud core treats Basic credentials as an account login and
+answers 401 before the app runs. The request body is the file body; success returns HTTP 201.
 The app rejects disabled, revoked, archived, oversized, unsupported, or
 invalidly scoped uploads and rate-limits anonymous requests.
 

@@ -5,11 +5,17 @@
 Upgrade note: this version raises the app version to 0.13.3 so instances that
 already run 0.13.2 apply the new guest-upload link migration.
 
+Live Push note: cameras now authenticate with `Authorization: Bearer <token>`.
+HTTP Basic never reached the app, because Nextcloud treats Basic credentials as
+an account login and answered 401. Create or rotate each camera credential and
+enter the token shown once in the camera or gateway.
+
+- make Live Push uploads work: camera credentials are a single access token
+  sent as a Bearer header instead of HTTP Basic credentials
 - hide photos rejected while culling from clients by default, with a switch in
   Design; existing galleries switch to hiding them on upgrade. A link's minimum
   owner rating and the rejection now bound listings in folder mode, previews,
   streams, downloads, contact sheets and feedback, not only the recursive list
-
 - keep a public link's expiration date when the link is edited, and show the
   permission preset that matches the link instead of always "Presentation"
 - make delete, revoke and other destructive buttons readable again and use

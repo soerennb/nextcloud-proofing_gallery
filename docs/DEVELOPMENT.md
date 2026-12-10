@@ -169,6 +169,15 @@ throttling in that disposable development container before Playwright starts.
 Remote `NEXTCLOUD_URL` targets and production installations are never changed.
 Use `npm run test:e2e:raw` when the target manages its own isolation.
 
+After Playwright finishes, `npm run test:e2e` removes what the run created on
+that stack: its galleries with all app rows, link shares, activity entries and
+queued jobs, the fixture and test folders in the `admin` home, the app-managed
+collection and link-anchor folders, and the trash-bin copies of those files.
+Set `E2E_KEEP_DATA=1` to keep the data for debugging a failure. Leftovers from
+earlier or raw runs can be removed with
+`node scripts/e2e-cleanup.mjs --since-id <id>` or `--ids <id,id,...>`; add
+`--dry-run` to preview. The script only touches the `admin` test identity.
+
 Ordinary E2E runs use Chromium. To run the review viewer in Firefox and WebKit
 as well, install their runtimes and opt in explicitly:
 
