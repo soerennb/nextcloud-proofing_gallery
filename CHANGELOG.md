@@ -36,6 +36,8 @@ enter the token shown once in the camera or gateway.
   client links are a flat list instead of a card within the card, one line
   separates them from Downloads, and a link named "Primary link" shows only
   the pin
+- on a verified custom domain, show the gallery's own "no longer available"
+  page for unknown links instead of Nextcloud's "Share not found"
 - follow the Studio's Completed phase on the public page: without downloads it
   says the gallery is complete instead of inviting clients to choose photos
 - show event guests only their own hearts instead of other guests' counts
