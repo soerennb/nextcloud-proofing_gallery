@@ -248,10 +248,10 @@ final class PolicyService {
 			'model' => (string)$settings['model'], 'scope' => (string)$settings['scope'], 'externalTransfer' => (bool)$settings['externalTransfer']];
 	}
 
-	/** @return array{enabled: bool, endpointPath: string, protocol: string} */
+	/** @return array{enabled: bool, endpointPath: string, protocol: string, authentication: string} */
 	public function livePushSettings(): array {
 		$settings = $this->instanceSettings()['livePush'];
-		return ['enabled' => (bool)$settings['enabled'], 'endpointPath' => '/apps/proofing_gallery/live-push/upload', 'protocol' => 'https-put'];
+		return ['enabled' => (bool)$settings['enabled'], 'endpointPath' => '/apps/proofing_gallery/live-push/upload', 'protocol' => 'https-put', 'authentication' => 'bearer'];
 	}
 
 	public function customDomainsEnabled(): bool {

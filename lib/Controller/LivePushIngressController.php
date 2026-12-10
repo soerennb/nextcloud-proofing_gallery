@@ -42,7 +42,7 @@ final class LivePushIngressController extends Controller {
 				@unlink($temporaryPath);
 			}
 		} catch (\UnexpectedValueException|DoesNotExistException) {
-			return new JSONResponse(['message' => 'Invalid Live Push credentials'], Http::STATUS_UNAUTHORIZED, ['WWW-Authenticate' => 'Basic realm="Proofing Gallery Live Push"']);
+			return new JSONResponse(['message' => 'Invalid Live Push credentials'], Http::STATUS_UNAUTHORIZED, ['WWW-Authenticate' => 'Bearer realm="Proofing Gallery Live Push"']);
 		} catch (UploadBusyException|\OCP\Lock\LockedException $exception) {
 			return new JSONResponse(['code' => 'upload_busy', 'message' => $exception->getMessage()], Http::STATUS_LOCKED, ['Retry-After' => '1']);
 		} catch (\InvalidArgumentException|FolderAccessException $exception) {

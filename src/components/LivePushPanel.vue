@@ -35,22 +35,22 @@ async function createCredential() {
 	working.value = true
 	try {
 		revealed.value = await createLivePushCredential(props.galleryId, label.value.trim(), path.value.trim())
-		showSuccess(t('proofing_gallery', 'Camera connection created. Save the password now; it is shown only once.'))
+		showSuccess(t('proofing_gallery', 'Camera connection created. Save the access token now; it is shown only once.'))
 		await load()
 	} catch { showError(t('proofing_gallery', 'The camera connection could not be created.')) } finally { working.value = false }
 }
 
 async function rotate(item: LivePushCredential) {
 	if (!await confirmAction({
-		name: t('proofing_gallery', 'Create a new camera password?'),
-		message: t('proofing_gallery', 'The current password stops working immediately. Enter the new one in the camera before the next upload.'),
-		confirmLabel: t('proofing_gallery', 'Create new password'),
+		name: t('proofing_gallery', 'Create a new camera access token?'),
+		message: t('proofing_gallery', 'The current access token stops working immediately. Enter the new one in the camera before the next upload.'),
+		confirmLabel: t('proofing_gallery', 'Create new access token'),
 		destructive: true,
 	})) return
 	working.value = true
 	try {
 		revealed.value = await rotateLivePushCredential(props.galleryId, item.id)
-		showSuccess(t('proofing_gallery', 'Credential rotated. Save the new password now.'))
+		showSuccess(t('proofing_gallery', 'Credential rotated. Save the new access token now.'))
 		await load()
 	} catch { showError(t('proofing_gallery', 'Credential could not be rotated.')) } finally { working.value = false }
 }
@@ -72,13 +72,12 @@ async function revoke(item: LivePushCredential) {
 }
 
 async function copyCredentials() {
-	if (!overview.value || !revealed.value?.password) return
+	if (!overview.value || !revealed.value?.token) return
 	const endpoint = new URL(overview.value.connection.endpointPath, window.location.origin).toString()
 	await navigator.clipboard.writeText([
-		`Endpoint: ${endpoint}`,
-		'Protocol: HTTPS PUT with HTTP Basic authentication',
-		`Username: ${revealed.value.username}`,
-		`Password: ${revealed.value.password}`,
+		`Endpoint: ${endpoint}?filename=<file name>`,
+		'Method: HTTPS PUT, request body = file',
+		`Header: Authorization: Bearer ${revealed.value.token}`,
 	].join('\n'))
 	showSuccess(t('proofing_gallery', 'Camera credentials copied.'))
 }
@@ -107,11 +106,11 @@ function formatBytes(bytes: number): string {
 			</p>
 			<template v-else>
 				<div class="live-push__connection">
-					<span><small>{{ t('proofing_gallery', 'Ingress') }}</small><strong>{{ overview.connection.endpointPath }}</strong></span><span><small>{{ t('proofing_gallery', 'Protocol') }}</small><strong>{{ t('proofing_gallery', 'HTTPS PUT') }}</strong></span><span><small>{{ t('proofing_gallery', 'Access') }}</small><strong>{{ t('proofing_gallery', 'Upload only') }}</strong></span>
+					<span><small>{{ t('proofing_gallery', 'Ingress') }}</small><strong>{{ overview.connection.endpointPath }}</strong></span><span><small>{{ t('proofing_gallery', 'Protocol') }}</small><strong>{{ t('proofing_gallery', 'HTTPS PUT') }}</strong></span><span><small>{{ t('proofing_gallery', 'Sign-in') }}</small><strong>{{ t('proofing_gallery', 'Bearer token') }}</strong></span><span><small>{{ t('proofing_gallery', 'Access') }}</small><strong>{{ t('proofing_gallery', 'Upload only') }}</strong></span>
 				</div>
-				<div v-if="revealed?.password" class="live-push__secret" role="status">
-					<div><strong>{{ t('proofing_gallery', 'Save this password now') }}</strong><span>{{ t('proofing_gallery', 'It is shown once and cannot be recovered.') }}</span></div>
-					<code>{{ revealed.username }}</code><code>{{ revealed.password }}</code>
+				<div v-if="revealed?.token" class="live-push__secret" role="status">
+					<div><strong>{{ t('proofing_gallery', 'Save this access token now') }}</strong><span>{{ t('proofing_gallery', 'It is shown once and cannot be recovered.') }}</span></div>
+					<code>{{ revealed.token }}</code>
 					<NcButton variant="primary" @click="copyCredentials">
 						{{ t('proofing_gallery', 'Copy camera setup') }}
 					</NcButton>

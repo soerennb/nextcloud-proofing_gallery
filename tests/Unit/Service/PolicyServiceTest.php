@@ -109,6 +109,7 @@ final class PolicyServiceTest extends TestCase {
 			'enabled' => false,
 			'endpointPath' => '/apps/proofing_gallery/live-push/upload',
 			'protocol' => 'https-put',
+			'authentication' => 'bearer',
 		], $policies->livePushSettings());
 	}
 

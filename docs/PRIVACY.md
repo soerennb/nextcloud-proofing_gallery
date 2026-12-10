@@ -17,8 +17,8 @@ tracking pixels, or external media services.
   XMP sidecars stored beside originals
 - optional semantic vectors and short concept labels; with explicit instance
   opt-in, reduced previews may be sent to the configured HTTPS vision provider
-- Live Push credential labels, destinations, one-way password hashes, and
-  upload counters; camera passwords are returned only on creation or rotation
+- Live Push credential labels, destinations, one-way secret hashes, and
+  upload counters; camera access tokens are returned only on creation or rotation
 - requested custom domains, public DNS verification challenges, verification
   state, and their associated public-link IDs
 - privacy-minimal operational activity such as action type, gallery, time, and
@@ -76,7 +76,7 @@ An identified guest can download a machine-readable NDJSON copy of their own
 identity and contributions and can erase those records from the gallery. The
 mutation requires both the guest cookie and its independent nonce. Gallery
 exports omit session hashes, nonces, public-link and verification tokens,
-unsubscribe tokens, encrypted email ciphertext, and Live Push password hashes.
+unsubscribe tokens, encrypted email ciphertext, and Live Push secret hashes.
 Open collaboration viewers receive a privacy-neutral reset signal and
 re-hydrate their permitted state after such an erasure; the signal contains no
 deleted identity or contribution data.

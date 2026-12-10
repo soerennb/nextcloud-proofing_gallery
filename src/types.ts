@@ -14,11 +14,12 @@ export interface LivePushCredential {
 	revokedAt: number | null
 	uploadCount: number
 	bytesReceived: number
-	password?: string
+	/** Shown once after creation or rotation: "<username>.<secret>" for the Bearer header. */
+	token?: string
 }
 
 export interface LivePushOverview {
-	connection: { enabled: boolean; endpointPath: string; protocol: 'https-put' }
+	connection: { enabled: boolean; endpointPath: string; protocol: 'https-put'; authentication: 'bearer' }
 	items: LivePushCredential[]
 }
 
