@@ -1,4 +1,8 @@
 OC.L10N.register("proofing_gallery", {
+  "_“{name}” · %n photo_::_“{name}” · %n photos_": [
+    "„{name}“ · %n Foto",
+    "„{name}“ · %n Fotos"
+  ],
   "_{count} entry_::_{count} entries_": [
     "{count} Eintrag",
     "{count} Einträge"
@@ -163,6 +167,10 @@ OC.L10N.register("proofing_gallery", {
     "%n Galerie aktualisiert.",
     "%n Galerien aktualisiert."
   ],
+  "_Your photographer receives %n photo and your message._::_Your photographer receives %n photos and your message._": [
+    "Ihre Fotografin oder Ihr Fotograf erhält %n Foto und Ihre Nachricht.",
+    "Ihre Fotografin oder Ihr Fotograf erhält %n Fotos und Ihre Nachricht."
+  ],
   "“{title}” archived. Its client links are paused until you restore it.": "„{title}“ archiviert. Die Kundenlinks sind pausiert, bis Sie die Galerie wiederherstellen.",
   "{assigned} folders tagged · {failed} failed": "{assigned} Ordner markiert · {failed} fehlgeschlagen",
   "{count} existing files replaced.": "{count} vorhandene Dateien ersetzt.",
@@ -269,6 +277,7 @@ OC.L10N.register("proofing_gallery", {
   "All": "Alle",
   "All active client links of this event switch to this download setting at once. Links that are already revoked stay unchanged.": "Alle aktiven Kundenlinks dieses Events übernehmen diese Download-Einstellung sofort. Bereits widerrufene Links bleiben unverändert.",
   "All activity": "Alle Aktivitäten",
+  "All albums": "Alle Alben",
   "All caught up": "Alles erledigt",
   "All changes are saved": "Alle Änderungen sind gespeichert",
   "All collection files are available": "Alle Dateien der Sammlung sind verfügbar",
@@ -339,6 +348,7 @@ OC.L10N.register("proofing_gallery", {
   "Automation": "Automatisierung",
   "Available placeholders: {gallery}, {owner}, {url}. The applied message remains editable.": "Verfügbare Platzhalter: {gallery}, {owner}, {url}. Die eingesetzte Nachricht bleibt bearbeitbar.",
   "Back": "Zurück",
+  "Back to {folder}": "Zurück zu {folder}",
   "Back to photos": "Zurück zu den Fotos",
   "Background cleanup": "Hintergrundbereinigung",
   "Balanced": "Ausgewogen",
@@ -787,6 +797,7 @@ OC.L10N.register("proofing_gallery", {
   "Folder inside this gallery": "Ordner in dieser Galerie",
   "Folder matching": "Ordnerabgleich",
   "Folder name": "Ordnername",
+  "Folder navigation": "Ordnernavigation",
   "Folder scopes do not overlap": "Ordnerbereiche überschneiden sich nicht",
   "Folder unavailable": "Ordner nicht verfügbar",
   "Folder view": "Ordneransicht",
@@ -1529,7 +1540,6 @@ OC.L10N.register("proofing_gallery", {
   "Save link": "Link speichern",
   "Save live link": "Live-Link speichern",
   "Save next delivery": "Nächste Auslieferung speichern",
-  "Save selection": "Auswahl speichern",
   "Save the connection configuration for your Fotobox integration. Configure the Nextcloud account and app password separately in the kiosk.": "Speichere die Verbindungskonfiguration für deine Fotobox-Anbindung. Nextcloud-Konto und App-Passwort werden separat am Kiosk eingerichtet.",
   "Save the gallery settings before applying this policy.": "Speichere die Galerieeinstellungen, bevor du diese Regel anwendest.",
   "Save the gallery settings before releasing this delivery.": "Speichere die Galerieeinstellungen, bevor du diese Lieferung freigibst.",
@@ -1606,11 +1616,13 @@ OC.L10N.register("proofing_gallery", {
   "Selection name": "Name der Auswahl",
   "Selection reopened.": "Auswahl wieder geöffnet.",
   "Selection saved": "Auswahl gespeichert",
+  "Selection sent to your photographer": "Auswahl an Ihre Fotografin oder Ihren Fotografen gesendet",
   "Selection updated.": "Auswahl aktualisiert.",
   "Selections": "Auswahlen",
   "Selections from this link": "Auswahlen aus diesem Link",
   "Send {name} a new link?": "{name} einen neuen Link schicken?",
   "Send again": "Erneut senden",
+  "Send another selection": "Weitere Auswahl senden",
   "Send by email": "Per E-Mail senden",
   "Send email invitations when links are released": "E-Mail-Einladungen beim Freigeben der Links senden",
   "Send files": "Dateien senden",
@@ -2032,6 +2044,7 @@ OC.L10N.register("proofing_gallery", {
   "Your name keeps comments and selections clear for everyone.": "Ihr Name macht Kommentare und Auswahlen für alle eindeutig.",
   "Your photo is not here yet. It appears as soon as the photo booth is online again; this page keeps checking.": "Ihr Foto ist noch nicht da. Es erscheint, sobald die Fotobox wieder online ist; diese Seite prüft weiter.",
   "Your photo is on its way and opens here by itself in a moment.": "Ihr Foto ist unterwegs und öffnet sich hier gleich von selbst.",
+  "Your photographer has completed your selection": "Ihre Fotografin oder Ihr Fotograf hat Ihre Auswahl abgeschlossen",
   "Your private rating": "Ihre private Bewertung",
   "Your review data could not be deleted.": "Ihre Bewertungsdaten konnten nicht gelöscht werden.",
   "Your review data was deleted.": "Ihre Bewertungsdaten wurden gelöscht.",

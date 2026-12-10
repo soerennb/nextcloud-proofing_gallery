@@ -100,7 +100,7 @@ const menuButtons = computed(() => props.selectedCount > 0
 			...(canDownloadSelection.value ? [{ text: t('proofing_gallery', 'Download ZIP'), handler: () => emit('download-selection') }] : []),
 			...(props.contactSheet ? [{ text: t('proofing_gallery', 'Print contact sheet'), handler: () => emit('contact-sheet') }] : []),
 			...(props.canCompare ? [{ text: t('proofing_gallery', 'Compare'), handler: () => emit('compare-selection') }] : []),
-			...(props.canSaveSelection ? [{ text: t('proofing_gallery', 'Save selection'), handler: () => emit('update:panel', 'selection') }] : []),
+			...(props.canSaveSelection ? [{ text: t('proofing_gallery', 'Send selection'), handler: () => emit('update:panel', 'selection') }] : []),
 			{ text: t('proofing_gallery', 'Cancel'), role: 'cancel' },
 		]
 	: [
@@ -139,6 +139,7 @@ function dismissMenu() {
 	<IonModal v-if="!hideChrome && panel !== 'menu'"
 		:is-open="panel !== null"
 		class="gallery-sheet proofing-public-overlay"
+		aria-labelledby="gallery-sheet-title"
 		:initial-breakpoint="mobile ? 0.72 : 1"
 		:breakpoints="mobile ? [0, 0.42, 0.72, 1] : [0, 1]"
 		:handle="mobile"
@@ -146,10 +147,10 @@ function dismissMenu() {
 		@did-dismiss="emit('update:panel', null)">
 		<div class="gallery-sheet__content">
 			<IonToolbar>
-				<strong>{{ panel === 'search' ? t('proofing_gallery', 'Search photos') : panel === 'view' ? t('proofing_gallery', 'Display') : panel === 'pages' ? t('proofing_gallery', 'Choose page') : panel === 'selection' ? t('proofing_gallery', 'Save selection') : t('proofing_gallery', 'Download') }}</strong>
+				<strong id="gallery-sheet-title">{{ panel === 'search' ? t('proofing_gallery', 'Search photos') : panel === 'view' ? t('proofing_gallery', 'Display') : panel === 'pages' ? t('proofing_gallery', 'Choose page') : panel === 'selection' ? t('proofing_gallery', 'Send selection') : t('proofing_gallery', 'Download') }}</strong>
 				<IonButtons slot="end">
 					<IonButton :aria-label="t('proofing_gallery', 'Close')" @click="emit('update:panel', null)">
-						<IonIcon slot="icon-only" :icon="closeOutline" />
+						<IonIcon slot="icon-only" aria-hidden="true" :icon="closeOutline" />
 					</IonButton>
 				</IonButtons>
 			</IonToolbar>
@@ -191,7 +192,7 @@ function dismissMenu() {
 						</IonSelect>
 					</IonItem>
 					<IonItem v-if="sortBy !== 'collection'" button @click="sortDirection = sortDirection === 'asc' ? 'desc' : 'asc'; emit('sort-change')">
-						<IonIcon slot="start" :icon="swapVerticalOutline" /><IonLabel>{{ sortDirectionLabel(sortBy, sortDirection) }}</IonLabel>
+						<IonIcon slot="start" aria-hidden="true" :icon="swapVerticalOutline" /><IonLabel>{{ sortDirectionLabel(sortBy, sortDirection) }}</IonLabel>
 					</IonItem>
 					<IonItem>
 						<IonSelect v-model="groupBy"
@@ -241,26 +242,30 @@ function dismissMenu() {
 				</form>
 			</div>
 
-			<div v-else-if="panel === 'selection'" class="gallery-sheet__section">
+			<div v-else-if="panel === 'selection'" class="gallery-sheet__section gallery-sheet__selection">
+				<p>{{ n('proofing_gallery', 'Your photographer receives %n photo and your message.', 'Your photographer receives %n photos and your message.', selectedCount) }}</p>
 				<IonList inset>
 					<IonItem>
 						<IonInput v-model="selectionName"
 							:label="t('proofing_gallery', 'Selection name')"
 							label-placement="stacked"
+							fill="outline"
 							:maxlength="120" />
 					</IonItem>
 					<IonItem>
 						<IonTextarea v-model="selectionMessage"
 							:label="t('proofing_gallery', 'Message (optional)')"
 							label-placement="stacked"
+							fill="outline"
 							:maxlength="2000"
 							auto-grow />
 					</IonItem>
 				</IonList>
 				<IonButton expand="block"
+					class="gallery-sheet__submit"
 					:disabled="savingSelection || !selectionName.trim()"
 					@click="emit('save-selection')">
-					{{ savingSelection ? t('proofing_gallery', 'Saving…') : t('proofing_gallery', 'Save selection') }}
+					{{ savingSelection ? t('proofing_gallery', 'Sending…') : t('proofing_gallery', 'Send selection') }}
 				</IonButton>
 			</div>
 
@@ -286,19 +291,19 @@ function dismissMenu() {
 					<label><input v-model="downloadWatermark" type="checkbox"> {{ t('proofing_gallery', 'Apply gallery watermark') }}</label>
 				</IonItem>
 				<IonItem v-if="downloadScope === 'all'" button @click="emit('download-gallery')">
-					<IonIcon slot="start" :icon="downloadOutline" /><IonLabel><strong>{{ t('proofing_gallery', 'Download entire gallery') }}</strong><p>{{ t('proofing_gallery', 'Original files in one ZIP archive') }}</p></IonLabel>
+					<IonIcon slot="start" aria-hidden="true" :icon="downloadOutline" /><IonLabel><strong>{{ t('proofing_gallery', 'Download entire gallery') }}</strong><p>{{ t('proofing_gallery', 'Original files in one ZIP archive') }}</p></IonLabel>
 				</IonItem>
 				<IonItem v-if="downloadScope === 'individual'" lines="none">
-					<IonIcon slot="start" :icon="imagesOutline" /><IonLabel><strong>{{ t('proofing_gallery', 'Open a photo to download it') }}</strong></IonLabel>
+					<IonIcon slot="start" aria-hidden="true" :icon="imagesOutline" /><IonLabel><strong>{{ t('proofing_gallery', 'Open a photo to download it') }}</strong></IonLabel>
 				</IonItem>
 				<IonItem v-if="canDownloadSelection && selectedCount === 0" button @click="emit('select-downloads')">
-					<IonIcon slot="start" :icon="imagesOutline" /><IonLabel><strong>{{ t('proofing_gallery', 'Choose photos') }}</strong><p>{{ t('proofing_gallery', 'Select photos across pages, then download them together.') }}</p></IonLabel>
+					<IonIcon slot="start" aria-hidden="true" :icon="imagesOutline" /><IonLabel><strong>{{ t('proofing_gallery', 'Choose photos') }}</strong><p>{{ t('proofing_gallery', 'Select photos across pages, then download them together.') }}</p></IonLabel>
 				</IonItem>
 				<IonItem v-if="canDownloadSelection && selectedCount > 0" button @click="emit('download-selection')">
-					<IonIcon slot="start" :icon="downloadOutline" /><IonLabel><strong>{{ n('proofing_gallery', 'Download %n selected photo', 'Download %n selected photos', selectedCount) }}</strong><p>{{ t('proofing_gallery', 'ZIP archive') }}</p></IonLabel>
+					<IonIcon slot="start" aria-hidden="true" :icon="downloadOutline" /><IonLabel><strong>{{ n('proofing_gallery', 'Download %n selected photo', 'Download %n selected photos', selectedCount) }}</strong><p>{{ t('proofing_gallery', 'ZIP archive') }}</p></IonLabel>
 				</IonItem>
 				<IonItem v-if="contactSheet && selectedCount > 0" button @click="emit('contact-sheet')">
-					<IonIcon slot="start" :icon="imagesOutline" /><IonLabel><strong>{{ t('proofing_gallery', 'Create contact sheet') }}</strong><p>{{ t('proofing_gallery', 'Printable PDF') }}</p></IonLabel>
+					<IonIcon slot="start" aria-hidden="true" :icon="imagesOutline" /><IonLabel><strong>{{ t('proofing_gallery', 'Create contact sheet') }}</strong><p>{{ t('proofing_gallery', 'Printable PDF') }}</p></IonLabel>
 				</IonItem>
 			</IonList>
 		</div>

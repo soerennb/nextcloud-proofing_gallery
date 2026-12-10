@@ -2,6 +2,15 @@
 
 .gallery-sheet__content { height: 100%; overflow-y: auto; background: var(--ion-background-color); color: var(--ion-text-color); }
 
+/* Desktop has no intermediate breakpoints, so the sheet takes the height of its content. */
+/* Desktop sheets fit their content. A media query, not a bound class: Vue would
+   replace the classes Ionic sets on the modal host, such as overlay-hidden, and
+   leave a closed sheet covering the page. Matches PublicApp's 520 px breakpoint. */
+@media (min-width: 521px) {
+	.gallery-sheet { --height: auto; }
+	.gallery-sheet .gallery-sheet__content { height: auto; max-height: min(76dvh, 680px); }
+}
+
 .gallery-sheet ion-toolbar strong { display: block; padding-inline-start: 16px; font-size: 17px; font-weight: 600; }
 
 .gallery-sheet__section { padding: 16px; }
@@ -40,3 +49,9 @@
 	.gallery-sheet { --width: 100%; }
 	.gallery-sheet__pages > div { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+.gallery-sheet__selection > p { margin: 0 4px 12px; color: var(--gallery-muted, var(--ion-color-medium)); }
+
+.gallery-sheet__selection ion-item { --background: transparent; }
+
+.gallery-sheet__submit { text-transform: none; letter-spacing: normal; }

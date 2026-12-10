@@ -5,7 +5,7 @@ import { generateUrl } from '@nextcloud/router'
 import { galleryMediaCountLabel } from '../domain/galleryMediaCounts.ts'
 import CheckIcon from 'vue-material-design-icons/Check.vue'
 import ImageMultipleIcon from 'vue-material-design-icons/ImageMultiple.vue'
-import { ownerCoverPreviewUrl } from '../services/galleryCoverPreview.ts'
+import { galleryHasCoverPreview, ownerCoverPreviewUrl } from '../services/galleryCoverPreview.ts'
 import type { GalleryListItem } from '../types.ts'
 import GalleryActionsMenu from './GalleryActionsMenu.vue'
 import { formatDate, toDate } from '../domain/dateFormat.ts'
@@ -54,11 +54,7 @@ function previewUrl(gallery: GalleryListItem): string {
 }
 
 function hasCover(gallery: GalleryListItem): boolean {
-	const media = gallery.mediaSummary
-	if (media.countState === 'unavailable') return false
-	if (gallery.coverFileId) return true
-	if (media.countState === 'ready') return media.total > 0
-	return Boolean(media.coverFileId)
+	return galleryHasCoverPreview(gallery)
 }
 
 function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {

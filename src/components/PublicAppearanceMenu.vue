@@ -36,7 +36,7 @@ function choose(value: PublicAppearancePreference | null) {
 	<IonButton class="public-appearance-button"
 		:aria-label="t('proofing_gallery', 'Appearance: {theme}', { theme: effectiveTheme === 'dark' ? t('proofing_gallery', 'Dark') : t('proofing_gallery', 'Light') })"
 		@click="show($event)">
-		<IonIcon slot="icon-only" :icon="effectiveTheme === 'dark' ? moonOutline : sunnyOutline" />
+		<IonIcon slot="icon-only" aria-hidden="true" :icon="effectiveTheme === 'dark' ? moonOutline : sunnyOutline" />
 	</IonButton>
 	<IonPopover :is-open="open"
 		:event="event"
@@ -51,7 +51,7 @@ function choose(value: PublicAppearancePreference | null) {
 				:aria-checked="preference === option.value"
 				role="menuitemradio"
 				@click="choose(option.value)">
-				<IonIcon slot="start" :icon="option.icon" />
+				<IonIcon slot="start" aria-hidden="true" :icon="option.icon" />
 				<IonLabel>
 					<span class="public-appearance-copy">
 						<strong>{{ option.label }}</strong>
