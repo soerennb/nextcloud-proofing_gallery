@@ -323,10 +323,11 @@ for (const state of ['expired', 'deleted'] as const) {
 			const published = await publish(request, created.id)
 			const token = published.gallery.shareToken
 			// A deleted source folder takes its share along, so a removed share stands in for it.
-			if (state === 'deleted') await removeNative(request, token)
-			else {
-				await exec('docker', ['compose', 'exec', '-T', 'db', 'mariadb', '--user=nextcloud', '--password=nextcloud', 'nextcloud',
-					'--execute', `UPDATE oc_share SET expiration='2000-01-01 00:00:00' WHERE token='${token}' AND share_type=3`])
+			if (state === 'deleted') {
+				await removeNative(request, token)
+			} else {
+				const expire = `UPDATE oc_share SET expiration='2000-01-01 00:00:00' WHERE token='${token}' AND share_type=3`
+				await exec('docker', ['compose', 'exec', '-T', 'db', 'mariadb', '--user=nextcloud', '--password=nextcloud', 'nextcloud', '--execute', expire])
 			}
 			for (const width of [1440, 390]) {
 				const context = await browser.newContext({ viewport: { width, height: 844 } })
