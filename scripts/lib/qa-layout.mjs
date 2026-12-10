@@ -16,6 +16,8 @@ export function inspectLayout({ mobile, root = 'body' }) {
 		return `${element.tagName.toLowerCase()}${id}${cls}${label ? ` "${label}"` : ''}`
 	}
 	const visible = element => {
+		// Closed <details> content is content-visibility: hidden but still reports a layout box.
+		if (element.checkVisibility && !element.checkVisibility({ contentVisibilityAuto: true })) return false
 		const style = getComputedStyle(element)
 		if (style.visibility === 'hidden' || style.display === 'none' || Number(style.opacity) === 0) return false
 		const rect = element.getBoundingClientRect()
@@ -37,12 +39,17 @@ export function inspectLayout({ mobile, root = 'body' }) {
 		if (overflowing.length >= 8) break
 	}
 	const interactive = [...scope.querySelectorAll('button, a[href], input:not([type=hidden]), select, textarea, [role=button], [role=tab], [role=switch], [role=checkbox], ion-button')]
-		.filter(element => visible(element) && !element.closest('[aria-hidden="true"], [inert]'))
+		.filter(element => visible(element) && !element.closest('[aria-hidden="true"], [inert]') && !(element.tagName === 'INPUT' && element.type === 'file' && element.tabIndex < 0))
 	const covered = []
 	const small = []
 	const unnamed = []
 	for (const element of interactive.slice(0, 250)) {
-		const rect = element.getBoundingClientRect()
+		const own = element.getBoundingClientRect()
+		// Screen-reader-only controls (a visually hidden file input) are reached through their visible label or button.
+		if (own.width <= 1 && own.height <= 1) continue
+		// A checkbox or radio inside a larger label is hit through that label.
+		const wrapper = element.tagName === 'INPUT' ? element.closest('label') : null
+		const rect = wrapper ? wrapper.getBoundingClientRect() : own
 		const inViewport = rect.top >= 0 && rect.bottom <= window.innerHeight && rect.left >= 0 && rect.right <= width
 		if (inViewport) {
 			const target = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)
