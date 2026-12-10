@@ -2,6 +2,11 @@
 
 .gallery-sheet__content { height: 100%; overflow-y: auto; background: var(--ion-background-color); color: var(--ion-text-color); }
 
+/* Desktop has no intermediate breakpoints, so the sheet takes the height of its content. */
+.gallery-sheet--fit { --height: auto; }
+
+.gallery-sheet--fit .gallery-sheet__content { height: auto; max-height: min(76dvh, 680px); }
+
 .gallery-sheet ion-toolbar strong { display: block; padding-inline-start: 16px; font-size: 17px; font-weight: 600; }
 
 .gallery-sheet__section { padding: 16px; }
