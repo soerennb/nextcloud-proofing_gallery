@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { getLocale, t } from '@nextcloud/l10n'
+import { t } from '@nextcloud/l10n'
+import { formatDateTime } from '../domain/dateFormat.ts'
 import { computed } from 'vue'
 import DeleteOutlineIcon from 'vue-material-design-icons/DeleteOutline.vue'
 import PencilOutlineIcon from 'vue-material-design-icons/PencilOutline.vue'
@@ -32,9 +33,7 @@ function isSelectedThread(commentId: number): boolean {
 }
 
 function formatCommentDateTime(createdAt: number): string {
-	return new Intl.DateTimeFormat(getLocale().replace('_', '-'), {
-		year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit',
-	}).format(new Date(createdAt * 1000))
+	return formatDateTime(createdAt)
 }
 
 function authorName(author: string): string {

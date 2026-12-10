@@ -170,6 +170,10 @@ Links, die innerhalb einer Woche ablaufen. **Braucht Aufmerksamkeit** in der
 Navigation listet genau diese Galerien; das Badge zählt sie. Abgeschlossene und
 archivierte Galerien erscheinen dort nie.
 
+Kunden sehen dieselbe Phase: Eine abgeschlossene Galerie zeigt **Ihre Fotos
+sind fertig** mit Download-Knopf, wenn Downloads erlaubt sind, sonst **Diese
+Galerie ist abgeschlossen**, und sie fordert nicht mehr zur Auswahl auf.
+
 Galeriekarten und **Übersicht → Galerieinhalt** zeigen getrennte Bild- und
 Videozahlen einschließlich aller Unterordner. Es zählen nur unterstützte, lesbare
 Medien; Ordner, versteckte Dateien und fehlende Sammlungseinträge zählen nicht.

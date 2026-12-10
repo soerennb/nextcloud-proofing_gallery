@@ -87,14 +87,17 @@ const focus = computed(() => props.heroFocus ?? { x: props.settings.presentation
 				{{ settings.presentation.welcomeMessage }}
 			</p>
 		</div>
-		<section v-if="status?.tone === 'delivery'" class="gallery-delivery" aria-labelledby="gallery-delivery-title">
+		<section v-if="status?.tone === 'delivery' || status?.tone === 'complete'" class="gallery-delivery" aria-labelledby="gallery-delivery-title">
 			<div>
 				<h2 id="gallery-delivery-title">
 					{{ status.title }}
 				</h2>
 				<p>{{ status.text }}</p>
 			</div>
-			<button type="button" class="gallery-delivery__download" @click="emit('download')">
+			<button v-if="status.tone === 'delivery'"
+				type="button"
+				class="gallery-delivery__download"
+				@click="emit('download')">
 				<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14" /></svg>
 				{{ t('proofing_gallery', 'Download all photos') }}
 			</button>
