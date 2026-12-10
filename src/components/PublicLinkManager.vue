@@ -31,6 +31,7 @@ import type { GalleryReviewArea, GalleryWorkspace } from '../domain/gallerySetti
 import { fetchGallery, fetchPublicLinks, fetchShareAudit, makePublicLinkPrimary, requestCustomDomain, revokeCustomDomain, revokePublicLink, savePublicLink } from '../services/galleryApi.ts'
 import type { Gallery, GalleryPublicLink, PublicLinkPolicy, ShareAuditItem } from '../types.ts'
 import { formatDate, formatDateTime, isOverdue } from '../domain/dateFormat.ts'
+import { galleryKindLabels } from '../domain/galleryKind.ts'
 
 const recoveryNeeded = ref(false)
 const recoveryNotice = ref('')
@@ -81,11 +82,11 @@ function customizedAreas(link: GalleryPublicLink): string {
 		: t('proofing_gallery', 'Own settings for {areas}', { areas: areas.join(', ') })
 }
 const presetLabels: Record<string, string> = {
-	presentation: t('proofing_gallery', 'Presentation'),
-	selection: t('proofing_gallery', 'Selection'),
-	proofing: t('proofing_gallery', 'Proofing'),
-	delivery: t('proofing_gallery', 'Delivery'),
-	upload: t('proofing_gallery', 'Upload'),
+	presentation: t('proofing_gallery', 'View only'),
+	selection: galleryKindLabels.selection,
+	proofing: galleryKindLabels.proofing,
+	delivery: galleryKindLabels.delivery,
+	upload: galleryKindLabels.uploads,
 }
 const reviewStatusLabels: Record<string, string> = {
 	awaiting_feedback: t('proofing_gallery', 'Review open'),

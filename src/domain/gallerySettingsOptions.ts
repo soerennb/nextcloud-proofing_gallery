@@ -1,5 +1,6 @@
 import { t } from '@nextcloud/l10n'
 import type { Gallery, GalleryPurpose } from '../types.ts'
+import { galleryKindLabels } from './galleryKind.ts'
 
 export type GalleryWorkspace = 'overview' | 'photos' | 'cull' | 'design' | 'share' | 'review'
 	| 'team' | 'automation' | 'privacy' | 'history'
@@ -78,13 +79,14 @@ export function galleryTaskFromHash(hash: string, workspace: GalleryWorkspace): 
 	return { area: 'round', linkId: null }
 }
 
+// Purposes as the project wizard names them; see galleryKind.ts for event deliveries and photo booths.
 export const galleryPurposeLabels: Record<GalleryPurpose, string> = {
-	showcase: t('proofing_gallery', 'Show photos only'),
-	delivery: t('proofing_gallery', 'Deliver finished photos'),
-	selection: t('proofing_gallery', 'Collect a selection'),
-	proofing: t('proofing_gallery', 'Review together'),
-	uploads: t('proofing_gallery', 'Receive files'),
-	custom: t('proofing_gallery', 'Custom setup'),
+	showcase: galleryKindLabels.showcase,
+	delivery: galleryKindLabels.delivery,
+	selection: galleryKindLabels.selection,
+	proofing: galleryKindLabels.proofing,
+	uploads: galleryKindLabels.uploads,
+	custom: galleryKindLabels.custom,
 }
 
 export const publicMetadataOptions = [

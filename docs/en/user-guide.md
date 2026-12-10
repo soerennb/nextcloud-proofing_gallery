@@ -3,10 +3,32 @@
 This guide describes Proofing Gallery for gallery owners and managers.
 The controls available to you can be restricted by your Nextcloud administrator.
 
+## Glossary
+
+Each gallery has one **purpose**, shown as a labelled chip in the gallery list,
+its filter and the workspace header:
+
+| Purpose | Meaning |
+| --- | --- |
+| **Deliver finished photos** | Clients view and download the final photos. |
+| **Present photos** | An image-first presentation without feedback tools. |
+| **Collect a selection** | Clients choose photos and send one selection. |
+| **Review together** | Clients comment, label, rate and choose photos. |
+| **Receive files** | Clients upload files into a moderated inbox. |
+| **Event delivery** | Each recipient gets a private link to shared and personal photos. |
+| **Photo booth** | A live gallery that a kiosk fills during an event. |
+| **Custom setup** | Settings changed beyond one of the purposes above. |
+
+**Client interaction** is a technical detail under **Overview**: **View only**
+hides all feedback tools, **With feedback** turns on the feedback features the
+gallery allows. **Client** means the people who open a shared link; **client
+language** is the language of the public gallery and its emails, and **Follow
+device** uses the visitor's browser language or colour scheme.
+
 ## Create a gallery
 
 1. Open **Proofing Gallery** and choose **New gallery**.
-2. Choose the purpose that matches the job: **Show photos only**, **Deliver
+2. Choose the purpose that matches the job: **Present photos**, **Deliver
    finished photos**, **Collect a selection**, **Review together**, or
    **Receive files**.
 3. Enter a title, then choose from the audiences and sources that fit that job.
@@ -17,11 +39,11 @@ The controls available to you can be restricted by your Nextcloud administrator.
    gallery starts with one moderated upload inbox and cannot use collections or
    event delivery.
 
-For a photobooth event, choose **Fotobox** instead. Enter an event title, parent
+For a photo booth event, choose **Photo booth** instead. Enter an event title, parent
 folder and design, then choose **Create and publish**. This shared gallery is
 public immediately, even before the first upload. Copy its gallery link and
 copy or download the kiosk connection configuration. Account and app password
-are configured separately in the kiosk. The Fotobox integration reference describes the future kiosk API contract
+are configured separately in the kiosk. The photo booth integration reference describes the future kiosk API contract
 and QR workflow.
 
 A folder gallery references one existing folder. A collection combines files
@@ -203,13 +225,13 @@ Set an expiry date on the client link under **Share**. Once it expires, clients 
 
 ## Client proofing and selections
 
-New **Review together** galleries start in Proofing mode with star ratings and
+New **Review together** galleries start with client feedback and star ratings and
 pick/reject enabled. Under **Review → Configure review**, configure each
 feedback feature. A disabled switch explains the administrative restriction;
 request **Client star ratings and pick or reject** in the administrator's
 Proofing Gallery settings when those features are blocked. In **Share**, check
 the link's feedback permissions as well. Existing galleries keep their settings;
-choose Proofing under **Overview → Gallery mode** when needed.
+choose **With feedback** under **Overview → Client interaction** when needed.
 
 CSV exports offer only permitted rating fields. Filename exports continue to
 work when client ratings are disabled.
@@ -354,7 +376,7 @@ folder and original Nextcloud files are not removed.
 
 ### Export gallery data
 
-Open an archived gallery and select **Export app data (NDJSON)** under **Privacy**. The download includes records such as client feedback, shares, deliveries, and uploads. Original photos and videos stay in Nextcloud. You can cancel scheduled deletion of the app data within the period shown.
+Open an archived gallery and select **Export gallery data** under **Privacy**. The file is machine-readable (NDJSON). The download includes records such as client feedback, shares, deliveries, and uploads. Original photos and videos stay in Nextcloud. You can cancel scheduled deletion of the app data within the period shown.
 
 ### Troubleshoot access
 

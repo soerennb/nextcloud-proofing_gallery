@@ -3,6 +3,8 @@ import type { GallerySettings } from './domain/gallerySettings'
 import type { PublicReviewState, ReviewRound } from './publicTypes.ts'
 
 export type GalleryPurpose = 'showcase' | 'delivery' | 'selection' | 'proofing' | 'uploads' | 'custom'
+/** A gallery's identity in the Studio: event deliveries and photo booths stand apart from their purpose. */
+export type GalleryKind = GalleryPurpose | 'event' | 'photobooth'
 
 export interface LivePushCredential {
 	id: number
@@ -63,6 +65,7 @@ export interface Gallery {
 	archivedAt: number | null
 	revision: number
 	purpose: GalleryPurpose
+	photoBooth?: boolean
 	workflowState: 'preparing' | 'live' | 'response_received' | 'completed'
 	attention?: GalleryAttention | null
 	publishedAt: number | null
@@ -368,6 +371,7 @@ export interface GalleryListItem {
 	sourceType: 'folder' | 'collection'
 	deliveryMode: 'standard' | 'event'
 	purpose: GalleryPurpose
+	photoBooth?: boolean
 	workflowState: Gallery['workflowState']
 	createdAt: number
 	updatedAt: number

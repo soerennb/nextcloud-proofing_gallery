@@ -8,6 +8,7 @@ import ImageMultipleIcon from 'vue-material-design-icons/ImageMultiple.vue'
 import { galleryHasCoverPreview, ownerCoverPreviewUrl } from '../services/galleryCoverPreview.ts'
 import type { GalleryListItem } from '../types.ts'
 import GalleryActionsMenu from './GalleryActionsMenu.vue'
+import GalleryKindChip from './GalleryKindChip.vue'
 import { formatDate, toDate } from '../domain/dateFormat.ts'
 import type { AttentionItem } from '../domain/galleryPhase.ts'
 import { attentionItems, clientActivityLabel, galleryPhase, galleryPhaseLabel } from '../domain/galleryPhase.ts'
@@ -100,14 +101,10 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 				</span>
 				<span class="gallery-row__identity">
 					<strong>{{ gallery.title }}</strong>
-					<small>
+					<small class="gallery-row__meta">
+						<GalleryKindChip :gallery="gallery" />
 						<span class="gallery-row__phase" :data-phase="galleryPhase(gallery)">{{ galleryPhaseLabel(galleryPhase(gallery)) }}</span>
-						·
-						{{ gallery.deliveryMode === 'event' ? t('proofing_gallery', 'Event delivery') + ' · ' : '' }}
-						{{ gallery.sourceType === 'collection' ? t('proofing_gallery', 'Collection') + ' · ' : '' }}
-						{{ gallery.mode === 'collaboration'
-							? t('proofing_gallery', 'Proofing')
-							: t('proofing_gallery', 'Presentation') }}
+						<span v-if="gallery.sourceType === 'collection'">· {{ t('proofing_gallery', 'Collection') }}</span>
 					</small>
 					<small v-if="gallery.permissions.role !== 'owner'" class="gallery-row__role">{{ gallery.permissions.role === 'editor' ? t('proofing_gallery', 'Shared with you · Can edit') : t('proofing_gallery', 'Shared with you · View only') }}</small>
 					<small v-if="!gallery.attention?.needsAttention && clientActivityLabel(gallery.attention)" class="gallery-row__activity">{{ clientActivityLabel(gallery.attention) }}</small>
@@ -313,6 +310,14 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 	margin-top: 3px;
 	color: var(--studio-muted, var(--color-text-maxcontrast));
 	font-size: 13px;
+}
+
+.gallery-row__identity .gallery-row__meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 8px;
+	margin-top: 5px;
 }
 
 .gallery-row__actions {

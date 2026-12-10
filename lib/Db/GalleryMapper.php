@@ -171,12 +171,28 @@ final class GalleryMapper extends QBMapper implements CollectionAnchorReferences
 		elseif ($status !== null) $qb->andWhere($qb->expr()->eq('g.status', $qb->createNamedParameter($status)));
 		if ($sourceType !== null) $qb->andWhere($qb->expr()->eq('g.source_type', $qb->createNamedParameter($sourceType)));
 		if ($mode !== null) $qb->andWhere($qb->expr()->eq('g.mode', $qb->createNamedParameter($mode)));
-		if ($purpose !== null) $qb->andWhere($qb->expr()->eq('g.purpose', $qb->createNamedParameter($purpose)));
+		if ($purpose !== null) $qb->andWhere($this->kindCondition($qb, $purpose));
 		if ($search !== '') {
 			$needle = '%' . $this->db->escapeLikeParameter($search) . '%';
 			$qb->andWhere($qb->expr()->iLike('g.title', $qb->createNamedParameter($needle)));
 		}
 		return $qb;
+	}
+
+	/**
+	 * A gallery has one kind: photo booth, event delivery, or otherwise its purpose.
+	 * Filtering by a purpose therefore leaves out the event deliveries and photo booths that share it.
+	 */
+	private function kindCondition(IQueryBuilder $qb, string $kind): \OCP\DB\QueryBuilder\ICompositeExpression|\OCP\DB\QueryBuilder\IQueryFunction {
+		$booth = $qb->createFunction('EXISTS (SELECT 1 FROM ' . $qb->getTableName('proofing_kiosk_events') . ' ke WHERE ke.gallery_id = g.id)');
+		if ($kind === 'photobooth') return $booth;
+		$notBooth = $qb->createFunction('NOT ' . $booth);
+		if ($kind === 'event') return $qb->expr()->andX($qb->expr()->eq('g.delivery_mode', $qb->createNamedParameter('event')), $notBooth);
+		return $qb->expr()->andX(
+			$qb->expr()->eq('g.purpose', $qb->createNamedParameter($kind)),
+			$qb->expr()->neq('g.delivery_mode', $qb->createNamedParameter('event')),
+			$notBooth,
+		);
 	}
 
 	/**

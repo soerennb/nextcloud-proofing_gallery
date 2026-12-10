@@ -22,7 +22,7 @@ const eventId = crypto.randomUUID()
 const canCreate = computed(() => props.creationAllowed && setup.value !== null && setup.value.capabilities.publicPublishing.allowed && setup.value.sharingPolicy.publicLinksAllowed && !saving.value && title.value.trim() !== '' && props.parentFolderId !== null
 	&& (design.value !== 'saved' || presetId.value !== null) && (!setup.value?.sharingPolicy.passwordEnforced || password.value !== ''))
 onMounted(async () => {
-	try { setup.value = await fetchKioskSetup(); presetId.value = setup.value.defaults.designPresetId } catch { showError(t('proofing_gallery', 'Fotobox setup could not be loaded.')) }
+	try { setup.value = await fetchKioskSetup(); presetId.value = setup.value.defaults.designPresetId } catch { showError(t('proofing_gallery', 'Photo booth setup could not be loaded.')) }
 })
 async function submit() {
 	if (!canCreate.value || props.parentFolderId === null) return
@@ -30,7 +30,7 @@ async function submit() {
 	saving.value = true
 	try { connection.value = await createKioskGallery({ eventId, ...parameters }); password.value = ''; emit('provisioned') } catch (error) {
 		const response = (error as { response?: { data?: { ocs?: { data?: { message?: string } }; message?: string } } }).response?.data
-		showError(response?.message || response?.ocs?.data?.message || t('proofing_gallery', 'The Fotobox gallery could not be created. Retry with the same settings.'))
+		showError(response?.message || response?.ocs?.data?.message || t('proofing_gallery', 'The photo booth gallery could not be created. Retry with the same settings.'))
 	} finally { saving.value = false }
 }
 function configuration() { return JSON.stringify(kioskConfiguration(connection.value!), null, 2) }
@@ -48,12 +48,12 @@ function download() {
 <template>
 	<section class="kiosk-setup">
 		<template v-if="connection">
-			<header><h2>{{ t('proofing_gallery', 'Your Fotobox gallery is ready') }}</h2><p>{{ t('proofing_gallery', 'The public link works now. Photos appear as they are uploaded.') }}</p></header>
+			<header><h2>{{ t('proofing_gallery', 'Your photo booth gallery is ready') }}</h2><p>{{ t('proofing_gallery', 'The public link works now. Photos appear as they are uploaded.') }}</p></header>
 			<label class="gallery-link"><span>{{ t('proofing_gallery', 'Public gallery link') }}</span><input :value="connection.galleryUrl" readonly @focus="($event.target as HTMLInputElement).select()"></label>
 			<NcButton @click="copy(connection.galleryUrl)">
 				{{ t('proofing_gallery', 'Copy gallery link') }}
 			</NcButton>
-			<p>{{ t('proofing_gallery', 'Save the connection configuration for your Fotobox integration. Configure the Nextcloud account and app password separately in the kiosk.') }}</p>
+			<p>{{ t('proofing_gallery', 'Save the connection configuration for your photo booth integration. Configure the Nextcloud account and app password separately in the kiosk.') }}</p>
 			<div class="kiosk-actions">
 				<NcButton @click="copy(configuration())">
 					{{ t('proofing_gallery', 'Copy configuration') }}
@@ -68,7 +68,7 @@ function download() {
 			</footer>
 		</template>
 		<form v-else @submit.prevent="submit">
-			<header><h2>{{ t('proofing_gallery', 'Fotobox') }}</h2><p>{{ t('proofing_gallery', 'Create one shared event gallery. Guests can open their photo using a QR code returned after each upload.') }}</p></header>
+			<header><h2>{{ t('proofing_gallery', 'Photo booth') }}</h2><p>{{ t('proofing_gallery', 'Create one shared event gallery. Guests can open their photo using a QR code returned after each upload.') }}</p></header>
 			<NcTextField v-model="title"
 				:disabled="saving"
 				:label="t('proofing_gallery', 'Event title')"

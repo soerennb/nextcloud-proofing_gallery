@@ -25,6 +25,7 @@ final class GalleryReadService {
 		private \OCA\ProofingGallery\Db\GalleryMediaCountRepository $countRows,
 		private GalleryAttentionService $attention,
 		private \OCA\ProofingGallery\Db\PublicLinkMapper $links,
+		private \OCA\ProofingGallery\Db\KioskRepository $kiosks,
 	) {
 	}
 
@@ -71,7 +72,7 @@ final class GalleryReadService {
 		if ($sourceType !== null && !in_array($sourceType, ['folder', 'collection'], true)) throw new InvalidArgumentException('Unknown gallery source type');
 		if ($status !== null && !in_array($status, ['draft', 'published', 'archived', 'attention'], true)) throw new InvalidArgumentException('Unknown gallery status');
 		if ($mode !== null && !in_array($mode, ['presentation', 'collaboration'], true)) throw new InvalidArgumentException('Unknown gallery mode');
-		if ($purpose !== null && GalleryPurpose::tryFrom($purpose) === null) throw new InvalidArgumentException('Unknown gallery purpose');
+		if ($purpose !== null && GalleryPurpose::tryFrom($purpose) === null && !in_array($purpose, ['event', 'photobooth'], true)) throw new InvalidArgumentException('Unknown gallery purpose');
 		if (!in_array($sort, ['updated', 'created', 'title'], true)) throw new InvalidArgumentException('Unknown gallery sort');
 		if ($archived && $status !== null && $status !== 'archived') throw new InvalidArgumentException('Status does not match archive view');
 		$scope = compact('archived', 'search', 'sourceType', 'status', 'mode', 'purpose', 'ownedOnly');
@@ -85,7 +86,8 @@ final class GalleryReadService {
 		$attention = $this->attention->summaries($ids);
 		$primaryShares = $this->links->primaryShareIds($ids);
 		$expirations = $this->links->shareExpirations(array_values($primaryShares));
-		$items = array_map(function (Gallery $gallery) use ($userUid, $page, $summaries, $countRows, $attention, $primaryShares, $expirations): array {
+		$photoBooths = $this->kiosks->photoBoothGalleries($ids);
+		$items = array_map(function (Gallery $gallery) use ($userUid, $page, $summaries, $countRows, $attention, $primaryShares, $expirations, $photoBooths): array {
 			$id = (int)$gallery->getId();
 			$role = $gallery->getOwnerUid() === $userUid ? 'owner' : ($page['roles'][$id] ?? 'viewer');
 			$summary = $summaries[$id] ?? null;
@@ -102,6 +104,7 @@ final class GalleryReadService {
 				'sourceType' => $gallery->getSourceType(),
 				'deliveryMode' => $gallery->getDeliveryMode(),
 				'purpose' => $gallery->getPurpose(),
+				'photoBooth' => isset($photoBooths[$id]),
 				'workflowState' => $gallery->getWorkflowState(),
 				'createdAt' => $gallery->getCreatedAt(),
 				'updatedAt' => $gallery->getUpdatedAt(),
@@ -141,9 +144,11 @@ final class GalleryReadService {
 		$settings = GallerySettings::fromArray(json_decode($gallery->getSettings(), true, flags: JSON_THROW_ON_ERROR));
 		$effectiveCapabilities = $this->capabilities->effective($settings, $userId);
 		$availableCapabilities = $this->capabilities->effective(userId: $userId);
+		$photoBooth = $this->kiosks->photoBoothGalleries([(int)$gallery->getId()]) !== [];
 		if ($gallery->getSourceType() === 'collection') {
 			return [
 				...$gallery->jsonSerialize(),
+				'photoBooth' => $photoBooth,
 				'source' => $this->collections->sourceStatus($gallery),
 				'mediaSummary' => [...$this->collections->summary($gallery), ...$this->mediaCounts->summary((int)$gallery->getId())],
 				'permissions' => $permissions,
@@ -184,6 +189,7 @@ final class GalleryReadService {
 
 		return [
 			...$gallery->jsonSerialize(),
+			'photoBooth' => $photoBooth,
 			'source' => $source,
 			'mediaSummary' => $mediaSummary,
 			'permissions' => $permissions,

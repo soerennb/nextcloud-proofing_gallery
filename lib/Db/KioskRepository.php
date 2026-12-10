@@ -24,6 +24,23 @@ final class KioskRepository {
 		return $this->find('proofing_kiosk_events', ['gallery_id' => $galleryId]);
 	}
 
+	/**
+	 * Photo booth galleries among the given IDs.
+	 * @param list<int> $galleryIds
+	 * @return array<int, true>
+	 */
+	public function photoBoothGalleries(array $galleryIds): array {
+		if ($galleryIds === []) return [];
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('gallery_id')->from('proofing_kiosk_events')
+			->where($qb->expr()->in('gallery_id', $qb->createNamedParameter($galleryIds, IQueryBuilder::PARAM_INT_ARRAY)));
+		$result = $qb->executeQuery();
+		$ids = [];
+		while (($row = $result->fetch()) !== false) $ids[(int)$row['gallery_id']] = true;
+		$result->closeCursor();
+		return $ids;
+	}
+
 	/** @param array<string, mixed> $config */
 	public function reserveEvent(string $ownerUid, string $eventId, string $requestHash, array $config, int $now): void {
 		$this->insert('proofing_kiosk_events', [

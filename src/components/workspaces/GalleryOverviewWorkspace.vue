@@ -87,20 +87,20 @@ function previewUrl(fileId: number): string {
 			name="title"
 			:label="t('proofing_gallery', 'Gallery title')" />
 		<fieldset v-if="gallery.permissions.canEdit" class="mode-field">
-			<legend>{{ t('proofing_gallery', 'Gallery mode') }}</legend>
+			<legend>{{ t('proofing_gallery', 'Client interaction') }}</legend>
 			<label><input v-model="settings.mode"
 				name="galleryMode"
 				type="radio"
-				value="presentation"><span><strong>{{ t('proofing_gallery', 'Presentation') }}</strong><small>{{ t('proofing_gallery', 'Deliver finished work without review controls.') }}</small></span></label>
+				value="presentation"><span><strong>{{ t('proofing_gallery', 'View only') }}</strong><small>{{ t('proofing_gallery', 'Clients look at and download photos; no feedback tools.') }}</small></span></label>
 			<label><input v-model="settings.mode"
 				name="galleryMode"
 				type="radio"
-				value="collaboration"><span><strong>{{ t('proofing_gallery', 'Proofing') }}</strong><small>{{ t('proofing_gallery', 'Collect selections, likes, colors and comments.') }}</small></span></label>
+				value="collaboration"><span><strong>{{ t('proofing_gallery', 'With feedback') }}</strong><small>{{ t('proofing_gallery', 'Clients can like, choose, label and comment.') }}</small></span></label>
 			<p v-if="withClient" class="mode-field__warning" role="note">
-				{{ t('proofing_gallery', 'Clients already have this gallery. A new mode changes what they can do the next time they open it.') }}
+				{{ t('proofing_gallery', 'Clients already have this gallery. Changing this changes what they can do the next time they open it.') }}
 			</p>
 		</fieldset>
-		<label v-if="gallery.permissions.canEdit" class="select-field"><span>{{ t('proofing_gallery', 'Public gallery language') }}</span><select v-model="settings.publicLocale" name="publicLocale"><option value="auto">{{ t('proofing_gallery', 'Automatic') }}</option><option value="en">{{ t('proofing_gallery', 'English') }}</option><option value="de">{{ t('proofing_gallery', 'German') }}</option></select></label>
+		<label v-if="gallery.permissions.canEdit" class="select-field"><span>{{ t('proofing_gallery', 'Client language') }}</span><select v-model="settings.publicLocale" name="publicLocale"><option value="auto">{{ t('proofing_gallery', 'Follow device') }}</option><option value="en">{{ t('proofing_gallery', 'English') }}</option><option value="de">{{ t('proofing_gallery', 'German') }}</option></select></label>
 
 		<details v-if="gallery.permissions.role === 'owner'" class="preset-panel">
 			<summary role="button">

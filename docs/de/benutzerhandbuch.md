@@ -4,11 +4,35 @@ Dieses Handbuch beschreibt Proofing Gallery für Eigentümer und
 Galerie-Manager. Welche Funktionen verfügbar sind, kann die
 Nextcloud-Administration einschränken.
 
+## Glossar
+
+Jede Galerie hat genau einen **Zweck**. Er erscheint als Chip mit Symbol in der
+Galerieliste, ihrem Filter und im Kopf des Arbeitsbereichs:
+
+| Zweck | Bedeutung |
+| --- | --- |
+| **Fertige Fotos ausliefern** | Kunden sehen und laden die fertigen Fotos. |
+| **Fotos präsentieren** | Eine bildbetonte Präsentation ohne Feedback-Werkzeuge. |
+| **Auswahl einsammeln** | Kunden wählen Fotos und schicken eine Auswahl ab. |
+| **Gemeinsam abstimmen** | Kunden kommentieren, markieren, bewerten und wählen aus. |
+| **Dateien empfangen** | Kunden laden Dateien in eine moderierte Inbox hoch. |
+| **Event-Auslieferung** | Jeder Empfänger erhält einen privaten Link zu gemeinsamen und eigenen Fotos. |
+| **Fotobox** | Eine Live-Galerie, die ein Kiosk während der Veranstaltung füllt. |
+| **Eigene Einrichtung** | Einstellungen, die über einen der Zwecke hinaus geändert wurden. |
+
+Die **Kundeninteraktion** ist ein technisches Detail unter **Übersicht**: **Nur
+ansehen** blendet alle Feedback-Werkzeuge aus, **Mit Feedback** schaltet die
+erlaubten Feedback-Funktionen ein. **Kunden** sind alle, die einen geteilten
+Link öffnen; die **Sprache für Kunden** gilt für die öffentliche Galerie und
+ihre E-Mails, und **Geräteeinstellung verwenden** übernimmt Browsersprache bzw.
+Farbschema der Besucher.
+
 ## Galerie erstellen
 
 1. Öffne **Proofing Gallery** und wähle **Neue Galerie**.
-2. Wähle den passenden Zweck: **Fotos zeigen**, **Fertige Fotos ausliefern**,
-   **Auswahl einsammeln**, **Gemeinsam prüfen** oder **Dateien empfangen**.
+2. Wähle den passenden Zweck: **Fotos präsentieren**, **Fertige Fotos
+   ausliefern**, **Auswahl einsammeln**, **Gemeinsam abstimmen** oder **Dateien
+   empfangen**.
 3. Vergib einen Titel und wähle anschließend nur aus den Empfänger- und
    Quellenoptionen, die zu dieser Aufgabe passen. Vorhandene Ordner, neue Ordner
    und kuratierte Sammlungen bleiben dort verfügbar, wo sie sinnvoll sind.
@@ -23,8 +47,8 @@ Dateien aus mehreren eigenen Ordnergalerien ohne Kopien zusammen. Sammlungen
 können keine Gast-Uploads empfangen.
 
 Der Assistent hält drei Entscheidungen getrennt: Der Zweck beschreibt den
-Arbeitsablauf, der Galeriemodus ist **Präsentation** oder **Proofing**, und der
-Auslieferungsmodus ist **Standard** oder **Event**. Event-Auslieferung gibt es
+Arbeitsablauf, die Kundeninteraktion ist **Nur ansehen** oder **Mit Feedback**,
+und der Auslieferungsmodus ist **Standard** oder **Event**. Event-Auslieferung gibt es
 für Auslieferung, Präsentation, Auswahl und Korrektur; Empfangsgalerien haben
 nur einen moderierten Upload-Eingang und unterstützen weder Sammlungen noch
 Event-Auslieferung.
@@ -205,14 +229,14 @@ werden übernommene Einstellungen des bisherigen Hauptlinks festgeschrieben.
 Zusätzliche Links behalten eigene Rechte;
 Admin- und Galeriesperren gelten weiterhin für jeden Link.
 
-Neue Galerien für gemeinsame Reviews starten im Proofing-Modus mit
+Neue Galerien zum gemeinsamen Abstimmen starten mit Kundenfeedback,
 Sternebewertungen und Auswahl oder Ablehnung. Unter **Prüfung → Prüfung
 konfigurieren** kannst du die Funktionen einstellen. Gesperrte Schalter erklären
 den Grund. Die Administration kann **Sternebewertungen und Auswahl oder
 Ablehnung durch Kunden** in den Einstellungen von Proofing Gallery freigeben.
 Prüfe zusätzlich die Rechte des verwendeten Links unter **Teilen**.
-Bestehende Galerien behalten ihren Modus; bei Bedarf unter **Übersicht → Galeriemodus**
-auf Proofing umstellen. CSV-Exporte bieten nur freigegebene Bewertungsspalten an;
+Bestehende Galerien behalten ihre Einstellung; bei Bedarf unter **Übersicht →
+Kundeninteraktion** auf **Mit Feedback** umstellen. CSV-Exporte bieten nur freigegebene Bewertungsspalten an;
 Dateilisten funktionieren auch bei gesperrten Kundenbewertungen.
 
 
@@ -378,7 +402,7 @@ ursprüngliche Nextcloud-Dateien werden nicht entfernt.
 
 ### Galeriedaten exportieren
 
-Öffne eine archivierte Galerie und wähle unter **Datenschutz** den **Export der App-Daten (NDJSON)**. Die Datei enthält etwa Kundenfeedback und Datensätze zu Freigaben, Auslieferungen und Uploads. Die Originalfotos und -videos bleiben in Nextcloud. Eine geplante Löschung der App-Daten kannst du innerhalb der angezeigten Frist abbrechen.
+Öffne eine archivierte Galerie und wähle unter **Datenschutz** **Galeriedaten exportieren**. Die Datei ist maschinenlesbar (NDJSON). Die Datei enthält etwa Kundenfeedback und Datensätze zu Freigaben, Auslieferungen und Uploads. Die Originalfotos und -videos bleiben in Nextcloud. Eine geplante Löschung der App-Daten kannst du innerhalb der angezeigten Frist abbrechen.
 
 ### Zugriffsprobleme beheben
 

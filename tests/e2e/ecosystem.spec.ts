@@ -140,7 +140,7 @@ test('Files exposes the customer-gallery sidebar without mobile overflow', async
 	await page.getByRole('textbox', { name: /Account name/ }).fill('admin')
 	await page.getByRole('textbox', { name: 'Password' }).fill('admin')
 	await page.getByRole('button', { name: 'Log in', exact: true }).click()
-	const customerGalleriesTab = page.getByRole('tab', { name: 'Customer galleries' })
+	const customerGalleriesTab = page.getByRole('tab', { name: 'Client galleries' })
 	// Files mounts app sidebar tabs after the initial details pane render.
 	await expect(customerGalleriesTab).toBeVisible({ timeout: 20_000 })
 	await customerGalleriesTab.click()

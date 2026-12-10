@@ -18,7 +18,7 @@ import CheckboxBlankCircleOutlineIcon from 'vue-material-design-icons/CheckboxBl
 import DotsHorizontalIcon from 'vue-material-design-icons/DotsHorizontal.vue'
 import RefreshIcon from 'vue-material-design-icons/Refresh.vue'
 
-import { availableGalleryWorkspaces, galleryTaskFromHash, galleryWorkspacePath, normalizeGalleryWorkspace, galleryPurposeLabels as purposeLabels } from '../domain/gallerySettingsOptions.ts'
+import { availableGalleryWorkspaces, galleryTaskFromHash, galleryWorkspacePath, normalizeGalleryWorkspace } from '../domain/gallerySettingsOptions.ts'
 import type { GalleryReviewArea, GalleryWorkspace } from '../domain/gallerySettingsOptions.ts'
 import { useGalleryMediaCounts } from '../composables/useGalleryMediaCounts.ts'
 import { useGalleryPresets } from '../composables/useGalleryPresets.ts'
@@ -34,6 +34,7 @@ const CollectionContent = lazyWorkspace(() => import('./CollectionContent.vue'))
 const CullingWorkspace = lazyWorkspace(() => import('./CullingWorkspace.vue'))
 const FolderContent = lazyWorkspace(() => import('./FolderContent.vue'))
 import GalleryWorkspaceNavigation from './GalleryWorkspaceNavigation.vue'
+import GalleryKindChip from './GalleryKindChip.vue'
 const SharingModal = defineAsyncComponent(() => import('./SharingModal.vue'))
 import SourceRebindNotice from './SourceRebindNotice.vue'
 import { galleryPhase, galleryPhaseLabel } from '../domain/galleryPhase.ts'
@@ -47,13 +48,7 @@ const GalleryShareWorkspace = lazyWorkspace(() => import('./workspaces/GallerySh
 const GalleryTeamWorkspace = lazyWorkspace(() => import('./workspaces/GalleryTeamWorkspace.vue'))
 
 const props = defineProps<{ gallery: Gallery; backLabel?: string }>()
-const emit = defineEmits<{
-	back: []
-	updated: [gallery: Gallery]
-	restored: [gallery: Gallery]
-	archive: []
-	'workspace-mode': [immersive: boolean]
-}>()
+const emit = defineEmits<{ back: []; updated: [gallery: Gallery]; restored: [gallery: Gallery]; archive: []; 'workspace-mode': [immersive: boolean] }>()
 const reduceMotion = useReducedMotion()
 
 const availableTabs = computed(() => availableGalleryWorkspaces(props.gallery))
@@ -504,7 +499,7 @@ onBeforeUnmount(() => {
 				<h1>{{ gallery.title }}</h1>
 				<div class="project-meta">
 					<span class="project-status" :data-phase="galleryPhase(gallery)">{{ galleryPhaseLabel(galleryPhase(gallery)) }}</span>
-					<span class="purpose-name">{{ purposeLabels[gallery.purpose] }}</span>
+					<GalleryKindChip :gallery="gallery" />
 					<details v-if="!isArchived && gallery.permissions.canManageAccess" ref="readinessPopover" class="readiness-popover">
 						<summary>
 							<span :class="{ ready: publishReady }" aria-hidden="true">
