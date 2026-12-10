@@ -6,6 +6,7 @@ import { useDismissibleDetails } from '../composables/useDismissibleDetails.ts'
 import { FilePickerType, getFilePickerBuilder, showError, showSuccess } from '@nextcloud/dialogs'
 import { t } from '@nextcloud/l10n'
 import NcButton from '@nextcloud/vue/components/NcButton'
+import SourceMissingNotice from './SourceMissingNotice.vue'
 import CompleteGalleryDialog from './CompleteGalleryDialog.vue'
 import { AnimatePresence, motion, useReducedMotion } from 'motion-v'
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -293,7 +294,7 @@ async function loadMedia() {
 			await loadStoryReferences(request.current)
 			return
 		}
-		const page = await fetchGalleryMedia(props.gallery.id, 60)
+		const page = props.gallery.source.state === 'missing' ? { items: [], total: 0 } : await fetchGalleryMedia(props.gallery.id, 60)
 		if (!request.current()) return
 		media.value = page.items
 		mediaTotal.value = page.total
@@ -594,6 +595,7 @@ onBeforeUnmount(() => {
 					@update-preset="updateSelectedPreset"
 					@remove-preset="removeSelectedPreset"
 					@navigate="setTab" />
+				<SourceMissingNotice v-else-if="(activeTab === 'photos' || activeTab === 'cull') && gallery.sourceType === 'folder' && gallery.source.state === 'missing'" :can-choose="gallery.permissions.role === 'owner'" @choose="chooseSource" />
 				<CollectionContent
 					v-else-if="activeTab === 'photos' && gallery.sourceType === 'collection'"
 					:gallery="gallery"

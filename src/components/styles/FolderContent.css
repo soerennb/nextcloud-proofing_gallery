@@ -72,7 +72,7 @@
 
 .file-card__select input { width: 18px; height: 18px; }
 
-.file-card__preview { display: flex; width: 100%; aspect-ratio: 4 / 3; align-items: center; justify-content: center; border: 0; background: var(--color-background-dark); object-fit: cover; }
+.file-card__preview { display: flex; width: 100%; min-height: 0; flex: none; overflow: hidden; aspect-ratio: 4 / 3; align-items: center; justify-content: center; border: 0; background: var(--color-background-dark); object-fit: cover; }
 
 .file-card__folder { flex-direction: column; gap: 8px; color: var(--color-text-maxcontrast); cursor: pointer; }
 
