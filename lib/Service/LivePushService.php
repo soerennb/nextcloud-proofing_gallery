@@ -9,6 +9,7 @@ use OCA\ProofingGallery\BackgroundJob\RebuildMediaIndexJob;
 use OCA\ProofingGallery\Db\Gallery;
 use OCA\ProofingGallery\Db\GalleryMapper;
 use OCA\ProofingGallery\Db\LivePushRepository;
+use OCA\ProofingGallery\Domain\LivePushToken;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJobList;
 use OCP\Security\ISecureRandom;
@@ -47,7 +48,7 @@ final class LivePushService {
 		$username = 'pg-g' . $gallery->getId() . '-' . mb_strtolower($this->random->generate(12, ISecureRandom::CHAR_ALPHANUMERIC));
 		$secret = $this->secret();
 		$id = $this->repository->create((int)$gallery->getId(), $username, self::hash($secret), $label, $path, $createdBy, $this->clock->getTime());
-		return [...$this->present($this->repository->activeByUsername($username) ?? ['id' => $id, 'username' => $username]), 'password' => $secret];
+		return [...$this->present($this->repository->activeByUsername($username) ?? ['id' => $id, 'username' => $username]), 'token' => LivePushToken::format($username, $secret)];
 	}
 
 	/** @return array<string, mixed> */
@@ -57,7 +58,7 @@ final class LivePushService {
 		if (!$this->repository->rotate((int)$gallery->getId(), $id, self::hash($secret))) throw new \InvalidArgumentException('Live Push credential not found');
 		$row = current(array_filter($this->repository->gallery((int)$gallery->getId()), static fn (array $item): bool => (int)$item['id'] === $id));
 		if (!is_array($row)) throw new \RuntimeException('Rotated credential could not be read');
-		return [...$this->present($row), 'password' => $secret];
+		return [...$this->present($row), 'token' => LivePushToken::format((string)$row['username'], $secret)];
 	}
 
 	public function revoke(Gallery $gallery, int $id): void {
@@ -66,12 +67,9 @@ final class LivePushService {
 
 	/** @return array{credential: array<string, mixed>, gallery: Gallery} */
 	public function authenticate(string $authorization): array {
-		if (!str_starts_with($authorization, 'Basic ')) throw new \UnexpectedValueException('Invalid Live Push credentials');
-		$decoded = base64_decode(substr($authorization, 6), true);
-		if (!is_string($decoded) || !str_contains($decoded, ':')) throw new \UnexpectedValueException('Invalid Live Push credentials');
-		[$username, $secret] = explode(':', $decoded, 2);
-		$row = $this->repository->activeByUsername($username);
-		if ($row === null || !hash_equals((string)$row['secret_hash'], self::hash($secret))) throw new \UnexpectedValueException('Invalid Live Push credentials');
+		$token = LivePushToken::fromAuthorizationHeader($authorization);
+		$row = $this->repository->activeByUsername($token->username);
+		if ($row === null || !hash_equals((string)$row['secret_hash'], self::hash($token->secret))) throw new \UnexpectedValueException('Invalid Live Push credentials');
 		$gallery = $this->galleries->find((int)$row['gallery_id']);
 		$this->assertAvailable($gallery);
 		return ['credential' => $row, 'gallery' => $gallery];

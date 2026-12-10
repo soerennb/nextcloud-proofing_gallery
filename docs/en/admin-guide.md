@@ -259,8 +259,12 @@ send an HTTPS `PUT` body to:
 /apps/proofing_gallery/live-push/upload?filename=<url-encoded-name>
 ```
 
-They authenticate with the generated HTTP Basic credentials. Rotate or revoke
-credentials independently of public gallery links. The app does not implement
+They authenticate with the generated access token in the header
+`Authorization: Bearer <token>`; the token is shown once, on creation or
+rotation. HTTP Basic is not accepted: Nextcloud treats Basic credentials as an
+account login and rejects the request before the app can check it. Clients that
+only support Basic need a gateway. Rotate or revoke credentials independently of
+public gallery links. The app does not implement
 FTP or FTPS; a protocol gateway is outside its security boundary and must
 validate TLS, conceal credentials, deny reads, and avoid unsafe logs.
 
