@@ -506,7 +506,7 @@ const matrix = {
 		const gallery = await createGallery('F1 Sonderfall · Quellordner gelöscht', { folderId, purpose: 'showcase', settings: { mode: 'presentation' } })
 		const published = await publish(gallery)
 		await request(davUrl([rootFolder, 'F1 Quellordner geloescht']), { method: 'DELETE', headers: ownerHeaders })
-		record('F1', await current(gallery), { formerToken: published.shareToken, expected: { sourceMissing: true, publicDenied: true } })
+		record('F1', await current(gallery), { formerToken: published.shareToken, expected: { sourceMissing: true, publicDenied: true, attention: ['source'] } })
 	},
 	async F2() {
 		state.accounts.editor = { ...ensureUser('qa-editor', 'QA Bearbeiter'), role: 'editor' }

@@ -87,7 +87,7 @@ function phase(gallery) {
 	return 'preparing'
 }
 
-const attentionKeys = { selections: 'openSelections', uploads: 'uploadsAwaitingReview', reviews: 'submittedReviews', overdue: 'overdueReviews', expiring: 'expiringLinks' }
+const attentionKeys = { selections: 'openSelections', uploads: 'uploadsAwaitingReview', reviews: 'submittedReviews', overdue: 'overdueReviews', expiring: 'expiringLinks', source: 'sourceUnavailable' }
 
 function sql(statement) {
 	const result = spawnSync('docker', ['compose', 'exec', '-T', 'db', 'mariadb', '-N', '-unextcloud', '-pnextcloud', 'nextcloud'], { cwd: projectRoot, encoding: 'utf8', input: statement })
@@ -290,8 +290,10 @@ for (const table of tables) {
 	if (count > 0) orphans.push(`${table}=${count}`)
 }
 check('DB', 'database', 'no rows reference a missing gallery', orphans.length === 0, orphans.join(' ') || `${tables.length} tables clean`)
-const shareOrphans = Number(sql("SELECT COUNT(*) FROM oc_proofing_public_links l LEFT JOIN oc_share s ON s.token=l.token WHERE s.id IS NULL AND l.status='active'"))
-check('DB', 'database', 'every active link has its Nextcloud share', shareOrphans === 0, `${shareOrphans} active links without share`)
+// Nextcloud deletes an expired link share when it is opened; the links the matrix expires on purpose are exempt.
+const expiredOnPurpose = Object.values(state.galleries).map(entry => entry.links?.expired?.id).filter(Number.isInteger)
+const shareOrphans = Number(sql(`SELECT COUNT(*) FROM oc_proofing_public_links l LEFT JOIN oc_share s ON s.token=l.token WHERE s.id IS NULL AND l.status='active'${expiredOnPurpose.length ? ` AND l.id NOT IN (${expiredOnPurpose.join(',')})` : ''}`))
+check('DB', 'database', 'every active link has its Nextcloud share', shareOrphans === 0, `${shareOrphans} active links without share (${expiredOnPurpose.length} expired on purpose exempt)`)
 
 // ---------------------------------------------------------- server log
 
