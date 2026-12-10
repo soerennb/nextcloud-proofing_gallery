@@ -42,7 +42,7 @@ const helpOpen = ref(window.location.hash === '#help')
 const search = ref('')
 const modeFilter = ref<'all' | 'presentation' | 'collaboration'>('all')
 const sourceFilter = ref<'all' | 'folder' | 'collection'>('all')
-const statusFilter = ref<'all' | 'draft' | 'published' | 'attention'>('all')
+const statusFilter = ref<'all' | 'draft' | 'published' | 'attention'>(window.location.hash === '#attention' ? 'attention' : 'all')
 const attentionTotal = ref(0)
 const gallerySort = ref<'updated' | 'title' | 'created'>('updated')
 const savedDashboardView = localStorage.getItem('proofing-gallery-dashboard-view')
@@ -59,7 +59,6 @@ const galleryEditor = ref<{ flushSave: () => Promise<boolean>; currentRoute: () 
 const galleryRequests = requestLifetime()
 let routeRequest = 0
 let pendingRoute: string | null = null
-let openedDashboardTask = false
 let searchTimer: ReturnType<typeof setTimeout> | undefined
 
 const visibleGalleries = computed(() => galleries.value)
@@ -147,7 +146,7 @@ function refreshAttentionTotal() {
 }
 
 function showAttention() {
-	window.location.hash = ''
+	window.location.hash = 'attention'
 	statusFilter.value = 'attention'
 	void syncRouteFromHash()
 	if (mobileViewport.value) emit('toggle-navigation', { open: false })
@@ -170,8 +169,7 @@ async function selectGallery(gallery: Gallery | GalleryListItem, workspace?: str
 }
 
 function openGalleryTask(gallery: GalleryListItem, item: AttentionItem) {
-	openedDashboardTask = true
-	const area = item.key === 'uploads' ? 'inbox' : item.key === 'expiring' ? 'round' : item.key
+	const area = item.key === 'uploads' ? 'inbox' : item.key === 'expiring' || item.key === 'source' ? 'round' : item.key
 	window.location.hash = galleryWorkspacePath(gallery.id, item.workspace, area, item.linkId)
 	void syncRouteFromHash()
 }
@@ -201,13 +199,22 @@ function requestedGalleryRoute(): { galleryId: number | null; route: string } {
 }
 
 function showDashboard(route: string) {
-	const refreshList = selectedGallery.value !== null && route === '' && (statusFilter.value === 'attention' || openedDashboardTask)
-	openedDashboardTask = false
+	// Client results and edits change list rows and the attention count while a gallery is open.
+	const refreshList = selectedGallery.value !== null && route !== '#help' && archived.value === (route === '#archive')
 	selectedGallery.value = null
 	helpOpen.value = route === '#help'
 	archived.value = route === '#archive'
+	if (route === '#attention') statusFilter.value = 'attention'
 	immersiveWorkspace.value = false
 	if (refreshList) void load()
+}
+
+// Returning to the tab refreshes a dashboard that may have changed meanwhile.
+let hiddenAt = 0
+function onVisibilityChange() {
+	if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return }
+	if (hiddenAt && Date.now() - hiddenAt > 30_000 && selectedGallery.value === null && !helpOpen.value) void load()
+	hiddenAt = 0
 }
 
 async function syncRouteFromHash() {
@@ -264,7 +271,7 @@ function updateSelected(gallery: Gallery) {
 }
 
 function closeSettings() {
-	window.location.hash = archived.value ? 'archive' : ''
+	window.location.hash = archived.value ? 'archive' : statusFilter.value === 'attention' ? 'attention' : ''
 	void syncRouteFromHash()
 }
 
@@ -300,6 +307,13 @@ async function archive(gallery: GalleryListItem) {
 	} catch {
 		notify('error', t('proofing_gallery', 'The gallery could not be archived.')).catch(() => {})
 	}
+}
+
+async function archiveOpenGallery() {
+	const gallery = selectedGallery.value
+	if (!gallery) return
+	await archive(toGalleryListItem(gallery))
+	closeSettings()
 }
 
 const selectedIds = ref<number[]>([])
@@ -349,10 +363,12 @@ watch(search, () => {
 	searchTimer = setTimeout(load, 250)
 })
 watch([modeFilter, sourceFilter, statusFilter, gallerySort], () => load())
+watch(statusFilter, status => { if (status !== 'attention' && window.location.hash === '#attention') history.replaceState(null, '', window.location.pathname + window.location.search) })
 onMounted(() => {
 	load()
 	window.addEventListener('hashchange', syncRouteFromHistory)
 	window.addEventListener('popstate', syncRouteFromHistory)
+	document.addEventListener('visibilitychange', onVisibilityChange)
 	mobileViewportQuery.addEventListener('change', onMobileViewportChange)
 })
 onBeforeUnmount(() => {
@@ -361,6 +377,7 @@ onBeforeUnmount(() => {
 	routeRequest++
 	window.removeEventListener('hashchange', syncRouteFromHistory)
 	window.removeEventListener('popstate', syncRouteFromHistory)
+	document.removeEventListener('visibilitychange', onVisibilityChange)
 	mobileViewportQuery.removeEventListener('change', onMobileViewportChange)
 })
 
@@ -428,7 +445,8 @@ function onMobileViewportChange(event: MediaQueryListEvent) {
 				@back="closeSettings"
 				@workspace-mode="immersiveWorkspace = $event"
 				@updated="updateSelected"
-				@restored="updateRestoredGallery" />
+				@restored="updateRestoredGallery"
+				@archive="archiveOpenGallery" />
 			<section v-else class="gallery-page" aria-labelledby="gallery-page-title">
 				<header class="gallery-page__header">
 					<div class="gallery-page__title">

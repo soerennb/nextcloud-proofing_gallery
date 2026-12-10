@@ -274,7 +274,10 @@ onMounted(load)
 						</GalleryActionsMenu>
 					</div>
 				</div>
-				<div v-if="selection.fileIds.length" class="selection-card__thumbs" :aria-label="t('proofing_gallery', 'Selected photos')">
+				<div v-if="selection.fileIds.length"
+					class="selection-card__thumbs"
+					role="group"
+					:aria-label="t('proofing_gallery', 'Selected photos')">
 					<img v-for="fileId in selection.fileIds.slice(0, THUMBNAILS)"
 						:key="fileId"
 						:src="thumbnailUrl(fileId)"

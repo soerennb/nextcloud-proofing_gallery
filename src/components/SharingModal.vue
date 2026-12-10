@@ -166,6 +166,7 @@ async function removeTemplate() {
 
 async function publish(choices?: ShareRecoveryChoices) {
 	if (recoveryNeeded.value && !choices) return
+	const firstPublication = props.gallery.status !== 'published'
 	publishing.value = true
 	try {
 		const result = await publishGallery(props.gallery.id, {
@@ -179,7 +180,7 @@ async function publish(choices?: ShareRecoveryChoices) {
 		emit('updated', result.gallery)
 		recoveryNeeded.value = false
 		recoveryNotice.value = shareRecoveryMessage(result.recovery) ?? ''
-		showSuccess(recoveryNotice.value || t('proofing_gallery', 'Public gallery link updated.'))
+		showSuccess(recoveryNotice.value || (firstPublication ? t('proofing_gallery', 'Gallery published. The client link is ready to share.') : t('proofing_gallery', 'Public gallery link updated.')))
 	} catch (error) {
 		if (missingPublicShare(error)) recoveryNeeded.value = true
 		else showError(publicShareError(error, t('proofing_gallery', 'The public link could not be updated.')))
@@ -488,6 +489,7 @@ function updateOpen(open: boolean) {
 .sharing-fields {
 	display: grid;
 	grid-template-columns: 1fr 1fr;
+	align-items: end;
 	gap: 8px;
 }
 
@@ -530,6 +532,9 @@ function updateOpen(open: boolean) {
 
 .date-field input,
 .date-field select {
+	box-sizing: border-box;
+	width: 100%;
+	min-width: 0;
 	min-height: 44px;
 	padding: 8px 10px;
 	border: 1px solid var(--color-border-maxcontrast);

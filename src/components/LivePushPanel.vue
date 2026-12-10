@@ -122,8 +122,8 @@ function formatBytes(bytes: number): string {
 						maxlength="80"
 						required />
 					<NcTextField v-model="path"
-						:label="t('proofing_gallery', 'Destination subfolder')"
-						:placeholder="t('proofing_gallery', 'Optional, e.g. Live')"
+						:label="t('proofing_gallery', 'Destination subfolder (optional)')"
+						:helper-text="t('proofing_gallery', 'For example Live. Leave empty to upload into the gallery folder.')"
 						maxlength="500" />
 					<NcButton type="submit" variant="primary" :disabled="working || !label.trim()">
 						{{ t('proofing_gallery', 'Create camera credential') }}
@@ -161,7 +161,7 @@ function formatBytes(bytes: number): string {
 
 .live-push__state { padding: 5px 10px; border-radius: 999px; background: var(--color-background-dark); font-size: 12px; font-weight: 700; }
 
-.live-push__state[data-enabled="true"] { background: color-mix(in srgb, #20a66a 18%, var(--color-main-background)); color: var(--studio-success, var(--color-text-success)); }
+.live-push__state[data-enabled="true"] { background: color-mix(in srgb, #20a66a 14%, var(--color-main-background)); color: var(--color-main-text); box-shadow: inset 0 0 0 1px color-mix(in srgb, #20a66a 55%, transparent); }
 
 .live-push__connection { flex-wrap: wrap; }
 

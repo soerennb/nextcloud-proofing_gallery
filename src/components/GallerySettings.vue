@@ -46,6 +46,7 @@ const emit = defineEmits<{
 	back: []
 	updated: [gallery: Gallery]
 	restored: [gallery: Gallery]
+	archive: []
 	'workspace-mode': [immersive: boolean]
 }>()
 const reduceMotion = useReducedMotion()
@@ -135,7 +136,7 @@ const nextStep = computed(() => {
 		return { label: t('proofing_gallery', 'Continue event delivery'), tab: 'share' as const }
 	}
 	if (gallery.status === 'draft') return draftNextStep()
-	if (gallery.workflowState !== 'completed' && canOpen('review')) {
+	if (gallery.workflowState === 'response_received' && canOpen('review')) {
 		return { label: t('proofing_gallery', 'Review client results'), tab: 'review' as const }
 	}
 	return canOpen('share') ? { label: t('proofing_gallery', 'Manage delivery'), tab: 'share' as const } : null
@@ -526,7 +527,9 @@ onBeforeUnmount(() => {
 				</div>
 			</div>
 			<div class="settings-header__actions">
-				<div class="save-indicator"
+				<span v-if="gallery.permissions.role !== 'owner'" class="role-indicator">{{ gallery.permissions.role === 'editor' ? t('proofing_gallery', 'Shared by {owner} · You can edit', { owner: gallery.ownerUid }) : t('proofing_gallery', 'Shared by {owner} · View only', { owner: gallery.ownerUid }) }}</span>
+				<div v-if="gallery.permissions.canEdit"
+					class="save-indicator"
 					:data-state="saveState"
 					role="status"
 					aria-live="polite">
@@ -584,6 +587,7 @@ onBeforeUnmount(() => {
 					:presets-loading="presetsLoading"
 					:preset-saving="presetSaving"
 					@choose-source="chooseSource"
+					@archive="emit('archive')"
 					@select-preset="selectPreset"
 					@apply-preset="applySelectedPreset"
 					@save-preset="saveNewPreset"

@@ -323,7 +323,7 @@ onBeforeUnmount(() => {
 					@click="fileInput?.click()">
 					{{ uploading ? t('proofing_gallery', 'Uploading…') : t('proofing_gallery', 'Upload files') }}
 				</NcButton>
-				<NcButton variant="secondary" @click="emit('cull')">
+				<NcButton variant="secondary" :disabled="total === 0" @click="emit('cull')">
 					{{ t('proofing_gallery', 'Cull photos') }}
 				</NcButton>
 				<NcButton class="folder-tools-toggle"
@@ -420,7 +420,13 @@ onBeforeUnmount(() => {
 		<div v-if="loading" class="workspace-status">
 			<NcLoadingIcon :size="28" /> {{ t('proofing_gallery', 'Loading files…') }}
 		</div>
-		<NcEmptyContent v-else-if="items.length === 0" :name="t('proofing_gallery', 'This folder is empty')" :description="t('proofing_gallery', 'Upload images or videos to start the gallery.')" />
+		<NcEmptyContent v-else-if="items.length === 0" :name="t('proofing_gallery', 'This folder is empty')" :description="t('proofing_gallery', 'Upload images or videos to start the gallery.')">
+			<template #action>
+				<NcButton variant="primary" :disabled="uploading" @click="fileInput?.click()">
+					{{ t('proofing_gallery', 'Upload files') }}
+				</NcButton>
+			</template>
+		</NcEmptyContent>
 		<VirtualMediaGrid v-else
 			class="file-grid"
 			:items="items"
