@@ -304,6 +304,7 @@ export interface GalleryPublicLink {
 	allowedRoots?: string[]
 	scopeMode?: 'legacy' | 'nodes' | 'empty'
 	scopeHealth?: { state: 'healthy' | 'degraded' | 'empty'; total: number; available: number; missing: number }
+	shareMissing?: boolean
 	viewMode: 'folder' | 'recursive'
 	groupDepth: number
 	minOwnerRating: number

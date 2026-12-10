@@ -35,6 +35,7 @@ defineProps<{
 	selectionMode: boolean
 	selectedCount: number
 	canDownload: boolean
+	canShare?: boolean
 	canCompare: boolean
 	collaboration: boolean
 	configuredTheme: 'auto' | 'light' | 'dark'
@@ -114,7 +115,7 @@ const emit = defineEmits<{
 						@click="emit('download')">
 						<IonIcon slot="icon-only" :icon="downloadOutline" />
 					</IonButton>
-					<IonButton :aria-label="t('proofing_gallery', 'Share')" @click="emit('share')">
+					<IonButton v-if="canShare !== false" :aria-label="t('proofing_gallery', 'Share')" @click="emit('share')">
 						<IonIcon slot="icon-only" :icon="shareOutline" />
 					</IonButton>
 					<PublicAppearanceMenu v-model="appearance" :configured-theme="configuredTheme" :effective-theme="effectiveTheme" />
