@@ -179,20 +179,6 @@
 
 .lightbox-sheet__filename--feedback { margin-bottom: 10px; font-size: 12px; }
 
-.lightbox-shortcuts { --color: var(--ion-text-color); }
-
-.lightbox-shortcuts dl { display: grid; gap: 0; margin: 0 0 18px; }
-
-.lightbox-shortcuts dl div { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--ion-border-color); }
-
-.lightbox-shortcuts dt { min-width: 102px; }
-
-.lightbox-shortcuts dd { margin: 0; color: var(--ion-color-medium); text-align: end; }
-
-.lightbox-shortcuts kbd { padding: 4px 7px; border: 1px solid var(--ion-border-color); border-radius: 6px; background: var(--ion-color-light); font: inherit; font-size: 12px; }
-
-.lightbox-shortcuts small { color: var(--ion-color-medium); }
-
 .lightbox-metadata { --color: var(--ion-text-color); }
 
 .lightbox-metadata dl { margin: 0; }

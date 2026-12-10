@@ -3,7 +3,7 @@ import { readBrowserStorage, safelyStore } from '../domain/publicGalleryPreferen
 /* eslint-disable vue/no-deprecated-slot-attribute -- Ionic Vue maps Web Component slots through the slot attribute. */
 import { IonActionSheet, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonModal, IonTitle, IonToolbar } from '@ionic/vue'
 import { t } from '@nextcloud/l10n'
-import { chevronBackOutline, chevronForwardOutline, closeOutline, contractOutline, downloadOutline, expandOutline, gridOutline, heart, heartOutline, helpCircleOutline, pauseOutline, playOutline } from 'ionicons/icons'
+import { chevronBackOutline, chevronForwardOutline, closeOutline, heart, heartOutline } from 'ionicons/icons'
 import { useReducedMotion } from 'motion-v'
 import type PhotoSwipe from 'photoswipe'
 import type { SlideData } from 'photoswipe'
@@ -11,6 +11,7 @@ import 'photoswipe/style.css'
 import { usePublicLightboxComments } from '../composables/usePublicLightboxComments.ts'
 import { useLightboxFeedbackModal } from '../composables/useLightboxFeedbackModal.ts'
 import { publicLightboxSlide } from '../domain/publicLightboxSlide.ts'
+import { lightboxActionSheetButtons, lightboxPhotoSwipeOptions } from '../domain/publicLightboxViewer.ts'
 import { handlePublicLightboxShortcut } from '../domain/publicLightboxShortcuts.ts'
 import { usePublicLightboxChrome } from '../composables/usePublicLightboxChrome.ts'
 import { usePublicLightboxLayout } from '../composables/usePublicLightboxLayout.ts'
@@ -31,6 +32,7 @@ import PublicLightboxFeedbackTabs from './PublicLightboxFeedbackTabs.vue'
 import PublicLightboxGeneralFeedback from './PublicLightboxGeneralFeedback.vue'
 import PublicLightboxHeader from './PublicLightboxHeader.vue'
 import PublicLightboxMetadata from './PublicLightboxMetadata.vue'
+import PublicLightboxShortcuts from './PublicLightboxShortcuts.vue'
 import { usePublicLightboxNavigation } from '../composables/usePublicLightboxNavigation.ts'
 import { usePublicLightboxDecisions } from '../composables/usePublicLightboxDecisions.ts'
 import type { PublicLightboxSelection } from '../composables/usePublicLightboxDecisions.ts'
@@ -98,45 +100,21 @@ const navigationButtons = computed(() => [
 	{ position: 'previous', text: t('proofing_gallery', 'Previous photo'), icon: chevronBackOutline, disabled: !canStepPrevious.value, handler: () => step(-1) },
 	{ position: 'next', text: t('proofing_gallery', 'Next photo'), icon: chevronForwardOutline, disabled: !canStepNext.value, handler: () => step(1) },
 ])
-const actionSheetButtons = computed(() => [
-	...(canDownloadIndividual.value
-		? [{
-				text: t('proofing_gallery', 'Download'),
-				icon: downloadOutline,
-				handler: downloadActive,
-			}]
-		: []),
-	...(!compactLayout.value && filmstripAllowed.value
-		? [{
-				text: guestFilmstripHidden.value ? t('proofing_gallery', 'Show thumbnails') : t('proofing_gallery', 'Hide thumbnails'),
-				icon: gridOutline,
-				handler: toggleFilmstrip,
-			}]
-		: []),
-	{
-		text: slideshow.value ? t('proofing_gallery', 'Pause') : t('proofing_gallery', 'Slideshow'),
-		icon: slideshow.value ? pauseOutline : playOutline,
-		handler: () => setSlideshow(!slideshow.value),
-	},
-	...(document.fullscreenEnabled
-		? [{
-				text: fullscreen.value ? t('proofing_gallery', 'Exit full screen') : t('proofing_gallery', 'Full screen'),
-				icon: fullscreen.value ? contractOutline : expandOutline,
-				handler: toggleFullscreen,
-			}]
-		: []),
-	...(!compactLayout.value
-		? [{
-				text: t('proofing_gallery', 'Keyboard shortcuts'),
-				icon: helpCircleOutline,
-				handler: () => { shortcutsOpen.value = true },
-			}]
-		: []),
-	{
-		text: t('proofing_gallery', 'Cancel'),
-		role: 'cancel',
-	},
-])
+const actionSheetButtons = computed(() => lightboxActionSheetButtons({
+	canDownload: canDownloadIndividual.value,
+	canToggleFilmstrip: !compactLayout.value && filmstripAllowed.value,
+	filmstripHidden: guestFilmstripHidden.value,
+	slideshow: slideshow.value,
+	canFullscreen: document.fullscreenEnabled,
+	fullscreen: fullscreen.value,
+	showShortcuts: !compactLayout.value,
+}, {
+	download: downloadActive,
+	toggleFilmstrip,
+	toggleSlideshow: () => setSlideshow(!slideshow.value),
+	toggleFullscreen,
+	openShortcuts: () => { shortcutsOpen.value = true },
+}))
 
 let pswp: PhotoSwipe | null = null
 const { loop, canStepPrevious, canStepNext, step, startTouch, endTouch, waitingForPhoto, retryDirection } = usePublicLightboxNavigation({
@@ -302,34 +280,7 @@ onMounted(async () => {
 	const { default: PhotoSwipeConstructor } = await import('photoswipe')
 	if (unmounting || !shell.value) return
 	pswp = new PhotoSwipeConstructor({
-		dataSource: props.mediaItems.map(toSlideData),
-		index: activeIndex.value,
-		appendToEl: shell.value,
-		bgOpacity: 1,
-		loop: loop.value,
-		wheelToZoom: false,
-		pinchToClose: false,
-		closeOnVerticalDrag: true,
-		clickToCloseNonZoomable: false,
-		imageClickAction: false,
-		bgClickAction: false,
-		tapAction: false,
-		doubleTapAction: false,
-		showHideAnimationType: motionPreset.value === 'off' ? 'none' : 'zoom',
-		showAnimationDuration: motionPreset.value === 'off' ? 0 : motionPreset.value === 'subtle' ? 180 : 360,
-		hideAnimationDuration: motionPreset.value === 'off' ? 0 : motionPreset.value === 'subtle' ? 150 : 260,
-		zoomAnimationDuration: motionPreset.value === 'off' ? 0 : motionPreset.value === 'subtle' ? 180 : 300,
-		easing: 'cubic-bezier(.2,.75,.25,1)',
-		escKey: false,
-		arrowKeys: false,
-		trapFocus: false,
-		returnFocus: false,
-		close: false,
-		zoom: false,
-		counter: false,
-		arrowPrev: false,
-		arrowNext: false,
-		paddingFn: () => compactLayout.value
+		...lightboxPhotoSwipeOptions(motionPreset.value, () => compactLayout.value
 			? compactPadding()
 			: {
 					top: 64,
@@ -338,7 +289,11 @@ onMounted(async () => {
 					right: window.innerWidth > 760 && metadataOpen.value
 						? 392
 						: filmstripPlacement.value === 'side' ? 104 : window.innerWidth <= 640 ? 8 : 72,
-				},
+				}),
+		dataSource: props.mediaItems.map(toSlideData),
+		index: activeIndex.value,
+		appendToEl: shell.value,
+		loop: loop.value,
 	})
 	observe()
 	bindPhotoSwipeEvents()
@@ -540,33 +495,10 @@ function onKeydown(event: KeyboardEvent) {
 			@cancel="annotations.cancel"
 			@select="annotations.select" />
 
-		<IonModal :is-open="shortcutsOpen"
-			:show-backdrop="false"
-			css-class="proofing-public-overlay lightbox-dialog lightbox-shortcuts-dialog"
-			@did-dismiss="shortcutsOpen = false">
-			<IonHeader>
-				<IonToolbar>
-					<IonTitle>{{ t('proofing_gallery', 'Keyboard shortcuts') }}</IonTitle>
-					<IonButtons slot="end">
-						<IonButton :aria-label="t('proofing_gallery', 'Close')" @click="shortcutsOpen = false">
-							<IonIcon slot="icon-only" :icon="closeOutline" aria-hidden="true" />
-						</IonButton>
-					</IonButtons>
-				</IonToolbar>
-			</IonHeader>
-			<IonContent class="ion-padding lightbox-shortcuts">
-				<dl>
-					<div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>{{ t('proofing_gallery', 'Previous or next photograph') }}</dd></div>
-					<div><dt><kbd>{{ t('proofing_gallery', 'Space') }}</kbd></dt><dd>{{ t('proofing_gallery', 'Start or pause slideshow') }}</dd></div>
-					<div><dt><kbd>{{ t('proofing_gallery', 'Esc') }}</kbd></dt><dd>{{ t('proofing_gallery', 'Close panel or lightbox') }}</dd></div>
-					<div v-if="decisionsOffered">
-						<dt><kbd>L</kbd> <kbd>P</kbd> <kbd>X</kbd></dt><dd>{{ t('proofing_gallery', 'Like, select or keep, set aside') }}</dd>
-					</div>
-					<div><dt><kbd>?</kbd></dt><dd>{{ t('proofing_gallery', 'Show this help') }}</dd></div>
-				</dl>
-				<small>{{ t('proofing_gallery', 'Slideshow interval: {seconds} seconds', { seconds: settings.presentation?.slideshowInterval ?? 5 }) }}</small>
-			</IonContent>
-		</IonModal>
+		<PublicLightboxShortcuts :open="shortcutsOpen"
+			:decisions="decisionsOffered"
+			:interval="settings.presentation?.slideshowInterval ?? 5"
+			@close="shortcutsOpen = false" />
 		<PublicLightboxMetadata :open="metadataOpen" :item="activeItem" @close="metadataOpen = false" />
 		<IonModal :is-open="settings.mode === 'collaboration' && feedbackOpen"
 			:data-presented="feedbackModal.presented.value"
