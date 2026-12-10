@@ -42,6 +42,26 @@ export function calculateMediaGridLayout(input: MediaGridLayoutInput) {
 	return { columns, rows, itemWidth, rowHeight, totalHeight: Math.max(0, rows * (rowHeight + input.gap) - input.gap) }
 }
 
+/**
+ * The height of a justified row that ends before its last photo, when that
+ * lands nearer the target height without rising far above it; otherwise null.
+ * Narrow screens would otherwise squeeze one more photo into tiny tiles.
+ *
+ * @param row The row with its last photo.
+ * @param row.containerWidth Width of the grid.
+ * @param row.gap Gap between photos.
+ * @param row.target Target row height.
+ * @param row.count Photos in the row, including the last one.
+ * @param row.rowRatio Sum of the row's aspect ratios.
+ * @param row.lastRatio Aspect ratio of the last photo.
+ * @param row.fillHeight Row height including the last photo.
+ */
+function earlierRowEnd(row: { containerWidth: number, gap: number, target: number, count: number, rowRatio: number, lastRatio: number, fillHeight: number }): number | null {
+	if (row.count < 2 || row.fillHeight >= row.target) return null
+	const shorter = (row.containerWidth - row.gap * (row.count - 2)) / (row.rowRatio - row.lastRatio)
+	return shorter <= row.target * 1.3 && shorter - row.target < row.target - row.fillHeight ? shorter : null
+}
+
 function safeRatio(value: number): number {
 	return Number.isFinite(value) ? Math.min(2.5, Math.max(0.5, value)) : 4 / 3
 }
@@ -105,9 +125,14 @@ export function calculateMediaLayout(input: MediaLayoutInput): { positions: Medi
 	for (let index = 0; index < ratios.length; index++) {
 		rowRatio += ratios[index]
 		const count = index - rowStart + 1
-		const fillHeight = (containerWidth - input.gap * (count - 1)) / rowRatio
+		let fillHeight = (containerWidth - input.gap * (count - 1)) / rowRatio
+		if (fillHeight > input.targetRowHeight && index < ratios.length - 1) continue
+		const shorterHeight = earlierRowEnd({ containerWidth, gap: input.gap, target: input.targetRowHeight, count, rowRatio, lastRatio: ratios[index], fillHeight })
+		if (shorterHeight !== null) {
+			index--
+			fillHeight = shorterHeight
+		}
 		const finalRow = index === ratios.length - 1
-		if (fillHeight > input.targetRowHeight && !finalRow) continue
 
 		let height = fillHeight
 		if (finalRow && fillHeight > input.targetRowHeight) {

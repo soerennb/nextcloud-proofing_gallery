@@ -30,7 +30,7 @@ const emit = defineEmits<{
 	zoom: [direction: number]
 	feedback: []
 	info: []
-	more: []
+	more: [event: Event]
 }>()
 
 let closeTouch: Touch | null = null
@@ -95,7 +95,7 @@ function finishCloseTouch(event: TouchEvent) {
 					:aria-label="t('proofing_gallery', 'Download')">
 					<IonIcon slot="icon-only" :icon="downloadOutline" aria-hidden="true" />
 				</IonButton>
-				<IonButton :aria-label="t('proofing_gallery', 'More options')" @click="emit('more')">
+				<IonButton :aria-label="t('proofing_gallery', 'More options')" @click="emit('more', $event)">
 					<IonIcon slot="icon-only" :icon="ellipsisHorizontal" aria-hidden="true" />
 				</IonButton>
 			</IonButtons>

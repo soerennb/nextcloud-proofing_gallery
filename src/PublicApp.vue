@@ -194,7 +194,7 @@ const emptyState = computed(() => publicEmptyState({ event: deliveryMode.value =
 const galleryControls = usePublicGalleryControls({ total, currentPage, visiblePageCount, mobileViewport, activePanel, scope, sortOverride, settings, galleryEmpty, downloadScope, selectedIds, savingSelection, effectiveTheme, eventAlbumRoot })
 const { tileGap, tileMinWidth, targetRowHeight, gridPlaceholderStyle } = usePublicGridGeometry({ settings, mobile: mobileViewport, width: viewportWidth, items: gridItems, layout: gridLayout, resolved: virtualGridResolved, ratio: itemRatio })
 const leadPhotoId = computed(() => mediaItems.value[0]?.id)
-const galleryHeader = useTemplateRef<{ openAppearance(): void }>('galleryHeader')
+const galleryHeader = useTemplateRef<{ openAppearance(): void }>('galleryHeader'), menuEvent = shallowRef<Event | null>(null)
 
 // The gallery prop is immutable on the public page; the design preview
 // iframe mutates it to stream unsaved settings changes into the app.
@@ -386,7 +386,7 @@ function closeLightbox() {
 				@toggle-search="searchOpen = !searchOpen"
 				@download="selectionMode && selectedIds.length ? startDownload(selectionUrl('download/selection')) : setPanel('download')"
 				@compare="openSelectionCompare"
-				@more="setPanel('menu')"
+				@more="menuEvent = $event; setPanel('menu')"
 				@pages="setPanel('pages')"
 				@navigate="navigateToPage"
 				@collaboration="collaborationSheetOpen = true"
@@ -447,6 +447,7 @@ function closeLightbox() {
 							v-model:download-preset="downloadPreset"
 							v-model:download-watermark="downloadWatermark"
 							v-bind="galleryControls"
+							:menu-event="menuEvent"
 							:hide-chrome="activeIndex !== null || compareOpen"
 							@apply="applyView"
 							@sort-change="changeSort"

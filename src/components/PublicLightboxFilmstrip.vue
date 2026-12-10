@@ -15,7 +15,7 @@ const props = defineProps<{
 const emit = defineEmits<{ select: [index: number] }>()
 const root = ref<HTMLElement | null>(null)
 const horizontal = computed(() => props.placement === 'bottom')
-const itemSize = computed(() => horizontal.value ? 82 : 76)
+const itemSize = computed(() => horizontal.value ? 90 : 76)
 const virtualizer = useVirtualizer<HTMLElement, HTMLElement>(computed(() => ({
 	count: props.items.length,
 	getScrollElement: () => root.value,
@@ -73,23 +73,29 @@ onMounted(() => requestAnimationFrame(() => centerActive()))
 	position: absolute;
 	z-index: 5;
 	inset: auto max(72px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(72px, env(safe-area-inset-left));
-	height: 82px;
+	height: 92px;
 	overflow-x: auto;
 	overflow-y: hidden;
 	padding: 4px;
 	border: 1px solid rgb(255 255 255 / 10%);
 	border-radius: 14px;
-	background: rgb(28 28 30 / 94%);
+	background: rgb(28 26 23 / 94%);
 	box-shadow: 0 10px 32px rgb(0 0 0 / 34%);
 	scrollbar-width: none;
 	overscroll-behavior-x: contain;
 	pointer-events: auto;
 }
 
+/* A short gallery's strip hugs its thumbnails instead of stretching an empty box across the viewer. */
+.public-filmstrip--bottom { width: max-content; max-width: 100%; margin-inline: auto; box-sizing: border-box; }
+
 .public-filmstrip--side {
 	inset: 76px max(12px, env(safe-area-inset-right)) 12px auto;
+	box-sizing: border-box;
 	width: 76px;
-	height: auto;
+	height: max-content;
+	max-height: calc(100% - 88px);
+	margin-block: 0 auto;
 	overflow-x: hidden;
 	overflow-y: auto;
 }

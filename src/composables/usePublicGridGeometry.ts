@@ -14,8 +14,8 @@ export function usePublicGridGeometry(options: {
 	ratio(item: MediaItem): number
 }) {
 	const tileGap = computed(() => (options.mobile.value ? { wide: 6, tight: 1, normal: 2 } : { wide: 12, tight: 2, normal: 5 })[options.settings.value.presentation.tileGap])
-	const tileMinWidth = computed(() => (options.mobile.value ? { large: 156, small: 88, medium: 112 } : { large: 300, small: 150, medium: 190 })[options.settings.value.presentation.tileSize])
-	const targetRowHeight = computed(() => (options.mobile.value ? { large: 174, small: 104, medium: 132 } : { large: 300, small: 170, medium: 230 })[options.settings.value.presentation.tileSize])
+	const tileMinWidth = computed(() => (options.mobile.value ? { large: 180, small: 110, medium: 150 } : { large: 300, small: 150, medium: 190 })[options.settings.value.presentation.tileSize])
+	const targetRowHeight = computed(() => (options.mobile.value ? { large: 210, small: 132, medium: 168 } : { large: 300, small: 170, medium: 230 })[options.settings.value.presentation.tileSize])
 	const gridPlaceholderStyle = computed(() => {
 		if (options.resolved.value) return undefined
 		const padding = Math.max(8, Math.min(options.width.value * 0.02, 28)) * 2

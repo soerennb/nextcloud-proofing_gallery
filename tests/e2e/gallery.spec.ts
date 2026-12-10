@@ -1059,7 +1059,7 @@ test('large mobile masonry stays reachable and responds to a touch swipe', async
 	await desktopPage.getByRole('button', { name: 'Next photo', exact: true }).click()
 	const linkedViewer = desktopPage.getByRole('dialog', { name: secondName, exact: true })
 	await linkedViewer.getByRole('button', { name: 'More options', exact: true }).click()
-	const viewerMenu = desktopPage.locator('ion-action-sheet.lightbox-action-sheet')
+	const viewerMenu = desktopPage.locator('ion-popover.lightbox-action-sheet')
 	await expect(viewerMenu).toBeVisible()
 	await desktopPage.keyboard.press('ArrowRight')
 	await expect(linkedViewer).toBeVisible()

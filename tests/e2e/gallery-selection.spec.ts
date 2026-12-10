@@ -39,7 +39,7 @@ for (const { width, layout } of [
 		await page.addStyleTag({ content: `.media-grid .media-tile__open img { filter: brightness(0)${mobile ? '' : ' invert(1)'} !important; }` })
 		await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
 		await page.getByRole('button', { name: 'More options', exact: true }).click()
-		await page.locator('ion-action-sheet').getByRole('button', { name: 'Select photos', exact: true }).click()
+		await page.locator('.gallery-action-sheet').getByRole('button', { name: 'Select photos', exact: true }).click()
 
 		const tile = page.locator('.media-tile:not(.media-tile--folder)').first()
 		const select = tile.getByRole('checkbox')

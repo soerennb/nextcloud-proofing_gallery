@@ -9,7 +9,7 @@ export interface ScreenPoint {
 	y: number
 }
 
-export type AnnotationThreadPanelPlacement = 'left' | 'right' | 'center'
+export type AnnotationThreadPanelPlacement = 'left' | 'right' | 'center' | 'dock'
 
 export interface AnnotationThreadPanelLayout {
 	placement: AnnotationThreadPanelPlacement
@@ -17,6 +17,9 @@ export interface AnnotationThreadPanelLayout {
 	modalTop: number
 	modalHeight: number
 }
+
+export const LIGHTBOX_PANEL_WIDTH = 380
+export const LIGHTBOX_PANEL_DOCK_MIN_WIDTH = 760
 
 function annotationPointIsOnScreen(point: ScreenPoint | null, viewportWidth: number, viewportHeight: number): point is ScreenPoint {
 	return point !== null
@@ -41,6 +44,8 @@ export function annotationThreadPanelLayout({
 	const bottomReserve = filmstripBottom ? (viewportWidth <= 760 ? 154 : 108) : 16
 	const panelHeight = Math.max(0, Math.min(680, viewportHeight - topEdge - bottomReserve))
 	const centered = { placement: 'center' as const, modalLeft: 0, modalTop: 0, modalHeight: panelHeight }
+	// Wide screens dock feedback as a side panel; the photograph shrinks beside it.
+	if (viewportWidth > LIGHTBOX_PANEL_DOCK_MIN_WIDTH) return { placement: 'dock', modalLeft: viewportWidth - LIGHTBOX_PANEL_WIDTH, modalTop: 0, modalHeight: viewportHeight }
 	if (viewportWidth <= 520 || !annotationPointIsOnScreen(annotationPoint, viewportWidth, viewportHeight)) return centered
 
 	const panelWidth = Math.min(400, Math.max(0, viewportWidth - 32))

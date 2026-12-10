@@ -128,7 +128,7 @@ test('event delivery exposes shared and assigned folders but rejects siblings', 
 	await expect(page.locator('.event-album').filter({ hasText: 'Allgemein' })).toContainText(/1 (photo|Foto)/)
 	await expect(page.locator('.event-album').filter({ hasText: 'Anna' })).toContainText(/1 (photo|Foto)/)
 	await page.getByRole('button', { name: /More options|Weitere Optionen/ }).click()
-	await page.locator('ion-action-sheet.gallery-action-sheet button').filter({ hasText: /^(Appearance|Erscheinungsbild)$/ }).click()
+	await page.locator('ion-popover.gallery-action-sheet').getByRole('button', { name: /^(Appearance|Erscheinungsbild)$/ }).click()
 	await page.locator('.public-appearance-list ion-item').filter({ hasText: /^(Dark|Dunkel)$/ }).click()
 	await expect(page.locator('body')).toHaveAttribute('data-proofing-public-theme', 'dark')
 	await page.reload()

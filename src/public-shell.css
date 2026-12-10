@@ -261,3 +261,35 @@ body.proofing-gallery-public-page .proofing-public-overlay :is(input:not([type='
 	outline: 2px solid color-mix(in srgb, var(--proofing-public-accent, #e85d4a) 40%, transparent);
 	outline-offset: 1px;
 }
+
+/* Desktop menus open as a popover at their trigger; the page stays undimmed. */
+body.proofing-gallery-public-page ion-popover.proofing-public-overlay { --backdrop-opacity: 0; }
+
+body.proofing-gallery-public-page ion-popover.public-action-popover { --width: 280px; }
+
+ion-popover.public-action-popover ion-list { padding: 6px; background: var(--proofing-overlay-surface); }
+
+ion-popover.public-action-popover ion-list-header { min-height: 0; padding: 8px 10px 6px; }
+
+ion-popover.public-action-popover ion-list-header ion-label { display: grid; gap: 2px; margin: 0; }
+
+ion-popover.public-action-popover ion-list-header strong { overflow: hidden; font-size: 13px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+
+ion-popover.public-action-popover ion-list-header small { color: var(--proofing-overlay-muted); font-size: 12px; }
+
+ion-popover.public-action-popover ion-item { --min-height: 42px; --padding-start: 10px; --inner-padding-end: 10px; --background-hover: var(--proofing-overlay-hover); --background-hover-opacity: 1; border-radius: 9px; font-size: 14px; }
+
+ion-popover.public-action-popover ion-item ion-icon { margin-inline-end: 12px; color: var(--proofing-overlay-muted); font-size: 19px; }
+
+/* The lightbox is always dark, whatever the gallery theme. */
+body.proofing-gallery-public-page ion-popover.public-action-popover--dark {
+	--proofing-overlay-surface: #1c1a17;
+	--proofing-overlay-hover: #393633;
+	--proofing-overlay-text: #f7f5f1;
+	--proofing-overlay-muted: #aea9a1;
+	--proofing-overlay-border: rgb(255 255 255 / 17%);
+	--ion-item-background: #1c1a17;
+	--ion-text-color: #f7f5f1;
+	--color: #f7f5f1;
+	z-index: 100160;
+}

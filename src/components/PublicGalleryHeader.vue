@@ -53,7 +53,7 @@ const emit = defineEmits<{
 	'toggle-search': []
 	download: []
 	compare: []
-	more: []
+	more: [event: Event]
 	navigate: [page: number]
 	pages: []
 	collaboration: []
@@ -93,7 +93,7 @@ defineExpose({ openAppearance })
 					@click="emit('download')">
 					<IonIcon slot="icon-only" aria-hidden="true" :icon="downloadOutline" />
 				</IonButton>
-				<IonButton :aria-label="t('proofing_gallery', 'More options')" @click="emit('more')">
+				<IonButton :aria-label="t('proofing_gallery', 'More options')" @click="emit('more', $event)">
 					<IonIcon slot="icon-only" aria-hidden="true" :icon="ellipsisHorizontal" />
 				</IonButton>
 			</IonButtons>
@@ -144,7 +144,7 @@ defineExpose({ openAppearance })
 						headless
 						:configured-theme="configuredTheme"
 						:effective-theme="effectiveTheme" />
-					<IonButton ref="moreButton" :aria-label="t('proofing_gallery', 'More options')" @click="emit('more')">
+					<IonButton ref="moreButton" :aria-label="t('proofing_gallery', 'More options')" @click="emit('more', $event)">
 						<IonIcon slot="icon-only" aria-hidden="true" :icon="ellipsisHorizontal" />
 					</IonButton>
 				</IonButtons>

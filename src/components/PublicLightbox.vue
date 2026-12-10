@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { readBrowserStorage, safelyStore } from '../domain/publicGalleryPreferences.ts'
 /* eslint-disable vue/no-deprecated-slot-attribute -- Ionic Vue maps Web Component slots through the slot attribute. */
-import { IonActionSheet, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonModal, IonTitle, IonToolbar } from '@ionic/vue'
+import { IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonModal, IonTitle, IonToolbar } from '@ionic/vue'
 import { t } from '@nextcloud/l10n'
 import { chevronBackOutline, chevronForwardOutline, closeOutline, heart, heartOutline } from 'ionicons/icons'
 import { useReducedMotion } from 'motion-v'
@@ -17,12 +17,12 @@ import { usePublicLightboxChrome } from '../composables/usePublicLightboxChrome.
 import { usePublicLightboxLayout } from '../composables/usePublicLightboxLayout.ts'
 import { usePublicLightboxPlayback } from '../composables/usePublicLightboxPlayback.ts'
 import { usePublicLightboxLiveMedia } from '../composables/usePublicLightboxLiveMedia.ts'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
 
 import { usePublicLightboxAnnotations } from '../composables/usePublicLightboxAnnotations.ts'
 import { usePublicLightboxZoomSurface } from '../composables/usePublicLightboxZoomSurface.ts'
 import type { GallerySettings } from '../domain/gallerySettings.ts'
-import { annotationNumbersByComment, annotationScreenPoint, annotationThreadPanelLayout, commentsForAnnotationThread, findSelectedAnnotationComment, hasReadyPublicMetadata, resolvedFilmstripPlacement, shouldAutoHideLightboxChrome } from '../domain/lightboxReview.ts'
+import { annotationNumbersByComment, annotationScreenPoint, annotationThreadPanelLayout, commentsForAnnotationThread, findSelectedAnnotationComment, hasReadyPublicMetadata, LIGHTBOX_PANEL_DOCK_MIN_WIDTH, LIGHTBOX_PANEL_WIDTH, resolvedFilmstripPlacement, shouldAutoHideLightboxChrome } from '../domain/lightboxReview.ts'
 import type { CollaborationState, MediaItem } from '../publicTypes.ts'
 import PublicLightboxAnnotations from './PublicLightboxAnnotations.vue'
 import PublicLightboxComments from './PublicLightboxComments.vue'
@@ -33,6 +33,7 @@ import PublicLightboxGeneralFeedback from './PublicLightboxGeneralFeedback.vue'
 import PublicLightboxHeader from './PublicLightboxHeader.vue'
 import PublicLightboxMetadata from './PublicLightboxMetadata.vue'
 import PublicLightboxShortcuts from './PublicLightboxShortcuts.vue'
+import PublicActionMenu from './PublicActionMenu.vue'
 import { usePublicLightboxNavigation } from '../composables/usePublicLightboxNavigation.ts'
 import { usePublicLightboxDecisions } from '../composables/usePublicLightboxDecisions.ts'
 import type { PublicLightboxSelection } from '../composables/usePublicLightboxDecisions.ts'
@@ -69,7 +70,7 @@ const activeGuestRating = computed(() => props.collaboration?.ratings?.find(valu
 	?? { rating: 0, pick: 'none' as const })
 
 const shell = ref<HTMLElement | null>(null), feedbackOpen = ref(false), metadataOpen = ref(props.previewScene === 'metadata'), shortcutsOpen = ref(false), actionMenuOpen = ref(false)
-const touchHint = ref(false)
+const touchHint = ref(false), actionMenuEvent = shallowRef<Event | null>(null)
 const overlayOpen = computed(() => actionMenuOpen.value || feedbackOpen.value || metadataOpen.value || shortcutsOpen.value)
 const filmstripSessionKey = `proofing-gallery-filmstrip:${window.location.pathname}`
 const guestFilmstripHidden = ref(!props.previewScene && readBrowserStorage('session', filmstripSessionKey) === 'hidden')
@@ -96,6 +97,8 @@ const { chromeHidden, wakeChrome, toggleChrome, showChrome, setZoomFocus } = use
 })
 const { bindings: decisionBindings, reservedHeight, offered: decisionsOffered, toggleLike, setColor, setGuestRating } = usePublicLightboxDecisions({ settings: () => props.settings, collaboration: () => props.collaboration, selection: () => props.selection, item: activeItem, rating: () => activeGuestRating.value, mutate: props.mutate, compact: compactLayout, hidden: chromeHidden, filmstrip: () => filmstripPlacement.value }), decisions = useTemplateRef<InstanceType<typeof PublicLightboxDecisions>>('decisions')
 const hasPublicMetadata = computed(() => hasReadyPublicMetadata(activeItem.value?.metadata))
+const panelDocked = computed(() => !compactLayout.value && viewportWidth.value > LIGHTBOX_PANEL_DOCK_MIN_WIDTH
+	&& (metadataOpen.value || (feedbackOpen.value && props.settings.mode === 'collaboration')))
 const navigationButtons = computed(() => [
 	{ position: 'previous', text: t('proofing_gallery', 'Previous photo'), icon: chevronBackOutline, disabled: !canStepPrevious.value, handler: () => step(-1) },
 	{ position: 'next', text: t('proofing_gallery', 'Next photo'), icon: chevronForwardOutline, disabled: !canStepNext.value, handler: () => step(1) },
@@ -281,14 +284,14 @@ onMounted(async () => {
 	if (unmounting || !shell.value) return
 	pswp = new PhotoSwipeConstructor({
 		...lightboxPhotoSwipeOptions(motionPreset.value, () => compactLayout.value
-			? compactPadding()
+			// On phones feedback opens as a half-height sheet; the photograph stays visible above it.
+			? { ...compactPadding(), ...(feedbackOpen.value ? { bottom: Math.round(window.innerHeight * 0.56) + 8 } : {}) }
 			: {
 					top: 64,
-					bottom: (filmstripPlacement.value === 'bottom' ? 108 : 18) + reservedHeight.value,
+					bottom: (filmstripPlacement.value === 'bottom' ? 114 : 18) + reservedHeight.value,
 					left: window.innerWidth <= 640 ? 8 : 72,
-					right: window.innerWidth > 760 && metadataOpen.value
-						? 392
-						: filmstripPlacement.value === 'side' ? 104 : window.innerWidth <= 640 ? 8 : 72,
+					right: (panelDocked.value ? LIGHTBOX_PANEL_WIDTH + 12 : 0)
+						+ (filmstripPlacement.value === 'side' ? 104 : panelDocked.value ? 0 : window.innerWidth <= 640 ? 8 : 72),
 				}),
 		dataSource: props.mediaItems.map(toSlideData),
 		index: activeIndex.value,
@@ -312,7 +315,7 @@ onBeforeUnmount(() => {
 	previouslyFocused?.focus()
 })
 
-watch(feedbackOpen, wakeChrome)
+watch(feedbackOpen, () => { wakeChrome(); nextTick(() => pswp?.updateSize(true)) })
 watch(metadataOpen, () => { wakeChrome(); nextTick(() => pswp?.updateSize(true)) })
 watch(shortcutsOpen, wakeChrome)
 watch(actionMenuOpen, wakeChrome)
@@ -391,7 +394,7 @@ function onKeydown(event: KeyboardEvent) {
 	<div v-if="activeItem"
 		ref="shell"
 		class="lightbox-shell"
-		:class="{ 'lightbox-shell--compact': compactLayout, 'lightbox-shell--motion-off': motionPreset === 'off', 'lightbox-shell--chrome-hidden': chromeHidden, 'lightbox-shell--filmstrip-side': filmstripPlacement === 'side', 'lightbox-shell--annotatable': canAnnotate }"
+		:class="{ 'lightbox-shell--compact': compactLayout, 'lightbox-shell--motion-off': motionPreset === 'off', 'lightbox-shell--chrome-hidden': chromeHidden, 'lightbox-shell--filmstrip-side': filmstripPlacement === 'side', 'lightbox-shell--annotatable': canAnnotate, 'lightbox-shell--panel-docked': panelDocked }"
 		role="dialog"
 		aria-modal="true"
 		:aria-label="activeItem.name"
@@ -413,7 +416,7 @@ function onKeydown(event: KeyboardEvent) {
 			@zoom="zoom"
 			@feedback="openFeedback"
 			@info="metadataOpen = true; feedbackOpen = false"
-			@more="actionMenuOpen = true" />
+			@more="actionMenuEvent = $event; actionMenuOpen = true" />
 		<div v-if="slideshow && !slideshowSuspended"
 			:key="slideshowCycle"
 			class="lightbox-slideshow-progress"
@@ -421,13 +424,15 @@ function onKeydown(event: KeyboardEvent) {
 			aria-hidden="true">
 			<i />
 		</div>
-		<IonActionSheet
-			:is-open="actionMenuOpen"
+		<PublicActionMenu :open="actionMenuOpen"
+			:event="actionMenuEvent"
+			:sheet="compactLayout"
+			dark
 			:css-class="['proofing-public-overlay', 'lightbox-action-sheet']"
 			:header="activeItem.name"
 			:sub-header="`${displayPosition} / ${displayCount ?? '…'}`"
 			:buttons="actionSheetButtons"
-			@did-dismiss="actionMenuOpen = false" />
+			@dismiss="actionMenuOpen = false" />
 		<button v-if="chromeHidden"
 			type="button"
 			class="lightbox-chrome-handle"
@@ -499,7 +504,10 @@ function onKeydown(event: KeyboardEvent) {
 			:decisions="decisionsOffered"
 			:interval="settings.presentation?.slideshowInterval ?? 5"
 			@close="shortcutsOpen = false" />
-		<PublicLightboxMetadata :open="metadataOpen" :item="activeItem" @close="metadataOpen = false" />
+		<PublicLightboxMetadata :open="metadataOpen"
+			:item="activeItem"
+			:docked="panelDocked"
+			@close="metadataOpen = false" />
 		<IonModal :is-open="settings.mode === 'collaboration' && feedbackOpen"
 			:data-presented="feedbackModal.presented.value"
 			:animated="false"
