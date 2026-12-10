@@ -485,10 +485,14 @@
 	margin: 0 0 8px;
 	color: var(--gallery-text);
 	font-size: 24px;
+	text-wrap: balance;
 }
 
 .public-gallery__message p {
+	max-width: 46ch;
+	margin-inline: auto;
 	color: var(--gallery-muted);
+	text-wrap: pretty;
 }
 
 .public-gallery__message button,

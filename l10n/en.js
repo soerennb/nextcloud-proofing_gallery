@@ -464,6 +464,7 @@ OC.L10N.register("proofing_gallery", {
   "Clear search and filters": "Clear search and filters",
   "Clear selection": "Clear selection",
   "Click the image anywhere to add a point comment.": "Click the image anywhere to add a point comment.",
+  "Click the photos you love": "Click the photos you love",
   "Client active {time}": "Client active {time}",
   "Client average": "Client average",
   "Client comments": "Client comments",

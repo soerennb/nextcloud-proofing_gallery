@@ -19,7 +19,8 @@ const options = computed(() => [
 	{ value: 'system' as const, label: t('proofing_gallery', 'System'), note: t('proofing_gallery', 'Follow this device'), icon: contrastOutline },
 	{ value: 'light' as const, label: t('proofing_gallery', 'Light'), note: '', icon: sunnyOutline },
 	{ value: 'dark' as const, label: t('proofing_gallery', 'Dark'), note: '', icon: moonOutline },
-])
+// When the gallery already follows the device, "System" would repeat the default.
+].filter(option => option.value !== 'system' || props.configuredTheme !== 'auto' || preference.value === 'system'))
 
 function show(source: Event) {
 	event.value = source

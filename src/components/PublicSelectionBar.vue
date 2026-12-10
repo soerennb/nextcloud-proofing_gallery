@@ -19,6 +19,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ start: []; save: []; download: [] }>()
 
+const coarsePointer = window.matchMedia?.('(pointer: coarse)').matches ?? false
 const rules = computed(() => props.review.enabled ? props.review.rules : { minimum: 0, maximum: 0 })
 const rangeLabel = computed(() => {
 	const { minimum, maximum } = rules.value
@@ -29,7 +30,7 @@ const rangeLabel = computed(() => {
 	}
 	if (minimum) return n('proofing_gallery', 'Choose at least %n photo', 'Choose at least %n photos', minimum)
 	if (maximum) return n('proofing_gallery', 'Choose up to %n photo', 'Choose up to %n photos', maximum)
-	return t('proofing_gallery', 'Tap the photos you love')
+	return coarsePointer ? t('proofing_gallery', 'Tap the photos you love') : t('proofing_gallery', 'Click the photos you love')
 })
 const reviewOpen = computed(() => props.review.enabled && (props.review.current?.status ?? 'awaiting_feedback') === 'awaiting_feedback')
 const dueLabel = computed(() => {

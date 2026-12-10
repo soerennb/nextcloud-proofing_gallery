@@ -73,6 +73,9 @@ const titleMode = computed(() => galleryTitleMode(props.settings.presentation))
 
 .gallery-opener__meta { display: grid; gap: 6px; padding-block: 10px 14px; }
 
+/* Ionic's note step colour is unset in the dark palette and fell to #666 on black. */
+.gallery-opener__meta ion-note { --color: var(--gallery-muted, var(--ion-color-medium)); }
+
 .gallery-opener__meta p { max-width: 70ch; margin: 0; color: var(--ion-text-color); font-size: 15px; line-height: 1.45; white-space: pre-line; }
 
 .gallery-opener__title--modern { font-family: "Geist Variable", sans-serif; }
