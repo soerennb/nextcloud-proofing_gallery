@@ -132,11 +132,13 @@ function dropSection(targetIndex: number) {
 			</div>
 			<input :value="section.title"
 				maxlength="120"
+				:aria-label="t('proofing_gallery', 'Section title')"
 				:placeholder="t('proofing_gallery', 'Section title')"
 				@input="updateSection(index, { title: ($event.target as HTMLInputElement).value })">
 			<textarea :value="section.body"
 				maxlength="1000"
 				rows="3"
+				:aria-label="t('proofing_gallery', 'Short narrative (optional)')"
 				:placeholder="t('proofing_gallery', 'Short narrative (optional)')"
 				@input="updateSection(index, { body: ($event.target as HTMLTextAreaElement).value })" />
 			<div v-if="section.mediaIds.length" class="story-editor__selected" :aria-label="t('proofing_gallery', 'Selected story photos')">

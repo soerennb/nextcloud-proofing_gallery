@@ -140,7 +140,7 @@ for (const [key, entry] of Object.entries(state.galleries)) {
 	if (expected.sourceStatus) check(key, 'owner', `source reported as ${expected.sourceStatus}`, gallery.source?.state === expected.sourceStatus, `source=${JSON.stringify(gallery.source)}`)
 	if (expected.livePushEnabled) {
 		// Live Push is an instance switch; E2E runs and manual admin changes can turn it off after seeding.
-		const push = await api(`/galleries/${gallery.id}/live-push`)
+		const push = (await api(`/galleries/${gallery.id}/live-push`)).data
 		check(key, 'owner', 'camera uploads ready', push?.connection?.enabled === true, push?.connection?.enabled === false ? 'Live Push is off for the instance: enable it in the admin settings or run the seed again' : JSON.stringify(push?.connection ?? null))
 	}
 	const look = gallery.settings?.presentation ?? {}

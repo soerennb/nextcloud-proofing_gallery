@@ -88,7 +88,9 @@ for (const run of runs) {
 			await page.screenshot({ path: path.join(shotDir, `${tag}-top.jpg`), type: 'jpeg', quality: 60 })
 			const hasGrid = await page.locator('.media-grid').count() > 0
 			const hasPassword = await page.locator('input[type=password]').count() > 0
-			view.screen = hasGrid ? 'gallery' : hasPassword ? 'password' : 'other'
+			// A story layout replaces the grid with authored sections; it is still the gallery screen.
+			const hasStory = await page.locator('[class*="story-gallery__section--"]').count() > 0
+			view.screen = hasGrid || hasStory ? 'gallery' : hasPassword ? 'password' : 'other'
 			view.heading = (await page.locator('h1, h2').first().textContent().catch(() => ''))?.trim().slice(0, 80)
 			if (target.expect !== view.screen && !(target.expect === 'closed' && view.screen === 'other')) add('unexpected-screen', `expected ${target.expect}, got ${view.screen} (HTTP ${view.status}, "${view.heading}")`)
 			if (target.expect === 'closed' && view.status === 200 && view.screen === 'other') add('closed-link-status', `closed link answers HTTP 200 ("${view.heading}")`)
