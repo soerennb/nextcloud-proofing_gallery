@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
+import { appStoreScreenshots } from './lib/appstore-screenshots.mjs'
+
 const root = resolve(import.meta.dirname, '..')
 const infoPath = resolve(root, 'appinfo/info.xml')
 const source = readFileSync(infoPath, 'utf8')
@@ -28,6 +30,6 @@ const updated = source.replace(/<screenshot small-thumbnail="([^"]+)">([^<]+)<\/
 	pairs++
 	return `<screenshot small-thumbnail="${publish(thumbnailName, thumbnail)}">${publish(imageName, image)}</screenshot>`
 })
-if (pairs !== 6) throw new Error('Expected the six reviewed screenshot pairs')
+if (pairs !== appStoreScreenshots.length) throw new Error(`Expected the ${appStoreScreenshots.length} reviewed screenshot pairs, found ${pairs}`)
 if (updated !== source) writeFileSync(infoPath, updated)
 console.log(`Versioned ${pairs} screenshot pairs without changing legacy assets.`)

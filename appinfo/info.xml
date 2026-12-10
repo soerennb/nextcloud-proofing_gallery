@@ -117,12 +117,14 @@ ein öffentlicher Link nur erlauben kann, was alle geltenden Regeln zulassen.
 		<admin>https://soerennb.github.io/nextcloud-proofing_gallery/en/admin-guide/</admin>
 		<developer>https://soerennb.github.io/nextcloud-proofing_gallery/en/development/</developer>
 	</documentation>
-	<screenshot small-thumbnail="https://soerennb.github.io/nextcloud-proofing_gallery/screenshots/a7cea91f0cd5-owner-dashboard-desktop-small.png">https://soerennb.github.io/nextcloud-proofing_gallery/screenshots/a7cea91f0cd5-owner-dashboard-desktop.png</screenshot>
-	<screenshot small-thumbnail="https://soerennb.github.io/nextcloud-proofing_gallery/screenshots/1d93c30370e6-public-showcase-desktop-small.png">https://soerennb.github.io/nextcloud-proofing_gallery/screenshots/1d93c30370e6-public-showcase-desktop.png</screenshot>
-	<screenshot small-thumbnail="https://soerennb.github.io/nextcloud-proofing_gallery/screenshots/db7b1fbee446-public-collaboration-desktop-small.png">https://soerennb.github.io/nextcloud-proofing_gallery/screenshots/db7b1fbee446-public-collaboration-desktop.png</screenshot>
-	<screenshot small-thumbnail="https://soerennb.github.io/nextcloud-proofing_gallery/screenshots/fb0e7a25af0f-public-event-albums-desktop-small.png">https://soerennb.github.io/nextcloud-proofing_gallery/screenshots/fb0e7a25af0f-public-event-albums-desktop.png</screenshot>
-	<screenshot small-thumbnail="https://soerennb.github.io/nextcloud-proofing_gallery/screenshots/18c7026aac0c-event-release-desktop-small.png">https://soerennb.github.io/nextcloud-proofing_gallery/screenshots/18c7026aac0c-event-release-desktop.png</screenshot>
-	<screenshot small-thumbnail="https://soerennb.github.io/nextcloud-proofing_gallery/screenshots/967b52d033fd-public-showcase-mobile-small.png">https://soerennb.github.io/nextcloud-proofing_gallery/screenshots/967b52d033fd-public-showcase-mobile.png</screenshot>
+	<screenshot small-thumbnail="https://soerennb.github.io/nextcloud-proofing_gallery/screenshots/64cdf18894e1-owner-dashboard-desktop-small.png">https://soerennb.github.io/nextcloud-proofing_gallery/screenshots/64cdf18894e1-owner-dashboard-desktop.png</screenshot>
+	<screenshot small-thumbnail="https://soerennb.github.io/nextcloud-proofing_gallery/screenshots/75713f6563a6-public-showcase-desktop-small.png">https://soerennb.github.io/nextcloud-proofing_gallery/screenshots/75713f6563a6-public-showcase-desktop.png</screenshot>
+	<screenshot small-thumbnail="https://soerennb.github.io/nextcloud-proofing_gallery/screenshots/7d5f20293350-public-collaboration-desktop-small.png">https://soerennb.github.io/nextcloud-proofing_gallery/screenshots/7d5f20293350-public-collaboration-desktop.png</screenshot>
+	<screenshot small-thumbnail="https://soerennb.github.io/nextcloud-proofing_gallery/screenshots/202a3b9c03d3-public-event-albums-desktop-small.png">https://soerennb.github.io/nextcloud-proofing_gallery/screenshots/202a3b9c03d3-public-event-albums-desktop.png</screenshot>
+	<screenshot small-thumbnail="https://soerennb.github.io/nextcloud-proofing_gallery/screenshots/02b8b6b5b14a-event-release-desktop-small.png">https://soerennb.github.io/nextcloud-proofing_gallery/screenshots/02b8b6b5b14a-event-release-desktop.png</screenshot>
+	<screenshot small-thumbnail="https://soerennb.github.io/nextcloud-proofing_gallery/screenshots/c54a53687d60-public-compact-mobile-small.png">https://soerennb.github.io/nextcloud-proofing_gallery/screenshots/c54a53687d60-public-compact-mobile.png</screenshot>
+	<screenshot small-thumbnail="https://soerennb.github.io/nextcloud-proofing_gallery/screenshots/164facd08ad2-public-centered-mobile-small.png">https://soerennb.github.io/nextcloud-proofing_gallery/screenshots/164facd08ad2-public-centered-mobile.png</screenshot>
+	<screenshot small-thumbnail="https://soerennb.github.io/nextcloud-proofing_gallery/screenshots/dc7193c7182c-public-minimal-mobile-small.png">https://soerennb.github.io/nextcloud-proofing_gallery/screenshots/dc7193c7182c-public-minimal-mobile.png</screenshot>
 	<dependencies>
 		<php min-version="8.2.36" max-version="8.6"/>
 		<database>sqlite</database>
