@@ -9,6 +9,9 @@
 - a working Nextcloud background-job runner
 - configured Nextcloud mail transport for invitations and subscribed event
   notifications
+- a distributed memory cache (`memcache.distributed`, Redis recommended) on any
+  instance that serves public galleries; see
+  [Caching and web server logs](#caching-and-web-server-logs)
 
 ## Install and upgrade
 
@@ -138,6 +141,29 @@ Pull requests run a bounded scale smoke with 20 galleries and 100 media rows.
 The scheduled `Scaling` workflow exercises 250 galleries and 1,000 media rows.
 Tune these fixtures with `E2E_SCALE_GALLERIES` and `E2E_SCALE_IMAGES`; never use
 client material for a load fixture.
+
+### Caching and web server logs
+
+Public galleries cache the folder order of their media in Nextcloud's
+distributed cache. Without `memcache.distributed` every PHP worker rebuilds that
+state on each request: in the 2026-11 load test a cached gallery page took 495
+SQL queries and an uncached one 6,212. Configure Redis (or another distributed
+backend) for `memcache.distributed` and `memcache.locking`; APCu alone is local
+to one worker and does not share the order cache.
+
+Every preview, thumbnail, and download of a public gallery is a separate HTTP
+request, so the web server's access log grows with each guest who scrolls. An
+event with a few hundred guests can write several hundred thousand lines a day.
+These logs belong to the web server, not to the app:
+
+- keep access logging at the default level; do not log request bodies or
+  `Cookie`/`Authorization` headers, which can carry guest session data
+- rotate daily or by size (logrotate `daily`, `compress`, `maxsize`) and keep
+  only as many days as your privacy policy allows; share tokens appear in the
+  request paths
+- if image requests drown out other traffic, log
+  `/apps/proofing_gallery/public/` paths to a separate file or sample them,
+  rather than turning access logging off
 
 ### Controlled deletion and Nextcloud retention
 
