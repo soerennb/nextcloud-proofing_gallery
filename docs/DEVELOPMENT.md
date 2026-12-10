@@ -206,6 +206,27 @@ cover Nextcloud 33 and 35 with SQLite; the weekly/manual checks cover 33–35 on
 Release installation coverage remains 33–35 on SQLite, MariaDB and PostgreSQL,
 and upgrade checks retain all three database families.
 
+### QA test matrix
+
+For a manual audit, seed one gallery for every type and state on the local
+stack and check it from the owner, team and guest side:
+
+```bash
+node scripts/qa-matrix-seed.mjs            # galleries "QA · …" in admin:/QA-Matrix
+node scripts/qa-matrix-check.mjs           # API, roles, links and database checks
+node scripts/qa-matrix-ui.mjs              # studio views, 1440 and 390 px, light and dark
+node scripts/qa-matrix-public.mjs          # guest views, lightbox and reachability
+```
+
+The seed writes the gallery IDs, link tokens and test accounts to
+`.local/qa-matrix.json`; reports and screenshots also land in `.local/`. Pass
+`--only A5,B1` to the seed, studio or guest script to limit it to selected
+entries. The seed enables guest
+ratings and Live Push on the instance, creates the accounts `qa-editor` and
+`qa-viewer` and a kiosk app password, and changes a few dates directly in the
+database to reach expired and overdue states. The scripts refuse non-loopback
+hosts. Remove the galleries with `node scripts/e2e-cleanup.mjs --ids …`.
+
 ### Browser diagnosis
 
 Use Chrome DevTools/CDP before Playwright for fast JavaScript, DOM, and layout
