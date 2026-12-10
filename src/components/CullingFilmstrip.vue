@@ -4,6 +4,7 @@ import { useVirtualizer } from '@tanstack/vue-virtual'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 
 import CheckIcon from 'vue-material-design-icons/Check.vue'
+import FlagIcon from 'vue-material-design-icons/Flag.vue'
 import PlusIcon from 'vue-material-design-icons/Plus.vue'
 import StarIcon from 'vue-material-design-icons/Star.vue'
 import type { IndexedMediaItem, MediaCull } from '../types.ts'
@@ -46,10 +47,14 @@ function stateFor(fileId: number): MediaCull | undefined {
 }
 
 function focusLabel(item: IndexedMediaItem): string {
-	const rating = stateFor(item.id)?.rating
-	return rating
+	const state = stateFor(item.id)
+	const rating = state?.rating
+	const label = rating
 		? t('proofing_gallery', 'Focus {name}, {rating} stars', { name: item.name, rating })
 		: t('proofing_gallery', 'Focus {name}', { name: item.name })
+	if (state?.pick === 'pick') return t('proofing_gallery', '{label}, picked', { label })
+	if (state?.pick === 'reject') return t('proofing_gallery', '{label}, rejected', { label })
+	return label
 }
 
 watch(() => props.activeId, async activeId => {
@@ -86,6 +91,7 @@ onMounted(() => virtualizer.value.measure())
 					'filmstrip-item--active': activeId === items[virtualItem.index].id,
 					'filmstrip-item--selected': selectedIds.includes(items[virtualItem.index].id),
 					'filmstrip-item--reject': stateFor(items[virtualItem.index].id)?.pick === 'reject',
+					'filmstrip-item--pick': stateFor(items[virtualItem.index].id)?.pick === 'pick',
 				}"
 				:style="horizontal
 					? { width: `${virtualItem.size}px`, transform: `translateX(${virtualItem.start}px)` }
@@ -99,6 +105,10 @@ onMounted(() => virtualizer.value.measure())
 					<ProgressiveImage :src="previewUrl(items[virtualItem.index].id)" :alt="items[virtualItem.index].name" />
 					<span v-if="stateFor(items[virtualItem.index].id)?.rating" class="filmstrip-rating"><StarIcon :size="10" /> {{ stateFor(items[virtualItem.index].id)?.rating }}</span>
 					<i :class="`color-${stateFor(items[virtualItem.index].id)?.color ?? 'none'}`" />
+					<b v-if="stateFor(items[virtualItem.index].id)?.pick === 'pick' || stateFor(items[virtualItem.index].id)?.pick === 'reject'"
+						class="filmstrip-decision"
+						:class="`filmstrip-decision--${stateFor(items[virtualItem.index].id)?.pick}`"
+						aria-hidden="true"><FlagIcon :size="11" /></b>
 				</button>
 				<button
 					type="button"

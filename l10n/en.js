@@ -190,6 +190,8 @@ OC.L10N.register("proofing_gallery", {
   "{count} stalled scans": "{count} stalled scans",
   "{count} unavailable": "{count} unavailable",
   "{count} uploads · {size}": "{count} uploads · {size}",
+  "{label}, picked": "{label}, picked",
+  "{label}, rejected": "{label}, rejected",
   "{minimum}–{maximum} photos": "{minimum}–{maximum} photos",
   "{name} (owner)": "{name} (owner)",
   "{percent}% reviewed": "{percent}% reviewed",

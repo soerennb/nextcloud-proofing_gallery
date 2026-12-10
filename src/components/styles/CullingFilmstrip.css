@@ -47,7 +47,13 @@
 
 .filmstrip-item__focus :deep(.progressive-image img) { object-fit: cover; }
 
-.filmstrip-item--reject .filmstrip-item__focus { opacity: .42; }
+.filmstrip-item--reject .filmstrip-item__focus :deep(.progressive-image) { opacity: .38; filter: grayscale(.6); }
+
+.filmstrip-item--pick .filmstrip-item__focus { border-color: #1eaf73; }
+
+.filmstrip-decision { position: absolute; inset: auto auto 5px 5px; display: grid; width: 20px; height: 20px; place-items: center; border-radius: 4px; background: #1eaf73; color: #071d14; }
+
+.filmstrip-decision--reject { background: #a32039; color: #fff; }
 
 .filmstrip-item--active .filmstrip-item__focus { border-color: #fff; box-shadow: 0 0 0 2px #627dff; }
 
