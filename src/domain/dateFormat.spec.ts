@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 
-vi.mock('@nextcloud/l10n', () => ({ getCanonicalLocale: () => 'en-US' }))
+const nextcloudLocale = vi.hoisted(() => ({ value: 'en-US' }))
+vi.mock('@nextcloud/l10n', () => ({ getCanonicalLocale: () => nextcloudLocale.value }))
 
-import { formatDate, formatDateTime, formatRelative, isOverdue, toDate } from './dateFormat.ts'
+import { dateLocale, formatDate, formatDateTime, formatRelative, isOverdue, toDate } from './dateFormat.ts'
 
 describe('date formatting', () => {
 	it('keeps calendar dates on their local day', () => {
@@ -32,5 +33,13 @@ describe('date formatting', () => {
 		expect(formatRelative(new Date('2026-10-24T10:00:00'), now)).toBe('2 hours ago')
 		expect(formatRelative(new Date('2026-10-23T12:00:00'), now)).toBe('yesterday')
 		expect(formatRelative(new Date('2026-10-01T12:00:00'), now)).toBe('Oct 1, 2026')
+	})
+	it('takes the region from the browser when Nextcloud only knows the language', () => {
+		nextcloudLocale.value = 'en'
+		expect(dateLocale(['en-GB', 'de-DE'])).toBe('en-GB')
+		expect(dateLocale(['de-DE'])).toBe('en')
+		nextcloudLocale.value = 'de-DE'
+		expect(dateLocale(['en-GB'])).toBe('de-DE')
+		nextcloudLocale.value = 'en-US'
 	})
 })

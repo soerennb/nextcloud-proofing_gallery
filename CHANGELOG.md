@@ -36,6 +36,11 @@ enter the token shown once in the camera or gateway.
   client links are a flat list instead of a card within the card, one line
   separates them from Downloads, and a link named "Primary link" shows only
   the pin
+- follow the Studio's Completed phase on the public page: without downloads it
+  says the gallery is complete instead of inviting clients to choose photos
+- show event guests only their own hearts instead of other guests' counts
+- format comment dates like every other date, with the browser's region when
+  Nextcloud only knows the language (no more US dates for British guests)
 - make Live Push uploads work: camera credentials are a single access token
   sent as a Bearer header instead of HTTP Basic credentials
 - hide photos rejected while culling from clients by default, with a switch in

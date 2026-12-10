@@ -3,7 +3,7 @@ import { t } from '@nextcloud/l10n'
 import { formatDate, isOverdue } from './dateFormat.ts'
 import type { PublicReviewState } from '../publicTypes.ts'
 
-export type PublicGalleryStatusTone = 'delivery' | 'due' | 'overdue' | 'sent' | 'changes' | 'approved'
+export type PublicGalleryStatusTone = 'delivery' | 'complete' | 'due' | 'overdue' | 'sent' | 'changes' | 'approved'
 
 export interface PublicGalleryStatus {
 	tone: PublicGalleryStatusTone
@@ -22,9 +22,7 @@ export interface PublicGalleryStatus {
  * @param state.sentAt When this guest last sent a selection (Unix seconds), if at all.
  */
 export function publicGalleryStatus(state: { delivered: boolean; canDownload: boolean; review: PublicReviewState; sentAt: number | null }): PublicGalleryStatus | null {
-	if (state.delivered && state.canDownload) {
-		return { tone: 'delivery', title: t('proofing_gallery', 'Your photos are ready'), text: t('proofing_gallery', 'Download them in full quality whenever you like.') }
-	}
+	if (state.delivered) return deliveredStatus(state.canDownload)
 	const round = state.review.enabled ? state.review.current : null
 	const due = state.review.dueDate
 	if (round?.status === 'approved') {
@@ -43,4 +41,11 @@ export function publicGalleryStatus(state: { delivered: boolean; canDownload: bo
 			: { tone: 'due', title: t('proofing_gallery', 'Please choose by {date}', { date: formatDate(due) }), text: '' }
 	}
 	return null
+}
+
+// A completed gallery offers its downloads; without them it only stops inviting guests to choose.
+function deliveredStatus(canDownload: boolean): PublicGalleryStatus {
+	return canDownload
+		? { tone: 'delivery', title: t('proofing_gallery', 'Your photos are ready'), text: t('proofing_gallery', 'Download them in full quality whenever you like.') }
+		: { tone: 'complete', title: t('proofing_gallery', 'This gallery is complete'), text: t('proofing_gallery', 'Your photographer has finished it. You can still look through your photos.') }
 }
