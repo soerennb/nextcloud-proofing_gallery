@@ -1,6 +1,11 @@
+/* The preview stays whole beside the settings: it never grows past the visible area, so the sticky
+   column neither clips its bottom nor jumps at the end of the page. The gallery inside scrolls on its own. */
 .gallery-preview {
 	position: sticky;
 	top: 68px;
+	display: flex;
+	flex-direction: column;
+	max-height: calc(100dvh - var(--header-height, 50px) - 68px - 16px);
 	overflow: hidden;
 	border: 1px solid var(--studio-line);
 	border-radius: 8px;
@@ -76,13 +81,14 @@
 
 .gallery-preview__viewport {
 	display: flex;
+	flex: 1 1 auto;
 	justify-content: center;
 	height: min(72vh, 860px);
-	min-height: 420px;
+	min-height: 320px;
 	background: var(--studio-surface-high);
 }
 
-.gallery-preview__viewport--phone { width: min(390px, 100%); }
+.gallery-preview__viewport--phone .gallery-preview__frame { width: min(390px, 100%); }
 
 .gallery-preview__frame {
 	display: block;
@@ -90,6 +96,7 @@
 	height: 100%;
 	border: 0;
 	background: var(--studio-surface);
+	overscroll-behavior: contain;
 }
 
 @media (max-width: 960px) {
@@ -100,6 +107,7 @@
 		z-index: 2000;
 		inset: var(--header-height, 50px) 0 0;
 		display: flex;
+		max-height: none;
 		flex-direction: column;
 		overflow: hidden;
 		border: 0;

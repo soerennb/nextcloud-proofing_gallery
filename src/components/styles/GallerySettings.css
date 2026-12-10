@@ -373,7 +373,12 @@
 	grid-template-columns: minmax(300px, 440px) minmax(0, 1fr);
 	align-items: start;
 	gap: 24px;
+	/* The settings column takes over the page's bottom space, so the grid row (and with it the sticky
+	   preview's range) reaches the very end of the page and the preview never shifts at the end. */
+	margin-bottom: -100px;
 }
+
+.design-layout > .design-fields { margin-bottom: 100px; }
 
 .design-fields {
 	max-width: none;
