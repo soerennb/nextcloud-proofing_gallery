@@ -29,6 +29,9 @@ enter the token shown once in the camera or gateway.
 - show client feedback while culling: likes, selections and comments mark the
   filmstrip and the focused photo, and a Client filter narrows the whole
   gallery to chosen or commented photos
+- announce culling toggles and client counters properly: rating, colour and
+  decision buttons report their pressed state in named groups, and the like,
+  selection and comment counts on photo tiles are read with their meaning
 - make Live Push uploads work: camera credentials are a single access token
   sent as a Bearer header instead of HTTP Basic credentials
 - hide photos rejected while culling from clients by default, with a switch in

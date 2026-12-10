@@ -71,7 +71,7 @@ function togglePick(pick: Exclude<CullPick, 'none'>) {
 		</div>
 		<aside class="culling-loupe__controls" :aria-label="t('proofing_gallery', 'Photo controls')">
 			<div><strong>{{ item.name }}</strong><small v-if="item.relativePath && item.relativePath !== item.name">{{ item.relativePath }}</small></div>
-			<div class="culling-navigation" :aria-label="t('proofing_gallery', 'Photo navigation')">
+			<div class="culling-navigation" role="group" :aria-label="t('proofing_gallery', 'Photo navigation')">
 				<button type="button"
 					:disabled="index <= 0"
 					:aria-label="t('proofing_gallery', 'Previous photo')"
@@ -93,9 +93,10 @@ function togglePick(pick: Exclude<CullPick, 'none'>) {
 				<span v-if="client.selections"><CheckIcon :size="14" aria-hidden="true" />{{ n('proofing_gallery', 'In %n selection', 'In %n selections', client.selections) }}</span>
 				<span v-if="client.comments"><CommentIcon :size="14" aria-hidden="true" />{{ n('proofing_gallery', '%n comment', '%n comments', client.comments) }}</span>
 			</p>
-			<div class="rating-buttons" :aria-label="t('proofing_gallery', 'Set rating')">
+			<div class="rating-buttons" role="group" :aria-label="t('proofing_gallery', 'Set rating')">
 				<button type="button"
 					:class="{ active: state.rating === 0 }"
+					:aria-pressed="state.rating === 0"
 					:aria-label="t('proofing_gallery', 'No rating')"
 					@click="emit('mutate', { rating: 0 })">
 					–
@@ -111,7 +112,7 @@ function togglePick(pick: Exclude<CullPick, 'none'>) {
 					<StarOutlineIcon v-else :size="20" />
 				</button>
 			</div>
-			<div class="decision-buttons">
+			<div class="decision-buttons" role="group" :aria-label="t('proofing_gallery', 'Decision')">
 				<button type="button"
 					:class="{ active: state.pick === 'pick' }"
 					:aria-pressed="state.pick === 'pick'"
@@ -127,11 +128,12 @@ function togglePick(pick: Exclude<CullPick, 'none'>) {
 					<FlagRemoveIcon :size="16" /> {{ t('proofing_gallery', 'Reject') }}
 				</button>
 			</div>
-			<div class="color-buttons" :aria-label="t('proofing_gallery', 'Set color label')">
+			<div class="color-buttons" role="group" :aria-label="t('proofing_gallery', 'Set color label')">
 				<button v-for="color in colors"
 					:key="color.value"
 					type="button"
 					:class="[`color-${color.value}`, { active: state.color === color.value }]"
+					:aria-pressed="state.color === color.value"
 					:aria-label="color.label"
 					@click="emit('mutate', { color: color.value })" />
 			</div>
