@@ -78,6 +78,7 @@ final class Application extends App implements IBootstrap {
 		});
 		$context->registerEventListener(GalleryIntegrationEvent::class, \OCA\ProofingGallery\Listener\ActivityPublicationListener::class);
 		$context->registerCapability(Capabilities::class);
+		$context->registerMiddleware(\OCA\ProofingGallery\Middleware\PublicShareUnavailableMiddleware::class, true);
 		$context->registerSearchProvider(GallerySearchProvider::class);
 		$context->registerReferenceProvider(GalleryReferenceProvider::class);
 		$context->registerDashboardWidget(GalleryAttentionWidget::class);
