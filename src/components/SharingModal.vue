@@ -302,14 +302,15 @@ function updateOpen(open: boolean) {
 			<section v-if="!published">
 				<h3>{{ t('proofing_gallery', 'Protection and delivery') }}</h3>
 				<div class="sharing-fields">
-					<NcTextField
-						id="proofing-gallery-share-password"
-						v-model="password"
-						name="password"
-						type="password"
-						autocomplete="new-password"
-						:label="t('proofing_gallery', 'Password (optional)')" />
-					<label class="date-field">
+					<label class="sharing-field">
+						<span>{{ t('proofing_gallery', 'Password (optional)') }}</span>
+						<input id="proofing-gallery-share-password"
+							v-model="password"
+							name="password"
+							type="password"
+							autocomplete="new-password">
+					</label>
+					<label class="sharing-field">
 						<span>{{ t('proofing_gallery', 'Expires on (optional)') }}</span>
 						<input id="proofing-gallery-share-expiry"
 							v-model="expiresAt"
@@ -522,7 +523,7 @@ function updateOpen(open: boolean) {
 	gap: 8px;
 }
 
-.date-field {
+.sharing-field {
 	display: flex;
 	flex-direction: column;
 	gap: 4px;
@@ -530,8 +531,7 @@ function updateOpen(open: boolean) {
 	font-size: 13px;
 }
 
-.date-field input,
-.date-field select {
+.sharing-field input {
 	box-sizing: border-box;
 	width: 100%;
 	min-width: 0;

@@ -448,9 +448,9 @@ function reset() {
 
 .project-summary div:last-child{border:0}
 
-.project-summary dt{color:var(--wizard-muted);font-size:12px}
+.project-summary dt{display:block;width:auto;padding:0;color:var(--wizard-muted);font-size:12px;text-align:start}
 
-.project-summary dd{margin:4px 0 0;font-weight:700}
+.project-summary dd{display:block;width:auto;padding:0;margin:4px 0 0;font-weight:700;text-align:start}
 
 .wizard-step-enter-active,.wizard-step-leave-active{transition:opacity 150ms ease,transform 180ms cubic-bezier(.2,.75,.25,1)}
 
