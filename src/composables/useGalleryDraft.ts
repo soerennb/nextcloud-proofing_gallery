@@ -1,5 +1,6 @@
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
-import { showSuccess } from '@nextcloud/dialogs'
+import { showSuccess, showUndo } from '@nextcloud/dialogs'
+import type { ToastHandle } from '@nextcloud/dialogs'
 import { t } from '@nextcloud/l10n'
 import { canonicalGallerySettings } from '../domain/gallerySettings.ts'
 import { updateGallery } from '../services/galleryApi.ts'
@@ -35,6 +36,34 @@ function revisionConflict(error: unknown): Gallery | null {
 }
 
 /**
+ * Autosave offers one undo per burst of edits: the toast returns the draft to where the burst began.
+ *
+ * @param restore Applies the serialized draft from before the burst.
+ */
+function undoOffer(restore: (base: string) => void) {
+	let toast: ToastHandle | null = null
+	let base: string | null = null
+
+	function close() {
+		toast?.hideToast()
+		toast = null
+		base = null
+	}
+
+	function offer(previous: string) {
+		base ??= previous
+		const current = base
+		toast?.hideToast()
+		toast = showUndo(t('proofing_gallery', 'Changes saved.'), () => { close(); restore(current) }, {
+			timeout: 7000,
+			onRemove: () => { if (base === current) { toast = null; base = null } },
+		})
+	}
+
+	return { offer, close }
+}
+
+/**
  * Owns one gallery's draft, debounce and serialized persistence.
  *
  * @param options Gallery ownership and persistence callbacks.
@@ -43,6 +72,8 @@ export function useGalleryDraft(options: DraftOptions) {
 	let disposed = false
 	const { saving, saveState, saveTimer, serverRevision, conflictGallery, baseline, draft, serializedDraft, dirty } = createDraftState(options.gallery())
 	let savePromise: Promise<boolean> | null = null
+	let undoing = false
+	const undo = undoOffer(base => { undoing = true; Object.assign(draft, JSON.parse(base)); if (!dirty.value) undoing = false })
 
 	watch(serializedDraft, () => {
 		if (!options.gallery().permissions.canEdit) return
@@ -63,10 +94,7 @@ export function useGalleryDraft(options: DraftOptions) {
 	}
 
 	function clearSaveTimer() {
-		if (saveTimer.value !== null) {
-			clearTimeout(saveTimer.value)
-			saveTimer.value = null
-		}
+		if (saveTimer.value !== null) { clearTimeout(saveTimer.value); saveTimer.value = null }
 	}
 
 	function scheduleSave(delay = 650) {
@@ -112,18 +140,19 @@ export function useGalleryDraft(options: DraftOptions) {
 			})
 			if (disposed) return true
 			serverRevision.value = gallery.revision
+			const previous = baseline.value
 			baseline.value = snapshot
+			if (undoing) undoing = false
+			else if (!showConfirmation) undo.offer(previous)
 			options.updated(gallery)
-			if (serializedDraft.value === snapshot) {
-				saveState.value = 'saved'
-			} else {
-				scheduleSave(0)
-			}
+			if (serializedDraft.value === snapshot) saveState.value = 'saved'
+			else scheduleSave(0)
 			if (showConfirmation) showSuccess(t('proofing_gallery', 'Gallery settings saved.'))
 			options.saved()
 			return true
 		} catch (error) {
 			if (disposed) return false
+			undoing = false
 			const current = revisionConflict(error)
 			if (current) {
 				conflictGallery.value = current
@@ -143,6 +172,6 @@ export function useGalleryDraft(options: DraftOptions) {
 		clearSaveTimer()
 		return dirty.value ? save() : true
 	}
-	onBeforeUnmount(() => { disposed = true; clearSaveTimer() })
-	return { draft, dirty, saving, saveState, serverRevision, conflictGallery, resetDraft, scheduleSave, save, flushSave, clearSaveTimer }
+	onBeforeUnmount(() => { disposed = true; clearSaveTimer(); undo.close() })
+	return { draft, dirty, saving, saveState, serverRevision, conflictGallery, resetDraft, scheduleSave, save, flushSave, clearSaveTimer, dismissUndo: undo.close }
 }

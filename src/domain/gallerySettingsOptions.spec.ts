@@ -64,6 +64,10 @@ describe('gallery workspace availability', () => {
 		expect(availableGallerySettingsSections(gallery({ photoBooth: true })).map(item => item.id)).not.toContain('integrations')
 	})
 
+	it('offers integrations for collections so review follow-up has a home', () => {
+		expect(availableGallerySettingsSections(gallery({ sourceType: 'collection' })).map(item => item.id)).toContain('integrations')
+	})
+
 	it('shows review for deliveries only while clients wait for an answer', () => {
 		expect(availableGalleryWorkspaces(gallery({ purpose: 'delivery' })).map(item => item.id)).not.toContain('review')
 		const waiting = gallery({ purpose: 'delivery', attention: { openSelections: 1, uploadsAwaitingReview: 0, submittedReviews: 0, overdueReviews: 0, recentComments: 0, expiringLinks: 0, nextLinkExpiryAt: null, lastClientActivityAt: null, needsAttention: true } })

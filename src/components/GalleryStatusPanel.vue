@@ -122,13 +122,13 @@ async function copyLink() {
 
 .status-panel__header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 
-.status-panel__more { min-height: 32px; margin: 0; padding: 0 4px; border: 0; background: transparent; color: var(--studio-accent, var(--color-primary-element)); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.status-panel__more { min-height: 32px; margin: 0; padding: 0 4px; border: 0; background: transparent; color: var(--studio-accent); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 
 .status-panel__more:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 .status-panel__phase strong { font: var(--studio-type-section); letter-spacing: -.015em; }
 
-.status-panel__phase[data-phase="responded"] { border-color: var(--studio-accent, var(--color-primary-element)); background: color-mix(in srgb, var(--studio-accent, var(--color-primary-element)) 8%, var(--studio-surface, var(--color-main-background))); }
+.status-panel__phase[data-phase="responded"] { border-color: var(--studio-accent); background: color-mix(in srgb, var(--studio-accent) 8%, var(--studio-surface, var(--color-main-background))); }
 
 .status-panel__phase[data-phase="blocked"] { border-color: var(--color-border-error, var(--color-error)); background: color-mix(in srgb, var(--color-error) 6%, var(--studio-surface, var(--color-main-background))); }
 
@@ -146,7 +146,7 @@ async function copyLink() {
 
 .status-panel__tasks { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 
-.status-panel__tasks button { display: flex; justify-content: space-between; width: 100%; min-height: 36px; margin: 0; padding: 6px 10px; border: 0; border-radius: 8px; background: color-mix(in srgb, var(--studio-accent, var(--color-primary-element)) 12%, transparent); color: var(--studio-ink, var(--color-main-text)); font: inherit; font-weight: 650; text-align: start; cursor: pointer; }
+.status-panel__tasks button { display: flex; justify-content: space-between; width: 100%; min-height: 36px; margin: 0; padding: 6px 10px; border: 0; border-radius: 8px; background: color-mix(in srgb, var(--studio-accent) 12%, transparent); color: var(--studio-ink, var(--color-main-text)); font: inherit; font-weight: 650; text-align: start; cursor: pointer; }
 
 .status-panel__tasks li[data-tone="warning"] button { background: var(--color-warning); color: var(--color-warning-text); }
 

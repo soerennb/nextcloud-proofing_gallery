@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import GalleryHelpTopic from './GalleryHelpTopic.vue'
-import { downloadScopeLabels as scopeLabels } from '../domain/downloadScopeLabels.ts'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { n, t } from '@nextcloud/l10n'
 import { missingPublicShare, publicShareError, shareRecoveryMessage } from '../domain/publicShareRecovery.ts'
@@ -10,16 +9,7 @@ import { confirmAction, promptText } from '../services/confirmAction.ts'
 import { pickGalleryFolder } from '../services/galleryFolderPicker.ts'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcModal from '@nextcloud/vue/components/NcModal'
-import ArrowRightIcon from 'vue-material-design-icons/ArrowRight.vue'
-import CalendarClockIcon from 'vue-material-design-icons/CalendarClock.vue'
-import ContentCopyIcon from 'vue-material-design-icons/ContentCopy.vue'
-import DownloadIcon from 'vue-material-design-icons/Download.vue'
-import LockOpenVariantOutlineIcon from 'vue-material-design-icons/LockOpenVariantOutline.vue'
-import LockOutlineIcon from 'vue-material-design-icons/LockOutline.vue'
-import PencilIcon from 'vue-material-design-icons/Pencil.vue'
-import PinIcon from 'vue-material-design-icons/Pin.vue'
-import UploadIcon from 'vue-material-design-icons/Upload.vue'
-import GalleryActionsMenu from './GalleryActionsMenu.vue'
+import PublicLinkRow from './PublicLinkRow.vue'
 import QRCode from 'qrcode'
 import { computed, onMounted, ref, watch } from 'vue'
 import FeedbackPermissionFields from './FeedbackPermissionFields.vue'
@@ -30,7 +20,8 @@ import type { GallerySettings } from '../domain/gallerySettings.ts'
 import type { GalleryReviewArea, GalleryWorkspace } from '../domain/gallerySettingsOptions.ts'
 import { fetchGallery, fetchPublicLinks, fetchShareAudit, makePublicLinkPrimary, requestCustomDomain, revokeCustomDomain, revokePublicLink, savePublicLink } from '../services/galleryApi.ts'
 import type { Gallery, GalleryPublicLink, PublicLinkPolicy, ShareAuditItem } from '../types.ts'
-import { formatDate, formatDateTime, isOverdue } from '../domain/dateFormat.ts'
+import { formatDateTime } from '../domain/dateFormat.ts'
+import { downloadScopeLabels as scopeLabels } from '../domain/downloadScopeLabels.ts'
 import { galleryKindLabels } from '../domain/galleryKind.ts'
 
 const recoveryNeeded = ref(false)
@@ -49,50 +40,22 @@ const saving = ref(false)
 const editingId = ref<number | null | 'new'>(null)
 const qrUrl = ref('')
 const qrData = ref('')
-const downloadScopeLabels = scopeLabels()
 
-function linkState(link: GalleryPublicLink): 'active' | 'expired' | 'missing' | 'suspended' | 'revoked' {
-	if (link.status === 'active' && link.shareMissing) return 'missing'
-	if (link.status === 'active') return link.expired ? 'expired' : 'active'
-	return link.status
-}
-
-function linkStateLabel(link: GalleryPublicLink): string {
-	return {
-		active: t('proofing_gallery', 'Active'),
-		expired: t('proofing_gallery', 'Expired'),
-		missing: t('proofing_gallery', 'Not reachable'),
-		suspended: t('proofing_gallery', 'Suspended'),
-		revoked: t('proofing_gallery', 'Revoked'),
-	}[linkState(link)]
-}
-
-function displayUrl(url: string): string {
-	return url.replace(/^https?:\/\//, '').replace(/\/$/, '')
-}
-
-function customizedAreas(link: GalleryPublicLink): string {
-	const areas = [
-		link.feedbackPolicyMode === 'custom' ? t('proofing_gallery', 'feedback') : null,
-		link.permissionsPolicyMode === 'custom' ? t('proofing_gallery', 'permissions') : null,
-		link.navigationPolicyMode === 'custom' ? t('proofing_gallery', 'navigation') : null,
-	].filter((area): area is string => area !== null)
-	return areas.length === 0
-		? t('proofing_gallery', 'Follows the gallery settings')
-		: t('proofing_gallery', 'Own settings for {areas}', { areas: areas.join(', ') })
-}
+/**
+ * Revoked links and expired secondary links fold away; repairable and primary links stay in view.
+ *
+ * @param link The client link to classify.
+ */
+const isInactive = (link: GalleryPublicLink) => link.status === 'revoked' || (link.expired && !link.primary && !link.shareMissing)
+const currentLinks = computed(() => links.value.filter(link => !isInactive(link)))
+const inactiveLinks = computed(() => links.value.filter(isInactive))
+const inactiveOpen = ref(false)
 const presetLabels: Record<string, string> = {
 	presentation: t('proofing_gallery', 'View only'),
 	selection: galleryKindLabels.selection,
 	proofing: galleryKindLabels.proofing,
 	delivery: galleryKindLabels.delivery,
 	upload: galleryKindLabels.uploads,
-}
-const reviewStatusLabels: Record<string, string> = {
-	awaiting_feedback: t('proofing_gallery', 'Review open'),
-	submitted: t('proofing_gallery', 'Submitted for approval'),
-	changes_requested: t('proofing_gallery', 'Changes requested'),
-	approved: t('proofing_gallery', 'Approved'),
 }
 const draft = ref(createDraft())
 const editingPrimary = computed(() => links.value.some(link => link.id === editingId.value && link.primary))
@@ -327,128 +290,46 @@ onMounted(load)
 				{{ t('proofing_gallery', 'Try again') }}
 			</NcButton>
 		</div>
-		<div v-else class="link-cards">
-			<article v-for="link in links"
-				:key="link.id"
-				:class="{ 'is-revoked': link.status === 'revoked' }"
-				:data-client-link-id="link.id"
-				:aria-label="link.name"
-				tabindex="-1">
-				<div class="link-card__top">
-					<h3>{{ link.name }}</h3>
-					<span v-if="link.primary" class="link-card__primary"><PinIcon :size="14" aria-hidden="true" />{{ t('proofing_gallery', 'Primary link') }}</span>
-					<span class="link-card__status" :data-status="linkState(link)">{{ linkStateLabel(link) }}</span>
+		<template v-else>
+			<div v-if="currentLinks.length" class="link-cards">
+				<PublicLinkRow v-for="link in currentLinks"
+					:key="link.id"
+					:link="link"
+					:gallery="gallery"
+					:collaboration="settings.mode === 'collaboration'"
+					@copy="copy(link)"
+					@edit="edit(link)"
+					@qr="showQr(link)"
+					@add-domain="addDomain(link)"
+					@remove-domain="removeDomain(link)"
+					@copy-domain="copyDomainRecord(link)"
+					@make-primary="makePrimary(link)"
+					@revoke="revoke(link)"
+					@navigate="(workspace, linkId, area) => emit('navigate', workspace, linkId, area)" />
+			</div>
+			<details v-if="inactiveLinks.length"
+				class="link-inactive studio-disclosure"
+				:open="inactiveOpen"
+				@toggle="inactiveOpen = ($event.target as HTMLDetailsElement).open">
+				<summary>{{ t('proofing_gallery', 'Inactive links ({count})', { count: inactiveLinks.length }) }}</summary>
+				<div class="link-cards">
+					<PublicLinkRow v-for="link in inactiveLinks"
+						:key="link.id"
+						:link="link"
+						:gallery="gallery"
+						:collaboration="settings.mode === 'collaboration'"
+						@copy="copy(link)"
+						@edit="edit(link)"
+						@qr="showQr(link)"
+						@add-domain="addDomain(link)"
+						@remove-domain="removeDomain(link)"
+						@copy-domain="copyDomainRecord(link)"
+						@make-primary="makePrimary(link)"
+						@revoke="revoke(link)"
+						@navigate="(workspace, linkId, area) => emit('navigate', workspace, linkId, area)" />
 				</div>
-				<div v-if="link.status !== 'revoked'" class="link-card__url">
-					<a :href="link.url" target="_blank" rel="noopener noreferrer">{{ displayUrl(link.url) }}</a>
-					<NcButton v-if="link.status === 'active' && !link.expired && !link.shareMissing" variant="secondary" @click="copy(link)">
-						<template #icon>
-							<ContentCopyIcon :size="18" />
-						</template>
-						{{ t('proofing_gallery', 'Copy link') }}
-					</NcButton>
-				</div>
-				<ul class="link-card__facts" :aria-label="t('proofing_gallery', 'Access for this link')">
-					<li :data-tone="link.passwordProtected ? 'safe' : 'open'">
-						<LockOutlineIcon v-if="link.passwordProtected" :size="16" aria-hidden="true" /><LockOpenVariantOutlineIcon v-else :size="16" aria-hidden="true" />
-						{{ link.passwordProtected ? t('proofing_gallery', 'Password protected') : t('proofing_gallery', 'No password') }}
-					</li>
-					<li v-if="link.shareMissing" data-tone="warning">
-						<CalendarClockIcon :size="16" aria-hidden="true" />{{ t('proofing_gallery', 'Expired or removed') }}
-					</li>
-					<li v-else :data-tone="link.expired ? 'warning' : undefined">
-						<CalendarClockIcon :size="16" aria-hidden="true" />
-						{{ link.expiresAt ? (link.expired ? t('proofing_gallery', 'Expired {date}', { date: formatDate(link.expiresAt) }) : t('proofing_gallery', 'Expires {date}', { date: formatDate(link.expiresAt) })) : t('proofing_gallery', 'No expiry date') }}
-					</li>
-					<li><DownloadIcon :size="16" aria-hidden="true" />{{ downloadScopeLabels[link.policy.downloadScope] }}</li>
-					<li v-if="link.policy.upload">
-						<UploadIcon :size="16" aria-hidden="true" />{{ t('proofing_gallery', 'Guest uploads') }}
-					</li>
-				</ul>
-				<p class="link-card__meta">
-					{{ link.scopeMode === 'empty' ? t('proofing_gallery', 'No folders shared') : link.allowedRoots?.length ? link.allowedRoots.map(root => root || t('proofing_gallery', 'Main folder')).join(' + ') : (link.startPath || t('proofing_gallery', 'Main folder')) }}
-					· {{ link.viewMode === 'recursive' ? t('proofing_gallery', 'Includes subfolders') : t('proofing_gallery', 'Folder view') }}
-					· {{ customizedAreas(link) }}
-				</p>
-				<p v-if="link.reviewEnabled" class="link-card__review">
-					{{ t('proofing_gallery', 'Review round {round}: {status}', { round: link.review.current?.round ?? 1, status: reviewStatusLabels[link.review.current?.status ?? 'awaiting_feedback'] ?? link.review.current?.status ?? '' }) }}<template v-if="link.reviewDueDate">
-						· {{ t('proofing_gallery', 'Due {date}', { date: formatDate(link.reviewDueDate) }) }}<strong v-if="(link.review.current?.status ?? 'awaiting_feedback') === 'awaiting_feedback' && isOverdue(link.reviewDueDate)" class="link-card__overdue"> · {{ t('proofing_gallery', 'Overdue') }}</strong>
-					</template>
-				</p>
-				<nav v-if="settings.mode === 'collaboration' && (link.reviewEnabled || link.policy.selections || link.policy.upload)" class="link-card__jumps" :aria-label="t('proofing_gallery', 'Results from this link')">
-					<button v-if="link.reviewEnabled" type="button" @click="emit('navigate', 'review', link.id)">
-						{{ t('proofing_gallery', 'Review round') }}<ArrowRightIcon :size="16" aria-hidden="true" />
-					</button>
-					<button v-if="link.policy.selections && gallery.permissions.role === 'owner'" type="button" @click="emit('navigate', 'review', link.id, 'selections')">
-						{{ t('proofing_gallery', 'Selections') }}<ArrowRightIcon :size="16" aria-hidden="true" />
-					</button>
-					<button v-if="link.policy.upload" type="button" @click="emit('navigate', 'review', link.id, 'inbox')">
-						{{ t('proofing_gallery', 'Uploads') }}<ArrowRightIcon :size="16" aria-hidden="true" />
-					</button>
-				</nav>
-				<div v-if="link.customDomain" class="link-domain" :data-status="link.customDomain.status">
-					<div><strong>{{ link.customDomain.domain }}</strong><span>{{ link.customDomain.status === 'verified' ? t('proofing_gallery', 'Verified HTTPS domain') : t('proofing_gallery', 'Waiting for DNS and administrator verification') }}</span></div>
-					<code v-if="link.customDomain.status === 'pending'">{{ link.customDomain.verificationName }} TXT {{ link.customDomain.verificationValue }}</code>
-					<NcButton v-if="link.customDomain.status === 'pending'" variant="tertiary" @click="copyDomainRecord(link)">
-						{{ t('proofing_gallery', 'Copy DNS record') }}
-					</NcButton>
-					<NcButton variant="tertiary" @click="removeDomain(link)">
-						{{ t('proofing_gallery', 'Remove domain') }}
-					</NcButton>
-				</div>
-				<p v-if="link.shareMissing" class="link-card__repair">
-					{{ t('proofing_gallery', 'Nextcloud removed this link’s share, for example after it expired. Clients see “not found” until you set it up again.') }}
-					<NcButton v-if="gallery.status !== 'archived'" variant="secondary" @click="edit(link)">
-						{{ t('proofing_gallery', 'Set up link again') }}
-					</NcButton>
-				</p>
-				<p v-if="link.status === 'suspended' && link.scopeMode === 'empty'" class="link-card__repair">
-					{{ t('proofing_gallery', 'Folder access is disabled. Choose valid folders to reactivate this link.') }}
-					<NcButton v-if="gallery.status !== 'archived'" variant="secondary" @click="edit(link)">
-						{{ t('proofing_gallery', 'Repair folder access') }}
-					</NcButton>
-					<NcButton v-if="!link.primary && gallery.status !== 'archived'" variant="error" @click="revoke(link)">
-						{{ t('proofing_gallery', 'Revoke') }}
-					</NcButton>
-				</p>
-				<div v-if="link.status === 'active'" class="link-card__actions">
-					<NcButton variant="tertiary" @click="edit(link)">
-						<template #icon>
-							<PencilIcon :size="18" />
-						</template>
-						{{ t('proofing_gallery', 'Edit') }}
-					</NcButton>
-					<GalleryActionsMenu :label="t('proofing_gallery', 'More actions for {name}', { name: link.name })">
-						<button v-if="!link.expired && !link.shareMissing"
-							role="menuitem"
-							type="button"
-							@click="showQr(link)">
-							{{ t('proofing_gallery', 'Show QR code') }}
-						</button>
-						<a v-if="!link.expired && !link.shareMissing" role="menuitem" :href="`mailto:?subject=${encodeURIComponent(gallery.title)}&body=${encodeURIComponent(link.url)}`">{{ t('proofing_gallery', 'Send by email') }}</a>
-						<button v-if="!link.customDomain"
-							role="menuitem"
-							type="button"
-							@click="addDomain(link)">
-							{{ t('proofing_gallery', 'Use a custom domain') }}
-						</button>
-						<button v-if="!link.primary"
-							role="menuitem"
-							type="button"
-							@click="makePrimary(link)">
-							{{ t('proofing_gallery', 'Make primary link') }}
-						</button>
-						<button v-if="!link.primary"
-							role="menuitem"
-							type="button"
-							data-tone="danger"
-							@click="revoke(link)">
-							{{ t('proofing_gallery', 'Revoke link') }}
-						</button>
-					</GalleryActionsMenu>
-				</div>
-			</article>
-		</div>
+			</details>
+		</template>
 
 		<p v-if="recoveryNotice" role="status">
 			{{ recoveryNotice }}
@@ -558,7 +439,7 @@ onMounted(load)
 				</NcButton>
 			</div>
 		</div>
-		<details class="link-audit">
+		<details class="link-audit studio-disclosure">
 			<summary>{{ t('proofing_gallery', 'Access audit') }} <span>{{ n('proofing_gallery', '{count} entry', '{count} entries', auditTotal, { count: auditTotal }) }}</span></summary><p class="link-audit__note">
 				{{ t('proofing_gallery', 'Passwords and link tokens are never written to the audit log.') }}
 			</p><p v-if="!audit.length">
@@ -584,64 +465,6 @@ onMounted(load)
 .link-manager > header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 
 .link-manager__lead { max-width: 68ch; margin: 0; color: var(--color-text-maxcontrast); }
-
-.link-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 10px; }
-
-.link-cards article { display: grid; gap: 12px; min-width: 0; padding: 16px 18px 12px; border: 1px solid var(--color-border); border-radius: 12px; background: var(--studio-surface, var(--color-main-background)); }
-
-.link-cards article.is-revoked { opacity: .6; }
-
-.link-card__overdue { color: var(--color-warning-text); }
-
-.link-card__top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
-
-.link-card__top h3 { margin: 0 auto 0 0; overflow-wrap: anywhere; font: var(--studio-type-subsection); }
-
-.link-card__primary { display: inline-flex; align-items: center; gap: 4px; color: var(--color-primary-element-light-text); font-size: 12px; font-weight: 600; }
-
-.link-card__status { padding: 2px 9px; border-radius: 999px; background: var(--color-background-dark); color: var(--color-text-maxcontrast); font-size: 12px; font-weight: 600; }
-
-.link-card__status[data-status="active"] { background: var(--color-success); color: var(--color-success-text); }
-
-.link-card__status:is([data-status="expired"], [data-status="missing"], [data-status="suspended"]) { background: var(--color-warning); color: var(--color-warning-text); }
-
-.link-card__url { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 5px 5px 5px 12px; border-radius: 10px; background: var(--color-background-hover); }
-
-.link-card__url a { flex: 1; min-width: 0; overflow: hidden; color: var(--color-main-text); text-overflow: ellipsis; white-space: nowrap; }
-
-.link-card__url a:hover { text-decoration: underline; text-underline-offset: 3px; }
-
-.link-card__facts { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
-
-.link-card__facts li { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px 3px 8px; border: 1px solid var(--color-border); border-radius: 999px; color: var(--color-main-text); font-size: 13px; }
-
-.link-card__facts li[data-tone="safe"] { border-color: transparent; background: var(--color-success); color: var(--color-success-text); }
-
-.link-card__facts li[data-tone="open"] { color: var(--color-text-maxcontrast); }
-
-.link-card__facts li[data-tone="warning"] { border-color: transparent; background: var(--color-warning); color: var(--color-warning-text); }
-
-.link-card__jumps { display: flex; flex-wrap: wrap; gap: 2px 16px; }
-
-.link-card__jumps button { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0; border: 0; background: none; color: var(--color-primary-element-light-text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
-
-.link-card__jumps button:hover { text-decoration: underline; text-underline-offset: 3px; }
-
-.link-card__repair { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-
-.link-card__actions { display: flex; justify-content: flex-end; align-items: center; gap: 4px; margin-top: 2px; padding-top: 8px; border-top: 1px solid var(--color-border); }
-
-.link-cards p { margin: 0; overflow-wrap: anywhere; color: var(--color-text-maxcontrast); font-size: 12px; }
-
-.link-domain { display: grid; gap: 8px; padding: 11px; border-radius: 10px; background: color-mix(in srgb, var(--color-primary-element) 9%, var(--color-background-dark)); }
-
-.link-domain > div { display: grid; gap: 2px; }
-
-.link-domain span { color: var(--color-text-maxcontrast); font-size: 12px; }
-
-.link-domain code { overflow-wrap: anywhere; font-size: 11px; }
-
-.link-domain[data-status="verified"] { border-color: var(--studio-success, var(--color-element-success)); }
 
 .link-editor { display: grid; gap: 24px; padding: 24px 28px 0; }
 

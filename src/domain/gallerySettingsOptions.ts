@@ -107,8 +107,8 @@ function gallerySettingsSectionVisible(section: GallerySettingsSection, gallery:
 	if (section === 'general') return gallery.permissions.canEdit
 	if (section === 'feedback') return gallery.permissions.canEdit && gallery.settings.mode === 'collaboration'
 	if (section === 'team' || section === 'automation') return gallery.permissions.canManageAccess
-	// A photo booth shows Live Push in its kiosk area.
-	if (section === 'integrations') return owner && gallery.sourceType === 'folder' && !gallery.photoBooth
+	// Review follow-up targets live here; a photo booth shows Live Push in its kiosk area instead.
+	if (section === 'integrations') return owner && !gallery.photoBooth && (gallery.sourceType === 'folder' || gallery.settings.mode === 'collaboration')
 	if (section === 'privacy') return owner
 	return gallery.permissions.canArchive
 }

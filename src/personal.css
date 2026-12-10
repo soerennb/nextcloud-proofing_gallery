@@ -1,6 +1,6 @@
 #proofing-gallery-personal { box-sizing: border-box; width: 100%; max-width: 880px; padding: 0 24px 100px; }
 
-.personal-settings > header { padding: 10px 0 24px; border-bottom: 1px solid var(--color-border); }
+.personal-settings > header { padding: 10px 0 24px; border-bottom: 1px solid var(--studio-line); }
 
 .personal-settings > header h2, .personal-settings > header p { margin: 0; }
 
@@ -8,9 +8,9 @@
 
 .personal-settings .settings-section__name { font-size: 20px; font-weight: 650; letter-spacing: -.01em; }
 
-.personal-settings > header p { margin-top: 7px; color: var(--color-text-maxcontrast); }
+.personal-settings > header p { margin-top: 7px; color: var(--studio-muted); }
 
-.personal-settings .settings-section { padding: 26px 0; border-bottom: 1px solid var(--color-border); }
+.personal-settings .settings-section { padding: 26px 0; border-bottom: 1px solid var(--studio-line); }
 
 .personal-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
 
@@ -20,11 +20,11 @@
 
 .personal-fields :is(input, select), .notification-groups select { box-sizing: border-box; width: 100%; min-height: 44px; margin: 0; }
 
-.personal-folder { display: flex; align-items: center; gap: 6px; margin-top: 20px; padding: 14px 0; border-top: 1px solid var(--color-border); }
+.personal-folder { display: flex; align-items: center; gap: 6px; margin-top: 20px; padding: 14px 0; border-top: 1px solid var(--studio-line); }
 
 .personal-folder > div { display: grid; min-width: 0; margin-inline-end: auto; }
 
-.personal-folder span { overflow: hidden; color: var(--color-text-maxcontrast); text-overflow: ellipsis; white-space: nowrap; }
+.personal-folder span { overflow: hidden; color: var(--studio-muted); text-overflow: ellipsis; white-space: nowrap; }
 
 .notification-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 
@@ -32,7 +32,7 @@
 
 .notification-groups legend { margin-bottom: 4px; padding: 0; font-size: 16px; font-weight: 650; }
 
-.notification-events { display: grid; gap: 4px; padding-top: 10px; border-top: 1px solid var(--color-border); }
+.notification-events { display: grid; gap: 4px; padding-top: 10px; border-top: 1px solid var(--studio-line); }
 
 @media (max-width: 700px) {
 	#proofing-gallery-personal { max-width: 100%; padding: 0 16px 100px; }
@@ -40,3 +40,5 @@
 	.personal-folder { align-items: stretch; flex-wrap: wrap; }
 	.personal-folder > div { width: 100%; }
 }
+
+.notification-related { max-width: 70ch; margin: 0 0 14px; color: var(--studio-muted); font-size: 13px; line-height: 1.45; }

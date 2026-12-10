@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { t } from '@nextcloud/l10n'
 import NcButton from '@nextcloud/vue/components/NcButton'
+import ArchiveOutlineIcon from 'vue-material-design-icons/ArchiveOutline.vue'
 import { computed } from 'vue'
 import type { GallerySettings } from '../../domain/gallerySettings.ts'
 import { availableGallerySettingsSections, normalizeGallerySettingsSection } from '../../domain/gallerySettingsOptions.ts'
 import type { GallerySettingsSection } from '../../domain/gallerySettingsOptions.ts'
 import type { Gallery } from '../../types.ts'
 import LivePushPanel from '../LivePushPanel.vue'
+import ReviewIntegrationSettings from '../ReviewIntegrationSettings.vue'
 import GalleryFeedbackRules from '../settings/GalleryFeedbackRules.vue'
 import GallerySettingsGeneral from '../settings/GallerySettingsGeneral.vue'
 import GalleryAutomationWorkspace from './GalleryAutomationWorkspace.vue'
@@ -67,7 +69,10 @@ const active = computed(() => normalizeGallerySettingsSection(props.gallery, pro
 			<GalleryFeedbackRules v-else-if="active === 'feedback'" v-model:settings="settings" :gallery="gallery" />
 			<GalleryTeamWorkspace v-else-if="active === 'team'" :gallery="gallery" />
 			<GalleryAutomationWorkspace v-else-if="active === 'automation'" v-model:settings="settings" :gallery="gallery" />
-			<LivePushPanel v-else-if="active === 'integrations'" :gallery-id="gallery.id" />
+			<template v-else-if="active === 'integrations'">
+				<ReviewIntegrationSettings v-if="gallery.settings.mode === 'collaboration'" :gallery-id="gallery.id" />
+				<LivePushPanel v-if="gallery.sourceType === 'folder'" :gallery-id="gallery.id" />
+			</template>
 			<GalleryPrivacyWorkspace v-else-if="active === 'privacy'" :gallery="gallery" @archive="emit('archive')" />
 			<section v-else class="settings-section danger-zone">
 				<div class="section-heading">
@@ -78,6 +83,9 @@ const active = computed(() => normalizeGallerySettingsSection(props.gallery, pro
 				</p>
 				<p v-else class="gallery-archive-action">
 					<NcButton variant="error" @click="emit('archive')">
+						<template #icon>
+							<ArchiveOutlineIcon :size="20" />
+						</template>
 						{{ t('proofing_gallery', 'Archive gallery') }}
 					</NcButton>
 					<span>{{ t('proofing_gallery', 'Pauses its client links. You can restore it from the archive.') }}</span>

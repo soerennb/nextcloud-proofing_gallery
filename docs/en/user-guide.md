@@ -121,14 +121,19 @@ The gallery workspace separates the common tasks:
   feed.
 - **Photos** manages folder content, uploads, metadata, and collections.
   **Cull photos** switches to the culling mode with ratings, picks, rejects,
-  color labels, saved views, and explicit XMP synchronization.
-- **Design** controls the preview image, opener, title visibility and size,
-  photo-count visibility, title typeface, layout, folders and grouping, theme,
-  logo, cover, accent, welcome text, metadata, and preview watermark. Originals
-  are never watermarked.
-- **Share** creates independently configured public links. Each link card
-  shows its URL, password and expiry state, downloads, and uploads; password,
-  expiry, and downloads are changed per link. Event deliveries show **Event
+  color labels, saved views, and explicit XMP synchronization. **What clients
+  see** sets the order for guests, folders and grouping, and whether rejected
+  photos stay hidden.
+- **Design** shows a live preview next to its controls, on a desktop or a
+  390-pixel phone frame: opening style and title image, title display,
+  typeface and size, layout, spacing, corners, theme, logo, accent, welcome
+  text, photo viewer, image information, and the gallery preview image.
+- **Share** lists the client links compactly: name, the end of the link
+  address, a lock, calendar, download, or upload icon when that protection or
+  permission is on, the status, and copy, edit, and more actions. Revoked and
+  expired secondary links fold away under **Inactive links**. Password, expiry,
+  and downloads are changed per link. **Preview watermark** marks previews in
+  every client link; originals are never watermarked. Event deliveries show **Event
   delivery** here; a photo booth shows **Kiosk & Live Push** with the QR code,
   the connection configuration, the kiosk's live upload status, and camera
   uploads.
@@ -138,7 +143,8 @@ The gallery workspace separates the common tasks:
   are waiting for an answer.
 - **Settings** is divided into **General** (title, client interaction, client
   language, presets), **Feedback rules**, **Team & notifications**,
-  **Automation**, **Integrations** (camera uploads), **Privacy**, and **Danger
+  **Automation**, **Integrations** (review follow-up and camera uploads),
+  **Privacy**, and **Danger
   zone** (archive). Data deletion under Privacy becomes available once the
   gallery is archived. Older links to Team, Automation, Privacy, or History
   open their new place.
@@ -329,10 +335,14 @@ approve it, request changes, or reopen an approved result in the same round.
 This is a workflow decision, not an electronic
 signature or a frozen legal snapshot.
 
-Under **Review**, owners see the current state and traceable round history.
-When the corresponding apps are available, a due date can be added to a
-writable Nextcloud Calendar and the review can be created as a Deck card. These
-resources run with the current user's permissions; Proofing Gallery stores no
+Under **Review**, each round shows its client, status and due date, with
+**Approve** and **Request changes** when the client has submitted. Follow-up
+actions sit in the round's ⋯ menu: when the corresponding apps are available, a
+due date can be added to a writable Nextcloud Calendar, the review can be
+created as a Deck card, and a private Talk room can be opened. Choose the
+calendar and the Deck board and stack once under **Settings → Integrations →
+Review follow-up**; this browser remembers the choice. **Mark gallery as
+complete** is the main action at the top of the Review tab. These resources run with the current user's permissions; Proofing Gallery stores no
 credentials or public link token. Context Agent can read this status and offers
 an experimental read-only integration for listing galleries, inspecting their
 details and readiness, and searching gallery filenames. Publishing and owner

@@ -399,7 +399,10 @@ async function save() {
 				<template v-else>
 					<div class="collection-path">
 						<NcButton v-if="sourcePath" variant="tertiary" @click="goUp">
-							← {{ t('proofing_gallery', 'Up one folder') }}
+							<template #icon>
+								<ArrowUpIcon :size="20" />
+							</template>
+							{{ t('proofing_gallery', 'Up one folder') }}
 						</NcButton>
 						<span>/{{ sourcePath }}</span>
 					</div>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import axios from '@nextcloud/axios'
+import { useStudioTheme } from '../composables/useStudioTheme.ts'
 import { FilePickerType, getFilePickerBuilder, showError, showSuccess } from '@nextcloud/dialogs'
 import { t } from '@nextcloud/l10n'
 import { generateOcsUrl } from '@nextcloud/router'
@@ -11,6 +12,8 @@ import { computed, ref } from 'vue'
 
 import { galleryPurposeLabels } from '../domain/gallerySettingsOptions.ts'
 import SettingsSaveBar from './SettingsSaveBar.vue'
+
+useStudioTheme('proofing-gallery-personal')
 
 interface NotificationChannel { enabled: boolean; events: string[]; frequency?: string }
 interface PersonalPreferences {
@@ -81,6 +84,9 @@ async function save() {
 		</NcSettingsSection>
 
 		<NcSettingsSection :name="t('proofing_gallery', 'Notifications')" :description="t('proofing_gallery', 'Select a channel first, then the events that matter there.')">
+			<p class="notification-related">
+				{{ t('proofing_gallery', 'These are your defaults. A gallery can send updates to other managers under Settings → Team & notifications; administrators decide whether Nextcloud notifications are available at all.') }}
+			</p>
 			<div class="notification-groups">
 				<fieldset>
 					<legend>{{ t('proofing_gallery', 'Nextcloud') }}</legend><NcCheckboxRadioSwitch v-model="draft.notifications.nextcloud.enabled" type="switch">

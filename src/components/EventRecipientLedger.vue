@@ -218,9 +218,15 @@ onBeforeUnmount(linkRequests.dispose)
 	<div v-if="selected.length" class="event-bulk-bar">
 		<strong>{{ t('proofing_gallery', '{count} released links selected', { count: selected.length }) }}</strong><NcButton variant="tertiary" :disabled="operationBusy" @click="bulkAction('resend')">
 			{{ t('proofing_gallery', 'Send again') }}
-		</NcButton><NcButton variant="tertiary" :disabled="operationBusy" @click="bulkAction('revoke')">
+		</NcButton><NcButton class="studio-button--danger"
+			variant="tertiary"
+			:disabled="operationBusy"
+			@click="bulkAction('revoke')">
 			{{ t('proofing_gallery', 'Revoke') }}
-		</NcButton><NcButton variant="tertiary" :disabled="operationBusy" @click="bulkAction('delete')">
+		</NcButton><NcButton class="studio-button--danger"
+			variant="tertiary"
+			:disabled="operationBusy"
+			@click="bulkAction('delete')">
 			{{ t('proofing_gallery', 'Delete') }}
 		</NcButton>
 	</div>

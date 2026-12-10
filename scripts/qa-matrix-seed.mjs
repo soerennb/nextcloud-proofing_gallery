@@ -433,7 +433,8 @@ const matrix = {
 		record('C0N', await current(sourceNorth), { helper: true, expected: { phase: 'draft' } })
 		record('C0S', await current(sourceSouth), { helper: true, expected: { phase: 'draft' } })
 		const collection = await collectionFrom('C1 Collection Entwurf · zwei Quellordner', [[sourceNorth.id, north.files], [sourceSouth.id, south.files]])
-		record('C1', await current(collection), { expected: { phase: 'draft', sourceType: 'collection', mediaCount: 6 }, // 5 once C3 removed its source file })
+		// The count drops to 5 once C3 removes its source file.
+		record('C1', await current(collection), { expected: { phase: 'draft', sourceType: 'collection', mediaCount: 6 } })
 	},
 	async C2() {
 		const sources = await requireSources()
@@ -498,14 +499,14 @@ const matrix = {
 		})
 		// Before pg-oe2u the ingress used HTTP Basic, which Nextcloud core rejects with 401.
 		if (ingress.status !== 201) state.notes.push(`E2: Live Push upload answered ${ingress.status} (see pg-oe2u); credential ${credential.id} stays configured.`)
-		record('E2', await current(connection.gallery), { livePushCredentialId: credential.id, livePushUpload: ingress.status, expected: { phase: 'shared', mediaCountAtLeast: ingress.status === 201 ? 4 : 3 } })
+		record('E2', await current(connection.gallery), { livePushCredentialId: credential.id, livePushUpload: ingress.status, expected: { phase: 'shared', mediaCountAtLeast: ingress.status === 201 ? 4 : 3, livePushEnabled: true } })
 	},
 	async F1() {
 		const { folderId } = await seedFolder('F1 Quellordner geloescht', { '': nextImages(4) })
 		const gallery = await createGallery('F1 Sonderfall · Quellordner gelöscht', { folderId, purpose: 'showcase', settings: { mode: 'presentation' } })
 		const published = await publish(gallery)
 		await request(davUrl([rootFolder, 'F1 Quellordner geloescht']), { method: 'DELETE', headers: ownerHeaders })
-		record('F1', await current(gallery), { formerToken: published.shareToken, expected: { sourceMissing: true, publicDenied: true } })
+		record('F1', await current(gallery), { formerToken: published.shareToken, expected: { sourceMissing: true, publicDenied: true, attention: ['source'] } })
 	},
 	async F2() {
 		state.accounts.editor = { ...ensureUser('qa-editor', 'QA Bearbeiter'), role: 'editor' }
@@ -537,6 +538,33 @@ const matrix = {
 		const purge = await api(`/galleries/${gallery.id}/privacy/purge`, { method: 'POST', body: {} })
 		record('F4', await current(gallery), { purgeRequestId: purge?.id ?? null, purge, expected: { phase: 'archived', purgeScheduled: true } })
 	},
+	async G1() {
+		const { folderId, files } = await seedFolder('G1 Titelbild', { '': nextImages(6) })
+		const gallery = await createGallery('G1 Inszenierung · Kinematisches Titelbild', { folderId, purpose: 'showcase', settings: { mode: 'presentation' } })
+		const heroFileId = [...files.values()][2]
+		await presentation(gallery, { heroSource: 'custom', heroFileId, openerStyle: 'cinematic', heroFocusX: 50, heroFocusY: 40 })
+		record('G1', await publish(gallery), { heroFileId, expected: { openerStyle: 'cinematic', heroFileId } })
+	},
+	async G2() {
+		const { folderId, files } = await seedFolder('G2 Story', { '': nextImages(7) })
+		const gallery = await createGallery('G2 Inszenierung · Story-Layout', { folderId, purpose: 'showcase', settings: { mode: 'presentation' } })
+		const ids = [...files.values()]
+		const sections = [
+			{ id: randomUUID(), title: 'Ankommen', body: 'Die ersten Minuten, bevor alle da sind.', style: 'full', mediaIds: ids.slice(0, 1) },
+			{ id: randomUUID(), title: 'Begegnungen', body: 'Zwei Bilder nebeneinander, ein Absatz Text.', style: 'split', mediaIds: ids.slice(1, 3) },
+			{ id: randomUUID(), title: 'Ablauf', body: 'Eine Folge von Momenten in ihrer Reihenfolge.', style: 'sequence', mediaIds: ids.slice(3, 7) },
+		]
+		await presentation(gallery, { layout: 'story', story: { sections, showAllMedia: true }, heroSource: 'cover' })
+		record('G2', await publish(gallery), { storySections: sections.length, expected: { layout: 'story', storySections: sections.length } })
+	},
+}
+
+/** Indexes the gallery's media, then patches its presentation so file-bound choices validate. */
+async function presentation(gallery, changes) {
+	await indexMedia(gallery)
+	const fresh = await current(gallery)
+	const settings = { ...fresh.settings, presentation: { ...fresh.settings.presentation, ...changes } }
+	return api(`/galleries/${gallery.id}`, { method: 'PUT', body: { settings, expectedRevision: fresh.revision } })
 }
 
 // ---------------------------------------------------------- C / D / E helpers

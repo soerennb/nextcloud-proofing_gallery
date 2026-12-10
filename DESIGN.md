@@ -45,6 +45,9 @@ typography:
     lineHeight: 1.35
   studio-wordmark:
     fontFamily: "Newsreader Variable, Georgia, serif"
+  studio-token:
+    fontFamily: "ui-monospace, monospace"
+    fontSize: "13px"
   gallery-ui:
     fontFamily: "Geist Variable, sans-serif"
   gallery-editorial:
@@ -77,7 +80,7 @@ components:
 
 Two worlds share one product. The **public gallery** is the photographer's portfolio handed to a client: an editorial, printed-wedding-album feel where photographs lead and the interface recedes. The **Studio** is the photographer's own workbench: a calm teal-and-ink tool with dense information and keyboard-first operation, carried consistently into Admin and Personal settings.
 
-Current state (2026-12): the Studio tokens below are implemented in `src/styles/studio.css`. The public gallery uses the warm editorial palette below (`src/styles/PublicApp.css`, `src/public-shell.css`) with Geist for interface text and Newsreader for editorial titles and story copy. The Studio visual system (pg-cgav.17) will extend the Studio values; update this file when it lands.
+Current state (2026-12): the Studio tokens below are implemented in `src/styles/studio-tokens.css` and shared by the Studio, Admin and Personal settings (`src/styles/studio.css`, `src/styles/studio-settings.css`). The public gallery uses the warm editorial palette below (`src/styles/PublicApp.css`, `src/public-shell.css`) with Geist for interface text and Newsreader for editorial titles and story copy.
 
 **The Two Worlds Rule.** Studio tokens (`--studio-*`) never appear on public pages, and gallery tokens (`--gallery-*`) never appear in the Studio, except inside the design preview frame, which renders the real public gallery.
 
@@ -101,7 +104,7 @@ Current state (2026-12): the Studio tokens below are implemented in `src/styles/
 
 ## Typography
 
-- **Studio:** Manrope for all interface text, in three heading steps (page, section, subsection). Newsreader appears only in the wordmark.
+- **Studio:** Manrope for all interface text, in three heading steps (page, section, subsection). Newsreader appears only in the wordmark. Link tokens and other machine values use the system monospace stack (`studio-token`), truncated at the start so the distinguishing end stays visible.
 - **Gallery:** Geist for interface text; Newsreader for the editorial title style and story copy. The opener title offers modern (Geist) and editorial (Newsreader) styles.
 
 **The Balanced Headline Rule.** Headlines and empty-state titles use `text-wrap: balance`; short explanatory paragraphs use `text-wrap: pretty` and stay within about 46 characters per line in empty states.
@@ -110,6 +113,7 @@ Current state (2026-12): the Studio tokens below are implemented in `src/styles/
 
 - Public gallery: justified photo rows below an opener (title, optional hero, count, welcome text); bottom bars for selection and guest uploads; lightbox with filmstrip. The selection pill carries the guest's status (deadline, overdue, sent with date, changes requested, approved); a finished gallery leads with a delivery banner and one large download instead. After sending a selection, a thank-you dialog shows the first chosen photo, and chips let guests filter to their sent selection or likes. Must work at 390 px without horizontal overflow, with rows continuing below the hero.
 - Studio: gallery list (rows or grid) and per-gallery workspaces with a workspace switcher; long-loading workspaces show a skeleton after 120 ms.
+- Studio Design tab: the live preview leads (at least 55 % of the width) with an inspector column of controls. Short choices (opening, title, typeface, layout, size, spacing, corners, theme) are segmented controls (`StudioSegmented`); the typeface options show their own font. The preview sits in a device frame on a calm stage: a browser hint for desktop, and for phone a bezel with an island around a real 390 × 844 viewport scaled to fit. Frames are outside the iframe and never change the rendered gallery. Content and access options live where they act: client order, grouping and hidden photos in Photos ("What clients see"), the preview watermark in Share.
 
 ## Elevation & Depth
 
@@ -123,15 +127,23 @@ Studio corners are gently rounded (`rounded.studio`). Counters, live badges and 
 
 ### Buttons
 
-Studio primary buttons fill with the accent; secondary buttons are outlined with `--studio-line-strong`. In the public gallery the main guest action (for example "Send photos") is an accent pill in the bottom bar.
+Studio primary buttons fill with the accent; secondary buttons are outlined with `--studio-line-strong`. Text-only tertiary buttons use accent text so they read as actions; secondary actions carry a Material icon. Destructive tertiary actions (revoke, delete, remove) add `studio-button--danger` for danger text. Help is a round (?) icon button (`GalleryHelpTopic`) beside the section it explains. In the public gallery the main guest action (for example "Send photos") is an accent pill in the bottom bar.
+
+### Fields and disclosures
+
+One field pattern in Studio, Admin and Personal: label above the control, at most one sentence of help below (`studio-field`, `studio-field__label`, `studio-field__help` in `src/styles/studio-settings.css`); never a placeholder in place of a label. Collapsible sections use `studio-disclosure`: a chevron after the label that turns when open, no native disclosure triangle.
+
+### Admin and Personal
+
+Admin and Personal settings load `src/styles/studio-tokens.css` and call `useStudioTheme` with their own root, so they share the Studio font, palette, light and dark modes and accent rules inside Nextcloud's settings frame.
 
 ### Chips
 
-Studio status chips pair a status colour with a text label; lists show one attention chip plus "+n more".
+Studio status chips pair a status colour with a text label; lists show one attention chip plus "+n more". Feedback counts on photo tiles use Material icons (heart, check, comment), never Unicode or emoji glyphs. A gallery without a cover shows the icon of its kind on a neutral surface instead of a gradient.
 
 ### Navigation
 
-Studio workspaces are reached by a switcher; on mobile it aligns flush with the content. Public pages use a minimal top bar with at most two actions: search and one main action (Feedback in proofing galleries, otherwise Download), labelled on screens wider than 760 px, plus the options menu (⋯), which holds share, appearance and the rest. Each appears only when it applies (for example no search or share on an empty gallery).
+Studio workspaces are reached by flat tabs with an accent underline for the current workspace; on mobile a switcher replaces them and leaves room for Nextcloud's navigation toggle. Public pages use a minimal top bar with at most two actions: search and one main action (Feedback in proofing galleries, otherwise Download), labelled on screens wider than 760 px, plus the options menu (⋯), which holds share, appearance and the rest. Each appears only when it applies (for example no search or share on an empty gallery).
 
 ## Do's and Don'ts
 

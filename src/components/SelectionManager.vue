@@ -337,13 +337,13 @@ onMounted(load)
 
 .selection-manager li { position: relative; padding: 20px; overflow: hidden; border: 1px solid var(--color-border); border-radius: 8px; background: color-mix(in srgb, var(--color-main-background) 92%, transparent);  transition: border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease; }
 
-.selection-manager li:hover { border-color: color-mix(in srgb, var(--color-primary-element) 40%, var(--color-border)); }
+.selection-manager li:hover { border-color: color-mix(in srgb, var(--studio-accent) 40%, var(--color-border)); }
 
 .selection-manager__filters { display: flex; flex-wrap: wrap; gap: 6px; }
 
 .selection-manager__filters button { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; margin: 0; padding: 0 12px; border: 1px solid var(--studio-line, var(--color-border)); border-radius: 999px; background: transparent; color: var(--studio-ink, var(--color-main-text)); font: inherit; font-weight: 600; cursor: pointer; }
 
-.selection-manager__filters button[aria-pressed="true"] { border-color: var(--studio-accent, var(--color-primary-element)); background: var(--studio-accent-soft, var(--color-primary-element-light)); color: var(--studio-accent, var(--color-primary-element)); }
+.selection-manager__filters button[aria-pressed="true"] { border-color: var(--studio-accent); background: var(--studio-accent-soft); color: var(--studio-accent); }
 
 .selection-manager__filters span { color: var(--color-text-maxcontrast); font-size: 12px; }
 
@@ -357,7 +357,7 @@ onMounted(load)
 
 .selection-card__rename { display: flex; align-items: end; gap: 8px; }
 
-.selection-card__status { margin-inline-end: 6px; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--studio-accent, var(--color-primary-element)) 14%, transparent); color: var(--studio-ink, var(--color-main-text)); font-size: 12px; font-weight: 700; }
+.selection-card__status { margin-inline-end: 6px; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--studio-accent) 14%, transparent); color: var(--studio-ink, var(--color-main-text)); font-size: 12px; font-weight: 700; }
 
 li[data-status="completed"] .selection-card__status { background: var(--color-success); color: var(--color-success-text); }
 

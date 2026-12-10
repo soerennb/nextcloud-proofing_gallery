@@ -1,43 +1,3 @@
-body[data-proofing-gallery-theme='light'] {
-	--studio-canvas: #f4f5f5;
-	--studio-surface: #fff;
-	--studio-surface-raised: #eef0f0;
-	--studio-surface-high: #e3e7e7;
-	--studio-ink: #101519;
-	--studio-muted: #586970;
-	--studio-line: rgb(16 21 25 / 13%);
-	--studio-line-strong: rgb(16 21 25 / 25%);
-	--studio-accent: #086f80;
-	--studio-accent-ink: #fff;
-	--studio-accent-soft: #d5f0f3;
-	--studio-success: #11764e;
-	--studio-warning: #a86800;
-	--studio-danger: #bd3038;
-	--studio-shadow: 0 18px 52px rgb(16 21 25 / 11%);
-	--studio-control-shadow: 0 1px 2px rgb(16 21 25 / 8%);
-	--studio-radius: 12px;
-}
-
-body[data-proofing-gallery-theme='dark'] {
-	--studio-canvas: #101519;
-	--studio-surface: #19242b;
-	--studio-surface-raised: #22313a;
-	--studio-surface-high: #2a3b45;
-	--studio-ink: #f4f5f5;
-	--studio-muted: #9aabb2;
-	--studio-line: rgb(238 245 246 / 13%);
-	--studio-line-strong: rgb(238 245 246 / 25%);
-	--studio-accent: #48c5d6;
-	--studio-accent-ink: #0b1418;
-	--studio-accent-soft: rgb(72 197 214 / 13%);
-	--studio-success: #57d39b;
-	--studio-warning: #f2b64b;
-	--studio-danger: #ff737a;
-	--studio-shadow: 0 18px 52px rgb(0 0 0 / 28%);
-	--studio-control-shadow: 0 1px 2px rgb(0 0 0 / 24%);
-	--studio-radius: 12px;
-}
-
 #proofing_gallery {
 	--studio-font: "Manrope Variable", var(--font-face, system-ui), sans-serif;
 	--studio-font-display: "Newsreader Variable", Georgia, serif;
@@ -100,33 +60,7 @@ body[data-proofing-gallery-theme='dark'][data-proofing-gallery-accent='studio'] 
 	--color-primary-element-light-text: #78d9e6;
 }
 
-/* A branded instance keeps its own primary colour throughout the studio. */
-body[data-proofing-gallery-accent='instance'] {
-	--studio-accent: var(--color-primary-element);
-	--studio-accent-ink: var(--color-primary-element-text);
-	--studio-accent-soft: var(--color-primary-element-light);
-}
 
-/* High-contrast Nextcloud themes: studio tokens point at Nextcloud's own palette. */
-body[data-proofing-gallery-theme='native'] {
-	--studio-canvas: var(--color-main-background);
-	--studio-surface: var(--color-main-background);
-	--studio-surface-raised: var(--color-background-hover);
-	--studio-surface-high: var(--color-background-dark);
-	--studio-ink: var(--color-main-text);
-	--studio-muted: var(--color-text-maxcontrast);
-	--studio-line: var(--color-border);
-	--studio-line-strong: var(--color-border-maxcontrast);
-	--studio-accent: var(--color-primary-element);
-	--studio-accent-ink: var(--color-primary-element-text);
-	--studio-accent-soft: var(--color-primary-element-light);
-	--studio-success: var(--color-success-text, var(--color-success));
-	--studio-warning: var(--color-warning-text, var(--color-warning));
-	--studio-danger: var(--color-error-text, var(--color-error));
-	--studio-shadow: none;
-	--studio-control-shadow: none;
-	--studio-radius: 12px;
-}
 
 #proofing_gallery .app-content { background: var(--studio-canvas); scrollbar-gutter: stable; }
 
@@ -192,3 +126,34 @@ body[data-proofing-gallery-theme='dark'] .modal-container:has(.sharing-modal) { 
 body[data-proofing-gallery-theme] :is(.gallery-actions__menu, .modal-container) { font-family: "Manrope Variable", var(--font-face, system-ui), sans-serif; }
 
 body[data-proofing-gallery-theme='dark'] .gallery-actions__menu { color-scheme: dark; }
+
+/* One disclosure pattern: a chevron after the label that turns when the section opens. */
+.studio-disclosure > summary { display: flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; list-style: none; }
+
+.studio-disclosure > summary::-webkit-details-marker { display: none; }
+
+.studio-disclosure > summary::after {
+	width: 20px;
+	height: 20px;
+	flex: none;
+	margin-inline-start: auto;
+	background: currentcolor;
+	content: '';
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7.41 8.58 12 13.17l4.59-4.59L18 10l-6 6-6-6z'/%3E%3C/svg%3E") center / contain no-repeat;
+	opacity: .72;
+	transition: transform 160ms ease;
+}
+
+.studio-disclosure[open] > summary::after { transform: rotate(180deg); }
+
+.studio-disclosure--inline > summary::after { margin-inline-start: 0; }
+
+@media (prefers-reduced-motion: reduce) { .studio-disclosure > summary::after { transition: none; } }
+
+/* Text-only tertiary buttons read as actions: accent text instead of body text. */
+:is(#proofing_gallery, body[data-proofing-gallery-theme] .modal-container) .button-vue--tertiary:has(.button-vue__text):not(:has(.button-vue__icon > *)) { color: var(--studio-accent); }
+
+/* Destructive tertiary actions (revoke, delete, remove) carry the danger colour. */
+:is(#proofing_gallery, body[data-proofing-gallery-theme] .modal-container) .button-vue--tertiary.studio-button--danger { color: var(--studio-danger); }
+
+:is(#proofing_gallery, body[data-proofing-gallery-theme] .modal-container) .button-vue--tertiary.studio-button--danger:hover:not(:disabled) { background: color-mix(in srgb, var(--studio-danger) 10%, transparent); }

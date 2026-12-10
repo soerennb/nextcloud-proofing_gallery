@@ -87,7 +87,7 @@ function phase(gallery) {
 	return 'preparing'
 }
 
-const attentionKeys = { selections: 'openSelections', uploads: 'uploadsAwaitingReview', reviews: 'submittedReviews', overdue: 'overdueReviews', expiring: 'expiringLinks' }
+const attentionKeys = { selections: 'openSelections', uploads: 'uploadsAwaitingReview', reviews: 'submittedReviews', overdue: 'overdueReviews', expiring: 'expiringLinks', source: 'sourceUnavailable' }
 
 function sql(statement) {
 	const result = spawnSync('docker', ['compose', 'exec', '-T', 'db', 'mariadb', '-N', '-unextcloud', '-pnextcloud', 'nextcloud'], { cwd: projectRoot, encoding: 'utf8', input: statement })
@@ -138,6 +138,16 @@ for (const [key, entry] of Object.entries(state.galleries)) {
 		check(key, 'owner', 'media listing degrades without 500', (await api(`/galleries/${entry.id}/media?limit=10`)).status < 500)
 	}
 	if (expected.sourceStatus) check(key, 'owner', `source reported as ${expected.sourceStatus}`, gallery.source?.state === expected.sourceStatus, `source=${JSON.stringify(gallery.source)}`)
+	if (expected.livePushEnabled) {
+		// Live Push is an instance switch; E2E runs and manual admin changes can turn it off after seeding.
+		const push = (await api(`/galleries/${gallery.id}/live-push`)).data
+		check(key, 'owner', 'camera uploads ready', push?.connection?.enabled === true, push?.connection?.enabled === false ? 'Live Push is off for the instance: enable it in the admin settings or run the seed again' : JSON.stringify(push?.connection ?? null))
+	}
+	const look = gallery.settings?.presentation ?? {}
+	if (expected.openerStyle) check(key, 'owner', `opening is ${expected.openerStyle}`, look.openerStyle === expected.openerStyle, `openerStyle=${look.openerStyle}`)
+	if (expected.heroFileId) check(key, 'owner', 'custom title image kept', look.heroSource === 'custom' && look.heroFileId === expected.heroFileId, `heroSource=${look.heroSource} heroFileId=${look.heroFileId}`)
+	if (expected.layout) check(key, 'owner', `layout is ${expected.layout}`, look.layout === expected.layout, `layout=${look.layout}`)
+	if (expected.storySections) check(key, 'owner', `${expected.storySections} story sections`, look.story?.sections?.length === expected.storySections, `sections=${look.story?.sections?.length ?? 0}`)
 	if (expected.lifecycleRevokeAt) check(key, 'owner', 'lifecycle revocation scheduled', gallery.lifecycleRevokeAt !== null && new Date(gallery.lifecycleRevokeAt * 1000).toISOString().startsWith(expected.lifecycleRevokeAt), `lifecycleRevokeAt=${gallery.lifecycleRevokeAt} next=${gallery.lifecycleNextAt}`)
 	if (expected.purgeScheduled) {
 		const privacy = await api(`/galleries/${entry.id}/privacy`)
@@ -280,8 +290,10 @@ for (const table of tables) {
 	if (count > 0) orphans.push(`${table}=${count}`)
 }
 check('DB', 'database', 'no rows reference a missing gallery', orphans.length === 0, orphans.join(' ') || `${tables.length} tables clean`)
-const shareOrphans = Number(sql("SELECT COUNT(*) FROM oc_proofing_public_links l LEFT JOIN oc_share s ON s.token=l.token WHERE s.id IS NULL AND l.status='active'"))
-check('DB', 'database', 'every active link has its Nextcloud share', shareOrphans === 0, `${shareOrphans} active links without share`)
+// Nextcloud deletes an expired link share when it is opened; the links the matrix expires on purpose are exempt.
+const expiredOnPurpose = Object.values(state.galleries).map(entry => entry.links?.expired?.id).filter(Number.isInteger)
+const shareOrphans = Number(sql(`SELECT COUNT(*) FROM oc_proofing_public_links l LEFT JOIN oc_share s ON s.token=l.token WHERE s.id IS NULL AND l.status='active'${expiredOnPurpose.length ? ` AND l.id NOT IN (${expiredOnPurpose.join(',')})` : ''}`))
+check('DB', 'database', 'every active link has its Nextcloud share', shareOrphans === 0, `${shareOrphans} active links without share (${expiredOnPurpose.length} expired on purpose exempt)`)
 
 // ---------------------------------------------------------- server log
 

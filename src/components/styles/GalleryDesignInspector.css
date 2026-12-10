@@ -1,0 +1,39 @@
+/* Design inspector: one field pattern (label above, control below) for every remaining select and range. */
+.design-inspector :is(.select-field, .studio-field) { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 7px; margin: 0; }
+
+.design-inspector .select-field > span { color: var(--studio-ink); font-size: 14px; font-weight: 600; }
+
+.design-inspector .studio-field textarea { width: 100%; min-height: 84px; margin: 0; padding: 8px 10px; border: 1px solid var(--studio-line-strong); border-radius: 10px; background: var(--studio-surface); color: var(--studio-ink); font: inherit; resize: vertical; }
+
+.design-inspector :is(.select-field, .studio-field) select,
+.design-inspector .event-preview-scope input {
+	width: 100%;
+	min-height: 40px;
+	padding: 0 10px;
+	border: 1px solid var(--studio-line-strong);
+	border-radius: 10px;
+	background: var(--studio-surface);
+	color: var(--studio-ink);
+}
+
+.design-inspector .event-preview-scope > * { grid-column: 1; grid-row: auto; }
+
+.design-inspector .range-fields { display: grid; gap: 12px; }
+
+.design-inspector .range-fields label { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 10px; }
+
+.design-inspector .range-fields label > span { font-weight: 600; }
+
+.design-inspector .range-fields input { grid-column: 1 / -1; grid-row: 2; width: 100%; accent-color: var(--studio-accent); }
+
+.design-inspector .range-fields output { color: var(--studio-muted); font-variant-numeric: tabular-nums; }
+
+.design-inspector .color-field__control { display: flex; align-items: center; gap: 10px; }
+
+.design-inspector .color-field input[type='color'] { width: 44px; height: 36px; padding: 2px; border: 1px solid var(--studio-line-strong); border-radius: 8px; background: var(--studio-surface); }
+
+.design-inspector .color-field code { color: var(--studio-muted); }
+
+.design-inspector__pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; }
+
+.design-inspector .design-section__fields { display: grid; gap: 18px; }

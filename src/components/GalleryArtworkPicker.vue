@@ -169,9 +169,9 @@ onBeforeUnmount(invalidate)
 
 .artwork-picker__grid button { display: grid; overflow: hidden; min-width: 0; padding: 0; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-background-dark); color: var(--color-main-text); text-align: start; cursor: pointer; }
 
-.artwork-picker__grid button:is(:hover, [aria-pressed='true']) { border-color: var(--color-primary-element); background: var(--color-background-hover); }
+.artwork-picker__grid button:is(:hover, [aria-pressed='true']) { border-color: var(--studio-accent); background: var(--color-background-hover); }
 
-.artwork-picker__grid button:focus-visible { outline: 2px solid var(--color-primary-element); outline-offset: 2px; }
+.artwork-picker__grid button:focus-visible { outline: 2px solid var(--studio-accent); outline-offset: 2px; }
 
 .artwork-picker__grid button:disabled { opacity: .6; cursor: default; }
 

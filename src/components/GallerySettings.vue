@@ -2,7 +2,6 @@
 import { confirmAction } from '../services/confirmAction.ts'
 import { requestLifetime } from '../services/requestLifetime.ts'
 import { useGalleryDraft } from '../composables/useGalleryDraft.ts'
-import { useDismissibleDetails } from '../composables/useDismissibleDetails.ts'
 import { FilePickerType, getFilePickerBuilder, showError, showSuccess } from '@nextcloud/dialogs'
 import { t } from '@nextcloud/l10n'
 import NcButton from '@nextcloud/vue/components/NcButton'
@@ -11,10 +10,8 @@ import CompleteGalleryDialog from './CompleteGalleryDialog.vue'
 import { AnimatePresence, motion, useReducedMotion } from 'motion-v'
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { Component } from 'vue'
-import AlertCircleIcon from 'vue-material-design-icons/AlertCircle.vue'
+import ArrowLeftIcon from 'vue-material-design-icons/ArrowLeft.vue'
 import CheckAllIcon from 'vue-material-design-icons/CheckAll.vue'
-import CheckIcon from 'vue-material-design-icons/Check.vue'
-import CheckboxBlankCircleOutlineIcon from 'vue-material-design-icons/CheckboxBlankCircleOutline.vue'
 import DotsHorizontalIcon from 'vue-material-design-icons/DotsHorizontal.vue'
 import RefreshIcon from 'vue-material-design-icons/Refresh.vue'
 
@@ -35,9 +32,11 @@ const CullingWorkspace = lazyWorkspace(() => import('./CullingWorkspace.vue'))
 const FolderContent = lazyWorkspace(() => import('./FolderContent.vue'))
 import GalleryWorkspaceNavigation from './GalleryWorkspaceNavigation.vue'
 import GalleryKindChip from './GalleryKindChip.vue'
+import GalleryReadinessPopover from './GalleryReadinessPopover.vue'
 const SharingModal = defineAsyncComponent(() => import('./SharingModal.vue'))
 import SourceRebindNotice from './SourceRebindNotice.vue'
 import { galleryPhase, galleryPhaseLabel } from '../domain/galleryPhase.ts'
+const GalleryClientViewSettings = defineAsyncComponent(() => import('./GalleryClientViewSettings.vue'))
 const GalleryDesignWorkspace = lazyWorkspace(() => import('./workspaces/GalleryDesignWorkspace.vue'))
 const GalleryOverviewWorkspace = lazyWorkspace(() => import('./workspaces/GalleryOverviewWorkspace.vue'))
 const GalleryReviewWorkspace = lazyWorkspace(() => import('./workspaces/GalleryReviewWorkspace.vue'))
@@ -53,11 +52,10 @@ const activeTab = ref<GalleryWorkspace>(tabFromHash())
 const initialTask = galleryTaskFromHash(window.location.hash, activeTab.value)
 const focusedLinkId = ref(initialTask.linkId)
 const taskArea = ref(initialTask.area)
-const showCompletion = ref(false)
-const rebinding = ref(false)
+const showCompletion = ref(false), rebinding = ref(false)
 const sourceRebind = ref<SourceRebindReport | null>(null)
 const showSharing = ref(false)
-const designPreviewOpen = ref(false)
+const designPreviewOpen = ref(false), clientViewOpen = ref(false)
 const designAssetUploading = ref<'logo' | 'watermark' | null>(null)
 const designAssets = ref<DesignAsset[]>([])
 const media = ref<MediaItem[]>([])
@@ -65,14 +63,15 @@ const mediaTotal = ref(0)
 const mediaLoading = ref(true)
 const missingStoryMediaIds = ref<number[]>([])
 const serverReadiness = ref<GalleryReadiness | null>(null)
-const readinessFailed = ref(false)
-const restoring = ref(false)
+const readinessFailed = ref(false), restoring = ref(false)
 const mediaCounts = useGalleryMediaCounts(computed(() => [props.gallery]), computed(() => true))
 watch([() => props.gallery.mediaSummary, () => props.gallery.status], () => { void loadReadiness() })
+// An autosave undo belongs to the workspace it came from; culling and others have their own.
+watch(activeTab, () => dismissUndo())
 const eventSetup = ref<EventSetup | null>(null)
 const eventDesignScopes = ref<EventDesignScope[]>([])
 const eventDesignScope = ref('shared')
-const { draft, dirty, saving, saveState, serverRevision, conflictGallery, resetDraft, scheduleSave, save, flushSave, clearSaveTimer } = useGalleryDraft({ gallery: () => props.gallery, updated: gallery => emit('updated', gallery), saved: () => { void loadReadiness() } })
+const { draft, dirty, saving, saveState, serverRevision, conflictGallery, resetDraft, scheduleSave, save, flushSave, clearSaveTimer, dismissUndo } = useGalleryDraft({ gallery: () => props.gallery, updated: gallery => emit('updated', gallery), saved: () => { void loadReadiness() } })
 const saveStateLabel = computed(() => ({
 	saved: t('proofing_gallery', 'Saved'),
 	pending: t('proofing_gallery', 'Changes pending'),
@@ -96,6 +95,13 @@ const blockedReadinessLabels: Partial<Record<GalleryReadiness['checks'][number][
 	publishing_allowed: t('proofing_gallery', 'Publishing is disabled.'),
 	artwork_scoped: t('proofing_gallery', 'Choose artwork that is available to this gallery.'),
 }
+// Where each blocker is solved; publishing permission is an administrator setting with no place here.
+const readinessFixes: Partial<Record<GalleryReadiness['checks'][number]['code'], () => void>> = {
+	source_readable: () => props.gallery.permissions.role === 'owner' ? void chooseSource() : undefined,
+	media_available: () => navigateToLink('photos'),
+	collection_complete: () => navigateToLink('photos'),
+	artwork_scoped: () => navigateToLink('design'),
+}
 const eventReadinessLabels: Record<string, string> = {
 	folders_classified: t('proofing_gallery', 'Folder visibility is assigned'),
 	private_deliveries: t('proofing_gallery', 'Private folders have recipients'),
@@ -107,10 +113,12 @@ const readiness = computed(() => {
 		? eventSetup.value.readiness.checks.map(check => ({
 				label: eventReadinessLabels[check.code] ?? check.code,
 				state: check.state,
+				fix: () => navigateToLink('share'),
 			}))
 		: (serverReadiness.value?.checks ?? []).map(check => ({
 				label: check.state === 'blocked' ? blockedReadinessLabels[check.code] ?? readinessLabels.value[check.code] : readinessLabels.value[check.code],
 				state: check.state,
+				fix: readinessFixes[check.code],
 			}))
 	const saved = !dirty.value && saveState.value === 'saved'
 	return [...checks, { label: saved ? t('proofing_gallery', 'All changes are saved') : saveStateLabel.value, state: saved ? 'ready' : 'blocked' }]
@@ -133,6 +141,7 @@ const nextStep = computed(() => {
 		return { label: t('proofing_gallery', 'Continue event delivery'), tab: 'share' as const }
 	}
 	if (gallery.status === 'draft') return draftNextStep()
+	if (activeTab.value === 'review' && gallery.workflowState !== 'completed' && gallery.permissions.canEdit) return { label: t('proofing_gallery', 'Mark gallery as complete'), action: previewCompletion }
 	if (gallery.workflowState === 'response_received' && canOpen('review')) {
 		return { label: t('proofing_gallery', 'Review client results'), tab: 'review' as const }
 	}
@@ -463,8 +472,6 @@ function handleOffline() {
 	if (dirty.value) saveState.value = 'offline'
 }
 
-const readinessPopover = useDismissibleDetails()
-
 onMounted(() => {
 	setTab(activeTab.value, 'replace')
 	resetDraft(); loadMedia(); loadReadiness(); loadPresets(); loadDesignAssets()
@@ -490,37 +497,20 @@ onBeforeUnmount(() => {
 		<header v-if="activeTab !== 'cull'" class="settings-header">
 			<div class="settings-header__identity">
 				<button class="back-button" type="button" @click="leave">
-					<span aria-hidden="true">←</span>
+					<ArrowLeftIcon :size="18" aria-hidden="true" />
 					{{ backLabel ?? t('proofing_gallery', 'All galleries') }}
 				</button>
 				<h1>{{ gallery.title }}</h1>
 				<div class="project-meta">
 					<span class="project-status" :data-phase="galleryPhase(gallery)">{{ galleryPhaseLabel(galleryPhase(gallery)) }}</span>
 					<GalleryKindChip :gallery="gallery" />
-					<details v-if="!isArchived && gallery.permissions.canManageAccess" ref="readinessPopover" class="readiness-popover">
-						<summary>
-							<span :class="{ ready: publishReady }" aria-hidden="true">
-								<CheckIcon v-if="publishReady" :size="14" />
-								<AlertCircleIcon v-else :size="14" />
-							</span>
-							{{ readinessStatus }}
-						</summary>
-						<div class="readiness-popover__panel">
-							<header><strong>{{ t('proofing_gallery', 'Publishing readiness') }}</strong></header>
-							<NcButton v-if="readinessFailed" @click="loadReadiness">
-								{{ t('proofing_gallery', 'Try again') }}
-							</NcButton>
-							<ul v-else-if="serverReadiness">
-								<li v-for="item in readiness" :key="item.label" :class="{ ready: item.state === 'ready' }">
-									<CheckIcon v-if="item.state === 'ready'" aria-hidden="true" :size="14" />
-									<AlertCircleIcon v-else-if="item.state === 'warning'" aria-hidden="true" :size="14" />
-									<CheckboxBlankCircleOutlineIcon v-else aria-hidden="true" :size="14" />
-									{{ item.label }}
-								</li>
-							</ul>
-							<span v-else>{{ readinessStatus }}</span>
-						</div>
-					</details>
+					<GalleryReadinessPopover v-if="!isArchived && gallery.permissions.canManageAccess"
+						:items="readiness"
+						:status="readinessStatus"
+						:ready="publishReady"
+						:failed="readinessFailed"
+						:loaded="serverReadiness !== null"
+						@retry="loadReadiness" />
 				</div>
 			</div>
 			<div class="settings-header__actions">
@@ -571,6 +561,10 @@ onBeforeUnmount(() => {
 				:animate="{ opacity: 1, x: 0 }"
 				:exit="reduceMotion ? { opacity: 0 } : { opacity: 0, x: -18 }"
 				:transition="{ duration: reduceMotion ? 0 : 0.2, ease: [0.2, 0.75, 0.25, 1] }">
+				<GalleryClientViewSettings v-if="activeTab === 'photos' && gallery.source.state !== 'missing'"
+					v-model:settings="draft.settings"
+					v-model:open="clientViewOpen"
+					:gallery="gallery" />
 				<GalleryOverviewWorkspace
 					v-if="activeTab === 'overview'"
 					:gallery="gallery"
@@ -584,13 +578,13 @@ onBeforeUnmount(() => {
 				<CollectionContent
 					v-else-if="activeTab === 'photos' && gallery.sourceType === 'collection'"
 					:gallery="gallery"
-					@guest-order="setTab('design')"
+					@guest-order="clientViewOpen = true"
 					@changed="collectionChanged" />
 				<FolderContent
 					v-else-if="activeTab === 'photos' && gallery.sourceType === 'folder'"
 					:gallery="gallery"
 					@cull="setTab('cull')"
-					@guest-order="setTab('design')"
+					@guest-order="clientViewOpen = true"
 					@changed="collectionChanged" />
 				<CullingWorkspace
 					v-else-if="activeTab === 'cull'"
@@ -633,8 +627,7 @@ onBeforeUnmount(() => {
 					:gallery="gallery"
 					:focused-link-id="focusedLinkId"
 					:focused-area="taskArea as GalleryReviewArea"
-					@open-link-settings="linkId => navigateToLink('share', linkId)"
-					@complete="previewCompletion" />
+					@open-link-settings="linkId => navigateToLink('share', linkId)" />
 
 				<GallerySettingsWorkspace
 					v-else-if="activeTab === 'settings'"

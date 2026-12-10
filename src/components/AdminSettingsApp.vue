@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { confirmAction } from '../services/confirmAction.ts'
+import { useStudioTheme } from '../composables/useStudioTheme.ts'
 import { mediaSortOptions, sortDirectionLabel } from '../domain/mediaSorting.ts'
 import axios from '@nextcloud/axios'
 import { showError, showSuccess } from '@nextcloud/dialogs'
@@ -21,6 +22,8 @@ import AdminGalleryRollout from './AdminGalleryRollout.vue'
 import AdminGroupSelect from './AdminGroupSelect.vue'
 import SettingsSaveBar from './SettingsSaveBar.vue'
 import { formatDateTime } from '../domain/dateFormat.ts'
+
+useStudioTheme('proofing-gallery-admin')
 
 const props = defineProps<{ initialState: AdminSettingsState }>()
 function clone<T>(value: T): T { return structuredClone(toRaw(value)) }
@@ -71,7 +74,7 @@ const mainFeatures = [
 	['guestUploads', t('proofing_gallery', 'Guest uploads'), t('proofing_gallery', 'Immediately disables new client uploads when turned off.')],
 	['downloads', t('proofing_gallery', 'Downloads'), t('proofing_gallery', 'Immediately blocks all public file and selection downloads.')],
 	['emailInvitations', t('proofing_gallery', 'Email invitations'), t('proofing_gallery', 'Allow photographers to send gallery links by email.')],
-	['nextcloudNotifications', t('proofing_gallery', 'Nextcloud notifications'), t('proofing_gallery', 'Show important gallery updates in the Nextcloud notification center.')],
+	['nextcloudNotifications', t('proofing_gallery', 'Nextcloud notifications'), t('proofing_gallery', 'Show important gallery updates in the Nextcloud notification center. Users pick their channels in their personal Proofing Gallery settings.')],
 ] as const
 const workflowFeatures = [
 	['likes', t('proofing_gallery', 'Likes'), t('proofing_gallery', 'Clients mark the photos they like with a heart.')],
@@ -312,8 +315,8 @@ onBeforeUnmount(() => {
 						</NcCheckboxRadioSwitch>
 					</div>
 					<div class="admin-field-grid">
-						<AdminGroupSelect v-model="settings.access.creatorGroups" :label="t('proofing_gallery', 'Who can create galleries')" :empty-label="t('proofing_gallery', 'Everyone')" />
-						<AdminGroupSelect v-model="settings.access.publisherGroups" :label="t('proofing_gallery', 'Who can share galleries with clients')" :empty-label="t('proofing_gallery', 'Everyone')" />
+						<AdminGroupSelect v-model="settings.access.creatorGroups" :label="t('proofing_gallery', 'Who can create galleries')" :empty-label="t('proofing_gallery', 'No group chosen, so everyone may.')" />
+						<AdminGroupSelect v-model="settings.access.publisherGroups" :label="t('proofing_gallery', 'Who can share galleries with clients')" :empty-label="t('proofing_gallery', 'No group chosen, so everyone may.')" />
 					</div>
 					<NcNoteCard type="info">
 						<strong>{{ t('proofing_gallery', 'Inherited Nextcloud sharing rules') }}</strong><dl class="admin-facts">
@@ -365,6 +368,7 @@ onBeforeUnmount(() => {
 							{{ logoUrl ? t('proofing_gallery', 'Replace') : t('proofing_gallery', 'Upload') }}
 						</NcButton>
 						<NcButton v-if="logoUrl"
+							class="studio-button--danger"
 							variant="tertiary"
 							:disabled="logoBusy"
 							@click="removeLogo">
@@ -394,7 +398,7 @@ onBeforeUnmount(() => {
 							:label="t('proofing_gallery', 'Provider endpoint')" /><NcTextField v-if="settings.semantic.provider !== 'disabled'" v-model="settings.semantic.model" :label="t('proofing_gallery', 'Model')" />
 					</div><NcCheckboxRadioSwitch v-if="semanticHttps" v-model="settings.semantic.externalTransfer" type="switch">
 						{{ t('proofing_gallery', 'Allow external preview transfer') }}
-					</NcCheckboxRadioSwitch><NcButton variant="tertiary" @click="deleteSemanticIndex">
+					</NcCheckboxRadioSwitch><NcButton class="studio-button--danger" variant="tertiary" @click="deleteSemanticIndex">
 						{{ t('proofing_gallery', 'Delete all media search index data') }}
 					</NcButton>
 				</NcSettingsSection>
@@ -480,6 +484,7 @@ onBeforeUnmount(() => {
 							<NcButton v-if="domain.status !== 'revoked'" :disabled="domainActionId === domain.id" @click="domainAction(domain.id, 'verify')">
 								{{ t('proofing_gallery', 'Verify DNS and TLS') }}
 							</NcButton><NcButton v-if="domain.status !== 'revoked'"
+								class="studio-button--danger"
 								variant="tertiary"
 								:disabled="domainActionId === domain.id"
 								@click="domainAction(domain.id, 'revoke')">

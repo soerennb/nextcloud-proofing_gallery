@@ -6,6 +6,10 @@ import { n, t } from '@nextcloud/l10n'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import { onMounted, ref } from 'vue'
+import ArchiveOutlineIcon from 'vue-material-design-icons/ArchiveOutline.vue'
+import DeleteClockOutlineIcon from 'vue-material-design-icons/DeleteClockOutline.vue'
+import DownloadOutlineIcon from 'vue-material-design-icons/DownloadOutline.vue'
+import UndoIcon from 'vue-material-design-icons/Undo.vue'
 
 import { cancelGalleryPurge, fetchGalleryPrivacy, galleryPrivacyExportUrl, scheduleGalleryPurge } from '../services/galleryApi.ts'
 import type { GalleryPrivacyPreview } from '../services/galleryApi.ts'
@@ -67,25 +71,37 @@ onMounted(load)
 			</div>
 			<div v-if="preview.activeRequest" class="privacy-panel__scheduled">
 				<div><strong>{{ t('proofing_gallery', 'Deletion scheduled') }}</strong><span>{{ formatDateTime(preview.activeRequest.executeAfter) }}</span></div>
-				<NcButton variant="tertiary" :disabled="working" @click="cancel">
+				<NcButton variant="secondary" :disabled="working" @click="cancel">
+					<template #icon>
+						<UndoIcon :size="20" />
+					</template>
 					{{ t('proofing_gallery', 'Cancel deletion') }}
 				</NcButton>
 			</div>
 			<GalleryHelpTopic topic="privacy" />
 			<div class="privacy-panel__actions">
-				<NcButton :href="galleryPrivacyExportUrl(galleryId)" variant="tertiary">
+				<NcButton :href="galleryPrivacyExportUrl(galleryId)" variant="secondary">
+					<template #icon>
+						<DownloadOutlineIcon :size="20" />
+					</template>
 					{{ t('proofing_gallery', 'Export gallery data') }}
 				</NcButton>
 				<NcButton v-if="!preview.activeRequest && archived !== false"
 					variant="error"
 					:disabled="working"
 					@click="schedule">
+					<template #icon>
+						<DeleteClockOutlineIcon :size="20" />
+					</template>
 					{{ t('proofing_gallery', 'Schedule data deletion') }}
 				</NcButton>
 			</div>
 			<div v-if="archived === false" class="privacy-panel__locked">
 				<p>{{ t('proofing_gallery', 'To delete client data, archive the gallery first. Its client links pause, so no new feedback arrives while the data is removed.') }}</p>
 				<NcButton v-if="canArchive" variant="secondary" @click="emit('archive')">
+					<template #icon>
+						<ArchiveOutlineIcon :size="20" />
+					</template>
 					{{ t('proofing_gallery', 'Archive gallery') }}
 				</NcButton>
 			</div>

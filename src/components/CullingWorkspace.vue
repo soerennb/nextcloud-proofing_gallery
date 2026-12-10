@@ -169,8 +169,7 @@ async function loadSemanticStatus() {
 		semanticEnabled.value = status.enabled
 		semanticProvider.value = status.provider
 	} catch {
-		semanticEnabled.value = false
-		semanticProvider.value = 'disabled'
+		[semanticEnabled.value, semanticProvider.value] = [false, 'disabled']
 	}
 }
 
@@ -606,7 +605,9 @@ onBeforeUnmount(() => {
 						<button type="button" :aria-pressed="selectedIds.includes(aggregate.fileId)" @click="toggleSelected(aggregate.fileId)">
 							<span><strong>{{ items.find(item => item.id === aggregate.fileId)?.name || `#${aggregate.fileId}` }}</strong><small>{{ aggregate.count }} · Ø {{ aggregate.average.toFixed(1) }} <StarIcon :size="11" class="inline-star" /> · {{ aggregate.picks.pick }} <CheckIcon :size="11" class="inline-pick" /> · {{ aggregate.picks.reject }} <CloseIcon :size="11" class="inline-reject" /></small></span><b>{{ Math.round(aggregate.average) }}<StarIcon :size="11" class="inline-star" /></b>
 						</button>
-						<details><summary>{{ t('proofing_gallery', 'Show individual ratings') }}</summary><span v-for="individual in aggregate.individuals" :key="`${individual.actorKind}:${individual.actorUid ?? individual.guestId ?? 'unknown'}`">{{ individual.name }} · {{ individual.rating }} <StarIcon :size="10" class="inline-star" /> · {{ individual.pick }}</span></details>
+						<details class="studio-disclosure studio-disclosure--inline">
+							<summary>{{ t('proofing_gallery', 'Show individual ratings') }}</summary><span v-for="individual in aggregate.individuals" :key="`${individual.actorKind}:${individual.actorUid ?? individual.guestId ?? 'unknown'}`">{{ individual.name }} · {{ individual.rating }} <StarIcon :size="10" class="inline-star" /> · {{ individual.pick }}</span>
+						</details>
 					</li>
 				</ul>
 				<NcButton v-if="guestRatingsCursor"

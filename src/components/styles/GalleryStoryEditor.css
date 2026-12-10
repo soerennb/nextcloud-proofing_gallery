@@ -46,5 +46,5 @@
 
 .story-editor__media span { position: absolute; inset-inline-end: 5px; bottom: 5px; display: grid; width: 24px; height: 24px; border-radius: 50%; background: rgb(0 0 0 / 72%); color: #fff; place-items: center; }
 
-.story-editor__media-item--active { border-color: var(--color-primary-element) !important; }
+.story-editor__media-item--active { border-color: var(--studio-accent) !important; }
 @media (max-width: 720px) { .story-editor > header, .story-editor__section-head { align-items: stretch; flex-direction: column; } .story-editor__handle { display: none; } }

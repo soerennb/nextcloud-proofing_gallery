@@ -3,8 +3,8 @@ import { ref } from 'vue'
 import { n, t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { galleryMediaCountLabel } from '../domain/galleryMediaCounts.ts'
-import CheckIcon from 'vue-material-design-icons/Check.vue'
-import ImageMultipleIcon from 'vue-material-design-icons/ImageMultiple.vue'
+import { galleryKind } from '../domain/galleryKind.ts'
+import { galleryKindIcons } from './galleryKindIcons.ts'
 import { galleryHasCoverPreview, ownerCoverPreviewUrl } from '../services/galleryCoverPreview.ts'
 import type { GalleryListItem } from '../types.ts'
 import GalleryActionsMenu from './GalleryActionsMenu.vue'
@@ -94,8 +94,7 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 						loading="lazy"
 						@error="failedPreviews[gallery.id] = previewUrl(gallery)">
 					<span v-else class="gallery-row__fallback" aria-hidden="true">
-						<CheckIcon v-if="gallery.mode === 'collaboration'" :size="26" />
-						<ImageMultipleIcon v-else :size="26" />
+						<component :is="galleryKindIcons[galleryKind(gallery)]" :size="28" />
 					</span>
 					<span class="gallery-row__frame">{{ galleryMediaCountLabel(gallery.mediaSummary) }}</span>
 				</span>
@@ -250,7 +249,7 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 }
 
 .gallery-row__main:focus-visible {
-	outline: 2px solid var(--color-primary-element);
+	outline: 2px solid var(--studio-accent);
 	outline-offset: -2px;
 }
 
@@ -338,7 +337,7 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 
 .gallery-list--grid .gallery-row:hover,
 .gallery-list--grid .gallery-row:focus-within {
-	border-color: var(--studio-accent, var(--color-primary-element));
+	border-color: var(--studio-accent);
 	background: var(--studio-surface, var(--color-main-background));
 	box-shadow: 0 3px 12px rgb(0 0 0 / 6%);
 
@@ -379,11 +378,11 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 .gallery-row__phase[data-phase='shared'],
 .gallery-row__phase[data-phase='completed'] { color: var(--studio-success); }
 
-.gallery-row__phase[data-phase='responded'] { color: var(--studio-accent, var(--color-primary-element)); }
+.gallery-row__phase[data-phase='responded'] { color: var(--studio-accent); }
 
 .gallery-row__attention { display: flex; grid-column: 2 / -1; flex-wrap: nowrap; overflow: hidden; gap: 6px; padding: 0 54px 12px 8px; min-width: 0; }
 
-.gallery-row__attention :is(button, span) { overflow: hidden; flex: 0 1 auto; min-width: 0; border: 0; max-width: 100%; text-overflow: ellipsis; white-space: nowrap; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--studio-accent, var(--color-primary-element)) 14%, transparent); color: var(--studio-ink, var(--color-main-text)); font-size: 12px; font-weight: 650; line-height: 1.6; }
+.gallery-row__attention :is(button, span) { overflow: hidden; flex: 0 1 auto; min-width: 0; border: 0; max-width: 100%; text-overflow: ellipsis; white-space: nowrap; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--studio-accent) 14%, transparent); color: var(--studio-ink, var(--color-main-text)); font-size: 12px; font-weight: 650; line-height: 1.6; }
 
 .gallery-row__attention .gallery-row__attention-more { flex: none; }
 
@@ -444,12 +443,12 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 	width: 18px;
 	height: 18px;
 	margin: 0;
-	accent-color: var(--studio-accent, var(--color-primary-element));
+	accent-color: var(--studio-accent);
 	cursor: pointer;
 }
 
 .gallery-row--selected {
-	background: color-mix(in srgb, var(--studio-accent, var(--color-primary-element)) 7%, transparent);
+	background: color-mix(in srgb, var(--studio-accent) 7%, transparent);
 }
 
 .gallery-list--grid .gallery-row__select {
@@ -477,7 +476,7 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 }
 
 .gallery-list--grid .gallery-row--selected {
-	border-color: var(--studio-accent, var(--color-primary-element));
+	border-color: var(--studio-accent);
 }
 
 .gallery-row__expiry {

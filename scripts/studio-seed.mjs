@@ -35,7 +35,7 @@ const definitions = [
 		settings: {
 			mode: 'presentation',
 			publicLocale: 'en',
-			presentation: { accentColor: '#c87552', welcomeMessage: 'A windswept celebration by the sea.', openerStyle: 'cinematic', fontPreset: 'editorial', theme: 'dark', layout: 'grid', tileSize: 'large', tileGap: 'wide', tileRadius: 'square', titleAlignment: 'left', showTitle: true, showMediaCount: false, titleSize: 'large', showFilenames: false, motionPreset: 'expressive', lightboxFilmstripPlacement: 'side', lightboxChromeBehavior: 'autoHide' },
+			presentation: { accentColor: '#c87552', welcomeMessage: 'A windswept celebration by the sea.', openerStyle: 'cinematic', heroFocusX: 72, heroFocusY: 45, fontPreset: 'editorial', theme: 'dark', layout: 'grid', tileSize: 'large', tileGap: 'wide', tileRadius: 'square', titleAlignment: 'left', showTitle: true, showMediaCount: false, titleSize: 'large', showFilenames: false, motionPreset: 'expressive', lightboxFilmstripPlacement: 'side', lightboxChromeBehavior: 'autoHide' },
 		},
 	},
 	{
@@ -352,10 +352,12 @@ for (const definition of definitions) {
 	if (definition.slug === 'studio-no-7' && gallery.shareToken) {
 		const links = await api(`/galleries/${gallery.id}/public-links`)
 		const reviewPolicy = { view: true, likes: true, colors: true, comments: true, annotations: true, selections: true, ratings: true, pick: true, upload: false, export: false, metadata: false, downloadScope: 'none' }
+		// Relative, so screenshots never show the round as overdue.
+		const reviewDueDate = new Date(Date.now() + 21 * 86400000).toISOString().slice(0, 10)
 		const existingReview = links.items.find((link) => link.name === 'Client review round')
 		const reviewLink = existingReview
-			? await api(`/galleries/${gallery.id}/public-links/${existingReview.id}`, { method: 'PUT', body: JSON.stringify({ name: 'Client review round', policy: reviewPolicy, startPath: '', allowedRoots: [], viewMode: 'folder', groupDepth: 0, minOwnerRating: 0, publicLocale: 'en', reviewEnabled: true, reviewDueDate: '2026-10-15', reviewSelectionMinimum: 2, reviewSelectionMaximum: 5 }) })
-			: await api(`/galleries/${gallery.id}/public-links`, { method: 'POST', body: JSON.stringify({ name: 'Client review round', policy: reviewPolicy, startPath: '', allowedRoots: [], viewMode: 'folder', groupDepth: 0, minOwnerRating: 0, publicLocale: 'en', reviewEnabled: true, reviewDueDate: '2026-10-15', reviewSelectionMinimum: 2, reviewSelectionMaximum: 5 }) })
+			? await api(`/galleries/${gallery.id}/public-links/${existingReview.id}`, { method: 'PUT', body: JSON.stringify({ name: 'Client review round', policy: reviewPolicy, startPath: '', allowedRoots: [], viewMode: 'folder', groupDepth: 0, minOwnerRating: 0, publicLocale: 'en', reviewEnabled: true, reviewDueDate, reviewSelectionMinimum: 2, reviewSelectionMaximum: 5 }) })
+			: await api(`/galleries/${gallery.id}/public-links`, { method: 'POST', body: JSON.stringify({ name: 'Client review round', policy: reviewPolicy, startPath: '', allowedRoots: [], viewMode: 'folder', groupDepth: 0, minOwnerRating: 0, publicLocale: 'en', reviewEnabled: true, reviewDueDate, reviewSelectionMinimum: 2, reviewSelectionMaximum: 5 }) })
 		entry.reviewURL = reviewLink.url
 	}
 	if (definition.event) Object.assign(entry, await seedEventDelivery(gallery, definition))

@@ -149,7 +149,7 @@ onBeforeUnmount(() => {
 .gallery-actions__trigger--named { display: flex; width: auto; min-height: 44px; height: auto; align-items: center; gap: 8px; padding-inline: 12px; border: 1px solid var(--studio-line-strong); border-radius: 8px; background: var(--studio-surface); color: var(--studio-ink); font: inherit; font-size: 14px; font-weight: 650; }
 
 .gallery-actions__trigger:focus-visible {
-	outline: 2px solid var(--color-primary-element);
+	outline: 2px solid var(--studio-accent);
 	outline-offset: -2px;
 }
 </style>

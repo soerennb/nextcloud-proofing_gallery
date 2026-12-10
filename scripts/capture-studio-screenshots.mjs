@@ -131,14 +131,14 @@ try {
 	await shot(publicPage, 'public-delivery-download-desktop')
 
 	await ensureGuestFeedback(publicPage, state.galleries['studio-no-7'].reviewURL)
-	await publicPage.getByRole('button', { name: 'Review details', exact: true }).first().click()
+	await publicPage.getByRole('button', { name: 'Your feedback', exact: true }).first().click()
 	await publicPage.locator('ion-modal.collaboration-sheet').waitFor()
-	await publicPage.getByText('Review open', { exact: true }).waitFor()
+	await publicPage.locator('ion-modal.collaboration-sheet .public-review-bar, ion-modal.collaboration-sheet .guest-identity').first().waitFor()
 	await shot(publicPage, 'public-collaboration-desktop')
 
 	if (!appStoreOnly) {
 		await ensureGuestFeedback(publicPage, state.galleries['community-press'].publicURL, false)
-		await publicPage.getByRole('button', { name: 'Review details', exact: true }).first().click()
+		await publicPage.getByRole('button', { name: 'Your feedback', exact: true }).first().click()
 		await publicPage.locator('ion-modal.collaboration-sheet').waitFor()
 		await publicPage.getByRole('button', { name: 'Send files', exact: true }).waitFor()
 		await shot(publicPage, 'public-upload-desktop')
