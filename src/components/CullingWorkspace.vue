@@ -15,7 +15,7 @@ import CheckIcon from 'vue-material-design-icons/Check.vue'
 import CloseIcon from 'vue-material-design-icons/Close.vue'
 import StarIcon from 'vue-material-design-icons/Star.vue'
 
-import { cullingShortcut } from '../domain/cullingShortcuts.ts'
+import { cullingShortcut, hasCommandModifier } from '../domain/cullingShortcuts.ts'
 import { CULLING_COLORS, defaultCullState, effectiveCullingFilmstripPlacement } from '../domain/cullingWorkspace.ts'
 import { fetchGuestRatings, fetchIndexedMedia, fetchMediaCulling, fetchSemanticStatus, fetchUserPreferences, ownerPreviewUrl, previewGuestRatingPromotion, promoteGuestRatings, rebuildGalleryMediaIndex, rebuildSemanticIndex, searchSemanticMedia, synchronizeCullingXmp, updateMediaCulling, updateUserPreferences } from '../services/galleryApi.ts'
 import type { CullColor, CullingXmpReport, CullPick, Gallery, GuestRatingAggregate, GuestRatingPromotion, IndexedMediaItem, MediaCull, UserPreferences } from '../types.ts'
@@ -411,7 +411,7 @@ function onKeydown(event: KeyboardEvent) {
 	if (event.key === 'Escape' && focusMode.value) { event.preventDefault(); focusMode.value = false; return }
 	const target = event.target as HTMLElement
 	if (target.matches('input, textarea, select, button, [contenteditable="true"]')) return
-	if (event.key.toLowerCase() === 'f') { event.preventDefault(); focusMode.value = !focusMode.value; return }
+	if (event.key.toLowerCase() === 'f' && !hasCommandModifier(event)) { event.preventDefault(); focusMode.value = !focusMode.value; return }
 	const action = cullingShortcut(event)
 	if (action === null) return
 	event.preventDefault()

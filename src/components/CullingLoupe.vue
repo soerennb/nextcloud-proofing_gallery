@@ -7,6 +7,7 @@ import ChevronLeftIcon from 'vue-material-design-icons/ChevronLeft.vue'
 import ChevronRightIcon from 'vue-material-design-icons/ChevronRight.vue'
 import FlagIcon from 'vue-material-design-icons/Flag.vue'
 import FlagRemoveIcon from 'vue-material-design-icons/FlagRemove.vue'
+import PlayIcon from 'vue-material-design-icons/Play.vue'
 import StarIcon from 'vue-material-design-icons/Star.vue'
 import StarOutlineIcon from 'vue-material-design-icons/StarOutline.vue'
 import ProgressiveImage from './ProgressiveImage.vue'
@@ -52,10 +53,15 @@ function togglePick(pick: Exclude<CullPick, 'none'>) {
 			@pointerdown="onPointerStart"
 			@pointerup="onPointerEnd"
 			@pointercancel="pointerStart = null">
-			<ProgressiveImage :key="item.id"
+			<ProgressiveImage v-if="item.mimeType.startsWith('image/')"
+				:key="item.id"
 				:src="previewUrl"
 				:alt="item.name"
 				priority />
+			<div v-else class="culling-loupe__video">
+				<PlayIcon :size="48" aria-hidden="true" />
+				<span>{{ item.name }}</span>
+			</div>
 			<span v-if="state.pick !== 'none'" class="decision-badge" :class="`decision-badge--${state.pick}`"><FlagIcon :size="11" />{{ state.pick === 'pick' ? 'PICK' : 'REJECT' }}</span>
 		</div>
 		<aside class="culling-loupe__controls" :aria-label="t('proofing_gallery', 'Photo controls')">
