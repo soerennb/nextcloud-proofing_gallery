@@ -6,11 +6,13 @@ import { promisify } from 'node:util'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, request as requestFactory, test } from '@playwright/test'
 
+import { resolveMailpitUrl } from '../../scripts/lib/mailpit-url.mjs'
+
 
 const auth = `Basic ${Buffer.from('admin:admin').toString('base64')}`
 const apiHeaders = { Authorization: auth, 'OCS-APIRequest': 'true' }
 const execFileAsync = promisify(execFile)
-const mailpitUrl = process.env.MAILPIT_URL ?? 'http://127.0.0.1:8026'
+const mailpitUrl = resolveMailpitUrl(process.env)
 
 async function state(): Promise<{ galleryId: number, token: string, folderId: number, largeFolderId: number }> {
 	return JSON.parse(await readFile(path.join(process.cwd(), 'test-results-e2e-state.json'), 'utf8'))

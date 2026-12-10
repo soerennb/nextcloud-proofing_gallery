@@ -1,4 +1,8 @@
 import { defineConfig } from '@playwright/test'
+import { resolveMailpitUrl } from './scripts/lib/mailpit-url.mjs'
+
+// Fail before any test runs when an isolated stack would reach the shared mailbox.
+process.env.MAILPIT_URL = resolveMailpitUrl(process.env)
 
 export default defineConfig({
 	testDir: './tests/e2e',
