@@ -13,7 +13,7 @@ import type { ReviewLinkOverview, ReviewOverview } from '../types.ts'
 import { formatDate, isOverdue } from '../domain/dateFormat.ts'
 
 const props = defineProps<{ galleryId: number; canManageAccess?: boolean; focusedLinkId?: number | null; taskFilter?: 'reviews' | 'overdue' }>()
-const emit = defineEmits<{ 'open-link-settings': [linkId?: number] }>()
+const emit = defineEmits<{ 'open-link-settings': [linkId?: number]; rounds: [active: boolean] }>()
 const overview = ref<ReviewOverview | null>(null)
 const loading = ref(true)
 const busyLink = ref<number | null>(null)
@@ -24,6 +24,7 @@ const selectedBoard = ref<number | null>(null)
 const selectedStack = ref<number | null>(null)
 const loadFailed = ref(false)
 const enabledLinks = computed(() => overview.value?.items.filter(link => link.enabled || link.history.length) ?? [])
+watch(() => overview.value ? enabledLinks.value.length > 0 : null, active => { if (active !== null) emit('rounds', active) }, { immediate: true })
 const reviewSection = ref<HTMLElement | null>(null)
 const filter = ref<'all' | 'attention' | 'approved' | 'reviews' | 'overdue'>(props.taskFilter ?? 'all')
 const visibleLinks = computed(() => enabledLinks.value.filter(link => {

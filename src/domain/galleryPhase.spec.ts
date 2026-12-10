@@ -38,6 +38,12 @@ describe('attention items', () => {
 		expect(attentionItems(null)).toEqual([])
 	})
 
+	it('puts a missing source folder before client work', () => {
+		expect(attentionItems({ ...quiet, openSelections: 1, sourceUnavailable: true }).map(item => item.key)).toEqual(['source', 'selections'])
+		expect(attentionItems(null, true)).toEqual([expect.objectContaining({ key: 'source', workspace: 'overview', tone: 'warning' })])
+		expect(attentionItems(null)).toEqual([])
+	})
+
 	it('describes the latest client activity relatively', () => {
 		const now = new Date('2026-10-24T12:00:00')
 		expect(clientActivityLabel({ ...quiet, lastClientActivityAt: now.getTime() / 1000 - 7200 }, now)).toBe('Client active 2 hours ago')

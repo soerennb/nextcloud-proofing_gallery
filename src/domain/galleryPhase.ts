@@ -6,10 +6,10 @@ import { formatDate, formatRelative } from './dateFormat.ts'
 export type GalleryPhase = 'draft' | 'preparing' | 'shared' | 'responded' | 'completed' | 'archived'
 
 export interface AttentionItem {
-	key: 'selections' | 'uploads' | 'reviews' | 'overdue' | 'expiring'
+	key: 'source' | 'selections' | 'uploads' | 'reviews' | 'overdue' | 'expiring'
 	label: string
 	tone: 'action' | 'warning'
-	workspace: 'review' | 'share'
+	workspace: 'overview' | 'review' | 'share'
 	linkId?: number | null
 	due?: number | string | null
 }
@@ -38,9 +38,11 @@ export function galleryPhaseLabel(phase: GalleryPhase): string {
 }
 
 // Ordered by urgency: things the client is waiting for first, then housekeeping.
-export function attentionItems(attention: GalleryAttention | null | undefined): AttentionItem[] {
-	if (!attention) return []
+export function attentionItems(attention: GalleryAttention | null | undefined, sourceMissing = false): AttentionItem[] {
 	const items: AttentionItem[] = []
+	// Clients cannot open anything while the source folder is gone, so it comes first.
+	if (sourceMissing || attention?.sourceUnavailable) items.push({ key: 'source', tone: 'warning', workspace: 'overview', label: t('proofing_gallery', 'Source folder is missing') })
+	if (!attention) return items
 	if (attention.submittedReviews > 0) items.push({ key: 'reviews', linkId: attention.submittedReviewLinkId, tone: 'action', workspace: 'review', label: n('proofing_gallery', '%n review awaits your decision', '%n reviews await your decision', attention.submittedReviews) })
 	if (attention.openSelections > 0) items.push({ key: 'selections', tone: 'action', workspace: 'review', label: n('proofing_gallery', '%n open selection', '%n open selections', attention.openSelections) })
 	if (attention.uploadsAwaitingReview > 0) items.push({ key: 'uploads', tone: 'action', workspace: 'review', label: n('proofing_gallery', '%n upload to approve', '%n uploads to approve', attention.uploadsAwaitingReview) })

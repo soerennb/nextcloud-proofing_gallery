@@ -59,6 +59,7 @@ function hasCover(gallery: GalleryListItem): boolean {
 
 function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 	if (item.workspace === 'share') return gallery.permissions.canManageAccess
+	if (item.key === 'source') return gallery.permissions.role === 'owner'
 	return gallery.mode === 'collaboration'
 		&& (item.key === 'uploads'
 			? gallery.permissions.canEdit || ['selection', 'proofing', 'uploads'].includes(gallery.purpose)
@@ -104,6 +105,7 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 							? t('proofing_gallery', 'Proofing')
 							: t('proofing_gallery', 'Presentation') }}
 					</small>
+					<small v-if="gallery.permissions.role !== 'owner'" class="gallery-row__role">{{ gallery.permissions.role === 'editor' ? t('proofing_gallery', 'Shared with you · Can edit') : t('proofing_gallery', 'Shared with you · View only') }}</small>
 					<small v-if="!gallery.attention?.needsAttention && clientActivityLabel(gallery.attention)" class="gallery-row__activity">{{ clientActivityLabel(gallery.attention) }}</small>
 					<small v-if="linkExpiry(gallery) && !(gallery.attention?.needsAttention && linkExpiry(gallery)?.tone !== 'normal')" class="gallery-row__expiry" :data-tone="linkExpiry(gallery)?.tone">{{ linkExpiry(gallery)?.label }}</small>
 				</span>
@@ -373,7 +375,8 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 
 .gallery-row__attention [data-tone='warning'] { background: var(--color-warning); color: var(--color-warning-text); }
 
-.gallery-row__activity { display: block; }
+.gallery-row__activity,
+.gallery-row__role { display: block; }
 @media (max-width: 760px) {
 	.gallery-list--grid { grid-template-columns: 1fr; }
 	.gallery-list--grid .gallery-row,

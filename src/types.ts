@@ -42,6 +42,7 @@ export interface GalleryAttention {
 	submittedReviewLinkId?: number | null
 	overdueReviewLinkId?: number | null
 	expiringLinkId?: number | null
+	sourceUnavailable?: boolean
 	lastClientActivityAt: number | null
 	needsAttention: boolean
 }
