@@ -243,7 +243,7 @@ body.proofing-gallery-public-page .proofing-public-overlay :is(ion-input, ion-te
 	--highlight-color-focused: var(--proofing-public-accent, #e85d4a);
 }
 
-body.proofing-gallery-public-page .proofing-public-overlay :is(input:not([type='checkbox'], [type='radio'], [type='range']), textarea, select) {
+body.proofing-gallery-public-page .proofing-public-overlay :is(input:not([type='checkbox'], [type='radio'], [type='range'], .native-input), textarea:not(.native-textarea), select) {
 	box-sizing: border-box;
 	min-height: 44px;
 	padding: 10px 12px;
@@ -256,7 +256,7 @@ body.proofing-gallery-public-page .proofing-public-overlay :is(input:not([type='
 	font-size: 15px;
 }
 
-body.proofing-gallery-public-page .proofing-public-overlay :is(input:not([type='checkbox'], [type='radio'], [type='range']), textarea, select):focus-visible {
+body.proofing-gallery-public-page .proofing-public-overlay :is(input:not([type='checkbox'], [type='radio'], [type='range'], .native-input), textarea:not(.native-textarea), select):focus-visible {
 	border-color: var(--proofing-public-accent, #e85d4a);
 	outline: 2px solid color-mix(in srgb, var(--proofing-public-accent, #e85d4a) 40%, transparent);
 	outline-offset: 1px;
@@ -292,4 +292,21 @@ body.proofing-gallery-public-page ion-popover.public-action-popover--dark {
 	--ion-text-color: #f7f5f1;
 	--color: #f7f5f1;
 	z-index: 100160;
+}
+
+/* Undo after discarding a selection: a quiet card in the gallery's own surface, above the bottom bar. */
+body.proofing-gallery-public-page ion-toast.public-selection-undo {
+	--border-radius: 12px;
+	--border-color: var(--proofing-overlay-border);
+	--border-style: solid;
+	--border-width: 1px;
+	--box-shadow: var(--proofing-overlay-shadow);
+	--max-width: min(440px, calc(100vw - 24px));
+}
+
+body.proofing-gallery-public-page ion-toast.public-selection-undo::part(button) {
+	color: var(--proofing-public-accent, #e85d4a);
+	font-weight: 600;
+	letter-spacing: normal;
+	text-transform: none;
 }

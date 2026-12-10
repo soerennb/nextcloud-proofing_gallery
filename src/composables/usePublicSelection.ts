@@ -1,8 +1,8 @@
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { Ref } from 'vue'
 import type { GallerySettings } from '../domain/gallerySettings.ts'
 import type { MediaItem } from '../publicTypes.ts'
-import { loadPublicGalleryCompareIds, safelyStore } from '../domain/publicGalleryPreferences.ts'
+import { loadPublicGalleryCompareIds, loadPublicSelectionDraft, safelyStore, selectionDraftStorageKey } from '../domain/publicGalleryPreferences.ts'
 
 export function usePublicSelection(options: {
 	token: string
@@ -13,8 +13,17 @@ export function usePublicSelection(options: {
 	mutate(path: string, method: 'POST' | 'PUT' | 'DELETE', body?: unknown): Promise<boolean>
 }) {
 	const { settings, mediaItems } = options
-	const selectedIds = ref<number[]>([])
-	const selectionMode = ref(false)
+	const persistDraft = !options.preview && settings.value.mode === 'collaboration'
+	// A started selection survives a reload: clients often pause and come back to the link later.
+	const selectedIds = ref<number[]>(persistDraft ? loadPublicSelectionDraft(options.token) : [])
+	const selectionMode = ref(selectedIds.value.length > 0)
+	/** Photos the client just discarded with Cancel; kept briefly so the discard can be undone. */
+	const discardedIds = ref<number[]>([])
+	if (persistDraft) {
+		watch(selectedIds, ids => safelyStore(() => ids.length
+			? localStorage.setItem(selectionDraftStorageKey(options.token), JSON.stringify(ids))
+			: localStorage.removeItem(selectionDraftStorageKey(options.token))))
+	}
 	const compareIds = ref<number[]>(!options.preview && settings.value.mode === 'collaboration' ? loadPublicGalleryCompareIds(options.token) : [])
 	const compareOpen = ref(false)
 	const compareItems = computed(() => compareIds.value.map(id => mediaItems.value.find(item => item.id === id)).filter((item): item is MediaItem => !!item))
@@ -35,6 +44,7 @@ export function usePublicSelection(options: {
 			selectionName.value = ''
 			selectionMessage.value = ''
 			selectedIds.value = []
+			discardedIds.value = []
 			selectionMode.value = false
 			options.closePanel()
 		}
@@ -59,8 +69,21 @@ export function usePublicSelection(options: {
 	}
 
 	function finishSelectionMode() {
+		discardedIds.value = selectedIds.value
 		selectionMode.value = false
 		selectedIds.value = []
+	}
+
+	function undoFinishSelection() {
+		if (discardedIds.value.length === 0) return
+		selectedIds.value = discardedIds.value
+		selectionMode.value = true
+		discardedIds.value = []
+		options.closePanel()
+	}
+
+	function forgetDiscardedSelection() {
+		discardedIds.value = []
 	}
 
 	function openSelectionCompare() {
@@ -77,5 +100,5 @@ export function usePublicSelection(options: {
 			: compareIds.value.length < 4 ? [...compareIds.value, item.id] : compareIds.value
 		if (!options.preview) safelyStore(() => localStorage.setItem(`proofing-gallery-compare:${options.token}`, JSON.stringify(compareIds.value)))
 	}
-	return { sentMoment, selectedIds, selectionMode, compareIds, compareOpen, compareItems, selectionName, selectionMessage, savingSelection, saveSelection, prepareSave, toggleSelection, startSelectionMode, finishSelectionMode, openSelectionCompare, toggleCompare }
+	return { sentMoment, selectedIds, selectionMode, discardedIds, undoFinishSelection, forgetDiscardedSelection, compareIds, compareOpen, compareItems, selectionName, selectionMessage, savingSelection, saveSelection, prepareSave, toggleSelection, startSelectionMode, finishSelectionMode, openSelectionCompare, toggleCompare }
 }

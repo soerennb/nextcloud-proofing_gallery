@@ -335,7 +335,7 @@ export interface ReviewLinkOverview {
 	enabled: boolean
 	dueDate: string | null
 	rules: { minimum: number; maximum: number; dueDate: string | null }
-	progress: { count: number; status: 'open' | 'submitted' | 'completed' } | null
+	progress: { count: number; status: 'open' | 'submitted' | 'completed'; fileIds?: number[] } | null
 	current: ReviewRound | null
 	history: ReviewRound[]
 }

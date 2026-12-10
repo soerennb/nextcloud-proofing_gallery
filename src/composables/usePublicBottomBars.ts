@@ -22,7 +22,7 @@ export function usePublicBottomBars(options: {
 	guestDialogOpen: Ref<boolean>
 	request(path: string, init?: RequestInit, mayRecover?: boolean): Promise<Response>
 }) {
-	const guestDialogPurpose = ref<'feedback' | 'upload'>('feedback')
+	const guestDialogPurpose = ref<'feedback' | 'upload' | 'selection'>('feedback')
 	watch(options.guestDialogOpen, open => { if (!open) guestDialogPurpose.value = 'feedback' })
 
 	const selectionBar = computed(() => ({

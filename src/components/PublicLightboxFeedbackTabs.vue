@@ -36,22 +36,22 @@ const selectedTab = defineModel<'comments' | 'pins'>({ required: true })
 			:aria-selected="selectedTab === 'comments'"
 			:class="{ 'feedback-tabs__tab--active': selectedTab === 'comments' }"
 			@click="selectedTab = 'comments'">
-			{{ t('proofing_gallery', 'General comments') }}
+			{{ t('proofing_gallery', 'About the photo') }}
 		</button>
 		<button type="button"
 			role="tab"
 			:aria-selected="selectedTab === 'pins'"
 			:class="{ 'feedback-tabs__tab--active': selectedTab === 'pins' }"
 			@click="selectedTab = 'pins'">
-			{{ t('proofing_gallery', 'Point comments') }}
+			{{ t('proofing_gallery', 'On a spot') }}
 		</button>
 	</nav>
 	<slot v-if="selectedTab === 'comments' || !canAnnotate" name="comments" />
 	<div v-else-if="canAnnotate" class="pin-feedback">
 		<button type="button" class="pin-feedback__add" @click="emit('start-annotation')">
-			{{ t('proofing_gallery', 'Add point comment') }}
+			{{ t('proofing_gallery', 'Mark a spot') }}
 		</button>
-		<small>{{ t('proofing_gallery', 'Click the image anywhere to add a point comment.') }}</small>
+		<small>{{ t('proofing_gallery', 'Point to the spot in the photo you want to comment on.') }}</small>
 		<PublicLightboxPinThreads
 			:comments="comments"
 			:annotation-numbers="annotationNumbers"

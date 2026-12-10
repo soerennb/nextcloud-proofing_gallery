@@ -24,7 +24,6 @@ const props = defineProps<{
 }>()
 const commentBody = defineModel<string>('commentBody', { required: true })
 const emit = defineEmits<{
-	'set-color': [value: string]
 	'set-rating': [rating: number, pick?: 'none' | 'pick' | 'reject']
 	'submit-comment': []
 	'update:editing-comment-body': [value: string]
@@ -33,46 +32,12 @@ const emit = defineEmits<{
 	'cancel-edit': []
 	delete: [commentId: number]
 }>()
-const colorPalette = ['#f1c84b', '#4f8cff', '#f28b3c', '#db4b4b']
-function reviewStateLabel(label: string): string {
-	if (label === 'Favorite') return t('proofing_gallery', 'Favorite')
-	if (label === 'Selected') return t('proofing_gallery', 'Selected')
-	if (label === 'Needs changes') return t('proofing_gallery', 'Needs changes')
-	if (label === 'Rejected') return t('proofing_gallery', 'Rejected')
-	return label
-}
-const colorOptions = computed(() => props.settings.review.colorLabels
-	.map((value, index) => ({ label: reviewStateLabel(value), value, color: colorPalette[index] ?? '#8a8f98', enabled: props.settings.review.colorEnabled[index] }))
-	.filter(option => option.enabled))
-const activeColor = computed(() => props.collaboration?.colors[props.item.id] ?? '')
-const reviewStateOptions = computed(() => [
-	{ label: t('proofing_gallery', 'No label'), value: '', color: '' },
-	...colorOptions.value,
-])
-const selectedReviewState = computed(() => reviewStateOptions.value.find(option => option.value === activeColor.value) ?? reviewStateOptions.value[0])
 // Guests see only their own sent selections that contain this photo; exports and other guests' lists stay in the Studio.
 const ownSelections = computed(() => (props.collaboration?.selections ?? []).filter(selection => selection.mine && selection.fileIds.includes(props.item.id)))
 const orderedComments = computed(() => [...props.comments].sort((left, right) => right.createdAt - left.createdAt || right.id - left.id))
 </script>
 
 <template>
-	<div v-if="settings.review.colors" class="feedback-colors">
-		<span id="feedback-review-state-label">{{ t('proofing_gallery', 'Colour label') }}</span>
-		<div class="feedback-chips" role="group" aria-labelledby="feedback-review-state-label">
-			<button v-for="option in reviewStateOptions"
-				:key="option.value"
-				type="button"
-				class="feedback-chip"
-				:aria-pressed="selectedReviewState.value === option.value"
-				@click="emit('set-color', option.value)">
-				<span class="feedback-chip__pip"
-					:class="{ 'feedback-chip__pip--empty': !option.color }"
-					:style="{ '--feedback-color': option.color || 'transparent' }"
-					aria-hidden="true" />
-				<span>{{ option.label }}</span>
-			</button>
-		</div>
-	</div>
 	<div v-if="collaboration?.guest && (settings.review.ratings || settings.review.pick)" class="guest-rating" :aria-label="t('proofing_gallery', 'Your private rating')">
 		<div v-if="settings.review.ratings" class="guest-rating__stars">
 			<span>{{ t('proofing_gallery', 'Your private rating') }}</span>

@@ -266,19 +266,26 @@ Guests see customer wording instead of photographer vocabulary:
 
 | Studio | Guest view |
 | --- | --- |
-| Like | **Like** (heart) – a personal reaction |
+| Like | **Like** (heart) – a personal reaction, only in galleries without a selection |
 | Selection | **Select photos** and **Send selection** – photos for the album |
 | Pick / Reject | **Keep** / **Set aside** in **Your private rating** |
-| Color label | **Colour label** |
-| Pins | **Point comments** |
+| Pins | **On a spot**, with numbered **Notes** |
 | Review round | **Review round**, **Send feedback**, **Your feedback** |
 
 In the viewer, a bar at the bottom offers the choices the gallery allows for the
-open photo: **Like**, **Choose** (add it to the selection, with the count and
-the round's limits) and, with pick/reject enabled, **Keep** or **Set aside**.
+open photo: **Choose** (add it to the selection, with the count and the round's
+limits) where the gallery collects a selection, otherwise **Like**, and, with
+pick/reject enabled, **Keep** or **Set aside**. Clients get one way to say they
+want a photo, so a gallery with selections hides the heart.
 On phones it sits in the thumb zone above the thumbnails. The keys **L**, **P**
 and **X** like, choose (or keep) and set aside; screen readers announce the
-new state. Colour labels appear as buttons in **Feedback**.
+new state. Colour labels are a photographer tool and do not appear in the
+client view. **Feedback** names the photo by its position, such as
+**Photo 3 of 8**, unless the gallery shows file names.
+
+A started selection survives a reload in the same browser. **Cancel selection**
+offers **Undo** for a few seconds before the photos are discarded. The send
+dialog shows the chosen photos before they go out.
 
 The guest view lists only the guest's own sent selections that contain the open
 photo. Other guests' selections, CSV, list and search exports stay in the Studio.
@@ -289,11 +296,10 @@ in does not claim them. Account identity does not bypass gallery or link rules.
 Uploads still require a guest session; signed-in reviewers can open the link
 in a private browser window when they need to upload files.
 
-**Feedback** opens **General comments**, newest first beneath the input.
-The **Point comments** tab groups point conversations into expandable rows. Expand a row
+**Feedback** opens **About the photo**, newest first beneath the input.
+The **On a spot** tab groups notes on a spot into expandable rows. Expand a row
 to read its replies, or use its separate open button to show the conversation
-beside the pin. These panels do not dim the image. **Colour label** shows both
-the configured state name and its color indicator.
+beside the pin. These panels do not dim the image.
 Each pin has its own conversation, even when two pins share the same position.
 Replies remain available when the original comment is deleted; its text is
 replaced with a deletion notice.
@@ -311,7 +317,7 @@ positions while zooming and panning. On touchscreens, drag with one finger
 after zooming to reach the image edges. Dragging does not create a new pin.
 
 Click or tap an image to place a numbered point and open its comment editor.
-For keyboard placement, choose **Add point comment**, move the point with the
+For keyboard placement, choose **Mark a spot**, move the point with the
 arrow keys, press Enter to write, or Escape to cancel. Unpinned comments remain
 available in **Feedback**. Review controls stay visible in proofing mode; the
 lightbox auto-hide preference applies only to presentation viewing. Explicit

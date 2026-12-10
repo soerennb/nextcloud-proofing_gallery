@@ -22,14 +22,17 @@ const emit = defineEmits<{ start: []; save: []; download: [] }>()
 
 const coarsePointer = window.matchMedia?.('(pointer: coarse)').matches ?? false
 const rules = computed(() => props.review.enabled ? props.review.rules : { minimum: 0, maximum: 0 })
+// Photos become selectable only after "Select photos", so the hint before that names the button, not a tap on a photo.
 const rangeLabel = computed(() => selectionRangeLabel(rules.value)
-	|| (coarsePointer ? t('proofing_gallery', 'Tap the photos you love') : t('proofing_gallery', 'Click the photos you love')))
+	|| (!props.selecting
+		? t('proofing_gallery', 'Mark your favourites, then send them.')
+		: coarsePointer ? t('proofing_gallery', 'Tap the photos you love') : t('proofing_gallery', 'Click the photos you love')))
 const progress = computed(() => selectionProgress(props.selectedCount, rules.value))
 const visible = computed(() => props.selecting || props.canSave)
 </script>
 
 <template>
-	<IonFooter v-if="visible" class="selection-bar public-floating-bar">
+	<IonFooter v-if="visible" id="public-selection-bar" class="selection-bar public-floating-bar">
 		<IonToolbar>
 			<div class="selection-bar__summary" aria-live="polite">
 				<template v-if="selecting">

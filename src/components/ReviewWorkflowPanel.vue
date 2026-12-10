@@ -2,27 +2,26 @@
 import GalleryActionsMenu from './GalleryActionsMenu.vue'
 import GalleryHelpTopic from './GalleryHelpTopic.vue'
 import { showError, showSuccess } from '@nextcloud/dialogs'
-import { t } from '@nextcloud/l10n'
+import { n, t } from '@nextcloud/l10n'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import { computed, onMounted, ref, watch } from 'vue'
 import RefreshIcon from 'vue-material-design-icons/Refresh.vue'
 
-import { createReviewCalendarEvent, createReviewTalkConversation, deleteReviewTalkConversation, fetchReviewOverview, registerReviewDeckCard, transitionReview } from '../services/galleryApi.ts'
+import { createReviewCalendarEvent, createReviewTalkConversation, deleteReviewTalkConversation, fetchReviewOverview, ownerPreviewUrl, registerReviewDeckCard, transitionReview } from '../services/galleryApi.ts'
 import { useReviewIntegrationTargets } from '../composables/useReviewIntegrationTargets.ts'
 import type { ReviewLinkOverview, ReviewOverview } from '../types.ts'
 import { formatDate, isOverdue } from '../domain/dateFormat.ts'
 
 const props = defineProps<{ galleryId: number; canManageAccess?: boolean; focusedLinkId?: number | null; taskFilter?: 'reviews' | 'overdue' }>()
-const emit = defineEmits<{ 'open-link-settings': [linkId?: number]; rounds: [active: boolean] }>()
+const emit = defineEmits<{ 'open-link-settings': [linkId?: number] }>()
 const overview = ref<ReviewOverview | null>(null)
 const loading = ref(true)
 const busyLink = ref<number | null>(null)
 const { integrations, calendar: selectedCalendar, board: selectedBoard, stack: selectedStack, load: loadIntegrations } = useReviewIntegrationTargets(() => props.galleryId)
 const loadFailed = ref(false)
 const enabledLinks = computed(() => overview.value?.items.filter(link => link.enabled || link.history.length) ?? [])
-watch(() => overview.value ? enabledLinks.value.length > 0 : null, active => { if (active !== null) emit('rounds', active) }, { immediate: true })
 const reviewSection = ref<HTMLElement | null>(null)
 const filter = ref<'all' | 'attention' | 'approved' | 'reviews' | 'overdue'>(props.taskFilter ?? 'all')
 const visibleLinks = computed(() => enabledLinks.value.filter(link => {
@@ -197,12 +196,20 @@ onMounted(load)
 					</span>
 				</header>
 				<p v-if="link.current?.submittedBy" class="review-round__detail">
-					{{ t('proofing_gallery', 'Submitted by {name}', { name: link.current.submittedBy }) }} · {{ t('proofing_gallery', '{count} photos', { count: link.progress?.count ?? 0 }) }}
+					{{ t('proofing_gallery', 'Submitted by {name}', { name: link.current.submittedBy }) }} · {{ n('proofing_gallery', '%n photo', '%n photos', link.progress?.count ?? 0) }}
 					<span v-if="link.current.submittedAt"> · {{ formatDate(link.current.submittedAt) }}</span>
 				</p>
 				<p v-else-if="overdue(link)" class="review-round__detail">
 					{{ t('proofing_gallery', 'Still waiting for the client.') }}
 				</p>
+				<ul v-if="link.progress?.fileIds?.length" class="review-round__photos" :aria-label="t('proofing_gallery', 'Photos in this round')">
+					<li v-for="fileId in link.progress.fileIds" :key="fileId">
+						<img :src="ownerPreviewUrl(galleryId, fileId, 160, 160)" alt="" loading="lazy">
+					</li>
+					<li v-if="(link.progress.count ?? 0) > link.progress.fileIds.length" class="review-round__photos-more">
+						+{{ link.progress.count - link.progress.fileIds.length }}
+					</li>
+				</ul>
 				<div class="review-panel__actions">
 					<template v-if="overview?.canEdit && link.linkStatus === 'active' && !link.expired && link.current?.status === 'submitted'">
 						<NcButton variant="primary" :disabled="busyLink === link.linkId" @click="transition(link, 'approve')">

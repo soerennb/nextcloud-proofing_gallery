@@ -54,6 +54,20 @@ export function loadPublicGalleryCompareIds(token: string): number[] {
 	} catch { return [] }
 }
 
+export function selectionDraftStorageKey(token: string): string { return `proofing-gallery-selection:${token}` }
+
+/**
+ * Unsent selection of this browser, capped so a tampered entry cannot grow without bound.
+ *
+ * @param token Public share token.
+ */
+export function loadPublicSelectionDraft(token: string): number[] {
+	try {
+		const stored = JSON.parse(localStorage.getItem(selectionDraftStorageKey(token)) ?? '[]')
+		return Array.isArray(stored) ? [...new Set(stored.filter(id => Number.isSafeInteger(id) && id > 0))].slice(0, 5000) as number[] : []
+	} catch { return [] }
+}
+
 /**
  * Browsers may deny storage; gallery controls remain usable in that case.
  *

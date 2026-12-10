@@ -27,7 +27,8 @@ export function usePublicLightboxDecisions(options: {
 		const review = settings.mode === 'collaboration' ? settings.review : null
 		const photo = !!options.item.value && !options.item.value.folder
 		return {
-			canLike: photo && !!review && review.likes !== false,
+			// One gesture per gallery: where clients choose an album selection, the heart would mean the same thing twice.
+			canLike: photo && !!review && review.likes !== false && !options.selection()?.enabled,
 			canSelect: photo && !!options.selection()?.enabled,
 			canDecide: photo && !!review?.pick,
 		}
@@ -58,8 +59,7 @@ export function usePublicLightboxDecisions(options: {
 		if (item) await options.mutate(`media/${item.id}/${path}`, method, body)
 	}
 	const toggleLike = () => send('like', 'POST')
-	const setColor = (value: string) => send('color', 'PUT', { value: value || null })
 	const setGuestRating = (rating: number, pick = options.rating().pick) => send('rating', 'PUT', { rating, pick })
 
-	return { bindings, offered, reservedHeight, toggleLike, setColor, setGuestRating }
+	return { bindings, offered, reservedHeight, toggleLike, setGuestRating }
 }

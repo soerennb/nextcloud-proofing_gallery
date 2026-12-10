@@ -55,6 +55,8 @@ const props = withDefaults(defineProps<{
 	hasStory: boolean
 	downloadScope: 'none' | 'individual' | 'selection' | 'all'
 	selectedCount: number
+	/** Small previews of the first chosen photos, so the client sees what goes out before sending. */
+	selectionPreviews?: string[]
 	contactSheet: boolean
 	canSelect: boolean
 	canCompare: boolean
@@ -65,7 +67,7 @@ const props = withDefaults(defineProps<{
 	canShare?: boolean
 	menuEvent?: Event | null
 	hideChrome?: boolean
-}>(), { hideChrome: false, menuEvent: null })
+}>(), { hideChrome: false, menuEvent: null, selectionPreviews: () => [] })
 
 const search = defineModel<string>('search', { required: true })
 const sortBy = defineModel<MediaSortBy>('sortBy', { required: true })
@@ -135,6 +137,17 @@ function navigateToInputPage() {
 	emit('navigate', Math.max(1, Math.min(props.pageCount, Math.round(jumpPage.value))))
 }
 
+// Ionic copies aria-label (not aria-labelledby) into the dialog inside its shadow root, and only when the
+// modal is created; the sheet is therefore keyed by its last panel, which also keeps the title during dismissal.
+const sheetPanel = ref(props.panel)
+watch(() => props.panel, panel => { if (panel && panel !== 'menu') sheetPanel.value = panel })
+const sheetTitle = computed(() => ({
+	search: t('proofing_gallery', 'Search photos'),
+	view: t('proofing_gallery', 'Display'),
+	pages: t('proofing_gallery', 'Choose page'),
+	selection: t('proofing_gallery', 'Send selection'),
+})[sheetPanel.value as 'search' | 'view' | 'pages' | 'selection'] ?? t('proofing_gallery', 'Download'))
+
 function dismissMenu() {
 	if (props.panel === 'menu') emit('update:panel', null)
 }
@@ -150,17 +163,18 @@ function dismissMenu() {
 		:buttons="menuButtons"
 		@dismiss="dismissMenu" />
 	<IonModal v-if="!hideChrome && panel !== 'menu'"
+		:key="sheetPanel ?? 'none'"
 		:is-open="panel !== null"
 		class="gallery-sheet proofing-public-overlay"
-		aria-labelledby="gallery-sheet-title"
-		:initial-breakpoint="mobile ? 0.72 : 1"
-		:breakpoints="mobile ? [0, 0.42, 0.72, 1] : [0, 1]"
+		:aria-label="sheetTitle"
+		:initial-breakpoint="mobile ? 0.72 : undefined"
+		:breakpoints="mobile ? [0, 0.42, 0.72, 1] : undefined"
 		:handle="mobile"
 		handle-behavior="cycle"
 		@did-dismiss="emit('update:panel', null)">
 		<div class="gallery-sheet__content">
 			<IonToolbar>
-				<strong id="gallery-sheet-title">{{ panel === 'search' ? t('proofing_gallery', 'Search photos') : panel === 'view' ? t('proofing_gallery', 'Display') : panel === 'pages' ? t('proofing_gallery', 'Choose page') : panel === 'selection' ? t('proofing_gallery', 'Send selection') : t('proofing_gallery', 'Download') }}</strong>
+				<strong id="gallery-sheet-title">{{ sheetTitle }}</strong>
 				<IonButtons slot="end">
 					<IonButton :aria-label="t('proofing_gallery', 'Close')" @click="emit('update:panel', null)">
 						<IonIcon slot="icon-only" aria-hidden="true" :icon="closeOutline" />
@@ -255,32 +269,38 @@ function dismissMenu() {
 				</form>
 			</div>
 
-			<div v-else-if="panel === 'selection'" class="gallery-sheet__section gallery-sheet__selection">
+			<form v-else-if="panel === 'selection'" class="gallery-sheet__section gallery-sheet__selection" @submit.prevent="emit('save-selection')">
+				<ul v-if="selectionPreviews?.length" class="gallery-sheet__previews" :aria-label="t('proofing_gallery', 'Chosen photos')">
+					<li v-for="url in selectionPreviews" :key="url">
+						<img :src="url" alt="" loading="lazy">
+					</li>
+					<li v-if="selectedCount > selectionPreviews.length" class="gallery-sheet__previews-more">
+						+{{ selectedCount - selectionPreviews.length }}
+					</li>
+				</ul>
 				<p>{{ n('proofing_gallery', 'Your photographer receives %n photo and your message.', 'Your photographer receives %n photos and your message.', selectedCount) }}</p>
-				<IonList inset>
-					<IonItem>
-						<IonInput v-model="selectionName"
-							:label="t('proofing_gallery', 'Selection name')"
-							label-placement="stacked"
-							fill="outline"
-							:maxlength="120" />
-					</IonItem>
-					<IonItem>
-						<IonTextarea v-model="selectionMessage"
-							:label="t('proofing_gallery', 'Message (optional)')"
-							label-placement="stacked"
-							fill="outline"
-							:maxlength="2000"
-							auto-grow />
-					</IonItem>
-				</IonList>
+				<IonInput v-model="selectionName"
+					class="gallery-sheet__field"
+					:label="t('proofing_gallery', 'Selection name')"
+					label-placement="stacked"
+					fill="outline"
+					required
+					:maxlength="120" />
+				<IonTextarea v-model="selectionMessage"
+					class="gallery-sheet__field"
+					:label="t('proofing_gallery', 'Message (optional)')"
+					label-placement="stacked"
+					fill="outline"
+					:maxlength="2000"
+					:rows="3"
+					auto-grow />
 				<IonButton expand="block"
+					type="submit"
 					class="gallery-sheet__submit"
-					:disabled="savingSelection || !selectionName.trim()"
-					@click="emit('save-selection')">
-					{{ savingSelection ? t('proofing_gallery', 'Sending…') : t('proofing_gallery', 'Send selection') }}
+					:disabled="savingSelection || !selectionName.trim()">
+					{{ savingSelection ? t('proofing_gallery', 'Sending…') : n('proofing_gallery', 'Send %n photo', 'Send %n photos', selectedCount) }}
 				</IonButton>
-			</div>
+			</form>
 
 			<IonList v-else inset class="gallery-sheet__downloads">
 				<IonItem lines="full">

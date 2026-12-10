@@ -3,6 +3,7 @@ import { confirmAction } from '../services/confirmAction.ts'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { t } from '@nextcloud/l10n'
 import NcButton from '@nextcloud/vue/components/NcButton'
+import RefreshIcon from 'vue-material-design-icons/Refresh.vue'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
@@ -172,8 +173,14 @@ onMounted(load)
 				</h2>
 				<p>{{ t('proofing_gallery', 'Review, complete and export selections submitted by clients.') }}</p>
 			</div>
-			<NcButton variant="tertiary" :disabled="loading" @click="load(false)">
-				{{ t('proofing_gallery', 'Refresh') }}
+			<NcButton variant="tertiary"
+				:aria-label="t('proofing_gallery', 'Refresh')"
+				:title="t('proofing_gallery', 'Refresh')"
+				:disabled="loading"
+				@click="load(false)">
+				<template #icon>
+					<RefreshIcon :size="20" />
+				</template>
 			</NcButton>
 		</header>
 		<div v-if="linkId" class="selection-manager__actions">
@@ -230,7 +237,7 @@ onMounted(load)
 					</div>
 					<div class="selection-manager__actions">
 						<NcButton v-if="editable"
-							:variant="selection.status === 'open' ? 'primary' : 'secondary'"
+							variant="secondary"
 							:disabled="workingId === selection.id"
 							@click="setStatus(selection, selection.status === 'open' ? 'completed' : 'open')">
 							{{ selection.status === 'open' ? t('proofing_gallery', 'Mark completed') : t('proofing_gallery', 'Reopen') }}
@@ -397,7 +404,7 @@ li[data-status="completed"] .selection-card__status { background: var(--color-su
 
 @media (max-width: 600px) { .selection-manager { padding: 20px 14px; border-radius: 8px; } .selection-manager header > .button-vue { flex: none; }
 
-.selection-manager header { align-items: stretch; flex-direction: column; } .selection-card__head { flex-direction: column; } .selection-manager li { padding: 17px 15px 17px 19px; } }
+.selection-card__head { flex-direction: column; } .selection-manager li { padding: 17px 15px 17px 19px; } }
 
 @media (prefers-reduced-motion: reduce) { .selection-manager li { transition: none; } }
 </style>

@@ -70,13 +70,13 @@ function toggle(key: string): void {
 					<ChevronDownIcon v-if="isExpanded(thread.key)" :size="18" aria-hidden="true" />
 					<ChevronRightIcon v-else :size="18" aria-hidden="true" />
 					<span class="pin-thread__number">{{ thread.number }}</span>
-					<strong>{{ t('proofing_gallery', 'Point comment {number}', { number: thread.number }) }}</strong>
+					<strong>{{ t('proofing_gallery', 'Note {number}', { number: thread.number }) }}</strong>
 					<small>{{ n('proofing_gallery', '%n comment', '%n comments', thread.comments.length) }}</small>
 				</button>
 				<button type="button"
 					class="pin-thread__open"
-					:aria-label="t('proofing_gallery', 'Open point comment {number}', { number: thread.number })"
-					:title="t('proofing_gallery', 'Open point comment {number}', { number: thread.number })"
+					:aria-label="t('proofing_gallery', 'Open note {number}', { number: thread.number })"
+					:title="t('proofing_gallery', 'Open note {number}', { number: thread.number })"
 					@click="emit('open', thread.root.id)">
 					<ChevronRightIcon :size="20" aria-hidden="true" />
 				</button>
@@ -97,7 +97,7 @@ function toggle(key: string): void {
 		</section>
 	</div>
 	<p v-else class="pin-thread-list__empty">
-		{{ t('proofing_gallery', 'No point comments yet.') }}
+		{{ t('proofing_gallery', 'No spots marked yet.') }}
 	</p>
 </template>
 
