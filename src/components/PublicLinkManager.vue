@@ -352,7 +352,10 @@ onMounted(load)
 						<LockOutlineIcon v-if="link.passwordProtected" :size="16" aria-hidden="true" /><LockOpenVariantOutlineIcon v-else :size="16" aria-hidden="true" />
 						{{ link.passwordProtected ? t('proofing_gallery', 'Password protected') : t('proofing_gallery', 'No password') }}
 					</li>
-					<li :data-tone="link.expired ? 'warning' : undefined">
+					<li v-if="link.shareMissing" data-tone="warning">
+						<CalendarClockIcon :size="16" aria-hidden="true" />{{ t('proofing_gallery', 'Expired or removed') }}
+					</li>
+					<li v-else :data-tone="link.expired ? 'warning' : undefined">
 						<CalendarClockIcon :size="16" aria-hidden="true" />
 						{{ link.expiresAt ? (link.expired ? t('proofing_gallery', 'Expired {date}', { date: formatDate(link.expiresAt) }) : t('proofing_gallery', 'Expires {date}', { date: formatDate(link.expiresAt) })) : t('proofing_gallery', 'No expiry date') }}
 					</li>

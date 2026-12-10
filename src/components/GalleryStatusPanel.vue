@@ -18,6 +18,7 @@ const emit = defineEmits<{ navigate: [workspace: GalleryWorkspace] }>()
 
 const phase = computed(() => galleryPhase(props.gallery))
 const sourceMissing = computed(() => props.gallery.source.type === 'folder' && props.gallery.source.state === 'missing')
+const collectsResults = computed(() => props.gallery.settings.mode === 'collaboration' || props.gallery.settings.delivery.guestUploads)
 const items = computed(() => attentionItems(props.gallery.attention, sourceMissing.value))
 const shareUrl = computed(() => props.gallery.status !== 'archived' && props.gallery.shareToken
 	? `${window.location.origin}${generateUrl('/s/{token}', { token: props.gallery.shareToken })}`
@@ -39,9 +40,13 @@ async function copyLink() {
 
 <template>
 	<section class="status-panel" :aria-label="t('proofing_gallery', 'Gallery status')">
-		<div class="status-panel__phase" :data-phase="phase">
+		<div v-if="sourceMissing && phase !== 'archived'" class="status-panel__phase" data-phase="blocked">
+			<strong>{{ t('proofing_gallery', 'Photo folder missing') }}</strong>
+			<p>{{ t('proofing_gallery', 'Clients cannot open the gallery until you choose another source folder.') }}</p>
+		</div>
+		<div v-else class="status-panel__phase" :data-phase="phase">
 			<strong>{{ galleryPhaseLabel(phase) }}</strong>
-			<p>{{ galleryPhaseHint(phase) }}</p>
+			<p>{{ galleryPhaseHint(phase, { event: gallery.deliveryMode === 'event', collectsResults }) }}</p>
 		</div>
 
 		<div v-if="phase !== 'archived'" class="status-panel__card">
@@ -124,6 +129,8 @@ async function copyLink() {
 .status-panel__phase strong { font: var(--studio-type-section); letter-spacing: -.015em; }
 
 .status-panel__phase[data-phase="responded"] { border-color: var(--studio-accent, var(--color-primary-element)); background: color-mix(in srgb, var(--studio-accent, var(--color-primary-element)) 8%, var(--studio-surface, var(--color-main-background))); }
+
+.status-panel__phase[data-phase="blocked"] { border-color: var(--color-border-error, var(--color-error)); background: color-mix(in srgb, var(--color-error) 6%, var(--studio-surface, var(--color-main-background))); }
 
 .status-panel p { margin: 0; color: var(--studio-muted, var(--color-text-maxcontrast)); line-height: 1.45; }
 
