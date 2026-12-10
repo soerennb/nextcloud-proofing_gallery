@@ -1,7 +1,8 @@
 /* Client links as one compact list: name, token, active guards, status, actions. */
-.link-cards { display: grid; overflow: hidden; border: 1px solid var(--studio-line); border-radius: var(--studio-radius); background: var(--studio-surface); }
+/* Inside the Share section the list is drawn with hairlines only, not as a card within the card. */
+.link-cards { display: grid; overflow: hidden; border-block: 1px solid var(--studio-line); }
 
-.link-cards article { display: grid; grid-template-columns: minmax(160px, 1.3fr) minmax(120px, 1fr) 84px 112px 132px; gap: 4px 16px; align-items: center; min-width: 0; padding: 12px 12px 12px 18px; border: 0; border-radius: 0; background: transparent; }
+.link-cards article { display: grid; grid-template-columns: minmax(160px, 1.3fr) minmax(120px, 1fr) 84px 112px 132px; gap: 4px 16px; align-items: center; min-width: 0; padding: 12px 4px; border: 0; border-radius: 0; background: transparent; }
 
 .link-cards article + article { border-top: 1px solid var(--studio-line); }
 
