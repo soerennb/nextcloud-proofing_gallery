@@ -342,6 +342,13 @@
 	overflow-wrap: anywhere;
 }
 
+/* A long folder path wraps on its own line; its Change button stays beside it instead of dropping below. */
+.gallery-facts dd:has(> .button-vue) { flex-wrap: nowrap; justify-content: space-between; }
+
+.gallery-facts dd > span { min-width: 0; }
+
+.gallery-facts dd > .button-vue { flex-shrink: 0; }
+
 .contact-strip {
 	display: grid;
 	overflow: hidden;

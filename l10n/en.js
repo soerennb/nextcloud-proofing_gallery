@@ -467,6 +467,7 @@ OC.L10N.register("proofing_gallery", {
   "Choose galleries": "Choose galleries",
   "Choose galleries explicitly. Their content and review workflow remain unchanged.": "Choose galleries explicitly. Their content and review workflow remain unchanged.",
   "Choose gallery artwork": "Choose gallery artwork",
+  "Choose groups…": "Choose groups…",
   "Choose how owners and individual gallery managers receive important updates.": "Choose how owners and individual gallery managers receive important updates.",
   "Choose or drop an event folder": "Choose or drop an event folder",
   "Choose or upload the event folder structure.": "Choose or upload the event folder structure.",

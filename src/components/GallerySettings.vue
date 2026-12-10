@@ -507,7 +507,8 @@ onBeforeUnmount(() => {
 				<div class="project-meta">
 					<span class="project-status" :data-phase="galleryPhase(gallery)">{{ galleryPhaseLabel(galleryPhase(gallery)) }}</span>
 					<GalleryKindChip :gallery="gallery" />
-					<GalleryReadinessPopover v-if="!isArchived && gallery.permissions.canManageAccess"
+					<!-- Readiness matters before publishing or when something blocks; a published, healthy gallery does not need a permanent "Ready". -->
+					<GalleryReadinessPopover v-if="!isArchived && gallery.permissions.canManageAccess && (gallery.status === 'draft' || !publishReady)"
 						:items="readiness"
 						:status="readinessStatus"
 						:ready="publishReady"

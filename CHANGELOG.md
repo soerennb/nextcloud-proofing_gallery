@@ -36,6 +36,13 @@ enter the token shown once in the camera or gateway.
   client links are a flat list instead of a card within the card, one line
   separates them from Downloads, and a link named "Primary link" shows only
   the pin
+- give the personal Proofing Gallery settings their own page in Nextcloud's
+  settings navigation, which the Studio links to directly
+- Studio polish: the readiness chip appears only for drafts or when something
+  blocks, the folder path keeps its Change button beside it, title alignment
+  no longer overflows at 390 px, the Photos tab shows its skeleton instead of
+  flashing the empty state, and empty group fields in the administration say
+  "Choose groups…"
 - make Live Push uploads work: camera credentials are a single access token
   sent as a Bearer header instead of HTTP Basic credentials
 - hide photos rejected while culling from clients by default, with a switch in

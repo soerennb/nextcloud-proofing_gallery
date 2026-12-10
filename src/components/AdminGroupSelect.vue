@@ -47,7 +47,9 @@ onMounted(() => { void search() })
 </script>
 
 <template>
-	<div class="studio-field">
+	<div class="studio-field admin-group-select"
+		:class="{ 'admin-group-select--empty': !model.length }"
+		:style="{ '--admin-group-select-empty': JSON.stringify(t('proofing_gallery', 'Choose groups…')) }">
 		<label class="studio-field__label" :for="inputId">{{ label }}</label>
 		<NcSelect
 			:model-value="selected"
@@ -71,3 +73,17 @@ onMounted(() => { void search() })
 		</p>
 	</div>
 </template>
+
+<style scoped>
+/* NcSelect hides placeholders in multiple mode, so the empty field names its meaning itself until it is opened. */
+.admin-group-select--empty :deep(.v-select:not(.vs--open) .vs__selected-options)::before {
+	content: var(--admin-group-select-empty);
+	align-self: center;
+	overflow: hidden;
+	padding-inline-start: 8px;
+	color: var(--color-text-maxcontrast);
+	pointer-events: none;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+</style>

@@ -262,7 +262,7 @@ async function openShare(gallery: GalleryListItem, cover = false) {
 }
 
 // Notifications, emails and defaults live in the personal settings Nextcloud lists under its additional section.
-const studioSettingsUrl = generateUrl('/settings/user/additional') + '#proofing-gallery-personal'
+const studioSettingsUrl = generateUrl('/settings/user/proofing_gallery')
 
 function showHelp() {
 	window.location.hash = 'help'

@@ -183,6 +183,7 @@ ein öffentlicher Link nur erlauben kann, was alle geltenden Regeln zulassen.
 	<settings>
 		<admin-section>OCA\ProofingGallery\Settings\AdminSection</admin-section>
 		<admin>OCA\ProofingGallery\Settings\Admin</admin>
+		<personal-section>OCA\ProofingGallery\Settings\PersonalSection</personal-section>
 		<personal>OCA\ProofingGallery\Settings\Personal</personal>
 	</settings>
 </info>
