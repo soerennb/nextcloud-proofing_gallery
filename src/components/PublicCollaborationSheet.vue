@@ -39,7 +39,7 @@ const emit = defineEmits<{
 		@did-dismiss="emit('dismiss')">
 		<IonHeader>
 			<IonToolbar>
-				<IonTitle>{{ t('proofing_gallery', 'Review details') }}</IonTitle>
+				<IonTitle>{{ t('proofing_gallery', 'Your feedback') }}</IonTitle>
 				<IonButtons slot="end">
 					<IonButton :aria-label="t('proofing_gallery', 'Close')" @click="emit('dismiss')">
 						<IonIcon slot="icon-only" aria-hidden="true" :icon="closeOutline" />
@@ -61,7 +61,7 @@ const emit = defineEmits<{
 				@deleted="emit('deleted')"
 				@error="emit('error', $event)" />
 			<IonButton v-else expand="block" @click="emit('identify')">
-				{{ t('proofing_gallery', 'Start review') }}
+				{{ t('proofing_gallery', 'Give feedback') }}
 			</IonButton>
 			<PublicReviewBar v-if="review.enabled"
 				:review="review"

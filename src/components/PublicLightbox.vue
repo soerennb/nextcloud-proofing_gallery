@@ -45,7 +45,6 @@ const props = defineProps<{
 	previewUrl(item: MediaItem, width?: number, height?: number, mode?: 'cover' | 'fit'): string
 	streamUrl(item: MediaItem): string
 	downloadUrl(item: MediaItem): string
-	selectionExportUrl(selectionId: string, format: 'csv' | 'plain' | 'search', fields?: string[]): string
 	previewScene?: 'gallery' | 'photo' | 'slideshow' | 'metadata'
 	/** A page-level dialog (the guest identity dialog) is open above the lightbox. */
 	pageOverlayOpen?: boolean
@@ -71,7 +70,6 @@ const guestFilmstripHidden = ref(!props.previewScene && readBrowserStorage('sess
 const { controls, compactLayout, viewportWidth, viewportHeight, viewportTop, viewportBottom, observe, updateCompactPadding, compactPadding, fitImageSlide, trapFocus }
 	= usePublicLightboxLayout(shell, () => annotations.updateAnchor(), () => pswp?.updateSize(true))
 const feedbackTab = ref<'comments' | 'pins'>('comments')
-const guestExportFields = ref(['filename', 'rating', 'pick'])
 const reduceMotion = useReducedMotion()
 const motionPreset = computed(() => reduceMotion.value ? 'off' : props.settings.presentation?.motionPreset ?? 'expressive')
 const configuredFilmstripPlacement = computed(() => resolvedFilmstripPlacement(props.settings.presentation?.lightboxFilmstripPlacement ?? 'auto', viewportWidth.value))
@@ -631,7 +629,6 @@ async function setGuestRating(rating: number, pick = activeGuestRating.value.pic
 						<template #comments>
 							<PublicLightboxGeneralFeedback
 								v-model:comment-body="commentBody"
-								v-model:guest-export-fields="guestExportFields"
 								:item="activeItem"
 								:settings="settings"
 								:collaboration="collaboration"
@@ -640,7 +637,6 @@ async function setGuestRating(rating: number, pick = activeGuestRating.value.pic
 								:annotation-numbers="annotationNumbers"
 								:editing-comment-id="editingCommentId"
 								:editing-comment-body="editingCommentBody"
-								:selection-export-url="selectionExportUrl"
 								@set-color="setColor"
 								@set-rating="setGuestRating"
 								@submit-comment="addComment"

@@ -21,6 +21,9 @@ body.proofing-gallery-public-page ion-button {
 	border: 0;
 	background: transparent !important;
 	color: var(--ion-color-primary) !important;
+	/* The editorial gallery uses sentence case; Material mode would set every button label in capitals. */
+	letter-spacing: normal;
+	text-transform: none;
 }
 
 /* Solid buttons sit on the accent; their label needs the accent's contrast color. */

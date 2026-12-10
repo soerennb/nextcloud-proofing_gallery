@@ -222,6 +222,20 @@ chosen photos under a prefilled name. Guests do
 not need Nextcloud accounts. Their identity and mutation token are stored in a
 private browser session; clearing site data ends access to private feedback.
 
+Guests see customer wording instead of photographer vocabulary:
+
+| Studio | Guest view |
+| --- | --- |
+| Like | **Like** (heart) – a personal reaction |
+| Selection | **Select photos** and **Send selection** – photos for the album |
+| Pick / Reject | **Keep** / **Set aside** in **Your private rating** |
+| Color label | **Colour label** |
+| Pins | **Point comments** |
+| Review round | **Review round**, **Send feedback**, **Your feedback** |
+
+The guest view lists only the guest's own sent selections that contain the open
+photo. Other guests' selections, CSV, list and search exports stay in the Studio.
+
 If you are signed in to Nextcloud, new feedback uses your account identity.
 Earlier guest comments remain linked to their original guest identity; signing
 in does not claim them. Account identity does not bypass gallery or link rules.
@@ -229,9 +243,9 @@ Uploads still require a guest session; signed-in reviewers can open the link
 in a private browser window when they need to upload files.
 
 **Feedback** opens **General comments**, newest first beneath the input.
-The **Pins** tab groups point conversations into expandable rows. Expand a row
+The **Point comments** tab groups point conversations into expandable rows. Expand a row
 to read its replies, or use its separate open button to show the conversation
-beside the pin. These panels do not dim the image. **Review state** shows both
+beside the pin. These panels do not dim the image. **Colour label** shows both
 the configured state name and its color indicator.
 Each pin has its own conversation, even when two pins share the same position.
 Replies remain available when the original comment is deleted; its text is
@@ -261,8 +275,9 @@ owners can inspect aggregates and individual responses, then preview an
 explicit promotion. Client signals never update XMP automatically.
 
 Selection exports can include paths, owner culling values, client aggregates,
-selection names, or comments. Guests can export only filenames and their own
-rating or decision. Review the UTF-8 CSV preview before downloading or copying it.
+selection names, or comments. The guest view offers no exports; the public
+export endpoint still limits guests to filenames and their own rating or
+decision. Review the UTF-8 CSV preview before downloading or copying it.
 
 ## Review rounds and Nextcloud follow-up
 

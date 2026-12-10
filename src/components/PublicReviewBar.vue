@@ -18,10 +18,10 @@ const awaitingIdentity = ref(false)
 const overdue = computed(() => (props.review.current?.status ?? 'awaiting_feedback') === 'awaiting_feedback' && isOverdue(props.review.dueDate))
 function label() {
 	return ({
-		awaiting_feedback: t('proofing_gallery', 'Review open'),
-		submitted: t('proofing_gallery', 'Submitted for approval'),
-		changes_requested: t('proofing_gallery', 'Changes requested'),
-		approved: t('proofing_gallery', 'Approved'),
+		awaiting_feedback: t('proofing_gallery', 'Waiting for your feedback'),
+		submitted: t('proofing_gallery', 'Sent to your photographer'),
+		changes_requested: t('proofing_gallery', 'Your photographer asked for changes'),
+		approved: t('proofing_gallery', 'Confirmed by your photographer'),
 	})[props.review.current?.status ?? 'awaiting_feedback']
 }
 
@@ -36,7 +36,7 @@ async function submit() {
 			emit('identify')
 			return
 		}
-		if (!response.ok) throw new Error(payload.message || t('proofing_gallery', 'The review could not be submitted.'))
+		if (!response.ok) throw new Error(payload.message || t('proofing_gallery', 'Your feedback could not be sent.'))
 		awaitingIdentity.value = false
 		emit('updated', payload)
 	} catch (exception) { emit('error', exception instanceof Error ? exception.message : String(exception)) } finally { submitting.value = false }
@@ -48,11 +48,11 @@ watch(() => props.dialogOpen, open => { if (!open && !props.guest) awaitingIdent
 
 <template>
 	<aside class="public-review-bar" :data-state="review.current?.status" aria-live="polite">
-		<div><span>{{ t('proofing_gallery', 'Round {round}', { round: review.current?.round ?? 1 }) }}</span><strong>{{ label() }}</strong><small v-if="review.rules.minimum || review.rules.maximum">{{ t('proofing_gallery', '{minimum}–{maximum} photos', { minimum: review.rules.minimum, maximum: review.rules.maximum || '∞' }) }}</small><small v-if="review.dueDate" :class="{ 'public-review-bar__overdue': overdue }">{{ overdue ? t('proofing_gallery', 'Was due {date}', { date: formatDate(review.dueDate) }) : t('proofing_gallery', 'Due {date}', { date: formatDate(review.dueDate) }) }}</small></div><button v-if="review.current?.status === 'awaiting_feedback'"
+		<div><span>{{ t('proofing_gallery', 'Review round {round}', { round: review.current?.round ?? 1 }) }}</span><strong>{{ label() }}</strong><small v-if="review.rules.minimum || review.rules.maximum">{{ t('proofing_gallery', '{minimum}–{maximum} photos', { minimum: review.rules.minimum, maximum: review.rules.maximum || '∞' }) }}</small><small v-if="review.dueDate" :class="{ 'public-review-bar__overdue': overdue }">{{ overdue ? t('proofing_gallery', 'Was due {date}', { date: formatDate(review.dueDate) }) : t('proofing_gallery', 'Due {date}', { date: formatDate(review.dueDate) }) }}</small></div><button v-if="review.current?.status === 'awaiting_feedback'"
 			type="button"
 			:disabled="submitting"
 			@click="submit">
-			{{ submitting ? t('proofing_gallery', 'Submitting…') : t('proofing_gallery', 'Submit review') }}
+			{{ submitting ? t('proofing_gallery', 'Sending…') : t('proofing_gallery', 'Send feedback') }}
 		</button>
 	</aside>
 </template>

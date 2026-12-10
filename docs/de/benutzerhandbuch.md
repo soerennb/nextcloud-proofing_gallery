@@ -237,10 +237,25 @@ Im Abstimmungsmodus können Gäste sich benennen und – sofern freigegeben – 
 Bewertungen, Picks, Ablehnungen, Farben, Kommentare, Markierungen und benannte
 Auswahlen speichern. Eine Leiste am unteren Rand bietet **Fotos auswählen**;
 während der Auswahl zeigt sie Anzahl, Auswahlregeln und Frist, und **Auswahl
-senden** speichert die Fotos unter einem vorbelegten Namen. Ein Nextcloud-Konto
+abschicken** speichert die Fotos unter einem vorbelegten Namen. Ein Nextcloud-Konto
 ist nicht nötig. Identität und
 Änderungstoken liegen in einer privaten Browsersitzung; gelöschte Website-Daten
 beenden den Zugriff auf privates Feedback.
+
+Gäste sehen Kundenbegriffe statt Fotografen-Vokabular:
+
+| Studio | Kundenansicht |
+| --- | --- |
+| Like | **Gefällt mir** (Herz) – eine persönliche Reaktion |
+| Auswahl | **Fotos auswählen** und **Auswahl abschicken** – Fotos fürs Album |
+| Pick / Ablehnen | **Behalten** / **Aussortieren** unter **Ihre private Bewertung** |
+| Farblabel | **Farbmarkierung** |
+| Markierungen (Pins) | **Punktkommentare** |
+| Prüfrunde | **Freigaberunde**, **Feedback abschicken**, **Ihr Feedback** |
+
+Die Kundenansicht zeigt nur die eigenen abgeschickten Auswahlen, die das
+geöffnete Foto enthalten. Auswahlen anderer Gäste sowie CSV-, Listen- und
+Suchexporte bleiben im Studio.
 
 Wenn du bei Nextcloud angemeldet bist, gehört neues Feedback zu deinem Konto.
 Frühere Gastkommentare bleiben ihrer ursprünglichen Gastidentität zugeordnet;
@@ -249,10 +264,10 @@ Uploads benötigen weiterhin eine Gastsitzung. Öffne dafür als angemeldeter
 Benutzer den Link in einem privaten Browserfenster.
 
 **Feedback** öffnet **Allgemeine Kommentare**, mit den neuesten Beiträgen direkt
-unter dem Eingabefeld. **Markierungen** gruppiert Punktgespräche in aufklappbaren
+unter dem Eingabefeld. **Punktkommentare** gruppiert Punktgespräche in aufklappbaren
 Zeilen. Klappe eine Zeile zum Lesen auf oder öffne das Gespräch über dessen
 separate Schaltfläche neben dem Punkt. Diese Fenster verdunkeln das Bild nicht.
-**Prüfstatus** zeigt den konfigurierten Statusnamen zusammen mit seiner Farbe.
+**Farbmarkierung** zeigt den konfigurierten Statusnamen zusammen mit seiner Farbe.
 Jeder Punkt hat ein eigenes Gespräch, auch bei identischen Bildkoordinaten.
 Antworten bleiben beim Löschen des ursprünglichen Kommentars erhalten; dessen
 Text wird durch einen Löschhinweis ersetzt.

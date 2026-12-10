@@ -67,8 +67,6 @@
 
 .feedback-comments-empty { margin: 16px 0 0; color: var(--ion-color-medium); font-size: 13px; text-align: center; }
 
-.saved-selections article div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
-
 .saved-selections { margin-top: 28px; border-top: 1px solid var(--ion-border-color); }
 
 .saved-selections h2 { margin: 20px 0 8px; font-size: 17px; }
@@ -76,16 +74,6 @@
 .saved-selections article { display: grid; gap: 6px; padding: 14px 0; border-bottom: 1px solid var(--ion-border-color); }
 
 .saved-selections p { margin: 2px 0; white-space: pre-wrap; }
-
-.saved-selections a { color: var(--gallery-accent); font-size: 13px; }
-
-.guest-export-composer { display: grid; gap: 8px; padding: 11px; border: 1px solid var(--ion-border-color); border-radius: 10px; }
-
-.guest-export-composer summary { cursor: pointer; font-weight: 650; }
-
-.guest-export-composer label { display: flex; align-items: center; gap: 7px; color: var(--ion-color-medium); }
-
-.guest-export-composer input { width: 18px; height: 18px; accent-color: var(--gallery-accent); }
 
 @media (max-width: 760px) {
 	.guest-rating__stars { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }

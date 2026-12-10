@@ -378,13 +378,6 @@ async function downloadEntireGallery() {
 	}
 }
 
-function selectionExportUrl(selectionId: string, format: 'csv' | 'plain' | 'search', fields: string[] = []): string {
-	const url = new URL(publicEndpoint(`collaboration/selections/${selectionId}/export`), window.location.origin)
-	url.searchParams.set('format', format)
-	if (fields.length) url.searchParams.set('fields', fields.join(','))
-	return url.toString()
-}
-
 function openItem(item: MediaItem, event?: MouseEvent) {
 	activePanel.value = null
 	if (selectionMode.value && !item.folder) {
@@ -664,7 +657,6 @@ function closeLightbox() {
 						:preview-url="previewUrl"
 						:stream-url="streamUrl"
 						:download-url="downloadUrl"
-						:selection-export-url="selectionExportUrl"
 						:preview-scene="staticPreview?.scene"
 						:page-overlay-open="guestDialogOpen"
 						@active-change="onLightboxActive"

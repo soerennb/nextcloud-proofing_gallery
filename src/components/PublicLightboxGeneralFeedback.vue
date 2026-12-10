@@ -21,10 +21,8 @@ const props = defineProps<{
 	annotationNumbers: Map<number, number[]>
 	editingCommentId: number | null
 	editingCommentBody: string
-	selectionExportUrl: (selectionId: string, format: 'csv' | 'plain' | 'search', fields?: string[]) => string
 }>()
 const commentBody = defineModel<string>('commentBody', { required: true })
-const guestExportFields = defineModel<string[]>('guestExportFields', { required: true })
 const emit = defineEmits<{
 	'set-color': [value: string]
 	'set-rating': [rating: number, pick?: 'none' | 'pick' | 'reject']
@@ -48,7 +46,7 @@ const colorOptions = computed(() => props.settings.review.colorLabels
 	.filter(option => option.enabled))
 const activeColor = computed(() => props.collaboration?.colors[props.item.id] ?? '')
 const reviewStateOptions = computed(() => [
-	{ label: t('proofing_gallery', 'No state'), value: '', color: '' },
+	{ label: t('proofing_gallery', 'No label'), value: '', color: '' },
 	...colorOptions.value,
 ])
 const selectedReviewState = computed(() => reviewStateOptions.value.find(option => option.value === activeColor.value) ?? reviewStateOptions.value[0])
@@ -66,12 +64,14 @@ function closeReviewStateMenu(event: KeyboardEvent): void {
 	menu.removeAttribute('open')
 	menu.querySelector('summary')?.focus()
 }
+// Guests see only their own sent selections that contain this photo; exports and other guests' lists stay in the Studio.
+const ownSelections = computed(() => (props.collaboration?.selections ?? []).filter(selection => selection.mine && selection.fileIds.includes(props.item.id)))
 const orderedComments = computed(() => [...props.comments].sort((left, right) => right.createdAt - left.createdAt || right.id - left.id))
 </script>
 
 <template>
 	<div v-if="settings.review.colors" class="feedback-colors">
-		<span id="feedback-review-state-label">{{ t('proofing_gallery', 'Review state') }}</span>
+		<span id="feedback-review-state-label">{{ t('proofing_gallery', 'Colour label') }}</span>
 		<details ref="reviewStateMenu" class="feedback-state-picker" @keydown.escape="closeReviewStateMenu">
 			<summary aria-labelledby="feedback-review-state-label">
 				<span class="feedback-state-picker__pip"
@@ -97,7 +97,7 @@ const orderedComments = computed(() => [...props.comments].sort((left, right) =>
 			</div>
 		</details>
 	</div>
-	<div v-if="collaboration?.guest && (settings.review.ratings || settings.review.pick)" class="guest-rating" :aria-label="t('proofing_gallery', 'Private rating')">
+	<div v-if="collaboration?.guest && (settings.review.ratings || settings.review.pick)" class="guest-rating" :aria-label="t('proofing_gallery', 'Your private rating')">
 		<div v-if="settings.review.ratings" class="guest-rating__stars">
 			<span>{{ t('proofing_gallery', 'Your private rating') }}</span>
 			<button v-for="rating in 6"
@@ -113,10 +113,10 @@ const orderedComments = computed(() => [...props.comments].sort((left, right) =>
 		</div>
 		<div v-if="settings.review.pick" class="guest-rating__decision">
 			<button type="button" :aria-pressed="activeGuestRating.pick === 'pick'" @click="emit('set-rating', activeGuestRating.rating, activeGuestRating.pick === 'pick' ? 'none' : 'pick')">
-				{{ t('proofing_gallery', 'Pick') }}
+				{{ t('proofing_gallery', 'Keep') }}
 			</button>
 			<button type="button" :aria-pressed="activeGuestRating.pick === 'reject'" @click="emit('set-rating', activeGuestRating.rating, activeGuestRating.pick === 'reject' ? 'none' : 'reject')">
-				{{ t('proofing_gallery', 'Reject') }}
+				{{ t('proofing_gallery', 'Set aside') }}
 			</button>
 		</div>
 		<small>{{ t('proofing_gallery', 'Only you and the gallery owner can see this rating.') }}</small>
@@ -146,25 +146,14 @@ const orderedComments = computed(() => [...props.comments].sort((left, right) =>
 		@update:editing-comment-body="emit('update:editing-comment-body', $event)"
 		@cancel-edit="emit('cancel-edit')"
 		@delete="emit('delete', $event)" />
-	<section v-if="collaboration?.selections.length" class="saved-selections">
-		<h2>{{ t('proofing_gallery', 'Saved selections') }}</h2>
-		<article v-for="selection in collaboration.selections" :key="selection.id">
+	<section v-if="ownSelections.length" class="saved-selections">
+		<h2>{{ t('proofing_gallery', 'In your sent selections') }}</h2>
+		<article v-for="selection in ownSelections" :key="selection.id">
 			<strong>{{ selection.name }}</strong>
-			<small>{{ selection.author }} · {{ n('proofing_gallery', '%n image', '%n images', selection.fileIds.length) }}</small>
+			<small>{{ n('proofing_gallery', '%n photo', '%n photos', selection.fileIds.length) }}</small>
 			<p v-if="selection.message">
 				{{ selection.message }}
 			</p>
-			<div>
-				<details class="guest-export-composer">
-					<summary>{{ t('proofing_gallery', 'Customize CSV') }}</summary>
-					<label><input checked disabled type="checkbox"> {{ t('proofing_gallery', 'Filename') }}</label>
-					<label v-if="settings.review.ratings"><input v-model="guestExportFields" type="checkbox" value="rating"> {{ t('proofing_gallery', 'My rating') }}</label>
-					<label v-if="settings.review.pick"><input v-model="guestExportFields" type="checkbox" value="pick"> {{ t('proofing_gallery', 'My pick') }}</label>
-					<a :href="selectionExportUrl(selection.id, 'csv', ['filename', ...guestExportFields.filter(field => field !== 'filename')])">{{ t('proofing_gallery', 'Download UTF-8 CSV') }}</a>
-				</details>
-				<a :href="selectionExportUrl(selection.id, 'plain')">{{ t('proofing_gallery', 'List') }}</a>
-				<a :href="selectionExportUrl(selection.id, 'search')">{{ t('proofing_gallery', 'Search') }}</a>
-			</div>
 		</article>
 	</section>
 </template>

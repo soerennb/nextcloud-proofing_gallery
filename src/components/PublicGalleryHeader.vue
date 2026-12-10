@@ -125,7 +125,7 @@ const emit = defineEmits<{
 					<PublicAppearanceMenu v-model="appearance" :configured-theme="configuredTheme" :effective-theme="effectiveTheme" />
 					<IonButton v-if="collaboration"
 						class="gallery-app-header__secondary-action"
-						:aria-label="t('proofing_gallery', 'Review details')"
+						:aria-label="t('proofing_gallery', 'Your feedback')"
 						@click="emit('collaboration')">
 						<IonIcon slot="icon-only" aria-hidden="true" :icon="chatbubblesOutline" />
 					</IonButton>

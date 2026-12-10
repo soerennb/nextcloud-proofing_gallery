@@ -60,7 +60,7 @@ const visible = computed(() => props.selecting || props.canSave)
 					<span>{{ n('proofing_gallery', '“{name}” · %n photo', '“{name}” · %n photos', sent.count, { name: sent.name }) }}</span>
 				</template>
 				<template v-else>
-					<strong>{{ t('proofing_gallery', 'Pick your favourites') }}</strong>
+					<strong>{{ t('proofing_gallery', 'Choose your photos') }}</strong>
 					<span :class="{ 'selection-bar__overdue': dueLabel && isOverdue(review.dueDate) }">{{ dueLabel || rangeLabel }}</span>
 				</template>
 			</div>
