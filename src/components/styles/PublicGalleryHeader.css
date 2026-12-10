@@ -60,3 +60,12 @@
 	.gallery-app-header > ion-toolbar:not(.gallery-app-header__pager, .gallery-app-header__search, .gallery-app-header__selection) ion-title { max-width: 88px; padding-inline: 6px 2px; }
 	.gallery-app-header ion-buttons ion-button { --padding-start: 5px; --padding-end: 5px; width: 38px; }
 }
+
+/* Over a cinematic cover the header floats on the photograph and settles into its solid form after scrolling. */
+.gallery-app-header ion-toolbar { transition: --background .2s ease; }
+
+.gallery-app-header--over-hero ion-toolbar { --background: transparent; --border-color: transparent; --color: #fff; }
+
+.gallery-app-header--over-hero ion-button { --color: #fff; }
+
+.gallery-app-header--over-hero .gallery-app-header__identity { visibility: hidden; }

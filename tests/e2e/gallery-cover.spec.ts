@@ -114,15 +114,16 @@ test('public heroes follow manual covers until overridden, and inherited covers 
 		const published = await checked<{ gallery: Gallery }>(await request.post(`${api}/${id}/publish?format=json`, { headers, data: {} }))
 		const publicUrl = `/apps/proofing_gallery/public/${published.gallery.shareToken}`
 		const hero = async () => (await checked<{ gallery: Gallery }>(await request.get(`${publicUrl}/gallery`))).gallery.settings.presentation.heroFileId
-		expect(await hero()).toBeNull()
+		// "Use preview image" with an automatic preview image opens on that image too.
+		expect(await hero()).toEqual(expect.any(Number))
 		await change(request, id, { coverFileId: first, openerStyle: 'cinematic' })
 		expect(await hero()).toBe(first)
 		expect((await request.get(`${publicUrl}/asset/hero`)).status()).toBe(200)
 		await page.goto(`/s/${published.gallery.shareToken}`)
-		await expect(page.locator('.gallery-opener__cover')).toHaveAttribute('src', new RegExp(`v=${first}$`))
+		await expect(page.locator('.gallery-hero__image')).toHaveAttribute('src', new RegExp(`v=${first}$`))
 		await change(request, id, { coverFileId: other })
 		await page.getByRole('button', { name: 'Open folder Album', exact: true }).click()
-		await expect(page.locator('.gallery-opener__cover')).toHaveAttribute('src', new RegExp(`v=${other}$`))
+		await expect(page.locator('.gallery-hero__image')).toHaveAttribute('src', new RegExp(`v=${other}$`))
 		expect(await hero()).toBe(other)
 		await change(request, id, { heroSource: 'custom', heroFileId: first, coverFileId: other })
 		expect(await hero()).toBe(first)

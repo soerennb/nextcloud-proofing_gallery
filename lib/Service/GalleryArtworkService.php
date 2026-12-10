@@ -32,6 +32,11 @@ final class GalleryArtworkService {
 	public function publicHeroFileId(PublicShareContext $context): ?int {
 		$presentation = $context->settings->presentation;
 		$id = self::heroFileId($presentation);
+		if ($id === null && $presentation->heroSource === 'cover') {
+			// "Use preview image" with an automatic preview image: the public opening shows the same photograph the studio shows.
+			try { $cover = $this->cover($context->gallery); } catch (\Throwable) { $cover = null; }
+			$id = $cover !== null && str_starts_with($cover->getMimeType(), 'image/') ? $cover->getId() : null;
+		}
 		return $id !== null && $presentation->heroSource === 'cover' && !$this->publicMedia->allows($context, $id) ? null : $id;
 	}
 

@@ -20,6 +20,7 @@ import { usePublicSelectionSending } from './composables/usePublicSelectionSendi
 import { usePublicBottomBars } from './composables/usePublicBottomBars.ts'
 import { publicMediaCountLabel } from './domain/publicMediaCount.ts'
 import { publicEmptyState } from './domain/publicEmptyState.ts'
+import { usePublicHero } from './composables/usePublicHero.ts'
 import { usePublicGalleryControls } from './composables/usePublicGalleryControls.ts'
 import { usePublicGalleryNavigation } from './composables/usePublicGalleryNavigation.ts'
 import { usePublicGalleryPage } from './composables/usePublicGalleryPage.ts'
@@ -105,6 +106,7 @@ const mediaItems = computed(() => items.value.filter(item => !item.folder))
 const eventAlbumRoot = computed(() => deliveryMode.value === 'event' && currentPath.value === '' && scope.value?.viewMode === 'folder'), openerTotalLabel = computed(() => eventAlbumRoot.value ? n('proofing_gallery', '%n album', '%n albums', total.value) : publicMediaCountLabel(total.value, mediaItems.value))
 const headerHeroUrl = computed(() => settings.value.presentation.heroFileId ? assetUrl('hero') : null)
 const headerLogoUrl = computed(() => galleryHasLogo(settings.value.presentation) ? assetUrl('logo') : null)
+const hero = usePublicHero({ settings, chosenHeroUrl: headerHeroUrl })
 const activeIndex = ref<number | null>(props.staticPreview?.scene && props.staticPreview.scene !== 'gallery' ? 0 : null)
 const activeOpener = ref<HTMLElement | null>(null)
 const renderedMedia = shallowRef<MediaItem[]>([])
@@ -435,7 +437,7 @@ function closeLightbox() {
 			<PublicGalleryHeader v-if="activeIndex === null && !compareOpen"
 				v-model:search="search"
 				v-model:appearance="appearancePreference"
-				:class="`logo-${settings.presentation.logoBackground}`"
+				v-bind="hero.headerBindings(searchOpen || selectionMode)"
 				:title="title"
 				:title-mode="galleryTitleMode(settings.presentation)"
 				:studio-name="settings.presentation.instanceStudioName"
@@ -463,7 +465,10 @@ function closeLightbox() {
 				@navigate="navigateToPage"
 				@collaboration="collaborationSheetOpen = true"
 				@cancel-selection="finishSelectionMode" />
-			<IonContent ref="contentRef" :scroll-events="true" @ion-scroll="onContentScroll">
+			<IonContent ref="contentRef"
+				:fullscreen="hero.overlay.value"
+				:scroll-events="true"
+				@ion-scroll="onContentScroll($event); hero.trackScroll($event)">
 				<div
 					class="public-gallery"
 					:class="[
@@ -481,7 +486,8 @@ function closeLightbox() {
 						:total-label="openerTotalLabel"
 						:live="liveUpdates"
 						:settings="settings"
-						:hero-url="headerHeroUrl" />
+						v-bind="hero.openerBindings.value"
+						@continue="scrollToGrid()" />
 					<PublicKioskPhotoNotice :endpoint="publicEndpoint" :enabled="!isStaticPreview" />
 					<div v-if="continueVisible" class="continuation-banner" role="status">
 						<span>{{ t('proofing_gallery', 'Continue where you left off?') }}</span>

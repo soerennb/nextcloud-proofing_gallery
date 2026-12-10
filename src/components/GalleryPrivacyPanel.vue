@@ -113,6 +113,7 @@ onMounted(load)
 .privacy-panel__locked { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid var(--studio-line, var(--color-border)); color: var(--studio-muted, var(--color-text-maxcontrast)); }
 
 .privacy-panel__locked p { max-width: 62ch; }
+
 .privacy-panel__locked :deep(.button-vue) { flex-shrink: 0; }
 @media (max-width: 640px) { .privacy-panel__counts { grid-template-columns: repeat(2, 1fr); }.privacy-panel__scheduled, .privacy-panel__actions, .privacy-panel__locked { align-items: stretch; flex-direction: column; }.privacy-panel__actions :deep(.button-vue) { width: 100%; } }
 </style>

@@ -37,6 +37,8 @@ defineProps<{
 	canDownload: boolean
 	canShare?: boolean
 	canSearch?: boolean
+	/** After scrolling past a cinematic cover, the header carries the gallery title. */
+	condensedTitle?: boolean
 	canCompare: boolean
 	collaboration: boolean
 	configuredTheme: 'auto' | 'light' | 'dark'
@@ -100,11 +102,12 @@ const emit = defineEmits<{
 					class="gallery-app-header__brand">
 					<img :src="logoUrl" :alt="t('proofing_gallery', 'Gallery logo')">
 				</IonButtons>
-				<IonTitle v-if="titleMode === 'compact' || studioName" class="gallery-app-header__identity">
+				<IonTitle v-if="titleMode === 'compact' || studioName || condensedTitle" class="gallery-app-header__identity">
 					<span v-if="studioName" class="gallery-app-header__studio">{{ studioName }}</span>
 					<h1 v-if="titleMode === 'compact'" class="gallery-app-header__title">
 						{{ title }}
 					</h1>
+					<span v-else-if="condensedTitle" class="gallery-app-header__title">{{ title }}</span>
 				</IonTitle>
 				<IonButtons slot="end">
 					<IonButton v-if="canSearch !== false" :aria-label="searchTarget === 'albums' ? t('proofing_gallery', 'Search albums') : t('proofing_gallery', 'Search photos')" @click="emit('toggle-search')">
