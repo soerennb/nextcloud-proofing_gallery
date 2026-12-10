@@ -188,6 +188,12 @@ const lightboxPaging = computed(() => {
 	}
 })
 const downloadScope = computed(() => settings.value.delivery.downloadScope)
+// Guests of an event share one link with strangers, so each sees only their own hearts; a client's party sees the counts.
+const gridLikes = computed(() => {
+	const likes = settings.value.mode === 'collaboration' && settings.value.review.likes && !lightboxSelection.value.enabled ? collaboration.value?.likes : undefined
+	if (!likes || deliveryMode.value !== 'event') return likes
+	return Object.fromEntries(Object.entries(likes).filter(([, like]) => like.mine).map(([id]) => [id, { count: 1, mine: true }]))
+})
 const galleryStatus = computed(() => publicGalleryStatus({ delivered: !!(pageState.snapshot.value?.gallery ?? props.gallery.initialPage?.gallery)?.delivered, canDownload: downloadScope.value !== 'none', review: review.value, sentAt: lastSentSelection.value?.sentAt ?? null }))
 const { selectionBar, lightboxSelection, guestUploadBar, guestDialogPurpose, identifyForUpload } = usePublicBottomBars({
 	preview: isStaticPreview, token: props.gallery.token, settings, downloadScope, selectionMode, selectedIds, savingSelection, review, status: galleryStatus, guest, nonce, guestDialogOpen, request: requestAsGuest,
@@ -552,7 +558,7 @@ function closeLightbox() {
 									:continuous="continuousScroll"
 									:show-filenames="settings.presentation.showFilenames"
 									:grouped="groupBy !== 'none'"
-									:likes="settings.mode === 'collaboration' && settings.review.likes && !lightboxSelection.enabled ? collaboration?.likes : undefined"
+									:likes="gridLikes"
 									:selected-ids="selectedIds"
 									:selecting="selectionMode"
 									:preview-url="tilePreviewUrl"

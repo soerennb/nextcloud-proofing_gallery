@@ -28,7 +28,7 @@ export function usePublicBottomBars(options: {
 	const selectionBar = computed(() => ({
 		selecting: options.selectionMode.value,
 		selectedCount: options.selectedIds.value.length,
-		canSave: options.settings.value.mode === 'collaboration' && options.settings.value.review?.selections !== false && options.status.value?.tone !== 'delivery',
+		canSave: options.settings.value.mode === 'collaboration' && options.settings.value.review?.selections !== false && !['delivery', 'complete'].includes(options.status.value?.tone ?? ''),
 		canDownload: ['selection', 'all'].includes(options.downloadScope.value),
 		saving: options.savingSelection.value,
 		review: options.review.value,

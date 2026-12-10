@@ -16,7 +16,6 @@ function review(status: 'awaiting_feedback' | 'submitted' | 'changes_requested' 
 describe('public gallery status', () => {
 	it('puts a finished delivery first when guests may download', () => {
 		expect(publicGalleryStatus({ delivered: true, canDownload: true, review: review('submitted'), sentAt: null })?.tone).toBe('delivery')
-		expect(publicGalleryStatus({ delivered: true, canDownload: false, review: review(null), sentAt: null })).toBeNull()
 	})
 
 	it('names the deadline of an open round and admits when it has passed', () => {
@@ -33,5 +32,10 @@ describe('public gallery status', () => {
 	it('reports the photographer\'s decision on the round', () => {
 		expect(publicGalleryStatus({ delivered: false, canDownload: false, review: review('changes_requested', '2999-01-01'), sentAt: null })?.tone).toBe('changes')
 		expect(publicGalleryStatus({ delivered: false, canDownload: false, review: review('approved'), sentAt: null })?.tone).toBe('approved')
+	})
+
+	it('ends the invitation to choose once the photographer completed the gallery without downloads', () => {
+		const status = publicGalleryStatus({ delivered: true, canDownload: false, review: review(null), sentAt: 123 })
+		expect(status?.tone).toBe('complete')
 	})
 })

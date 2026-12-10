@@ -14,10 +14,12 @@ const pages = [
 	{ source: 'en/user-guide.md', route: 'en/user-guide/', language: 'en', label: 'User guide' },
 	{ source: 'en/admin-guide.md', route: 'en/admin-guide/', language: 'en', label: 'Administrator guide' },
 	{ source: 'en/kiosk-integration.md', route: 'en/kiosk-integration/', language: 'en', label: 'Fotobox integration' },
+	{ source: 'en/api-stability.md', route: 'en/api-stability/', language: 'en', label: 'API stability' },
 	{ source: 'en/development.md', route: 'en/development/', language: 'en', label: 'Development' },
 	{ source: 'de/index.md', route: 'de/', language: 'de', label: 'Übersicht' },
 	{ source: 'de/benutzerhandbuch.md', route: 'de/benutzerhandbuch/', language: 'de', label: 'Benutzerhandbuch' },
 	{ source: 'de/fotobox-integration.md', route: 'de/fotobox-integration/', language: 'de', label: 'Fotobox-Anbindung' },
+	{ source: 'de/api-stabilitaet.md', route: 'de/api-stabilitaet/', language: 'de', label: 'API-Stabilität' },
 	{ source: 'de/administrationshandbuch.md', route: 'de/administrationshandbuch/', language: 'de', label: 'Administrationshandbuch' },
 ]
 const routeBySource = new Map(pages.map(page => [page.source, page.route]))
@@ -69,10 +71,11 @@ markdown.renderer.rules.link_open = (tokens, index, options, environment, render
 	} else if (href.endsWith('.yaml')) {
 		const target = path.posix.normalize(path.posix.join(path.posix.dirname(environment.source), href))
 		tokens[index].attrSet('href', `${base}${target}`)
-	} else if (href.endsWith('.md')) {
-		const target = path.posix.normalize(path.posix.join(path.posix.dirname(environment.source), href))
+	} else if (/\.md(?:#|$)/.test(href)) {
+		const [file, anchor] = href.split('#', 2)
+		const target = path.posix.normalize(path.posix.join(path.posix.dirname(environment.source), file))
 		const route = routeBySource.get(target)
-		if (route !== undefined) tokens[index].attrSet('href', `${base}${route}`)
+		if (route !== undefined) tokens[index].attrSet('href', `${base}${route}${anchor ? `#${anchor}` : ''}`)
 	}
 	return defaultLink ? defaultLink(tokens, index, options, environment, renderer) : renderer.renderToken(tokens, index, options)
 }

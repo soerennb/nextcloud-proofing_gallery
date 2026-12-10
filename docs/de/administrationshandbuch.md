@@ -149,7 +149,8 @@ erwartete Galerie-Revision. Absichtlich nicht verfügbar sind Passwörter
 öffentlicher Links, rohe personenbezogene Gastdaten, endgültiges Löschen,
 beliebige Dateizugriffe und Admin-Impersonation.
 
-Die OCS-Agenten-API ist ein stabiler App-Vertrag. Das Repository enthält unter
+Die OCS-Agenten-API ist ein stabiler App-Vertrag; siehe
+[API-Stabilität](https://soerennb.github.io/nextcloud-proofing_gallery/de/api-stabilitaet/). Das Repository enthält unter
 `integrations/context_agent/proofing_gallery.py` zusätzlich ein experimentelles,
 lokal gepflegtes Context-Agent-Modul. Der Upstream-Beitrag wurde aus Gründen
 des Produktumfangs geschlossen; das Modul bleibt eine optionale lokale
@@ -271,7 +272,10 @@ Die Anmeldung verwendet das erzeugte Zugriffstoken im Header
 angezeigt. HTTP Basic wird nicht angenommen: Nextcloud wertet Basic-Daten als
 Konto-Anmeldung und weist die Anfrage ab, bevor die App sie prüfen kann. Clients,
 die nur Basic beherrschen, brauchen ein Gateway. Zugänge können getrennt von
-öffentlichen Links rotiert oder widerrufen werden. FTP/FTPS ist nicht Teil
+öffentlichen Links rotiert oder widerrufen werden. Das Upload-Protokoll ist ab
+1.0 eine stabile Schnittstelle; siehe
+[API-Stabilität](https://soerennb.github.io/nextcloud-proofing_gallery/de/api-stabilitaet/).
+FTP/FTPS ist nicht Teil
 der App. Ein Protokoll-Gateway liegt außerhalb ihrer Sicherheitsgrenze und muss
 TLS prüfen, Zugangsdaten schützen, Lesen verbieten und sichere Logs führen.
 
