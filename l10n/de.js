@@ -139,6 +139,10 @@ OC.L10N.register("proofing_gallery", {
     "%n Video",
     "%n Videos"
   ],
+  "_+%n more_::_+%n more_": [
+    "+%n weitere",
+    "+%n weitere"
+  ],
   "_Apply the new design to %n gallery?_::_Apply the new design to %n galleries?_": [
     "Das neue Design auf %n Galerie anwenden?",
     "Das neue Design auf %n Galerien anwenden?"

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { t } from '@nextcloud/l10n'
+import { n, t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { galleryMediaCountLabel } from '../domain/galleryMediaCounts.ts'
 import CheckIcon from 'vue-material-design-icons/Check.vue'
@@ -55,6 +55,10 @@ function previewUrl(gallery: GalleryListItem): string {
 
 function hasCover(gallery: GalleryListItem): boolean {
 	return galleryHasCoverPreview(gallery)
+}
+
+function galleryAttention(gallery: GalleryListItem): AttentionItem[] {
+	return attentionItems(gallery.attention?.needsAttention ? gallery.attention : null)
 }
 
 function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
@@ -176,7 +180,7 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 			</GalleryActionsMenu>
 			<div v-if="gallery.attention?.needsAttention || failedPreviews[gallery.id] === previewUrl(gallery)" class="gallery-row__attention">
 				<component :is="canOpenTask(gallery, item) ? 'button' : 'span'"
-					v-for="item in attentionItems(gallery.attention?.needsAttention ? gallery.attention : null)"
+					v-for="item in galleryAttention(gallery).slice(0, 1)"
 					:key="item.key"
 					:type="canOpenTask(gallery, item) ? 'button' : undefined"
 					:data-tone="item.tone"
@@ -185,6 +189,9 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 						· {{ formatDate(item.due) }}
 					</template>
 				</component>
+				<span v-if="galleryAttention(gallery).length > 1" class="gallery-row__attention-more" :title="galleryAttention(gallery).slice(1).map(item => item.label).join(' · ')">
+					{{ n('proofing_gallery', '+%n more', '+%n more', galleryAttention(gallery).length - 1) }}
+				</span>
 				<button v-if="failedPreviews[gallery.id] === previewUrl(gallery)"
 					type="button"
 					@click="retries[gallery.id] = (retries[gallery.id] ?? 0) + 1">
@@ -369,9 +376,11 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 
 .gallery-row__phase[data-phase='responded'] { color: var(--studio-accent, var(--color-primary-element)); }
 
-.gallery-row__attention { display: flex; grid-column: 2 / -1; flex-wrap: wrap; gap: 6px; padding: 0 54px 12px 8px; min-width: 0; }
+.gallery-row__attention { display: flex; grid-column: 2 / -1; flex-wrap: nowrap; overflow: hidden; gap: 6px; padding: 0 54px 12px 8px; min-width: 0; }
 
-.gallery-row__attention :is(button, span) { border: 0; max-width: 100%; overflow-wrap: anywhere; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--studio-accent, var(--color-primary-element)) 14%, transparent); color: var(--studio-ink, var(--color-main-text)); font-size: 12px; font-weight: 650; line-height: 1.6; }
+.gallery-row__attention :is(button, span) { overflow: hidden; flex: 0 1 auto; min-width: 0; border: 0; max-width: 100%; text-overflow: ellipsis; white-space: nowrap; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--studio-accent, var(--color-primary-element)) 14%, transparent); color: var(--studio-ink, var(--color-main-text)); font-size: 12px; font-weight: 650; line-height: 1.6; }
+
+.gallery-row__attention .gallery-row__attention-more { flex: none; }
 
 .gallery-row__attention [data-tone='warning'] { background: var(--color-warning); color: var(--color-warning-text); }
 
@@ -398,6 +407,10 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 		gap: 12px;
 		padding: 6px 8px;
 	}
+
+	/* Cards keep their cover flush with the top edge; the row padding is for the list view. */
+	.gallery-list--grid .gallery-row { padding: 0; }
+	.gallery-list--grid .gallery-row__main { margin: 0; }
 
 	.gallery-row__date {
 		display: none;

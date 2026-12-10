@@ -10,6 +10,7 @@ import SourceMissingNotice from './SourceMissingNotice.vue'
 import CompleteGalleryDialog from './CompleteGalleryDialog.vue'
 import { AnimatePresence, motion, useReducedMotion } from 'motion-v'
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import type { Component } from 'vue'
 import AlertCircleIcon from 'vue-material-design-icons/AlertCircle.vue'
 import CheckAllIcon from 'vue-material-design-icons/CheckAll.vue'
 import CheckIcon from 'vue-material-design-icons/Check.vue'
@@ -26,21 +27,24 @@ import type { DesignAsset } from '../services/galleryApi.ts'
 import { fetchEventDesignMedia, fetchEventSetup } from '../services/eventApi.ts'
 import type { EventDesignScope, EventSetup } from '../services/eventApi.ts'
 import type { Gallery, GalleryReadiness, MediaItem, SourceRebindReport } from '../types.ts'
-const CollectionContent = defineAsyncComponent(() => import('./CollectionContent.vue'))
-const CullingWorkspace = defineAsyncComponent(() => import('./CullingWorkspace.vue'))
-const FolderContent = defineAsyncComponent(() => import('./FolderContent.vue'))
+import WorkspaceSkeleton from './WorkspaceSkeleton.vue'
+// Workspaces load on demand; a short skeleton keeps the tab from flashing empty while its chunk arrives.
+function lazyWorkspace<T extends Component>(loader: () => Promise<{ default: T }>) { return defineAsyncComponent<T>({ loader, loadingComponent: WorkspaceSkeleton, delay: 120 }) }
+const CollectionContent = lazyWorkspace(() => import('./CollectionContent.vue'))
+const CullingWorkspace = lazyWorkspace(() => import('./CullingWorkspace.vue'))
+const FolderContent = lazyWorkspace(() => import('./FolderContent.vue'))
 import GalleryWorkspaceNavigation from './GalleryWorkspaceNavigation.vue'
 const SharingModal = defineAsyncComponent(() => import('./SharingModal.vue'))
 import SourceRebindNotice from './SourceRebindNotice.vue'
 import { galleryPhase, galleryPhaseLabel } from '../domain/galleryPhase.ts'
-const GalleryAutomationWorkspace = defineAsyncComponent(() => import('./workspaces/GalleryAutomationWorkspace.vue'))
-const GalleryDesignWorkspace = defineAsyncComponent(() => import('./workspaces/GalleryDesignWorkspace.vue'))
-const GalleryHistoryWorkspace = defineAsyncComponent(() => import('./workspaces/GalleryHistoryWorkspace.vue'))
-const GalleryOverviewWorkspace = defineAsyncComponent(() => import('./workspaces/GalleryOverviewWorkspace.vue'))
-const GalleryPrivacyWorkspace = defineAsyncComponent(() => import('./workspaces/GalleryPrivacyWorkspace.vue'))
-const GalleryReviewWorkspace = defineAsyncComponent(() => import('./workspaces/GalleryReviewWorkspace.vue'))
-const GalleryShareWorkspace = defineAsyncComponent(() => import('./workspaces/GalleryShareWorkspace.vue'))
-const GalleryTeamWorkspace = defineAsyncComponent(() => import('./workspaces/GalleryTeamWorkspace.vue'))
+const GalleryAutomationWorkspace = lazyWorkspace(() => import('./workspaces/GalleryAutomationWorkspace.vue'))
+const GalleryDesignWorkspace = lazyWorkspace(() => import('./workspaces/GalleryDesignWorkspace.vue'))
+const GalleryHistoryWorkspace = lazyWorkspace(() => import('./workspaces/GalleryHistoryWorkspace.vue'))
+const GalleryOverviewWorkspace = lazyWorkspace(() => import('./workspaces/GalleryOverviewWorkspace.vue'))
+const GalleryPrivacyWorkspace = lazyWorkspace(() => import('./workspaces/GalleryPrivacyWorkspace.vue'))
+const GalleryReviewWorkspace = lazyWorkspace(() => import('./workspaces/GalleryReviewWorkspace.vue'))
+const GalleryShareWorkspace = lazyWorkspace(() => import('./workspaces/GalleryShareWorkspace.vue'))
+const GalleryTeamWorkspace = lazyWorkspace(() => import('./workspaces/GalleryTeamWorkspace.vue'))
 
 const props = defineProps<{ gallery: Gallery; backLabel?: string }>()
 const emit = defineEmits<{

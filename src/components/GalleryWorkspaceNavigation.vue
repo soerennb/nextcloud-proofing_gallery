@@ -100,7 +100,6 @@ onBeforeUnmount(() => window.removeEventListener('resize', revealActive))
 .workspace-navigation__more--active :deep(.gallery-actions__trigger) { background: var(--studio-accent-soft); color: var(--studio-accent); }
 
 @media (max-width: 700px) {
-	.workspace-navigation { padding-inline-start: 32px; }
 	.workspace-navigation__tabs, .workspace-navigation__more { display: none; }
 	.workspace-navigation__mobile { display: block; min-width: 0; }
 	.workspace-navigation__mobile :deep(.gallery-actions__trigger) { min-height: 44px; }
