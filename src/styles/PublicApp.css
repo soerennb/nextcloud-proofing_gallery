@@ -112,7 +112,8 @@
 	--tile-min: 240px;
 	--tile-gap: 6px;
 	--tile-radius: 6px;
-	min-height: 100dvh;
+	/* Fill the scroll area below the toolbar; 100dvh overflowed it by the toolbar height and made empty states scroll. */
+	min-height: 100%;
 	background: var(--gallery-bg);
 	color: var(--gallery-text);
 	font-family: "Geist Variable", sans-serif;
