@@ -154,6 +154,15 @@ try {
 	const mobileLayout = await mobilePage.evaluate(() => ({ width: innerWidth, scrollWidth: document.documentElement.scrollWidth, visibleTiles: [...document.querySelectorAll('.media-tile')].filter(tile => { const rect = tile.getBoundingClientRect(); return rect.left >= 0 && rect.right <= innerWidth }).length }))
 	if (mobileLayout.scrollWidth > mobileLayout.width || mobileLayout.visibleTiles < 3) throw new Error(`Mobile gallery geometry failed: ${JSON.stringify(mobileLayout)}`)
 	await shot(mobilePage, 'public-showcase-mobile')
+	// The other opening and title options, each from the demo gallery that uses it.
+	for (const [slug, name] of [['studio-no-7', 'public-compact-mobile'], ['community-press', 'public-centered-mobile'], ['editorial-edit', 'public-minimal-mobile']]) {
+		await mobilePage.goto(state.galleries[slug].publicURL)
+		await mobilePage.locator('.media-tile').first().waitFor()
+		await settle(mobilePage)
+		const geometry = await mobilePage.evaluate(() => ({ width: innerWidth, scrollWidth: document.documentElement.scrollWidth }))
+		if (geometry.scrollWidth > geometry.width) throw new Error(`${name} overflows: ${JSON.stringify(geometry)}`)
+		await shot(mobilePage, name)
+	}
 	await mobileContext.close()
 
 	const eventContext = await browser.newContext({ viewport: { width: 1600, height: 1000 }, locale: 'en-US', colorScheme: 'dark', reducedMotion: 'no-preference' })

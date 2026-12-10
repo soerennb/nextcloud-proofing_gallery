@@ -215,18 +215,20 @@ and mobile checks for the public workflows.
 
 After seeding an isolated Studio and completing its background media counts,
 run `node scripts/capture-studio-screenshots.mjs --appstore` to capture only
-the six listing views. Receiving galleries do not need demo feedback mutations.
+the listing views. Receiving galleries do not need demo feedback mutations.
 
 Run `make studio-screenshots` to rebuild the complete local candidate matrix
 under `.local/screenshot-candidates/`. The reviewed App Store selection is
-maintained as six full-size/thumbnail pairs under `docs/public/screenshots/`:
+maintained as eight full-size/thumbnail pairs under `docs/public/screenshots/`,
+listed once in `scripts/lib/appstore-screenshots.mjs`:
 
 - `owner-dashboard-desktop`
 - `public-showcase-desktop`
 - `public-collaboration-desktop`
 - `public-event-albums-desktop`
 - `event-release-desktop`
-- `public-showcase-mobile`
+- `public-compact-mobile`, `public-centered-mobile`, `public-minimal-mobile`:
+  the compact, centred and minimal openings at phone width
 
 Run `make studio-screenshot-pairs` to recreate that selection, or pass an
 explicit `SCREENSHOT_NAMES="..."` list for another reviewed subset. Review
@@ -245,7 +247,7 @@ already published stable artifact.
 
 ## Immutable screenshot URLs
 
-Run `node scripts/version-screenshot-urls.mjs` after reviewing the six listing
+Run `node scripts/version-screenshot-urls.mjs` after reviewing the listed
 image/thumbnail pairs. It copies the exact bytes to filenames prefixed by the
 first 12 hexadecimal SHA-256 digits of the full image followed by its thumbnail,
 then updates source `info.xml`. Existing asset URLs remain available. Repeating
