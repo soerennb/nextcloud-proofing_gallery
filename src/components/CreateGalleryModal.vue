@@ -322,7 +322,7 @@ function reset() {
 							:error="Boolean(folderNameError || folderCreationError)"
 							:helper-text="folderNameError || folderCreationError || (parentFolderId === null ? t('proofing_gallery', 'Choose where to create the new folder.') : '')" />
 					</div>
-					<details class="design-options">
+					<details class="design-options studio-disclosure">
 						<summary>{{ t('proofing_gallery', 'Starting design') }}</summary>
 						<fieldset class="design-choice">
 							<label><span>{{ t('proofing_gallery', 'Design source') }}</span><select v-model="presetMode"><option value="inherit">{{ t('proofing_gallery', 'My default design') }}</option><option value="instance">{{ t('proofing_gallery', 'Studio default') }}</option><option v-if="presets.length" value="preset">{{ t('proofing_gallery', 'Choose a saved design') }}</option></select></label><label v-if="presetMode === 'preset'"><span>{{ t('proofing_gallery', 'Saved design') }}</span><select v-model.number="presetId" required><option :value="null" disabled>{{ t('proofing_gallery', 'Choose a design') }}</option><option v-for="preset in presets" :key="preset.id" :value="preset.id">{{ preset.name }}</option></select></label><label v-if="presetMode !== 'inherit'" class="remember-design"><input v-model="rememberPreset" type="checkbox">{{ t('proofing_gallery', 'Use this design for new galleries') }}</label>
@@ -364,7 +364,7 @@ function reset() {
 
 .wizard-progress b{display:grid;width:22px;height:22px;place-items:center;border:1px solid currentColor;border-radius:50%;font-size:11px}
 
-.wizard-progress span[aria-current=step]{border-color:var(--studio-accent,var(--color-primary-element));color:var(--studio-ink,var(--color-main-text));font-weight:700}
+.wizard-progress span[aria-current=step]{border-color:var(--studio-accent,var(--studio-accent));color:var(--studio-ink,var(--color-main-text));font-weight:700}
 
 .wizard-intro{max-width:650px;padding:8px 0 24px}
 
@@ -382,7 +382,7 @@ function reset() {
 
 .purpose-marker{width:12px;height:12px;border:1.5px solid var(--wizard-muted);border-radius:50%}
 
-.purpose-list label.selected .purpose-marker{border:4px solid var(--studio-accent,var(--color-primary-element))}
+.purpose-list label.selected .purpose-marker{border:4px solid var(--studio-accent,var(--studio-accent))}
 
 .purpose-list label>span:nth-of-type(2){display:grid;gap:4px}
 
@@ -390,7 +390,7 @@ function reset() {
 
 .purpose-list small,.choice-grid small,.folder-choice small{color:var(--wizard-muted);font-size:13px;font-weight:400;line-height:1.4}
 
-.purpose-arrow{color:var(--studio-accent,var(--color-primary-element));font-size:22px;opacity:0;transform:translateX(-5px);transition:opacity 180ms ease,transform 180ms ease}
+.purpose-arrow{color:var(--studio-accent,var(--studio-accent));font-size:22px;opacity:0;transform:translateX(-5px);transition:opacity 180ms ease,transform 180ms ease}
 
 .purpose-list label.selected .purpose-arrow{opacity:1;transform:none}
 
@@ -400,7 +400,7 @@ function reset() {
 
 .selected-purpose h2{font-size:26px}
 
-.selected-purpose button{padding:6px 0;border:0;background:transparent;color:var(--studio-accent,var(--color-primary-element));font-weight:700;cursor:pointer}
+.selected-purpose button{padding:6px 0;border:0;background:transparent;color:var(--studio-accent,var(--studio-accent));font-weight:700;cursor:pointer}
 
 .source-setup fieldset{margin:0;padding:0;border:0}
 
@@ -414,7 +414,7 @@ function reset() {
 
 .choice-grid label{display:grid;grid-template-columns:20px 1fr;min-height:96px;gap:10px;padding:15px;border:1px solid var(--wizard-line);border-radius:var(--studio-radius,12px);background:var(--studio-surface,var(--color-main-background));cursor:pointer}
 
-.choice-grid label.selected{border-color:var(--studio-accent,var(--color-primary-element));box-shadow:inset 0 -3px var(--studio-accent,var(--color-primary-element));background:var(--studio-accent-soft,var(--color-primary-element-light))}
+.choice-grid label.selected{border-color:var(--studio-accent,var(--studio-accent));box-shadow:inset 0 -3px var(--studio-accent,var(--studio-accent));background:var(--studio-accent-soft,var(--studio-accent-soft))}
 
 .choice-grid input{width:18px;height:18px}
 
@@ -424,15 +424,15 @@ function reset() {
 
 .folder-choice>span{display:grid;gap:4px}
 
-.folder-choice>b{color:var(--studio-accent,var(--color-primary-element));font-size:21px}
+.folder-choice>b{color:var(--studio-accent,var(--studio-accent));font-size:21px}
 
-.folder-choice:hover,.folder-choice:focus-visible{border-color:var(--studio-accent,var(--color-primary-element))}
+.folder-choice:hover,.folder-choice:focus-visible{border-color:var(--studio-accent,var(--studio-accent))}
 
 .new-folder-fields,.design-choice{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
 
 .design-options{border-top:1px solid var(--wizard-line)}
 
-.design-options summary{padding:10px 0;cursor:pointer;font-weight:700}
+.design-options summary{padding:10px 0;font-weight:700}
 
 .design-options[open] .design-choice{padding-top:8px}
 
@@ -462,5 +462,5 @@ function reset() {
 @media(max-width:700px){.project-wizard{padding:0 16px 20px}.choice-grid,.choice-grid--sources,.new-folder-fields,.design-choice,.project-summary{grid-template-columns:1fr}.project-summary div{border-inline-end:0;border-bottom:1px solid var(--wizard-line)}.selected-purpose{align-items:flex-start}.wizard-intro h2{font-size:24px}.purpose-list label{grid-template-columns:20px 1fr 22px;min-height:92px}.choice-grid label{min-height:82px}}
 @media(prefers-reduced-motion:reduce){.purpose-list label,.purpose-arrow,.wizard-step-enter-active,.wizard-step-leave-active{transition:none}}
 
-.purpose-list label:focus-within,.choice-grid label:focus-within{outline:2px solid var(--studio-accent,var(--color-primary-element));outline-offset:2px}
+.purpose-list label:focus-within,.choice-grid label:focus-within{outline:2px solid var(--studio-accent,var(--studio-accent));outline-offset:2px}
 </style>

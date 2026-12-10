@@ -46,7 +46,7 @@ const withClient = computed(() => ['shared', 'responded'].includes(galleryPhase(
 		</fieldset>
 		<label v-if="gallery.permissions.canEdit" class="select-field"><span>{{ t('proofing_gallery', 'Client language') }}</span><select v-model="settings.publicLocale" name="publicLocale"><option value="auto">{{ t('proofing_gallery', 'Follow device') }}</option><option value="en">{{ t('proofing_gallery', 'English') }}</option><option value="de">{{ t('proofing_gallery', 'German') }}</option></select></label>
 
-		<details v-if="gallery.permissions.role === 'owner'" class="preset-panel">
+		<details v-if="gallery.permissions.role === 'owner'" class="preset-panel studio-disclosure">
 			<summary role="button">
 				<h3>{{ t('proofing_gallery', 'Reusable preset') }}</h3><p>{{ t('proofing_gallery', 'Apply saved design, access and feedback defaults without changing this gallery’s link or source.') }}</p>
 			</summary>
@@ -62,7 +62,10 @@ const withClient = computed(() => ['shared', 'responded'].includes(galleryPhase(
 					{{ t('proofing_gallery', 'Apply') }}
 				</NcButton><NcButton variant="tertiary" :disabled="presetSaving || selectedPresetId === null || !presetName.trim()" @click="emit('update-preset')">
 					{{ t('proofing_gallery', 'Update preset') }}
-				</NcButton><NcButton variant="tertiary" :disabled="presetSaving || selectedPresetId === null" @click="emit('remove-preset')">
+				</NcButton><NcButton class="studio-button--danger"
+					variant="tertiary"
+					:disabled="presetSaving || selectedPresetId === null"
+					@click="emit('remove-preset')">
 					{{ t('proofing_gallery', 'Delete preset') }}
 				</NcButton>
 			</div>

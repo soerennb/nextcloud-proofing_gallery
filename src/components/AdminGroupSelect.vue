@@ -3,17 +3,18 @@ import axios from '@nextcloud/axios'
 import { t } from '@nextcloud/l10n'
 import { generateOcsUrl } from '@nextcloud/router'
 import NcSelect from '@nextcloud/vue/components/NcSelect'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, useId } from 'vue'
 
 interface GroupOption { id: string; displayname: string }
 
 /**
  * Searchable group picker for access settings. An empty selection means
- * everyone may use the feature, which the placeholder says out loud.
+ * everyone may use the feature, which the help line below says out loud.
  */
 const model = defineModel<string[]>({ required: true })
 defineProps<{ label: string; emptyLabel: string }>()
 
+const inputId = `proofing-gallery-group-select-${useId()}`
 const options = ref<GroupOption[]>([])
 const loading = ref(false)
 let searchTimer: ReturnType<typeof setTimeout> | undefined
@@ -46,20 +47,27 @@ onMounted(() => { void search() })
 </script>
 
 <template>
-	<NcSelect
-		:model-value="selected"
-		:options="options"
-		:input-label="label"
-		:placeholder="emptyLabel"
-		:loading="loading"
-		label="displayname"
-		track-by="id"
-		multiple
-		keep-open
-		@search="onSearch"
-		@update:model-value="(value: GroupOption[] | null) => { model = (value ?? []).map(group => group.id) }">
-		<template #no-options>
-			{{ t('proofing_gallery', 'No matching groups') }}
-		</template>
-	</NcSelect>
+	<div class="studio-field">
+		<label class="studio-field__label" :for="inputId">{{ label }}</label>
+		<NcSelect
+			:model-value="selected"
+			:options="options"
+			:input-id="inputId"
+			label-outside
+			:aria-describedby="model.length ? undefined : `${inputId}-empty`"
+			:loading="loading"
+			label="displayname"
+			track-by="id"
+			multiple
+			keep-open
+			@search="onSearch"
+			@update:model-value="(value: GroupOption[] | null) => { model = (value ?? []).map(group => group.id) }">
+			<template #no-options>
+				{{ t('proofing_gallery', 'No matching groups') }}
+			</template>
+		</NcSelect>
+		<p v-if="!model.length" :id="`${inputId}-empty`" class="studio-field__help">
+			{{ emptyLabel }}
+		</p>
+	</div>
 </template>

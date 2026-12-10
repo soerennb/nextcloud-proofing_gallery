@@ -1197,6 +1197,7 @@ OC.L10N.register("proofing_gallery", {
   "No folders shared": "No folders shared",
   "No galleries yet": "No galleries yet",
   "No gallery matches the selected filters.": "No gallery matches the selected filters.",
+  "No group chosen, so everyone may.": "No group chosen, so everyone may.",
   "No grouping": "No grouping",
   "No image watermark": "No image watermark",
   "No label": "No label",

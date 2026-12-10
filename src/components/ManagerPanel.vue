@@ -162,7 +162,7 @@ onMounted(load)
 						· {{ manager.role === 'editor' ? t('proofing_gallery', 'Can edit') : t('proofing_gallery', 'Can view') }}
 					</span>
 				</div>
-				<NcButton variant="tertiary" @click="remove(manager)">
+				<NcButton class="studio-button--danger" variant="tertiary" @click="remove(manager)">
 					{{ t('proofing_gallery', 'Remove') }}
 				</NcButton>
 			</li>

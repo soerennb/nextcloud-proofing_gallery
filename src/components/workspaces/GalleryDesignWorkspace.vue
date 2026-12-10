@@ -150,7 +150,10 @@ function previewUrl(fileId: number, width = 560, height = 360): string {
 					<div>
 						<span>{{ t('proofing_gallery', 'Cover image') }}</span><NcButton @click="artworkKind = 'heroFileId'">
 							{{ settings.presentation.heroFileId ? t('proofing_gallery', 'Change') : t('proofing_gallery', 'Choose') }}
-						</NcButton><NcButton v-if="settings.presentation.heroFileId" variant="tertiary" @click="settings.presentation.heroFileId = null; settings.presentation.heroSource = 'none'">
+						</NcButton><NcButton v-if="settings.presentation.heroFileId"
+							class="studio-button--danger"
+							variant="tertiary"
+							@click="settings.presentation.heroFileId = null; settings.presentation.heroSource = 'none'">
 							{{ t('proofing_gallery', 'Remove') }}
 						</NcButton>
 					</div>
@@ -228,7 +231,10 @@ function previewUrl(fileId: number, width = 560, height = 360): string {
 					<div>
 						<span>{{ t('proofing_gallery', 'Gallery image') }}</span><NcButton @click="artworkKind = 'logoFileId'">
 							{{ settings.presentation.logoFileId ? t('proofing_gallery', 'Change') : t('proofing_gallery', 'Choose') }}
-						</NcButton><NcButton v-if="settings.presentation.logoFileId" variant="tertiary" @click="settings.presentation.logoFileId = null">
+						</NcButton><NcButton v-if="settings.presentation.logoFileId"
+							class="studio-button--danger"
+							variant="tertiary"
+							@click="settings.presentation.logoFileId = null">
 							{{ t('proofing_gallery', 'Remove') }}
 						</NcButton>
 					</div>
@@ -240,7 +246,10 @@ function previewUrl(fileId: number, width = 560, height = 360): string {
 						<NcButton :disabled="assetUploading !== null" @click="logoInput?.click()">
 							{{ settings.presentation.logoAssetId ? t('proofing_gallery', 'Replace') : t('proofing_gallery', 'Upload') }}
 						</NcButton>
-						<NcButton v-if="settings.presentation.logoAssetId" variant="tertiary" @click="settings.presentation.logoAssetId = null">
+						<NcButton v-if="settings.presentation.logoAssetId"
+							class="studio-button--danger"
+							variant="tertiary"
+							@click="settings.presentation.logoAssetId = null">
 							{{ t('proofing_gallery', 'Remove') }}
 						</NcButton>
 						<input ref="logoInput"
@@ -298,7 +307,10 @@ function previewUrl(fileId: number, width = 560, height = 360): string {
 						<NcButton :disabled="assetUploading !== null" @click="watermarkInput?.click()">
 							{{ settings.presentation.watermarkImageAssetId ? t('proofing_gallery', 'Replace') : t('proofing_gallery', 'Upload') }}
 						</NcButton>
-						<NcButton v-if="settings.presentation.watermarkImageAssetId" variant="tertiary" @click="settings.presentation.watermarkImageAssetId = null">
+						<NcButton v-if="settings.presentation.watermarkImageAssetId"
+							class="studio-button--danger"
+							variant="tertiary"
+							@click="settings.presentation.watermarkImageAssetId = null">
 							{{ t('proofing_gallery', 'Remove') }}
 						</NcButton>
 						<input ref="watermarkInput"

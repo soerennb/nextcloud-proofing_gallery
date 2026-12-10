@@ -204,7 +204,10 @@ defineExpose({ load })
 				<NcButton variant="primary" :disabled="saving || (!emailEnabled && !nativeEnabled) || (emailEnabled && eventTypes.length === 0) || (nativeEnabled && nativeEventTypes.length === 0)" @click="save">
 					{{ saving ? t('proofing_gallery', 'Saving…') : selectedExisting ? t('proofing_gallery', 'Update subscription') : t('proofing_gallery', 'Subscribe') }}
 				</NcButton>
-				<NcButton v-if="selectedExisting" variant="tertiary" @click="remove">
+				<NcButton v-if="selectedExisting"
+					class="studio-button--danger"
+					variant="tertiary"
+					@click="remove">
 					{{ t('proofing_gallery', 'Remove subscription') }}
 				</NcButton>
 			</div>

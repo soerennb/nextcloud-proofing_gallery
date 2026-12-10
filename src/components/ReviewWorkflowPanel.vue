@@ -232,6 +232,7 @@ onMounted(load)
 							{{ t('proofing_gallery', 'Create Deck card') }}
 						</NcButton>
 						<a v-if="linked(link.linkId, 'talk')?.remote.url" :href="linked(link.linkId, 'talk')?.remote.url" target="_blank">{{ t('proofing_gallery', 'Open Talk room') }}</a><NcButton v-if="integrations?.talk.available"
+							:class="{ 'studio-button--danger': linked(link.linkId, 'talk') }"
 							variant="tertiary"
 							:disabled="busyLink === link.linkId"
 							@click="toggleTalk(link)">
@@ -239,7 +240,7 @@ onMounted(load)
 						</NcButton>
 					</template>
 				</div>
-				<details v-if="link.history.length > 1">
+				<details v-if="link.history.length > 1" class="studio-disclosure studio-disclosure--inline">
 					<summary>{{ t('proofing_gallery', 'Round history') }}</summary><ol>
 						<li v-for="round in link.history" :key="round.round">
 							<span>{{ t('proofing_gallery', 'Round {round}', { round: round.round }) }}</span><strong>{{ labels[round.status] }}</strong><time>{{ formatDate(round.updatedAt) }}</time>

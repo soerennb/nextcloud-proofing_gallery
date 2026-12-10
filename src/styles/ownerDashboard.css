@@ -230,8 +230,8 @@
 	.gallery-toolbar__filter-button span {
 		padding: 1px 6px;
 		border-radius: 4px;
-		background: var(--color-primary-element);
-		color: var(--color-primary-element-text);
+		background: var(--studio-accent);
+		color: var(--studio-accent-ink);
 	}
 
 	.gallery-toolbar__backdrop {
@@ -278,7 +278,7 @@
 		display: block;
 		min-height: 40px;
 		grid-column: 1 / -1;
-		border: 1px solid var(--color-primary-element);
+		border: 1px solid var(--studio-accent);
 		border-radius: 7px;
 		background: transparent;
 		color: var(--color-main-text);
@@ -293,7 +293,7 @@
 	.gallery-toolbar__filters { transition: none; }
 }
 
-.gallery-nav__count { min-width: 22px; margin-inline-start: auto; padding: 1px 7px; border-radius: 999px; background: var(--studio-accent, var(--color-primary-element)); color: var(--studio-on-accent, #fff); font-size: 12px; font-weight: 700; line-height: 1.6; text-align: center; }
+.gallery-nav__count { min-width: 22px; margin-inline-start: auto; padding: 1px 7px; border-radius: 999px; background: var(--studio-accent); color: var(--studio-on-accent, #fff); font-size: 12px; font-weight: 700; line-height: 1.6; text-align: center; }
 
 .bulk-bar {
 	position: sticky;

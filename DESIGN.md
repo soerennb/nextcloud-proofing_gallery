@@ -123,15 +123,23 @@ Studio corners are gently rounded (`rounded.studio`). Counters, live badges and 
 
 ### Buttons
 
-Studio primary buttons fill with the accent; secondary buttons are outlined with `--studio-line-strong`. In the public gallery the main guest action (for example "Send photos") is an accent pill in the bottom bar.
+Studio primary buttons fill with the accent; secondary buttons are outlined with `--studio-line-strong`. Text-only tertiary buttons use accent text so they read as actions; secondary actions carry a Material icon. Destructive tertiary actions (revoke, delete, remove) add `studio-button--danger` for danger text. Help is a round (?) icon button (`GalleryHelpTopic`) beside the section it explains. In the public gallery the main guest action (for example "Send photos") is an accent pill in the bottom bar.
+
+### Fields and disclosures
+
+One field pattern in Studio, Admin and Personal: label above the control, at most one sentence of help below (`studio-field`, `studio-field__label`, `studio-field__help` in `src/styles/studio-settings.css`); never a placeholder in place of a label. Collapsible sections use `studio-disclosure`: a chevron after the label that turns when open, no native disclosure triangle.
+
+### Admin and Personal
+
+Admin and Personal settings load `src/styles/studio-tokens.css` and call `useStudioTheme` with their own root, so they share the Studio font, palette, light and dark modes and accent rules inside Nextcloud's settings frame.
 
 ### Chips
 
-Studio status chips pair a status colour with a text label; lists show one attention chip plus "+n more".
+Studio status chips pair a status colour with a text label; lists show one attention chip plus "+n more". Feedback counts on photo tiles use Material icons (heart, check, comment), never Unicode or emoji glyphs. A gallery without a cover shows the icon of its kind on a neutral surface instead of a gradient.
 
 ### Navigation
 
-Studio workspaces are reached by a switcher; on mobile it aligns flush with the content. Public pages use a minimal top bar with at most two actions: search and one main action (Feedback in proofing galleries, otherwise Download), labelled on screens wider than 760 px, plus the options menu (⋯), which holds share, appearance and the rest. Each appears only when it applies (for example no search or share on an empty gallery).
+Studio workspaces are reached by flat tabs with an accent underline for the current workspace; on mobile a switcher replaces them and leaves room for Nextcloud's navigation toggle. Public pages use a minimal top bar with at most two actions: search and one main action (Feedback in proofing galleries, otherwise Download), labelled on screens wider than 760 px, plus the options menu (⋯), which holds share, appearance and the rest. Each appears only when it applies (for example no search or share on an empty gallery).
 
 ## Do's and Don'ts
 

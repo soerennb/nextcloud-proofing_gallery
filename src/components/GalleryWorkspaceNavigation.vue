@@ -54,21 +54,23 @@ onBeforeUnmount(() => window.removeEventListener('resize', revealActive))
 </template>
 
 <style scoped>
-.workspace-navigation { position: sticky; z-index: 12; top: 0; display: flex; min-width: 0; align-items: center; gap: 16px; margin-top: 0; padding-block: 4px; border-bottom: 1px solid var(--studio-line); background: var(--studio-canvas); }
+.workspace-navigation { position: sticky; z-index: 12; top: 0; display: flex; min-width: 0; align-items: center; gap: 16px; margin-top: 0; padding-block: 0; border-bottom: 1px solid var(--studio-line); background: var(--studio-canvas); }
 
-.workspace-navigation__tabs { display: flex; min-width: 0; flex: 1; gap: 4px; overflow-x: auto; scrollbar-width: thin; }
+.workspace-navigation__tabs { display: flex; min-width: 0; flex: 1; gap: 8px; overflow-x: auto; scrollbar-width: thin; }
 
-.workspace-navigation__tabs button { flex: none; min-height: 44px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--studio-muted); font: inherit; font-weight: 650; cursor: pointer; }
+.workspace-navigation__tabs button { flex: none; min-height: 48px; padding: 0 10px; border: 0; border-radius: 0; background: transparent; color: var(--studio-muted); font: inherit; font-weight: 650; cursor: pointer; }
 
-.workspace-navigation__tabs button:hover { background: var(--studio-surface-raised); color: var(--studio-ink); }
+.workspace-navigation__tabs button:hover { box-shadow: inset 0 -2px 0 var(--studio-line-strong); color: var(--studio-ink); }
 
-.workspace-navigation__tabs button[aria-current='page'] { background: var(--studio-accent-soft); color: var(--studio-accent); }
+.workspace-navigation__tabs button[aria-current='page'] { box-shadow: inset 0 -2px 0 var(--studio-accent); color: var(--studio-ink); }
 
 .workspace-navigation__mobile { display: none; }
 
 .workspace-menu-item { font: inherit; }
 
 @media (max-width: 700px) {
+	/* Nextcloud's navigation toggle stays in the top-left corner while this bar sticks. */
+	.workspace-navigation { padding-inline-start: 36px; }
 	.workspace-navigation__tabs { display: none; }
 	.workspace-navigation__mobile { display: block; min-width: 0; }
 	.workspace-navigation__mobile :deep(.gallery-actions__trigger) { min-height: 44px; }

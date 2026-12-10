@@ -84,8 +84,8 @@ function selectLanguage(value: DocumentationLanguage) {
 }
 
 .proofing-help__languages button[aria-pressed="true"] {
-	background: var(--color-primary-element);
-	color: var(--color-primary-element-text);
+	background: var(--studio-accent);
+	color: var(--studio-accent-ink);
 }
 
 .proofing-help__content :deep(h1) { display: none; }
@@ -103,7 +103,7 @@ function selectLanguage(value: DocumentationLanguage) {
 
 .proofing-help__content :deep(a.header-anchor) { color: inherit; text-decoration: none; }
 
-.proofing-help__content :deep(a.header-anchor:focus-visible) { outline: 2px solid var(--color-primary-element); }
+.proofing-help__content :deep(a.header-anchor:focus-visible) { outline: 2px solid var(--studio-accent); }
 
 @media (max-width: 600px) {
 	.proofing-help { padding: 28px 14px 70px 48px; }

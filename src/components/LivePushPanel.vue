@@ -133,7 +133,10 @@ function formatBytes(bytes: number): string {
 						<div><strong>{{ item.label }}</strong><code>{{ item.username }}</code><small>{{ t('proofing_gallery', '{count} uploads · {size}', { count: item.uploadCount, size: formatBytes(item.bytesReceived) }) }}</small></div><div>
 							<NcButton variant="tertiary" :disabled="working" @click="rotate(item)">
 								{{ t('proofing_gallery', 'Rotate') }}
-							</NcButton><NcButton variant="tertiary" :disabled="working" @click="revoke(item)">
+							</NcButton><NcButton class="studio-button--danger"
+								variant="tertiary"
+								:disabled="working"
+								@click="revoke(item)">
 								{{ t('proofing_gallery', 'Revoke') }}
 							</NcButton>
 						</div>

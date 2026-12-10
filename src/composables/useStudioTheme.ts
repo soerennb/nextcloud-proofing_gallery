@@ -32,14 +32,17 @@ function resolveAccent(): StudioAccent {
 
 /**
  * The studio follows the appearance the user chose in Nextcloud and the
- * instance's primary colour instead of keeping its own switch.
+ * instance's primary colour instead of keeping its own switch. Admin and
+ * Personal settings pass their own root so they share the studio look.
+ *
+ * @param rootId Element id that receives the studio theme attributes.
  */
-export function useStudioTheme() {
-	const systemTheme = window.matchMedia('(prefers-color-scheme: dark)')
-	const appearance = ref<StudioAppearance>(resolveAppearance(systemTheme.matches))
+export function useStudioTheme(rootId = 'proofing_gallery') {
+	const systemTheme = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-color-scheme: dark)') : null
+	const appearance = ref<StudioAppearance>(resolveAppearance(systemTheme?.matches ?? false))
 	const accent = resolveAccent()
 	const apply = () => {
-		const root = document.getElementById('proofing_gallery')
+		const root = document.getElementById(rootId)
 		if (root) {
 			root.dataset.studioTheme = appearance.value
 			root.dataset.studioAccent = accent
@@ -50,9 +53,9 @@ export function useStudioTheme() {
 	const onSystemTheme = (event: MediaQueryListEvent) => { appearance.value = resolveAppearance(event.matches) }
 
 	watch(appearance, apply, { immediate: true })
-	systemTheme.addEventListener('change', onSystemTheme)
+	systemTheme?.addEventListener('change', onSystemTheme)
 	onBeforeUnmount(() => {
-		systemTheme.removeEventListener('change', onSystemTheme)
+		systemTheme?.removeEventListener('change', onSystemTheme)
 		delete document.body.dataset.proofingGalleryTheme
 		delete document.body.dataset.proofingGalleryAccent
 	})

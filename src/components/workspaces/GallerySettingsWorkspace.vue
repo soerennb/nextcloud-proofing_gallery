@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { t } from '@nextcloud/l10n'
 import NcButton from '@nextcloud/vue/components/NcButton'
+import ArchiveOutlineIcon from 'vue-material-design-icons/ArchiveOutline.vue'
 import { computed } from 'vue'
 import type { GallerySettings } from '../../domain/gallerySettings.ts'
 import { availableGallerySettingsSections, normalizeGallerySettingsSection } from '../../domain/gallerySettingsOptions.ts'
@@ -78,6 +79,9 @@ const active = computed(() => normalizeGallerySettingsSection(props.gallery, pro
 				</p>
 				<p v-else class="gallery-archive-action">
 					<NcButton variant="error" @click="emit('archive')">
+						<template #icon>
+							<ArchiveOutlineIcon :size="20" />
+						</template>
 						{{ t('proofing_gallery', 'Archive gallery') }}
 					</NcButton>
 					<span>{{ t('proofing_gallery', 'Pauses its client links. You can restore it from the archive.') }}</span>

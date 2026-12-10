@@ -81,7 +81,7 @@ function download() {
 			</button>
 			<label><span>{{ t('proofing_gallery', 'Starting design') }}</span><select v-model="design" :disabled="saving"><option value="default">{{ t('proofing_gallery', 'My default design') }}</option><option value="studio">{{ t('proofing_gallery', 'Studio default') }}</option><option v-if="presets.length" value="saved">{{ t('proofing_gallery', 'Choose a saved design') }}</option></select></label>
 			<label v-if="design === 'saved'"><span>{{ t('proofing_gallery', 'Saved design') }}</span><select v-model.number="presetId" :disabled="saving"><option :value="null" disabled>{{ t('proofing_gallery', 'Choose a design') }}</option><option v-for="preset in presets" :key="preset.id" :value="preset.id">{{ preset.name }}</option></select></label>
-			<details :open="setup?.sharingPolicy.passwordEnforced || undefined">
+			<details class="studio-disclosure" :open="setup?.sharingPolicy.passwordEnforced || undefined">
 				<summary>{{ t('proofing_gallery', 'Access settings') }}</summary><div class="kiosk-access">
 					<NcTextField v-model="password"
 						type="password"
@@ -124,7 +124,7 @@ function download() {
 
 .kiosk-folder span{color:var(--color-text-maxcontrast)}
 
-.kiosk-setup summary{padding:10px 0;cursor:pointer;font-weight:600}
+.kiosk-setup summary{padding:10px 0;font-weight:600}
 
 .kiosk-access{display:grid;gap:16px;padding-top:12px}
 

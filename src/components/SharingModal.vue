@@ -380,7 +380,10 @@ function updateOpen(open: boolean) {
 					<NcButton :disabled="!templateName.trim() || !invitationMessage.trim() || templateSaving" @click="saveTemplate">
 						{{ templateSaving ? t('proofing_gallery', 'Saving…') : selectedTemplateId === null ? t('proofing_gallery', 'Save as template') : t('proofing_gallery', 'Update template') }}
 					</NcButton>
-					<NcButton v-if="selectedTemplateId !== null" variant="tertiary" @click="removeTemplate">
+					<NcButton v-if="selectedTemplateId !== null"
+						class="studio-button--danger"
+						variant="tertiary"
+						@click="removeTemplate">
 						{{ t('proofing_gallery', 'Delete template') }}
 					</NcButton>
 				</div>
@@ -392,7 +395,7 @@ function updateOpen(open: boolean) {
 				<p class="sharing-dialog__hint">
 					{{ t('proofing_gallery', 'Stopping sharing turns off every client link and returns the gallery to draft.') }}
 				</p>
-				<NcButton variant="tertiary" @click="revoke">
+				<NcButton class="studio-button--danger" variant="tertiary" @click="revoke">
 					{{ t('proofing_gallery', 'Stop sharing…') }}
 				</NcButton>
 			</section>

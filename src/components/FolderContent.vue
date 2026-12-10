@@ -9,9 +9,12 @@ import NcTextField from '@nextcloud/vue/components/NcTextField'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import OwnerSortControl from './OwnerSortControl.vue'
 import GalleryActionsMenu from './GalleryActionsMenu.vue'
+import CheckCircleOutlineIcon from 'vue-material-design-icons/CheckCircleOutline.vue'
 import CloseIcon from 'vue-material-design-icons/Close.vue'
+import CommentOutlineIcon from 'vue-material-design-icons/CommentOutline.vue'
 import DotsHorizontalIcon from 'vue-material-design-icons/DotsHorizontal.vue'
 import FolderIcon from 'vue-material-design-icons/Folder.vue'
+import HeartOutlineIcon from 'vue-material-design-icons/HeartOutline.vue'
 import PlayIcon from 'vue-material-design-icons/Play.vue'
 
 import { bulkGalleryMedia, createGalleryFolder, deleteGalleryMedia, fetchGalleryMedia, indexGalleryMetadata, ownerMediaDownloadUrl, ownerPreviewUrl, renameGalleryMedia } from '../services/galleryApi.ts'
@@ -461,9 +464,9 @@ onBeforeUnmount(() => {
 					<div class="file-card__meta">
 						<strong :title="item.name">{{ item.name }}</strong><small>{{ item.folder ? t('proofing_gallery', 'Folder') : formatSize(item.size) }}</small>
 						<span v-if="feedback[item.id] && (feedback[item.id]!.likes || feedback[item.id]!.selections || feedback[item.id]!.comments)" class="file-card__feedback">
-							<span v-if="feedback[item.id]!.likes" :title="t('proofing_gallery', 'Likes')">♥ {{ feedback[item.id]!.likes }}</span>
-							<span v-if="feedback[item.id]!.selections" :title="t('proofing_gallery', 'In client selections')">✓ {{ feedback[item.id]!.selections }}</span>
-							<span v-if="feedback[item.id]!.comments" :title="t('proofing_gallery', 'Comments')">💬 {{ feedback[item.id]!.comments }}</span>
+							<span v-if="feedback[item.id]!.likes" :title="t('proofing_gallery', 'Likes')"><HeartOutlineIcon :size="13" aria-hidden="true" />{{ feedback[item.id]!.likes }}</span>
+							<span v-if="feedback[item.id]!.selections" :title="t('proofing_gallery', 'In client selections')"><CheckCircleOutlineIcon :size="13" aria-hidden="true" />{{ feedback[item.id]!.selections }}</span>
+							<span v-if="feedback[item.id]!.comments" :title="t('proofing_gallery', 'Comments')"><CommentOutlineIcon :size="13" aria-hidden="true" />{{ feedback[item.id]!.comments }}</span>
 						</span>
 						<span v-if="item.metadata?.state === 'ready' && (item.metadata.capturedAt || item.metadata.camera)" class="file-card__capture">
 							{{ [formatCapture(item.metadata.capturedAt), item.metadata.camera].filter(Boolean).join(' · ') }}

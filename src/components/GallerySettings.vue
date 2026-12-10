@@ -12,6 +12,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion-v'
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { Component } from 'vue'
 import AlertCircleIcon from 'vue-material-design-icons/AlertCircle.vue'
+import ArrowLeftIcon from 'vue-material-design-icons/ArrowLeft.vue'
 import CheckAllIcon from 'vue-material-design-icons/CheckAll.vue'
 import CheckIcon from 'vue-material-design-icons/Check.vue'
 import CheckboxBlankCircleOutlineIcon from 'vue-material-design-icons/CheckboxBlankCircleOutline.vue'
@@ -490,7 +491,7 @@ onBeforeUnmount(() => {
 		<header v-if="activeTab !== 'cull'" class="settings-header">
 			<div class="settings-header__identity">
 				<button class="back-button" type="button" @click="leave">
-					<span aria-hidden="true">←</span>
+					<ArrowLeftIcon :size="18" aria-hidden="true" />
 					{{ backLabel ?? t('proofing_gallery', 'All galleries') }}
 				</button>
 				<h1>{{ gallery.title }}</h1>

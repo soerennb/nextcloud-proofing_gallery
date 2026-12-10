@@ -126,7 +126,7 @@ function dropSection(targetIndex: number) {
 						{{ t('proofing_gallery', 'Image sequence') }}
 					</option>
 				</select>
-				<NcButton variant="tertiary" @click="removeSection(index)">
+				<NcButton class="studio-button--danger" variant="tertiary" @click="removeSection(index)">
 					{{ t('proofing_gallery', 'Remove') }}
 				</NcButton>
 			</div>

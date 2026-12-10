@@ -526,7 +526,7 @@ onBeforeUnmount(() => { disposed = true; operationRequests.dispose(); clearTimeo
 						:saving="saving"
 						@save="persist('recipients')"
 						@operations-updated="loadOperations" />
-					<details class="recipient-import">
+					<details class="recipient-import studio-disclosure">
 						<summary>{{ t('proofing_gallery', 'Import many recipients from CSV') }}</summary>
 						<p>{{ t('proofing_gallery', 'Use the advanced import when names and contacts already exist in a spreadsheet. Nothing is applied before you review the matches.') }}</p>
 						<div class="recipient-import__controls">
@@ -606,7 +606,7 @@ onBeforeUnmount(() => { disposed = true; operationRequests.dispose(); clearTimeo
 						<p v-if="operations?.waves.length">
 							{{ t('proofing_gallery', 'This round creates new links. Previously released links are listed below.') }}
 						</p>
-						<details>
+						<details class="studio-disclosure">
 							<summary>{{ t('proofing_gallery', 'Preview recipients and folder access') }}</summary>
 							<p>{{ t('proofing_gallery', 'Everyone') }} · {{ sharedFolders.map(folder => folder.path).join(', ') || '—' }}</p>
 							<ul>

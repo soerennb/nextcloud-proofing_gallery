@@ -28,6 +28,7 @@ async function mutate(action: 'assign' | 'remove') {
 			<small>{{ t('proofing_gallery', 'This action changes only the configured system tag. Proofing Gallery never deletes the source folder.') }}</small>
 		</div>
 		<NcButton v-if="state.assigned"
+			class="studio-button--danger"
 			variant="tertiary"
 			:disabled="working"
 			@click="mutate('remove')">

@@ -3,6 +3,7 @@
 import { getLanguage, t } from '@nextcloud/l10n'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcDialog from '@nextcloud/vue/components/NcDialog'
+import HelpCircleOutlineIcon from 'vue-material-design-icons/HelpCircleOutline.vue'
 import { computed, nextTick, ref } from 'vue'
 
 const props = defineProps<{ topic: 'xmp' | 'review' | 'expiry' | 'privacy' }>()
@@ -52,8 +53,14 @@ async function close() {
 </script>
 
 <template>
-	<NcButton variant="tertiary" @click="show">
-		{{ label }}
+	<NcButton class="studio-help-button"
+		variant="tertiary"
+		:aria-label="label"
+		:title="label"
+		@click="show">
+		<template #icon>
+			<HelpCircleOutlineIcon :size="20" />
+		</template>
 	</NcButton>
 	<NcDialog v-if="open"
 		:open="true"

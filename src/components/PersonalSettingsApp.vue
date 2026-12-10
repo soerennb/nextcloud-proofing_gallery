@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import axios from '@nextcloud/axios'
+import { useStudioTheme } from '../composables/useStudioTheme.ts'
 import { FilePickerType, getFilePickerBuilder, showError, showSuccess } from '@nextcloud/dialogs'
 import { t } from '@nextcloud/l10n'
 import { generateOcsUrl } from '@nextcloud/router'
@@ -11,6 +12,8 @@ import { computed, ref } from 'vue'
 
 import { galleryPurposeLabels } from '../domain/gallerySettingsOptions.ts'
 import SettingsSaveBar from './SettingsSaveBar.vue'
+
+useStudioTheme('proofing-gallery-personal')
 
 interface NotificationChannel { enabled: boolean; events: string[]; frequency?: string }
 interface PersonalPreferences {

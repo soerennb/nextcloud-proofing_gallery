@@ -22,7 +22,7 @@
 
 .review-panel article { display: grid; grid-template-columns: minmax(120px, .55fr) minmax(180px, 1fr) auto; gap: 16px; align-items: center; padding: 14px 16px; border: 1px solid var(--color-border); border-radius: var(--border-radius-large); background: var(--color-main-background); }
 
-.review-panel article[data-state="submitted"] { border-color: var(--color-primary-element); }
+.review-panel article[data-state="submitted"] { border-color: var(--studio-accent); }
 
 .review-panel article[data-state="approved"] { border-color: var(--color-border-success); }
 
@@ -56,6 +56,6 @@
 
 .review-panel__filter select { min-height: 44px; }
 
-.review-panel article:focus-visible { outline: 2px solid var(--color-primary-element); outline-offset: -2px; }
+.review-panel article:focus-visible { outline: 2px solid var(--studio-accent); outline-offset: -2px; }
 
 .review-panel__toolbar { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
