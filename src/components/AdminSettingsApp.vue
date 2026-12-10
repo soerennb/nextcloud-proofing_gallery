@@ -74,7 +74,7 @@ const mainFeatures = [
 	['guestUploads', t('proofing_gallery', 'Guest uploads'), t('proofing_gallery', 'Immediately disables new client uploads when turned off.')],
 	['downloads', t('proofing_gallery', 'Downloads'), t('proofing_gallery', 'Immediately blocks all public file and selection downloads.')],
 	['emailInvitations', t('proofing_gallery', 'Email invitations'), t('proofing_gallery', 'Allow photographers to send gallery links by email.')],
-	['nextcloudNotifications', t('proofing_gallery', 'Nextcloud notifications'), t('proofing_gallery', 'Show important gallery updates in the Nextcloud notification center.')],
+	['nextcloudNotifications', t('proofing_gallery', 'Nextcloud notifications'), t('proofing_gallery', 'Show important gallery updates in the Nextcloud notification center. Users pick their channels in their personal Proofing Gallery settings.')],
 ] as const
 const workflowFeatures = [
 	['likes', t('proofing_gallery', 'Likes'), t('proofing_gallery', 'Clients mark the photos they like with a heart.')],

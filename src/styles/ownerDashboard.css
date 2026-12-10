@@ -315,3 +315,13 @@
 	margin-inline-end: auto;
 	font-variant-numeric: tabular-nums;
 }
+
+.gallery-nav__footer { margin: 0; padding: 8px; border-top: 1px solid var(--studio-line); list-style: none; }
+
+.gallery-nav__footer .gallery-nav__item { color: var(--studio-ink); text-decoration: none; }
+
+.gallery-group + .gallery-group { margin-top: 28px; }
+
+.gallery-group__title { display: flex; align-items: baseline; gap: 8px; margin: 0 0 12px; font: var(--studio-type-subsection); }
+
+.gallery-group__title span { color: var(--studio-muted); font-size: 13px; font-weight: 600; }

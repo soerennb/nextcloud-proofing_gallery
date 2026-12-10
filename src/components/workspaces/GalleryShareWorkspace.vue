@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { t } from '@nextcloud/l10n'
 import NcButton from '@nextcloud/vue/components/NcButton'
+import EmailOutlineIcon from 'vue-material-design-icons/EmailOutline.vue'
 
 import type { GallerySettings } from '../../domain/gallerySettings.ts'
 import type { GalleryReviewArea, GalleryWorkspace } from '../../domain/gallerySettingsOptions.ts'
 import type { EventSetup } from '../../services/eventApi.ts'
 import type { Gallery } from '../../types.ts'
 import DownloadPolicyFields from '../DownloadPolicyFields.vue'
+import GalleryWatermarkSettings from '../GalleryWatermarkSettings.vue'
 import PublicLinkManager from '../PublicLinkManager.vue'
 import EventDeliveryWorkspace from '../EventDeliveryWorkspace.vue'
 import KioskStatusPanel from '../KioskStatusPanel.vue'
@@ -37,7 +39,10 @@ const settings = defineModel<GallerySettings>('settings', { required: true })
 					</h2>
 					<p>{{ gallery.shareToken ? t('proofing_gallery', 'Manage who can open this gallery and what each link allows.') : t('proofing_gallery', 'Publish the gallery when it is ready for clients.') }}</p>
 				</div>
-				<NcButton v-if="gallery.shareToken" variant="secondary" @click="emit('open-sharing')">
+				<NcButton v-if="gallery.shareToken" variant="tertiary" @click="emit('open-sharing')">
+					<template #icon>
+						<EmailOutlineIcon :size="20" />
+					</template>
 					{{ t('proofing_gallery', 'Invite clients') }}
 				</NcButton>
 			</div>
@@ -55,6 +60,7 @@ const settings = defineModel<GallerySettings>('settings', { required: true })
 				<DownloadPolicyFields v-model:delivery="settings.delivery" />
 			</div>
 		</section>
+		<GalleryWatermarkSettings v-if="!gallery.photoBooth" v-model="settings.presentation" />
 	</div>
 </template>
 

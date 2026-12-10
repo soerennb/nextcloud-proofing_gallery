@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { generateUrl } from '@nextcloud/router'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { t } from '@nextcloud/l10n'
 import NcButton from '@nextcloud/vue/components/NcButton'
@@ -14,6 +15,7 @@ import {
 } from '../services/galleryApi.ts'
 import type { Gallery, NotificationEventType, NotificationSubscription } from '../types.ts'
 
+const personalSettingsUrl = generateUrl('/settings/user/additional') + '#proofing-gallery-personal'
 const props = defineProps<{ gallery: Gallery }>()
 const subscriptions = ref<NotificationSubscription[]>([])
 const recipients = ref<Array<{ uid: string; label: string }>>([])
@@ -128,6 +130,10 @@ defineExpose({ load })
 				{{ t('proofing_gallery', 'Notifications') }}
 			</h2>
 			<p>{{ t('proofing_gallery', 'Choose how owners and individual gallery managers receive important updates.') }}</p>
+			<p class="notification-panel__related">
+				{{ t('proofing_gallery', 'Channels and the default for every gallery are in') }}
+				<a :href="personalSettingsUrl">{{ t('proofing_gallery', 'Studio settings') }}</a>.
+			</p>
 		</header>
 		<div v-if="loading" class="notification-loading">
 			<NcLoadingIcon :size="24" />
@@ -216,6 +222,10 @@ defineExpose({ load })
 </template>
 
 <style scoped>
+.notification-panel__related { color: var(--studio-muted); font-size: 13px; }
+
+.notification-panel__related a { color: var(--studio-accent); font-weight: 600; }
+
 .notification-panel {
 	display: grid;
 	gap: 16px;

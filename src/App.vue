@@ -6,7 +6,9 @@ import ImageMultipleOutlineIcon from 'vue-material-design-icons/ImageMultipleOut
 import { emit } from '@nextcloud/event-bus'
 import { n, t } from '@nextcloud/l10n'
 import NcAppContent from '@nextcloud/vue/components/NcAppContent'
+import { generateUrl } from '@nextcloud/router'
 import NcAppNavigation from '@nextcloud/vue/components/NcAppNavigation'
+import CogOutlineIcon from 'vue-material-design-icons/CogOutline.vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcContent from '@nextcloud/vue/components/NcContent'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
@@ -19,6 +21,7 @@ import { useGalleryMediaCounts } from './composables/useGalleryMediaCounts.ts'
 import { requestLifetime } from './services/requestLifetime.ts'
 import type { AttentionItem } from './domain/galleryPhase.ts'
 import { toGalleryListItem } from './domain/galleryListItem.ts'
+import { attentionGroups } from './domain/attentionGroups.ts'
 import { galleryTaskFromHash, galleryWorkspacePath, normalizeGalleryWorkspace } from './domain/gallerySettingsOptions.ts'
 import { galleryKindLabels } from './domain/galleryKind.ts'
 import { archiveGallery, fetchGallery, fetchGalleryPage, restoreGallery } from './services/galleryOverviewApi.ts'
@@ -63,6 +66,10 @@ let pendingRoute: string | null = null
 let searchTimer: ReturnType<typeof setTimeout> | undefined
 
 const visibleGalleries = computed(() => galleries.value)
+// The attention view is an inbox grouped by task; every other view is one list.
+const listGroups = computed(() => !archived.value && statusFilter.value === 'attention'
+	? attentionGroups(visibleGalleries.value)
+	: [{ task: 'all', label: '', items: visibleGalleries.value }])
 const activeFilterCount = computed(() => Number(kindFilter.value !== 'all')
 	+ Number(sourceFilter.value !== 'all')
 	+ Number(!archived.value && statusFilter.value !== 'all'))
@@ -254,6 +261,9 @@ async function openShare(gallery: GalleryListItem, cover = false) {
 	}
 }
 
+// Notifications, emails and defaults live in the personal settings Nextcloud lists under its additional section.
+const studioSettingsUrl = generateUrl('/settings/user/additional') + '#proofing-gallery-personal'
+
 function showHelp() {
 	window.location.hash = 'help'
 	void syncRouteFromHash()
@@ -433,6 +443,15 @@ function onMobileViewportChange(event: MediaQueryListEvent) {
 					</button>
 				</li>
 			</template>
+			<template #footer>
+				<ul class="gallery-nav__footer">
+					<li class="gallery-nav__entry">
+						<a class="gallery-nav__item" :href="studioSettingsUrl">
+							<CogOutlineIcon aria-hidden="true" :size="20" /><span>{{ t('proofing_gallery', 'Studio settings') }}</span>
+						</a>
+					</li>
+				</ul>
+			</template>
 		</NcAppNavigation>
 
 		<NcAppContent>
@@ -554,20 +573,28 @@ function onMobileViewportChange(event: MediaQueryListEvent) {
 				</NcEmptyContent>
 
 				<template v-else-if="visibleGalleries.length > 0">
-					<GalleryList
-						:galleries="visibleGalleries"
-						:archived="archived"
-						:view="dashboardView"
-						:selected="selectedIds"
-						@select="selectGallery"
-						@task="openGalleryTask"
-						@share="openShare"
-						@cover="openShare($event, true)"
-						@archive="archive"
-						@restore="restore"
-						@open="(gallery, workspace) => selectGallery(gallery, workspace)"
-						@toggle-select="toggleSelected"
-						@copy-link="copyLink" />
+					<section v-for="group in listGroups"
+						:key="group.task"
+						class="gallery-group"
+						:aria-labelledby="group.label ? `gallery-group-${group.task}` : undefined">
+						<h2 v-if="group.label" :id="`gallery-group-${group.task}`" class="gallery-group__title">
+							{{ group.label }} <span>{{ group.items.length }}</span>
+						</h2>
+						<GalleryList
+							:galleries="group.items"
+							:archived="archived"
+							:view="dashboardView"
+							:selected="selectedIds"
+							@select="selectGallery"
+							@task="openGalleryTask"
+							@share="openShare"
+							@cover="openShare($event, true)"
+							@archive="archive"
+							@restore="restore"
+							@open="(gallery, workspace) => selectGallery(gallery, workspace)"
+							@toggle-select="toggleSelected"
+							@copy-link="copyLink" />
+					</section>
 
 					<div v-if="selectedIds.length"
 						class="bulk-bar"

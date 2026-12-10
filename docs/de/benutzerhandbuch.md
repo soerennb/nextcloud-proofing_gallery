@@ -133,15 +133,21 @@ Der Arbeitsbereich ist nach Aufgaben gegliedert:
 - **Fotos** verwaltet Ordnerinhalt, Uploads, Metadaten und Sammlungen.
   **Fotos sichten** wechselt in den Sichtungsmodus mit Bewertungen, Picks,
   Ablehnungen, Farblabeln, gespeicherten Ansichten und einer ausdrücklich
-  ausgelösten XMP-Synchronisation.
-- **Design** steuert Vorschaubild, Einstieg, Sichtbarkeit und Größe des Titels,
-  Sichtbarkeit der Fotoanzahl, Titelschrift, Layout, Ordner und Gruppierung,
-  Theme, Logo, Titelbild, Akzentfarbe, Begrüßung, Metadaten und
-  Vorschau-Wasserzeichen. Originale werden niemals mit einem Wasserzeichen
-  verändert.
-- **Teilen** erzeugt voneinander unabhängige öffentliche Links. Jede Link-Karte
-  zeigt URL, Passwort- und Ablaufstatus, Downloads und Uploads; Passwort,
-  Ablaufdatum und Downloads werden pro Link geändert. Event-Auslieferungen
+  ausgelösten XMP-Synchronisation. **Was Kunden sehen** legt die Reihenfolge
+  für Gäste, Ordner und Gruppierung fest und ob abgelehnte Fotos verborgen
+  bleiben.
+- **Design** zeigt eine Live-Vorschau neben den Einstellungen, am Desktop oder
+  in einem Telefonrahmen mit 390 Pixeln Breite: Art des Einstiegs und
+  Titelbild, Titelanzeige, Schrift und Größe, Layout, Abstand, Ecken, Theme,
+  Logo, Akzentfarbe, Begrüßung, Fotoansicht, Bildinformationen und das
+  Vorschaubild der Galerie.
+- **Teilen** listet die Kundenlinks kompakt: Name, das Ende der Linkadresse,
+  ein Schloss-, Kalender-, Download- oder Upload-Symbol, wenn dieser Schutz oder
+  diese Berechtigung aktiv ist, der Status sowie Kopieren, Bearbeiten und
+  weitere Aktionen. Widerrufene und abgelaufene Nebenlinks klappen unter
+  **Inaktive Links** zusammen. Passwort, Ablaufdatum und Downloads werden pro
+  Link geändert. **Vorschau-Wasserzeichen** markiert Vorschauen in allen
+  Kundenlinks; Originale werden niemals mit einem Wasserzeichen verändert. Event-Auslieferungen
   zeigen hier **Event-Auslieferung**; eine Fotobox zeigt **Kiosk & Live Push**
   mit QR-Code, Verbindungskonfiguration, Live-Status der Kiosk-Uploads und
   Kamera-Uploads.
@@ -152,7 +158,7 @@ Der Arbeitsbereich ist nach Aufgaben gegliedert:
 - **Einstellungen** gliedert sich in **Allgemein** (Titel, Kundeninteraktion,
   Sprache für Kunden, Vorlagen), **Feedback-Regeln**, **Team &
   Benachrichtigungen**, **Automatisierung**, **Integrationen**
-  (Kamera-Uploads), **Datenschutz** und **Gefahrenzone** (Archivieren). Das
+  (Nachverfolgung von Prüfrunden und Kamera-Uploads), **Datenschutz** und **Gefahrenzone** (Archivieren). Das
   Löschen der Daten unter Datenschutz ist verfügbar, sobald die Galerie
   archiviert ist. Ältere Links auf Team, Automatisierung, Datenschutz oder
   Verlauf öffnen den neuen Ort.
@@ -351,10 +357,15 @@ erneut öffnen. Dies ist eine
 Workflow-Entscheidung, keine elektronische Signatur oder rechtlich fixierte
 Momentaufnahme.
 
-Unter **Prüfung** stehen aktueller Status und nachvollziehbarer
-Rundenverlauf. Sind die jeweiligen Apps verfügbar, lässt sich die Frist in
-einen beschreibbaren Nextcloud-Kalender übernehmen und die Prüfung als
-Deck-Karte anlegen. Die Ressourcen verwenden die Rechte des aktuellen
+Unter **Prüfung** zeigt jede Runde Kunde, Status und Frist, nach dem
+Einreichen mit **Freigeben** und **Änderungen anfordern**. Weitere Schritte
+liegen im ⋯-Menü der Runde: Sind die jeweiligen Apps verfügbar, lässt sich die
+Frist in einen beschreibbaren Nextcloud-Kalender übernehmen, die Prüfung als
+Deck-Karte anlegen und ein privater Talk-Raum öffnen. Kalender sowie
+Deck-Board und -Stapel wählst du einmal unter **Einstellungen → Integrationen
+→ Nachverfolgung von Prüfrunden**; dieser Browser merkt sich die Auswahl.
+**Galerie als abgeschlossen markieren** ist die Hauptaktion oben im
+Prüfungs-Tab. Die Ressourcen verwenden die Rechte des aktuellen
 Benutzers; Proofing Gallery speichert weder Zugangsdaten noch den öffentlichen
 Link-Token. Context Agent bietet experimentell ausschließlich lesende
 Werkzeuge zum Auflisten von Galerien, für Details und Veröffentlichungsreife

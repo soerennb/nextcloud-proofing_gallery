@@ -8,6 +8,7 @@ import { availableGallerySettingsSections, normalizeGallerySettingsSection } fro
 import type { GallerySettingsSection } from '../../domain/gallerySettingsOptions.ts'
 import type { Gallery } from '../../types.ts'
 import LivePushPanel from '../LivePushPanel.vue'
+import ReviewIntegrationSettings from '../ReviewIntegrationSettings.vue'
 import GalleryFeedbackRules from '../settings/GalleryFeedbackRules.vue'
 import GallerySettingsGeneral from '../settings/GallerySettingsGeneral.vue'
 import GalleryAutomationWorkspace from './GalleryAutomationWorkspace.vue'
@@ -68,7 +69,10 @@ const active = computed(() => normalizeGallerySettingsSection(props.gallery, pro
 			<GalleryFeedbackRules v-else-if="active === 'feedback'" v-model:settings="settings" :gallery="gallery" />
 			<GalleryTeamWorkspace v-else-if="active === 'team'" :gallery="gallery" />
 			<GalleryAutomationWorkspace v-else-if="active === 'automation'" v-model:settings="settings" :gallery="gallery" />
-			<LivePushPanel v-else-if="active === 'integrations'" :gallery-id="gallery.id" />
+			<template v-else-if="active === 'integrations'">
+				<ReviewIntegrationSettings v-if="gallery.settings.mode === 'collaboration'" :gallery-id="gallery.id" />
+				<LivePushPanel v-if="gallery.sourceType === 'folder'" :gallery-id="gallery.id" />
+			</template>
 			<GalleryPrivacyWorkspace v-else-if="active === 'privacy'" :gallery="gallery" @archive="emit('archive')" />
 			<section v-else class="settings-section danger-zone">
 				<div class="section-heading">

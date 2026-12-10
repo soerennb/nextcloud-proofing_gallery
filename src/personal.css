@@ -40,3 +40,5 @@
 	.personal-folder { align-items: stretch; flex-wrap: wrap; }
 	.personal-folder > div { width: 100%; }
 }
+
+.notification-related { max-width: 70ch; margin: 0 0 14px; color: var(--studio-muted); font-size: 13px; line-height: 1.45; }

@@ -360,7 +360,7 @@
 
 .design-layout {
 	display: grid;
-	grid-template-columns: minmax(300px, 440px) minmax(0, 1fr);
+	grid-template-columns: minmax(0, 1fr) minmax(340px, 400px);
 	align-items: start;
 	gap: 24px;
 	/* The settings column takes over the page's bottom space, so the grid row (and with it the sticky
@@ -368,7 +368,10 @@
 	margin-bottom: -100px;
 }
 
-.design-layout > .design-fields { margin-bottom: 100px; }
+.design-layout > .design-fields { grid-column: 2; grid-row: 1; margin-bottom: 100px; }
+
+/* The live preview leads; the inspector column carries the controls. */
+.design-layout > .gallery-preview { grid-column: 1; grid-row: 1; }
 
 .design-fields {
 	max-width: none;
@@ -548,6 +551,8 @@
 	.design-layout {
 		grid-template-columns: 1fr;
 	}
+
+	.design-layout > .design-fields { grid-column: 1; grid-row: auto; }
 
 	.mobile-preview-toolbar { position: sticky; z-index: 11; top: 58px; display: flex; grid-column: 1 / -1; justify-content: flex-end; padding-block: 8px; background: var(--studio-canvas); }
 }

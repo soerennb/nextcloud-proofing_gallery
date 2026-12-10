@@ -38,13 +38,6 @@
 	color: var(--studio-ink);
 }
 
-/* One field pattern: label above, control below, at most one sentence of help. */
-.studio-field { display: grid; align-content: start; gap: 7px; margin: 0; }
-
-.studio-field__label { color: var(--studio-ink); font-weight: 600; }
-
-.studio-field__help { margin: 0; color: var(--studio-muted); font-size: 13px; font-weight: 400; line-height: 1.4; }
-
-:is(#proofing-gallery-admin, #proofing-gallery-personal) .button-vue--tertiary:has(.button-vue__text):not(:has(.button-vue__icon)) { color: var(--studio-accent); }
+:is(#proofing-gallery-admin, #proofing-gallery-personal) .button-vue--tertiary:has(.button-vue__text):not(:has(.button-vue__icon > *)) { color: var(--studio-accent); }
 
 :is(#proofing-gallery-admin, #proofing-gallery-personal) .button-vue--tertiary.studio-button--danger { color: var(--studio-danger); }

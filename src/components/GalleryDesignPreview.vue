@@ -2,6 +2,11 @@
 import { t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import CellphoneIcon from 'vue-material-design-icons/Cellphone.vue'
+import CloseIcon from 'vue-material-design-icons/Close.vue'
+import MonitorIcon from 'vue-material-design-icons/Monitor.vue'
+import OpenInNewIcon from 'vue-material-design-icons/OpenInNew.vue'
+import StudioSegmented from './StudioSegmented.vue'
 
 import type { GallerySettings } from '../domain/gallerySettings.ts'
 import type { Gallery, MediaItem } from '../types.ts'
@@ -19,6 +24,28 @@ const scene = ref<'gallery' | 'photo' | 'slideshow' | 'metadata'>('gallery')
 const preview = ref<HTMLElement | null>(null)
 const closeButton = ref<HTMLButtonElement | null>(null)
 const frame = ref<HTMLIFrameElement | null>(null)
+const stage = ref<HTMLElement | null>(null)
+// The phone frame renders the gallery at a real 390 x 844 CSS viewport and scales the whole device to fit.
+const PHONE = { width: 390, height: 844, bezel: 12, top: 34 }
+const phoneScale = ref(1)
+const deviceOptions = computed(() => [
+	{ value: 'desktop' as const, label: t('proofing_gallery', 'Desktop'), icon: MonitorIcon },
+	{ value: 'phone' as const, label: t('proofing_gallery', 'Phone'), icon: CellphoneIcon },
+])
+const sceneOptions = computed(() => [
+	{ value: 'gallery' as const, label: t('proofing_gallery', 'Gallery') },
+	{ value: 'photo' as const, label: t('proofing_gallery', 'Photo viewer') },
+	{ value: 'slideshow' as const, label: t('proofing_gallery', 'Slideshow') },
+	{ value: 'metadata' as const, label: t('proofing_gallery', 'Image information') },
+])
+const address = computed(() => `${window.location.host}${exactUrl.value ?? generateUrl('/s/…')}`)
+function measureStage() {
+	const box = stage.value?.getBoundingClientRect()
+	if (!box?.width) return
+	const width = PHONE.width + PHONE.bezel * 2, height = PHONE.height + PHONE.top + PHONE.bezel
+	phoneScale.value = Math.min(1, (box.width - 32) / width, (box.height - 32) / height)
+}
+let stageObserver: ResizeObserver | null = null
 const sceneHint = computed(() => ({
 	gallery: t('proofing_gallery', 'Shows the opening, header, layout and gallery tiles.'),
 	photo: t('proofing_gallery', 'Shows the photo viewer, controls and filmstrip.'),
@@ -73,11 +100,16 @@ function frameLoaded() {
 }
 watch(() => props.expanded, async expanded => { if (expanded) { await nextTick(); closeButton.value?.focus() } })
 function onResize() { if (props.expanded && window.innerWidth > 960) emit('close') }
-onMounted(() => { window.addEventListener('message', onMessage); window.addEventListener('keydown', onPreviewKey); window.addEventListener('resize', onResize) })
+onMounted(() => {
+	window.addEventListener('message', onMessage); window.addEventListener('keydown', onPreviewKey); window.addEventListener('resize', onResize)
+	if (typeof ResizeObserver === 'function' && stage.value) { stageObserver = new ResizeObserver(measureStage); stageObserver.observe(stage.value) }
+	measureStage()
+})
 onBeforeUnmount(() => {
 	window.removeEventListener('message', onMessage)
 	window.removeEventListener('keydown', onPreviewKey)
 	window.removeEventListener('resize', onResize)
+	stageObserver?.disconnect()
 	frame.value?.contentDocument?.removeEventListener('keydown', onPreviewKey)
 })
 watch(() => [props.title, props.settings, props.media, scene.value], postState, { deep: true })
@@ -96,36 +128,57 @@ watch(() => props.settings.metadata.publicFields.join('|'), (fields, previousFie
 			:class="{ 'gallery-preview--expanded': expanded }">
 			<div class="gallery-preview__bar">
 				<strong>{{ t('proofing_gallery', 'Live preview') }}</strong>
-				<div class="gallery-preview__viewport-switch" :aria-label="t('proofing_gallery', 'Preview size')">
-					<button type="button" :aria-pressed="viewport === 'desktop'" @click="viewport = 'desktop'">
-						{{ t('proofing_gallery', 'Desktop') }}
-					</button>
-					<button type="button" :aria-pressed="viewport === 'phone'" @click="viewport = 'phone'">
-						{{ t('proofing_gallery', 'Phone') }}
-					</button>
-				</div>
-				<label class="gallery-preview__scene"><span>{{ t('proofing_gallery', 'Scene') }}</span><select v-model="scene"><option value="gallery">{{ t('proofing_gallery', 'Gallery') }}</option><option value="photo">{{ t('proofing_gallery', 'Photo viewer') }}</option><option value="slideshow">{{ t('proofing_gallery', 'Slideshow') }}</option><option value="metadata">{{ t('proofing_gallery', 'Image information') }}</option></select></label>
+				<StudioSegmented v-model="viewport"
+					class="gallery-preview__devices"
+					name="previewViewport"
+					hide-label
+					:label="t('proofing_gallery', 'Preview size')"
+					:options="deviceOptions" />
 				<a v-if="exactUrl"
 					:href="exactUrl"
 					target="_blank"
-					rel="noopener">{{ t('proofing_gallery', 'Open published gallery') }}</a>
+					rel="noopener"><OpenInNewIcon :size="16" aria-hidden="true" />{{ t('proofing_gallery', 'Open published gallery') }}</a>
 				<button ref="closeButton"
 					class="gallery-preview__close"
 					type="button"
 					:aria-label="t('proofing_gallery', 'Close preview')"
 					@click="emit('close')">
-					×
+					<CloseIcon :size="20" />
 				</button>
+			</div>
+			<div class="gallery-preview__controls">
+				<StudioSegmented v-model="scene"
+					class="gallery-preview__scenes"
+					name="previewScene"
+					hide-label
+					:label="t('proofing_gallery', 'Scene')"
+					:options="sceneOptions" />
 			</div>
 			<p class="gallery-preview__hint">
 				{{ sceneHint }} {{ t('proofing_gallery', 'Preview interactions are disabled.') }}
 			</p>
-			<div class="gallery-preview__viewport" :class="{ 'gallery-preview__viewport--phone': viewport === 'phone' }">
-				<iframe ref="frame"
-					class="gallery-preview__frame"
-					:title="t('proofing_gallery', 'Live preview')"
-					:src="PREVIEW_FRAME_URL"
-					@load="frameLoaded" />
+			<div ref="stage" class="gallery-preview__viewport" :class="{ 'gallery-preview__viewport--phone': viewport === 'phone' }">
+				<div v-if="viewport === 'phone'" class="preview-phone-slot" :style="{ width: `${(PHONE.width + PHONE.bezel * 2) * phoneScale}px`, height: `${(PHONE.height + PHONE.top + PHONE.bezel) * phoneScale}px` }">
+					<div class="preview-device preview-device--phone" :style="{ transform: `scale(${phoneScale})` }">
+						<span class="preview-device__island" aria-hidden="true" />
+						<iframe ref="frame"
+							class="gallery-preview__frame"
+							:title="t('proofing_gallery', 'Live preview')"
+							:src="PREVIEW_FRAME_URL"
+							@load="frameLoaded" />
+					</div>
+				</div>
+				<div v-else class="preview-device preview-device--desktop">
+					<div class="preview-device__browser" aria-hidden="true">
+						<span class="preview-device__dots"><i /><i /><i /></span>
+						<span class="preview-device__address">{{ address }}</span>
+					</div>
+					<iframe ref="frame"
+						class="gallery-preview__frame"
+						:title="t('proofing_gallery', 'Live preview')"
+						:src="PREVIEW_FRAME_URL"
+						@load="frameLoaded" />
+				</div>
 			</div>
 		</aside>
 	</Teleport>

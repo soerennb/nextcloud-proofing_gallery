@@ -1,4 +1,4 @@
-/* Studio tokens shared by the Studio app, Admin and Personal settings. useStudioTheme sets the body attributes. */
+/* Studio tokens and shared field pattern for the Studio app, Admin and Personal settings. useStudioTheme sets the body attributes. */
 
 body[data-proofing-gallery-theme='light'] {
 	--studio-canvas: #f4f5f5;
@@ -67,3 +67,10 @@ body[data-proofing-gallery-theme='native'] {
 	--studio-control-shadow: none;
 	--studio-radius: 12px;
 }
+
+/* One field pattern: label above, control below, at most one sentence of help. */
+.studio-field { display: grid; align-content: start; gap: 7px; margin: 0; }
+
+.studio-field__label { color: var(--studio-ink); font-weight: 600; }
+
+.studio-field__help { margin: 0; color: var(--studio-muted); font-size: 13px; font-weight: 400; line-height: 1.4; }

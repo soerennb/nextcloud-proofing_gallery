@@ -45,6 +45,9 @@ typography:
     lineHeight: 1.35
   studio-wordmark:
     fontFamily: "Newsreader Variable, Georgia, serif"
+  studio-token:
+    fontFamily: "ui-monospace, monospace"
+    fontSize: "13px"
   gallery-ui:
     fontFamily: "Geist Variable, sans-serif"
   gallery-editorial:
@@ -101,7 +104,7 @@ Current state (2026-12): the Studio tokens below are implemented in `src/styles/
 
 ## Typography
 
-- **Studio:** Manrope for all interface text, in three heading steps (page, section, subsection). Newsreader appears only in the wordmark.
+- **Studio:** Manrope for all interface text, in three heading steps (page, section, subsection). Newsreader appears only in the wordmark. Link tokens and other machine values use the system monospace stack (`studio-token`), truncated at the start so the distinguishing end stays visible.
 - **Gallery:** Geist for interface text; Newsreader for the editorial title style and story copy. The opener title offers modern (Geist) and editorial (Newsreader) styles.
 
 **The Balanced Headline Rule.** Headlines and empty-state titles use `text-wrap: balance`; short explanatory paragraphs use `text-wrap: pretty` and stay within about 46 characters per line in empty states.
@@ -110,6 +113,7 @@ Current state (2026-12): the Studio tokens below are implemented in `src/styles/
 
 - Public gallery: justified photo rows below an opener (title, optional hero, count, welcome text); bottom bars for selection and guest uploads; lightbox with filmstrip. The selection pill carries the guest's status (deadline, overdue, sent with date, changes requested, approved); a finished gallery leads with a delivery banner and one large download instead. After sending a selection, a thank-you dialog shows the first chosen photo, and chips let guests filter to their sent selection or likes. Must work at 390 px without horizontal overflow, with rows continuing below the hero.
 - Studio: gallery list (rows or grid) and per-gallery workspaces with a workspace switcher; long-loading workspaces show a skeleton after 120 ms.
+- Studio Design tab: the live preview leads (at least 55 % of the width) with an inspector column of controls. Short choices (opening, title, typeface, layout, size, spacing, corners, theme) are segmented controls (`StudioSegmented`); the typeface options show their own font. The preview sits in a device frame on a calm stage: a browser hint for desktop, and for phone a bezel with an island around a real 390 × 844 viewport scaled to fit. Frames are outside the iframe and never change the rendered gallery. Content and access options live where they act: client order, grouping and hidden photos in Photos ("What clients see"), the preview watermark in Share.
 
 ## Elevation & Depth
 

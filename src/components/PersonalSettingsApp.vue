@@ -84,6 +84,9 @@ async function save() {
 		</NcSettingsSection>
 
 		<NcSettingsSection :name="t('proofing_gallery', 'Notifications')" :description="t('proofing_gallery', 'Select a channel first, then the events that matter there.')">
+			<p class="notification-related">
+				{{ t('proofing_gallery', 'These are your defaults. A gallery can send updates to other managers under Settings → Team & notifications; administrators decide whether Nextcloud notifications are available at all.') }}
+			</p>
 			<div class="notification-groups">
 				<fieldset>
 					<legend>{{ t('proofing_gallery', 'Nextcloud') }}</legend><NcCheckboxRadioSwitch v-model="draft.notifications.nextcloud.enabled" type="switch">

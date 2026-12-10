@@ -27,8 +27,8 @@ const lead = computed(() => props.context === 'event'
 			</h3>
 			<p>{{ lead }}</p>
 		</header>
-		<label class="download-policy__select">
-			<span>{{ t('proofing_gallery', 'Download access') }}</span>
+		<label class="download-policy__select studio-field">
+			<span class="studio-field__label">{{ t('proofing_gallery', 'Download access') }}</span>
 			<select v-model="delivery.downloadScope" name="downloadScope">
 				<option v-for="(label, value) in downloadScopeLabels()" :key="value" :value="value">{{ label }}</option>
 			</select>
@@ -51,11 +51,11 @@ const lead = computed(() => props.context === 'event'
 
 .download-policy h3 { font: var(--studio-type-subsection, 650 16px sans-serif); }
 
-.download-policy__heading p, .download-policy__hint { color: var(--color-text-maxcontrast); font-size: 13px; line-height: 1.45; }
+.download-policy__heading p, .download-policy__hint { color: var(--studio-muted); font-size: 13px; line-height: 1.45; }
 
-.download-policy__select { display: grid; gap: 5px; max-width: 520px; font-size: 12px; font-weight: 650; }
+.download-policy__select { max-width: 520px; }
 
-.download-policy select { box-sizing: border-box; min-height: 42px; width: 100%; padding: 8px 10px; border: 1px solid var(--color-border-maxcontrast); border-radius: var(--border-radius-large); background: var(--color-main-background); color: var(--color-main-text); font: inherit; font-weight: 400; }
+.download-policy select { box-sizing: border-box; min-height: 42px; width: 100%; padding: 8px 10px; border: 1px solid var(--studio-line-strong); border-radius: 10px; background: var(--studio-surface); color: var(--studio-ink); font: inherit; font-size: 14px; font-weight: 400; }
 
 .download-policy__hint { margin-top: -6px !important; }
 </style>

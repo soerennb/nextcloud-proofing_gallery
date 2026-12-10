@@ -151,7 +151,7 @@ body[data-proofing-gallery-theme='dark'] .gallery-actions__menu { color-scheme: 
 @media (prefers-reduced-motion: reduce) { .studio-disclosure > summary::after { transition: none; } }
 
 /* Text-only tertiary buttons read as actions: accent text instead of body text. */
-:is(#proofing_gallery, body[data-proofing-gallery-theme] .modal-container) .button-vue--tertiary:has(.button-vue__text):not(:has(.button-vue__icon)) { color: var(--studio-accent); }
+:is(#proofing_gallery, body[data-proofing-gallery-theme] .modal-container) .button-vue--tertiary:has(.button-vue__text):not(:has(.button-vue__icon > *)) { color: var(--studio-accent); }
 
 /* Destructive tertiary actions (revoke, delete, remove) carry the danger colour. */
 :is(#proofing_gallery, body[data-proofing-gallery-theme] .modal-container) .button-vue--tertiary.studio-button--danger { color: var(--studio-danger); }
