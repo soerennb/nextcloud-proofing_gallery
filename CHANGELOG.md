@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+Operations note: instances that serve public galleries need a distributed
+memory cache (`memcache.distributed`, Redis recommended); see
+`docs/OPERATIONS.md`.
+
 Upgrade note: this version raises the app version to 0.13.3 so instances that
 already run 0.13.2 apply the new guest-upload link migration.
 
@@ -23,8 +27,11 @@ enter the token shown once in the camera or gateway.
 - name guest uploads, not gallery activity, when the upload inbox fails to load
 - show password, expiry, downloads and uploads on each share link card, with
   copy, QR code, email and revoke actions in one menu
-- group gallery workspaces into Overview, Photos, Design and Review, with Team,
-  Automation, Privacy and History under Settings; culling opens from Photos
+- give every gallery at most six tabs: an Overview with the activity feed,
+  Photos, Design, Share (event delivery, or kiosk and Live Push for photo
+  booths), Review when it applies, and Settings with General, Feedback rules,
+  Team and notifications, Automation, Integrations, Privacy and Danger zone;
+  culling opens from Photos and old deep links redirect
 - reorganize the administration into access, defaults and branding, media,
   limits and sharing, status and domains, and documentation
 - select several galleries to archive or restore them together, and open
@@ -57,6 +64,38 @@ enter the token shown once in the camera or gateway.
   category visible on small screens
 - count recipients, links and files with correct singular and plural forms,
   and replace jargon such as "Gallery root" and "HTTPS Live Push"
+- speak the client's language in the public gallery ("Your feedback", "Choose
+  your photos", "Keep" and "Set aside") and name each gallery by its purpose in
+  the Studio, with a purpose filter that includes event deliveries and photo
+  booths
+- let guests like, choose, keep or set aside the photo in the lightbox by touch
+  or with L, P and X
+- give the public gallery an editorial look: a full-screen cover with the title
+  on the photograph, warm neutral colours, square tiles, a floating selection
+  pill, menus as popovers on desktop and action sheets on phones, and larger
+  tiles on phones
+- show guests where their selection stands (deadline, overdue, sent, changes
+  requested, approved), thank them after sending, and offer one large download
+  once the gallery is complete
+- show the gallery's own page for archived, withdrawn and expired links and for
+  links whose folder or share was deleted, instead of Nextcloud's "Share not
+  found"
+- add a kiosk area for photo booths with a QR code and live upload status,
+  backed by `GET /api/v1/kiosk/galleries/{galleryId}`; the gallery API accepts
+  `purpose=event|photobooth` and returns a `photoBooth` flag
+- carry the Studio look into the administration and personal settings
+- turn the Design tab into a live preview beside its controls, with a phone
+  frame at real 390 px width; client order, grouping and hidden photos move to
+  Photos and the watermark to Share
+- show review rounds as cards with their status and due date, Approve and
+  Request changes up front and the rest in a menu; choose Calendar and Deck
+  targets once under Settings, Integrations
+- list client links compactly with their active protections and status, and
+  fold away revoked and expired links
+- jump from a readiness warning to the place that fixes it, undo the last
+  autosave, search the help, and group Needs attention by task
+- keep focus in the new-gallery dialog when you click or type before its second
+  step has faded in; the title was selected and overwritten before
 
 ## 0.13.2 — 2026-11-27
 
