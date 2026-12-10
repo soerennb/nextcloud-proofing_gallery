@@ -34,6 +34,12 @@ export function usePublicBottomBars(options: {
 		review: options.review.value,
 		sent: options.lastSentSelection.value,
 	}))
+	// The lightbox offers the same album selection as the grid: while the guest chooses, or wherever the gallery collects one.
+	const lightboxSelection = computed(() => ({
+		enabled: selectionBar.value.selecting || selectionBar.value.canSave,
+		ids: options.selectedIds.value,
+		rules: options.review.value.enabled ? options.review.value.rules : { minimum: 0, maximum: 0 },
+	}))
 	const selectionBarVisible = computed(() => selectionBar.value.selecting || selectionBar.value.canSave)
 	const guestUploadBar = computed(() => options.preview || !options.settings.value.delivery.guestUploads || options.hidden.value || selectionBarVisible.value
 		? null
@@ -44,5 +50,5 @@ export function usePublicBottomBars(options: {
 		options.guestDialogOpen.value = true
 	}
 
-	return { selectionBar, guestUploadBar, guestDialogPurpose, identifyForUpload }
+	return { selectionBar, lightboxSelection, guestUploadBar, guestDialogPurpose, identifyForUpload }
 }

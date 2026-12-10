@@ -253,6 +253,15 @@ Gäste sehen Kundenbegriffe statt Fotografen-Vokabular:
 | Markierungen (Pins) | **Punktkommentare** |
 | Prüfrunde | **Freigaberunde**, **Feedback abschicken**, **Ihr Feedback** |
 
+Im Viewer bietet eine Leiste am unteren Rand die Entscheidungen, die die
+Galerie für das geöffnete Foto erlaubt: **Gefällt mir**, **Auswählen** (fürs
+Album, mit Anzahl und den Grenzen der Freigaberunde) und bei aktivierter
+Pick/Ablehnen-Funktion **Behalten** oder **Aussortieren**. Auf Smartphones
+liegt sie in Daumenreichweite über den Miniaturen. Die Tasten **L**, **P** und
+**X** setzen Gefällt mir, Auswählen (bzw. Behalten) und Aussortieren;
+Screenreader sagen den neuen Zustand an. Farbmarkierungen erscheinen unter
+**Feedback** als Schaltflächen.
+
 Die Kundenansicht zeigt nur die eigenen abgeschickten Auswahlen, die das
 geöffnete Foto enthalten. Auswahlen anderer Gäste sowie CSV-, Listen- und
 Suchexporte bleiben im Studio.

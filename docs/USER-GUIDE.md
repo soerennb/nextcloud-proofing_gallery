@@ -233,6 +233,13 @@ Guests see customer wording instead of photographer vocabulary:
 | Pins | **Point comments** |
 | Review round | **Review round**, **Send feedback**, **Your feedback** |
 
+In the viewer, a bar at the bottom offers the choices the gallery allows for the
+open photo: **Like**, **Choose** (add it to the selection, with the count and
+the round's limits) and, with pick/reject enabled, **Keep** or **Set aside**.
+On phones it sits in the thumb zone above the thumbnails. The keys **L**, **P**
+and **X** like, choose (or keep) and set aside; screen readers announce the
+new state. Colour labels appear as buttons in **Feedback**.
+
 The guest view lists only the guest's own sent selections that contain the open
 photo. Other guests' selections, CSV, list and search exports stay in the Studio.
 

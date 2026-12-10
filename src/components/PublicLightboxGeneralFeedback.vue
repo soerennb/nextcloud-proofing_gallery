@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { n, t } from '@nextcloud/l10n'
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import CloseIcon from 'vue-material-design-icons/Close.vue'
 import SendIcon from 'vue-material-design-icons/Send.vue'
 import StarIcon from 'vue-material-design-icons/Star.vue'
@@ -50,20 +50,6 @@ const reviewStateOptions = computed(() => [
 	...colorOptions.value,
 ])
 const selectedReviewState = computed(() => reviewStateOptions.value.find(option => option.value === activeColor.value) ?? reviewStateOptions.value[0])
-const reviewStateMenu = ref<HTMLDetailsElement | null>(null)
-function setReviewState(value: string): void {
-	emit('set-color', value)
-	reviewStateMenu.value?.removeAttribute('open')
-}
-// Escape closes only the open picker; it must not reach the feedback modal, which would close as well.
-function closeReviewStateMenu(event: KeyboardEvent): void {
-	const menu = reviewStateMenu.value
-	if (!menu?.open) return
-	event.preventDefault()
-	event.stopPropagation()
-	menu.removeAttribute('open')
-	menu.querySelector('summary')?.focus()
-}
 // Guests see only their own sent selections that contain this photo; exports and other guests' lists stay in the Studio.
 const ownSelections = computed(() => (props.collaboration?.selections ?? []).filter(selection => selection.mine && selection.fileIds.includes(props.item.id)))
 const orderedComments = computed(() => [...props.comments].sort((left, right) => right.createdAt - left.createdAt || right.id - left.id))
@@ -72,30 +58,20 @@ const orderedComments = computed(() => [...props.comments].sort((left, right) =>
 <template>
 	<div v-if="settings.review.colors" class="feedback-colors">
 		<span id="feedback-review-state-label">{{ t('proofing_gallery', 'Colour label') }}</span>
-		<details ref="reviewStateMenu" class="feedback-state-picker" @keydown.escape="closeReviewStateMenu">
-			<summary aria-labelledby="feedback-review-state-label">
-				<span class="feedback-state-picker__pip"
-					:class="{ 'feedback-state-picker__pip--empty': !selectedReviewState.color }"
-					:style="{ '--feedback-color': selectedReviewState.color || 'transparent' }"
+		<div class="feedback-chips" role="group" aria-labelledby="feedback-review-state-label">
+			<button v-for="option in reviewStateOptions"
+				:key="option.value"
+				type="button"
+				class="feedback-chip"
+				:aria-pressed="selectedReviewState.value === option.value"
+				@click="emit('set-color', option.value)">
+				<span class="feedback-chip__pip"
+					:class="{ 'feedback-chip__pip--empty': !option.color }"
+					:style="{ '--feedback-color': option.color || 'transparent' }"
 					aria-hidden="true" />
-				<span>{{ selectedReviewState.label }}</span>
-			</summary>
-			<div role="listbox" aria-labelledby="feedback-review-state-label">
-				<button v-for="option in reviewStateOptions"
-					:key="option.value"
-					type="button"
-					class="feedback-state-picker__option"
-					role="option"
-					:aria-selected="selectedReviewState.value === option.value"
-					@click="setReviewState(option.value)">
-					<span class="feedback-state-picker__pip"
-						:class="{ 'feedback-state-picker__pip--empty': !option.color }"
-						:style="{ '--feedback-color': option.color || 'transparent' }"
-						aria-hidden="true" />
-					<span>{{ option.label }}</span>
-				</button>
-			</div>
-		</details>
+				<span>{{ option.label }}</span>
+			</button>
+		</div>
 	</div>
 	<div v-if="collaboration?.guest && (settings.review.ratings || settings.review.pick)" class="guest-rating" :aria-label="t('proofing_gallery', 'Your private rating')">
 		<div v-if="settings.review.ratings" class="guest-rating__stars">

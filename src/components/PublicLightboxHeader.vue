@@ -8,8 +8,6 @@ import {
 	closeOutline,
 	downloadOutline,
 	ellipsisHorizontal,
-	heart,
-	heartOutline,
 	informationCircleOutline,
 	removeOutline,
 } from 'ionicons/icons'
@@ -20,9 +18,7 @@ const props = defineProps<{
 	position: number
 	count: number | null
 	isImage: boolean
-	liked: boolean
 	commentCount: number
-	canLike: boolean
 	canFeedback: boolean
 	canDownload: boolean
 	hasMetadata: boolean
@@ -32,7 +28,6 @@ const props = defineProps<{
 const emit = defineEmits<{
 	close: []
 	zoom: [direction: number]
-	like: []
 	feedback: []
 	info: []
 	more: []
@@ -84,9 +79,6 @@ function finishCloseTouch(event: TouchEvent) {
 					:aria-label="t('proofing_gallery', 'Zoom in')"
 					@click="emit('zoom', 1)">
 					<IonIcon slot="icon-only" :icon="addOutline" aria-hidden="true" />
-				</IonButton>
-				<IonButton v-if="canLike" :aria-label="t('proofing_gallery', 'Like')" @click="emit('like')">
-					<IonIcon slot="icon-only" :icon="liked ? heart : heartOutline" aria-hidden="true" />
 				</IonButton>
 				<IonButton v-if="canFeedback"
 					:aria-label="commentCount ? t('proofing_gallery', 'Feedback, {count}', { count: commentCount }) : t('proofing_gallery', 'Feedback')"

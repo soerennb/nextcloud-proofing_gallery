@@ -6,6 +6,7 @@ import { checkmarkCircleOutline, downloadOutline } from 'ionicons/icons'
 import { computed } from 'vue'
 
 import { formatDate, isOverdue } from '../domain/dateFormat.ts'
+import { selectionProgress, selectionRangeLabel } from '../domain/selectionRules.ts'
 import type { PublicReviewState } from '../publicTypes.ts'
 
 const props = defineProps<{
@@ -21,29 +22,15 @@ const emit = defineEmits<{ start: []; save: []; download: [] }>()
 
 const coarsePointer = window.matchMedia?.('(pointer: coarse)').matches ?? false
 const rules = computed(() => props.review.enabled ? props.review.rules : { minimum: 0, maximum: 0 })
-const rangeLabel = computed(() => {
-	const { minimum, maximum } = rules.value
-	if (minimum && maximum) {
-		return minimum === maximum
-			? n('proofing_gallery', 'Choose %n photo', 'Choose %n photos', minimum)
-			: t('proofing_gallery', 'Choose {minimum}–{maximum} photos', { minimum, maximum })
-	}
-	if (minimum) return n('proofing_gallery', 'Choose at least %n photo', 'Choose at least %n photos', minimum)
-	if (maximum) return n('proofing_gallery', 'Choose up to %n photo', 'Choose up to %n photos', maximum)
-	return coarsePointer ? t('proofing_gallery', 'Tap the photos you love') : t('proofing_gallery', 'Click the photos you love')
-})
+const rangeLabel = computed(() => selectionRangeLabel(rules.value)
+	|| (coarsePointer ? t('proofing_gallery', 'Tap the photos you love') : t('proofing_gallery', 'Click the photos you love')))
 const reviewOpen = computed(() => props.review.enabled && (props.review.current?.status ?? 'awaiting_feedback') === 'awaiting_feedback')
 const dueLabel = computed(() => {
 	if (!reviewOpen.value || !props.review.dueDate) return ''
 	const date = formatDate(props.review.dueDate)
 	return isOverdue(props.review.dueDate) ? t('proofing_gallery', 'Was due {date}', { date }) : t('proofing_gallery', 'Please choose by {date}', { date })
 })
-const progress = computed<'low' | 'ok' | 'high'>(() => {
-	const { minimum, maximum } = rules.value
-	if (minimum && props.selectedCount < minimum) return 'low'
-	if (maximum && props.selectedCount > maximum) return 'high'
-	return 'ok'
-})
+const progress = computed(() => selectionProgress(props.selectedCount, rules.value))
 const visible = computed(() => props.selecting || props.canSave)
 </script>
 

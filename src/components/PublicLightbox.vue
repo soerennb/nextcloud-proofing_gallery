@@ -16,7 +16,7 @@ import { usePublicLightboxChrome } from '../composables/usePublicLightboxChrome.
 import { usePublicLightboxLayout } from '../composables/usePublicLightboxLayout.ts'
 import { usePublicLightboxPlayback } from '../composables/usePublicLightboxPlayback.ts'
 import { usePublicLightboxLiveMedia } from '../composables/usePublicLightboxLiveMedia.ts'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 
 import { usePublicLightboxAnnotations } from '../composables/usePublicLightboxAnnotations.ts'
 import { usePublicLightboxZoomSurface } from '../composables/usePublicLightboxZoomSurface.ts'
@@ -25,12 +25,15 @@ import { annotationNumbersByComment, annotationScreenPoint, annotationThreadPane
 import type { CollaborationState, MediaItem } from '../publicTypes.ts'
 import PublicLightboxAnnotations from './PublicLightboxAnnotations.vue'
 import PublicLightboxComments from './PublicLightboxComments.vue'
+import PublicLightboxDecisions from './PublicLightboxDecisions.vue'
 import PublicLightboxFilmstrip from './PublicLightboxFilmstrip.vue'
 import PublicLightboxFeedbackTabs from './PublicLightboxFeedbackTabs.vue'
 import PublicLightboxGeneralFeedback from './PublicLightboxGeneralFeedback.vue'
 import PublicLightboxHeader from './PublicLightboxHeader.vue'
 import PublicLightboxMetadata from './PublicLightboxMetadata.vue'
 import { usePublicLightboxNavigation } from '../composables/usePublicLightboxNavigation.ts'
+import { usePublicLightboxDecisions } from '../composables/usePublicLightboxDecisions.ts'
+import type { PublicLightboxSelection } from '../composables/usePublicLightboxDecisions.ts'
 import type { PublicLightboxPaging } from '../composables/usePublicLightboxNavigation.ts'
 
 const props = defineProps<{
@@ -48,8 +51,9 @@ const props = defineProps<{
 	previewScene?: 'gallery' | 'photo' | 'slideshow' | 'metadata'
 	/** A page-level dialog (the guest identity dialog) is open above the lightbox. */
 	pageOverlayOpen?: boolean
+	selection?: PublicLightboxSelection
 }>()
-const emit = defineEmits<{ close: []; 'active-change': [item: MediaItem] }>()
+const emit = defineEmits<{ close: []; 'active-change': [item: MediaItem]; 'toggle-select': [item: MediaItem] }>()
 
 const activeIndex = ref(props.initialIndex)
 const activeItem = computed(() => props.mediaItems[activeIndex.value] ?? null)
@@ -88,6 +92,7 @@ const { chromeHidden, wakeChrome, toggleChrome, showChrome, setZoomFocus } = use
 	blocked: () => overlayOpen.value
 		|| !!shell.value?.querySelector('.lightbox-bar :focus-visible, .lightbox-controls :focus-visible'),
 })
+const { bindings: decisionBindings, reservedHeight, offered: decisionsOffered, toggleLike, setColor, setGuestRating } = usePublicLightboxDecisions({ settings: () => props.settings, collaboration: () => props.collaboration, selection: () => props.selection, item: activeItem, rating: () => activeGuestRating.value, mutate: props.mutate, compact: compactLayout, hidden: chromeHidden, filmstrip: () => filmstripPlacement.value }), decisions = useTemplateRef<InstanceType<typeof PublicLightboxDecisions>>('decisions')
 const hasPublicMetadata = computed(() => hasReadyPublicMetadata(activeItem.value?.metadata))
 const navigationButtons = computed(() => [
 	{ position: 'previous', text: t('proofing_gallery', 'Previous photo'), icon: chevronBackOutline, disabled: !canStepPrevious.value, handler: () => step(-1) },
@@ -328,7 +333,7 @@ onMounted(async () => {
 			? compactPadding()
 			: {
 					top: 64,
-					bottom: filmstripPlacement.value === 'bottom' ? 108 : 18,
+					bottom: (filmstripPlacement.value === 'bottom' ? 108 : 18) + reservedHeight.value,
 					left: window.innerWidth <= 640 ? 8 : 72,
 					right: window.innerWidth > 760 && metadataOpen.value
 						? 392
@@ -421,25 +426,8 @@ function onKeydown(event: KeyboardEvent) {
 		step,
 		toggleShortcuts: () => { shortcutsOpen.value = !shortcutsOpen.value },
 		toggleSlideshow: () => setSlideshow(!slideshow.value),
+		decide: kind => decisions.value?.act(kind) ?? false,
 	})
-}
-
-async function toggleLike() {
-	const item = activeItem.value
-	if (!item) return
-	await props.mutate(`media/${item.id}/like`, 'POST')
-}
-
-async function setColor(value: string) {
-	const item = activeItem.value
-	if (!item) return
-	await props.mutate(`media/${item.id}/color`, 'PUT', { value: value || null })
-}
-
-async function setGuestRating(rating: number, pick = activeGuestRating.value.pick) {
-	const item = activeItem.value
-	if (!item) return
-	await props.mutate(`media/${item.id}/rating`, 'PUT', { rating, pick })
 }
 
 </script>
@@ -461,16 +449,13 @@ async function setGuestRating(rating: number, pick = activeGuestRating.value.pic
 			:position="displayPosition"
 			:count="displayCount"
 			:is-image="activeItem.mimeType.startsWith('image/')"
-			:liked="Boolean(collaboration?.likes[activeItem.id]?.mine)"
 			:comment-count="activeComments.length"
-			:can-like="settings.mode === 'collaboration' && settings.review?.likes !== false"
 			:can-feedback="settings.mode === 'collaboration'"
 			:can-download="canDownloadIndividual"
 			:has-metadata="hasPublicMetadata"
 			:download-url="downloadUrl(activeItem)"
 			@close="close"
 			@zoom="zoom"
-			@like="toggleLike"
 			@feedback="openFeedback"
 			@info="metadataOpen = true; feedbackOpen = false"
 			@more="actionMenuOpen = true" />
@@ -506,6 +491,11 @@ async function setGuestRating(rating: number, pick = activeGuestRating.value.pic
 				@click="button.handler">
 				<IonIcon slot="icon-only" :icon="button.icon" aria-hidden="true" />
 			</IonButton>
+			<PublicLightboxDecisions ref="decisions"
+				v-bind="decisionBindings"
+				@like="toggleLike"
+				@select="emit('toggle-select', activeItem)"
+				@decide="pick => setGuestRating(activeGuestRating.rating, pick)" />
 			<PublicLightboxFilmstrip
 				v-if="filmstripPlacement !== 'hidden'"
 				:items="mediaItems"
@@ -569,6 +559,9 @@ async function setGuestRating(rating: number, pick = activeGuestRating.value.pic
 					<div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>{{ t('proofing_gallery', 'Previous or next photograph') }}</dd></div>
 					<div><dt><kbd>{{ t('proofing_gallery', 'Space') }}</kbd></dt><dd>{{ t('proofing_gallery', 'Start or pause slideshow') }}</dd></div>
 					<div><dt><kbd>{{ t('proofing_gallery', 'Esc') }}</kbd></dt><dd>{{ t('proofing_gallery', 'Close panel or lightbox') }}</dd></div>
+					<div v-if="decisionsOffered">
+						<dt><kbd>L</kbd> <kbd>P</kbd> <kbd>X</kbd></dt><dd>{{ t('proofing_gallery', 'Like, select or keep, set aside') }}</dd>
+					</div>
 					<div><dt><kbd>?</kbd></dt><dd>{{ t('proofing_gallery', 'Show this help') }}</dd></div>
 				</dl>
 				<small>{{ t('proofing_gallery', 'Slideshow interval: {seconds} seconds', { seconds: settings.presentation?.slideshowInterval ?? 5 }) }}</small>

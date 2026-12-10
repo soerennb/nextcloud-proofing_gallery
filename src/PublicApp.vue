@@ -185,7 +185,7 @@ const lightboxPaging = computed(() => {
 	}
 })
 const downloadScope = computed(() => settings.value.delivery.downloadScope)
-const { selectionBar, guestUploadBar, guestDialogPurpose, identifyForUpload } = usePublicBottomBars({
+const { selectionBar, lightboxSelection, guestUploadBar, guestDialogPurpose, identifyForUpload } = usePublicBottomBars({
 	preview: isStaticPreview, token: props.gallery.token, settings, downloadScope, selectionMode, selectedIds, savingSelection, review, lastSentSelection, guest, nonce, guestDialogOpen, request: requestAsGuest,
 	hidden: computed(() => activeIndex.value !== null || compareOpen.value || eventAlbumRoot.value),
 })
@@ -659,6 +659,8 @@ function closeLightbox() {
 						:download-url="downloadUrl"
 						:preview-scene="staticPreview?.scene"
 						:page-overlay-open="guestDialogOpen"
+						:selection="lightboxSelection"
+						@toggle-select="item => { if (!selectionMode) startSelectionMode(); toggleSelection(item) }"
 						@active-change="onLightboxActive"
 						@close="closeLightbox" />
 					<PublicCompareLightTable v-if="settings.mode === 'collaboration' && compareOpen"
