@@ -178,6 +178,13 @@ earlier or raw runs can be removed with
 `node scripts/e2e-cleanup.mjs --since-id <id>` or `--ids <id,id,...>`; add
 `--dry-run` to preview. The script only touches the `admin` test identity.
 
+The suite reads and clears the Mailpit mailbox. Against the default stack it
+uses `http://127.0.0.1:8026`; with `MAILPIT_PORT` it uses that port on the
+loopback address, and `MAILPIT_URL` names any other mailbox. When
+`COMPOSE_PROJECT_NAME`, `NEXTCLOUD_PORT` or `NEXTCLOUD_URL` point to another
+stack and neither is set, Playwright stops before any test so an isolated run
+cannot clear the shared development mailbox.
+
 Ordinary E2E runs use Chromium. To run the review viewer in Firefox and WebKit
 as well, install their runtimes and opt in explicitly:
 
