@@ -203,6 +203,18 @@ test('wizard creates and exports a Fotobox gallery', async ({ page }) => {
 	await dialog.getByRole('button', { name: 'Close', exact: true }).click()
 	await page.getByRole('button', { name: 'New gallery', exact: true }).click()
 	await expect(page.getByRole('dialog', { name: 'New gallery', exact: true })).toBeVisible()
+	await page.keyboard.press('Escape')
+	// After creation, the gallery's kiosk area shows the same connection with its live status.
+	const shown = await page.request.get(`${root}/kiosk/galleries/${config.galleryId}?format=json`, { headers })
+	expect(shown.status()).toBe(200)
+	const { status } = (await shown.json()).ocs.data as { status: { state: string; photos: number } }
+	expect(status).toMatchObject({ state: 'ready', photos: 0 })
+	await page.goto(`/apps/proofing_gallery/#gallery/${config.galleryId}/share`)
+	await expect(page.getByRole('heading', { name: 'Kiosk', exact: true })).toBeVisible()
+	await expect(page.getByText('Ready for uploads')).toBeVisible()
+	await expect(page.getByRole('img', { name: 'QR code for the gallery link' })).toBeVisible()
+	await expect(page.locator('.settings-page')).toBeVisible()
+	expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1)
 })
 
 test('ownership checks and ordinary empty-gallery publishing remain enforced', async ({ request, baseURL }) => {

@@ -19,7 +19,7 @@ import DotsHorizontalIcon from 'vue-material-design-icons/DotsHorizontal.vue'
 import RefreshIcon from 'vue-material-design-icons/Refresh.vue'
 
 import { availableGalleryWorkspaces, galleryTaskFromHash, galleryWorkspacePath, normalizeGalleryWorkspace } from '../domain/gallerySettingsOptions.ts'
-import type { GalleryReviewArea, GalleryWorkspace } from '../domain/gallerySettingsOptions.ts'
+import type { GalleryReviewArea, GalleryTaskArea, GalleryWorkspace } from '../domain/gallerySettingsOptions.ts'
 import { useGalleryMediaCounts } from '../composables/useGalleryMediaCounts.ts'
 import { useGalleryPresets } from '../composables/useGalleryPresets.ts'
 import { fetchCollection, fetchDesignAssets, fetchGalleryMedia, fetchGalleryReadiness, fetchStoryMedia, restoreGallery, updateGallerySource, uploadDesignAsset } from '../services/galleryApi.ts'
@@ -38,14 +38,11 @@ import GalleryKindChip from './GalleryKindChip.vue'
 const SharingModal = defineAsyncComponent(() => import('./SharingModal.vue'))
 import SourceRebindNotice from './SourceRebindNotice.vue'
 import { galleryPhase, galleryPhaseLabel } from '../domain/galleryPhase.ts'
-const GalleryAutomationWorkspace = lazyWorkspace(() => import('./workspaces/GalleryAutomationWorkspace.vue'))
 const GalleryDesignWorkspace = lazyWorkspace(() => import('./workspaces/GalleryDesignWorkspace.vue'))
-const GalleryHistoryWorkspace = lazyWorkspace(() => import('./workspaces/GalleryHistoryWorkspace.vue'))
 const GalleryOverviewWorkspace = lazyWorkspace(() => import('./workspaces/GalleryOverviewWorkspace.vue'))
-const GalleryPrivacyWorkspace = lazyWorkspace(() => import('./workspaces/GalleryPrivacyWorkspace.vue'))
 const GalleryReviewWorkspace = lazyWorkspace(() => import('./workspaces/GalleryReviewWorkspace.vue'))
 const GalleryShareWorkspace = lazyWorkspace(() => import('./workspaces/GalleryShareWorkspace.vue'))
-const GalleryTeamWorkspace = lazyWorkspace(() => import('./workspaces/GalleryTeamWorkspace.vue'))
+const GallerySettingsWorkspace = lazyWorkspace(() => import('./workspaces/GallerySettingsWorkspace.vue'))
 
 const props = defineProps<{ gallery: Gallery; backLabel?: string }>()
 const emit = defineEmits<{ back: []; updated: [gallery: Gallery]; restored: [gallery: Gallery]; archive: []; 'workspace-mode': [immersive: boolean] }>()
@@ -55,7 +52,7 @@ const availableTabs = computed(() => availableGalleryWorkspaces(props.gallery))
 const activeTab = ref<GalleryWorkspace>(tabFromHash())
 const initialTask = galleryTaskFromHash(window.location.hash, activeTab.value)
 const focusedLinkId = ref(initialTask.linkId)
-const reviewArea = ref(initialTask.area)
+const taskArea = ref(initialTask.area)
 const showCompletion = ref(false)
 const rebinding = ref(false)
 const sourceRebind = ref<SourceRebindReport | null>(null)
@@ -221,13 +218,13 @@ function setTab(tab: GalleryWorkspace, historyMode: 'push' | 'replace' = 'push')
 	const target = availableTabs.value.some(item => item.id === tab) ? tab : 'overview'
 	activeTab.value = target
 	emit('workspace-mode', target === 'cull')
-	const path = galleryWorkspacePath(props.gallery.id, target, reviewArea.value, focusedLinkId.value)
+	const path = galleryWorkspacePath(props.gallery.id, target, taskArea.value, focusedLinkId.value)
 	if (window.location.hash !== path) history[historyMode === 'push' ? 'pushState' : 'replaceState'](null, '', path)
 }
 
-function navigateToLink(tab: GalleryWorkspace, linkId?: number, area: GalleryReviewArea = 'round') {
+function navigateToLink(tab: GalleryWorkspace, linkId?: number, area: GalleryTaskArea = 'round') {
 	focusedLinkId.value = linkId ?? null
-	reviewArea.value = area
+	taskArea.value = area
 	setTab(tab)
 }
 
@@ -236,7 +233,7 @@ function syncTabFromHistory() {
 		const tab = tabFromHash()
 		const task = galleryTaskFromHash(window.location.hash, tab)
 		focusedLinkId.value = task.linkId
-		reviewArea.value = task.area
+		taskArea.value = task.area
 		setTab(tab, 'replace')
 	})
 }
@@ -455,7 +452,7 @@ function retrySave() {
 }
 
 async function previewCompletion() {
-	if (await flushSave() && !disposed && activeTab.value === 'review') showCompletion.value = true
+	if (await flushSave() && !disposed && (activeTab.value === 'review' || activeTab.value === 'overview')) showCompletion.value = true
 }
 
 function handleOnline() {
@@ -576,23 +573,12 @@ onBeforeUnmount(() => {
 				:transition="{ duration: reduceMotion ? 0 : 0.2, ease: [0.2, 0.75, 0.25, 1] }">
 				<GalleryOverviewWorkspace
 					v-if="activeTab === 'overview'"
-					v-model:title="draft.title"
-					v-model:settings="draft.settings"
-					v-model:selected-preset-id="selectedPresetId"
-					v-model:preset-name="presetName"
 					:gallery="gallery"
+					:settings="draft.settings"
 					:preview-media="previewMedia"
 					:rebinding="rebinding"
-					:presets="presets"
-					:presets-loading="presetsLoading"
-					:preset-saving="presetSaving"
 					@choose-source="chooseSource"
-					@archive="emit('archive')"
-					@select-preset="selectPreset"
-					@apply-preset="applySelectedPreset"
-					@save-preset="saveNewPreset"
-					@update-preset="updateSelectedPreset"
-					@remove-preset="removeSelectedPreset"
+					@complete="previewCompletion"
 					@navigate="setTab" />
 				<SourceMissingNotice v-else-if="(activeTab === 'photos' || activeTab === 'cull') && gallery.sourceType === 'folder' && gallery.source.state === 'missing'" :can-choose="gallery.permissions.role === 'owner'" @choose="chooseSource" />
 				<CollectionContent
@@ -640,23 +626,34 @@ onBeforeUnmount(() => {
 					@navigate="navigateToLink"
 					@updated="emit('updated', $event)" />
 
-				<GalleryTeamWorkspace v-else-if="activeTab === 'team'" :gallery="gallery" />
-
-				<GalleryAutomationWorkspace v-else-if="activeTab === 'automation'" v-model:settings="draft.settings" :gallery="gallery" />
-
-				<GalleryPrivacyWorkspace v-else-if="activeTab === 'privacy'" :gallery="gallery" @archive="emit('archive')" />
-
 				<GalleryReviewWorkspace
 					v-else-if="activeTab === 'review'"
-					:key="`review-${reviewArea}-${focusedLinkId}`"
+					:key="`review-${taskArea}-${focusedLinkId}`"
 					v-model:settings="draft.settings"
 					:gallery="gallery"
 					:focused-link-id="focusedLinkId"
-					:focused-area="reviewArea"
+					:focused-area="taskArea as GalleryReviewArea"
 					@open-link-settings="linkId => navigateToLink('share', linkId)"
 					@complete="previewCompletion" />
 
-				<GalleryHistoryWorkspace v-else-if="activeTab === 'history'" :gallery="gallery" />
+				<GallerySettingsWorkspace
+					v-else-if="activeTab === 'settings'"
+					v-model:title="draft.title"
+					v-model:settings="draft.settings"
+					v-model:selected-preset-id="selectedPresetId"
+					v-model:preset-name="presetName"
+					:gallery="gallery"
+					:section="taskArea"
+					:presets="presets"
+					:presets-loading="presetsLoading"
+					:preset-saving="presetSaving"
+					@select="section => navigateToLink('settings', undefined, section)"
+					@archive="emit('archive')"
+					@select-preset="selectPreset"
+					@apply-preset="applySelectedPreset"
+					@save-preset="saveNewPreset"
+					@update-preset="updateSelectedPreset"
+					@remove-preset="removeSelectedPreset" />
 			</motion.div>
 		</AnimatePresence>
 

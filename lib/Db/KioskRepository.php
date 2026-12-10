@@ -77,6 +77,17 @@ final class KioskRepository {
 		$this->update('proofing_kiosk_photos', ['gallery_id' => $galleryId, 'photo_id' => $photoId], ['file_id' => $fileId, 'stored_at' => $now]);
 	}
 
+	/** @return array{photos: int, lastStoredAt: int|null} */
+	public function uploadSummary(int $galleryId): array {
+		$qb = $this->db->getQueryBuilder();
+		$row = QueryResult::firstRow($qb->select($qb->func()->count('id', 'photos'))->selectAlias($qb->func()->max('stored_at'), 'last_stored_at')
+			->from('proofing_kiosk_photos')
+			->where($qb->expr()->eq('gallery_id', $qb->createNamedParameter($galleryId, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->isNotNull('stored_at'))
+			->executeQuery());
+		return ['photos' => (int)($row['photos'] ?? 0), 'lastStoredAt' => isset($row['last_stored_at']) ? (int)$row['last_stored_at'] : null];
+	}
+
 	public function recentUploads(int $galleryId, int $since): int {
 		$qb = $this->db->getQueryBuilder();
 		return (int)QueryResult::value($qb->select($qb->func()->count())->from('proofing_kiosk_photos')

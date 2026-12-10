@@ -95,6 +95,31 @@ paths:
           $ref: '#/components/responses/Error'
         '423':
           $ref: '#/components/responses/Retry'
+  /ocs/v2.php/apps/proofing_gallery/api/v1/kiosk/galleries/{galleryId}:
+    parameters:
+      - $ref: '#/components/parameters/ocs'
+      - $ref: '#/components/parameters/format'
+      - name: galleryId
+        in: path
+        required: true
+        schema: { type: integer, minimum: 1 }
+    get:
+      operationId: kioskShowGallery
+      summary: Read the connection of an existing photo booth gallery with its live upload status
+      description: Only the gallery owner may read it. The connection matches the creation response; status adds the setup state, stored photos and the last upload time.
+      responses:
+        '200':
+          description: Connection and status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectionEnvelope'
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
   /ocs/v2.php/apps/proofing_gallery/api/v1/kiosk/galleries/{galleryId}/photos/{photoId}:
     parameters:
       - $ref: '#/components/parameters/ocs'
@@ -216,6 +241,14 @@ components:
             urlTemplate: { type: string, description: 'galleryUrl with ?kioskPhoto=PHOTO_ID' }
             photoIdPlaceholder: { type: string, enum: [PHOTO_ID] }
         replayed: { type: boolean }
+        status:
+          type: object
+          description: Only in the read response; the Studio uses it for the kiosk's live status.
+          required: [state, photos, lastStoredAt]
+          properties:
+            state: { type: string, enum: [preparing, ready] }
+            photos: { type: integer, minimum: 0 }
+            lastStoredAt: { type: integer, nullable: true, description: Unix time of the last stored upload }
         upload:
           allOf:
             - $ref: '#/components/schemas/Upload'

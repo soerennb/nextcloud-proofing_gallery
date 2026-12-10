@@ -5,7 +5,6 @@ import { t } from '@nextcloud/l10n'
 import type { GallerySettings } from '../../domain/gallerySettings.ts'
 import type { Gallery } from '../../types.ts'
 import GalleryLifecycleSettings from '../GalleryLifecycleSettings.vue'
-import LivePushPanel from '../LivePushPanel.vue'
 
 defineProps<{ gallery: Gallery }>()
 const settings = defineModel<GallerySettings>('settings', { required: true })
@@ -14,7 +13,7 @@ const settings = defineModel<GallerySettings>('settings', { required: true })
 <template>
 	<section class="settings-section">
 		<div class="section-heading">
-			<h2>{{ t('proofing_gallery', 'Automation') }}</h2><p>{{ t('proofing_gallery', 'Control what happens after delivery and how new files reach the gallery.') }}</p>
+			<h2>{{ t('proofing_gallery', 'Automation') }}</h2><p>{{ t('proofing_gallery', 'Control what happens to links and the gallery after delivery.') }}</p>
 		</div>
 		<p v-if="gallery.lifecycleRevokeAt && gallery.revokedAt === null">
 			<!-- A fixed date is a calendar day; showing its UTC end-of-day timestamp would move it to the next day east of UTC. -->
@@ -29,6 +28,5 @@ const settings = defineModel<GallerySettings>('settings', { required: true })
 			{{ t('proofing_gallery', 'The link and archive dates will be calculated when the gallery is completed.') }}
 		</p>
 		<GalleryLifecycleSettings v-model="settings.lifecycle" :source-type="gallery.sourceType" :retention-available="gallery.retention.available" />
-		<LivePushPanel v-if="gallery.permissions.role === 'owner' && gallery.sourceType === 'folder'" :gallery-id="gallery.id" />
 	</section>
 </template>

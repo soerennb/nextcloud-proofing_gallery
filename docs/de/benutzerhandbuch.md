@@ -20,7 +20,7 @@ Galerieliste, ihrem Filter und im Kopf des Arbeitsbereichs:
 | **Fotobox** | Eine Live-Galerie, die ein Kiosk während der Veranstaltung füllt. |
 | **Eigene Einrichtung** | Einstellungen, die über einen der Zwecke hinaus geändert wurden. |
 
-Die **Kundeninteraktion** ist ein technisches Detail unter **Übersicht**: **Nur
+Die **Kundeninteraktion** ist ein technisches Detail unter **Einstellungen → Allgemein**: **Nur
 ansehen** blendet alle Feedback-Werkzeuge aus, **Mit Feedback** schaltet die
 erlaubten Feedback-Funktionen ein. **Kunden** sind alle, die einen geteilten
 Link öffnen; die **Sprache für Kunden** gilt für die öffentliche Galerie und
@@ -56,8 +56,9 @@ Event-Auslieferung.
 Für Fotobox-Veranstaltungen wähle **Fotobox**, vergib Titel, Zielordner und Design
 und klicke **Erstellen und veröffentlichen**. Die gemeinsame Galerie ist sofort
 öffentlich, auch vor dem ersten Foto. Kopiere den Galerie-Link und kopiere oder
-lade die Verbindungskonfiguration herunter. Konto und App-Passwort werden
-separat am Kiosk eingerichtet. Die Referenz zur Fotobox-Anbindung beschreibt die spätere API-Kommunikation und den QR-Ablauf.
+lade die Verbindungskonfiguration herunter. Später zeigt **Kiosk & Live Push**
+dieselbe Konfiguration mit QR-Code und dem Upload-Status des Kiosks. Konto und
+App-Passwort werden separat am Kiosk eingerichtet. Die Referenz zur Fotobox-Anbindung beschreibt die spätere API-Kommunikation und den QR-Ablauf.
 
 ## Bilder sortieren
 
@@ -127,8 +128,8 @@ Auslieferung einzeln wiederholt werden.
 
 Der Arbeitsbereich ist nach Aufgaben gegliedert:
 
-- **Übersicht** beginnt mit der Galeriephase, dem Kundenlink und den offenen
-  Kundenergebnissen, gefolgt von Quelle, Zweck und Medienübersicht.
+- **Übersicht** ist das Cockpit der Galerie: Galeriephase, Kundenlink, offene
+  Kundenergebnisse, Quelle und Medienübersicht sowie der Aktivitätsverlauf.
 - **Fotos** verwaltet Ordnerinhalt, Uploads, Metadaten und Sammlungen.
   **Fotos sichten** wechselt in den Sichtungsmodus mit Bewertungen, Picks,
   Ablehnungen, Farblabeln, gespeicherten Ansichten und einer ausdrücklich
@@ -140,11 +141,21 @@ Der Arbeitsbereich ist nach Aufgaben gegliedert:
   verändert.
 - **Teilen** erzeugt voneinander unabhängige öffentliche Links. Jede Link-Karte
   zeigt URL, Passwort- und Ablaufstatus, Downloads und Uploads; Passwort,
-  Ablaufdatum und Downloads werden pro Link geändert.
+  Ablaufdatum und Downloads werden pro Link geändert. Event-Auslieferungen
+  zeigen hier **Event-Auslieferung**; eine Fotobox zeigt **Kiosk & Live Push**
+  mit QR-Code, Verbindungskonfiguration, Live-Status der Kiosk-Uploads und
+  Kamera-Uploads.
 - **Prüfung** enthält Feedback, Kundenauswahlen, Exporte und Upload-Prüfung.
-- **Einstellungen** bündelt Team, Automatisierung, Datenschutz und Verlauf.
-  Export und Löschung der Daten unter Datenschutz sind verfügbar, sobald die
-  Galerie archiviert ist.
+  Der Bereich erscheint bei Galerien, die Entscheidungen sammeln (Fotos
+  auswählen, gemeinsam abstimmen, Uploads sammeln, eigene Einrichtung), und bei
+  jeder Galerie, deren Kunden auf eine Antwort warten.
+- **Einstellungen** gliedert sich in **Allgemein** (Titel, Kundeninteraktion,
+  Sprache für Kunden, Vorlagen), **Feedback-Regeln**, **Team &
+  Benachrichtigungen**, **Automatisierung**, **Integrationen**
+  (Kamera-Uploads), **Datenschutz** und **Gefahrenzone** (Archivieren). Das
+  Löschen der Daten unter Datenschutz ist verfügbar, sobald die Galerie
+  archiviert ist. Ältere Links auf Team, Automatisierung, Datenschutz oder
+  Verlauf öffnen den neuen Ort.
 
 Galeriekarten zeigen die Galeriephase (Entwurf, In Vorbereitung, Beim Kunden,
 Kunde hat geantwortet, Abgeschlossen) und was auf dich wartet: offene
@@ -230,13 +241,13 @@ Zusätzliche Links behalten eigene Rechte;
 Admin- und Galeriesperren gelten weiterhin für jeden Link.
 
 Neue Galerien zum gemeinsamen Abstimmen starten mit Kundenfeedback,
-Sternebewertungen und Auswahl oder Ablehnung. Unter **Prüfung → Prüfung
-konfigurieren** kannst du die Funktionen einstellen. Gesperrte Schalter erklären
+Sternebewertungen und Auswahl oder Ablehnung. Unter **Einstellungen →
+Feedback-Regeln** kannst du die Funktionen einstellen. Gesperrte Schalter erklären
 den Grund. Die Administration kann **Sternebewertungen und Auswahl oder
 Ablehnung durch Kunden** in den Einstellungen von Proofing Gallery freigeben.
 Prüfe zusätzlich die Rechte des verwendeten Links unter **Teilen**.
-Bestehende Galerien behalten ihre Einstellung; bei Bedarf unter **Übersicht →
-Kundeninteraktion** auf **Mit Feedback** umstellen. CSV-Exporte bieten nur freigegebene Bewertungsspalten an;
+Bestehende Galerien behalten ihre Einstellung; bei Bedarf unter **Einstellungen →
+Allgemein → Kundeninteraktion** auf **Mit Feedback** umstellen. CSV-Exporte bieten nur freigegebene Bewertungsspalten an;
 Dateilisten funktionieren auch bei gesperrten Kundenbewertungen.
 
 

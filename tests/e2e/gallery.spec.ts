@@ -182,6 +182,8 @@ test('owner can move through the focused gallery workspace', async ({ browser, b
 	await readiness.locator('summary').click()
 	await expect(readiness.locator('.readiness-popover__panel')).toBeVisible()
 	await readiness.locator('summary').click()
+	await page.getByRole('navigation', { name: 'Gallery settings' }).getByRole('button', { name: 'Settings', exact: true }).click()
+	await expect(page).toHaveURL(/\/settings$/)
 	const originalTitle = await page.getByLabel('Gallery title').inputValue()
 	await page.getByLabel('Gallery title').fill(`${originalTitle} draft`)
 	await expect(page.locator('.save-indicator[data-state="pending"]')).toBeVisible()

@@ -29,3 +29,7 @@ export async function createKioskGallery(payload: {
 export function kioskConfiguration(connection: KioskConnection) {
 	return { schemaVersion: connection.schemaVersion, eventId: connection.eventId, galleryId: connection.gallery.id, galleryUrl: connection.galleryUrl, upload: connection.upload }
 }
+export interface KioskStatus { state: 'preparing' | 'ready'; photos: number; lastStoredAt: number | null }
+export async function fetchKioskGallery(galleryId: number): Promise<KioskConnection & { status: KioskStatus }> {
+	return (await axios.get<Ocs<KioskConnection & { status: KioskStatus }>>(`${kioskUrl}/galleries/${galleryId}`, { params: { format: 'json' } })).data.ocs.data
+}

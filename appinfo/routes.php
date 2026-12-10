@@ -8,6 +8,7 @@ return [
 	'ocs' => [
 		['name' => 'Kiosk#setup', 'url' => '/api/v1/kiosk/setup', 'verb' => 'GET'],
 		['name' => 'Kiosk#create', 'url' => '/api/v1/kiosk/galleries', 'verb' => 'POST'],
+		['name' => 'Kiosk#show', 'url' => '/api/v1/kiosk/galleries/{galleryId}', 'verb' => 'GET', 'requirements' => ['galleryId' => '\\d+']],
 		['name' => 'Kiosk#upload', 'url' => '/api/v1/kiosk/galleries/{galleryId}/photos/{photoId}', 'verb' => 'PUT'],
 		['name' => 'FileIntegration#open', 'url' => '/api/v1/files/open/{fileId}', 'verb' => 'GET'],
 		['name' => 'FileIntegration#create', 'url' => '/api/v1/files/create/{fileId}', 'verb' => 'POST'],

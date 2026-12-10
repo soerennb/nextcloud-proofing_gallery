@@ -19,7 +19,7 @@ its filter and the workspace header:
 | **Photo booth** | A live gallery that a kiosk fills during an event. |
 | **Custom setup** | Settings changed beyond one of the purposes above. |
 
-**Client interaction** is a technical detail under **Overview**: **View only**
+**Client interaction** is a technical detail under **Settings → General**: **View only**
 hides all feedback tools, **With feedback** turns on the feedback features the
 gallery allows. **Client** means the people who open a shared link; **client
 language** is the language of the public gallery and its emails, and **Follow
@@ -42,8 +42,9 @@ device** uses the visitor's browser language or colour scheme.
 For a photo booth event, choose **Photo booth** instead. Enter an event title, parent
 folder and design, then choose **Create and publish**. This shared gallery is
 public immediately, even before the first upload. Copy its gallery link and
-copy or download the kiosk connection configuration. Account and app password
-are configured separately in the kiosk. The photo booth integration reference describes the future kiosk API contract
+copy or download the kiosk connection configuration. Later, **Kiosk & Live
+Push** shows the same configuration with a QR code and the kiosk's upload status.
+Account and app password are configured separately in the kiosk. The photo booth integration reference describes the future kiosk API contract
 and QR workflow.
 
 A folder gallery references one existing folder. A collection combines files
@@ -115,8 +116,9 @@ recipients can be retried without recreating successful links.
 
 The gallery workspace separates the common tasks:
 
-- **Overview** starts with the gallery phase, the client link, and the client
-  work waiting for you, followed by source, purpose, and media summary.
+- **Overview** is the gallery's cockpit: the gallery phase, the client link,
+  the client work waiting for you, source and media summary, and the activity
+  feed.
 - **Photos** manages folder content, uploads, metadata, and collections.
   **Cull photos** switches to the culling mode with ratings, picks, rejects,
   color labels, saved views, and explicit XMP synchronization.
@@ -126,10 +128,20 @@ The gallery workspace separates the common tasks:
   are never watermarked.
 - **Share** creates independently configured public links. Each link card
   shows its URL, password and expiry state, downloads, and uploads; password,
-  expiry, and downloads are changed per link.
-- **Review** contains feedback, client selections, exports, and upload moderation.
-- **Settings** groups Team, Automation, Privacy, and History. Data export and
-  deletion under Privacy become available once the gallery is archived.
+  expiry, and downloads are changed per link. Event deliveries show **Event
+  delivery** here; a photo booth shows **Kiosk & Live Push** with the QR code,
+  the connection configuration, the kiosk's live upload status, and camera
+  uploads.
+- **Review** contains feedback, client selections, exports, and upload
+  moderation. It appears for galleries that collect decisions (choose photos,
+  review together, collect uploads, custom) and for any gallery whose clients
+  are waiting for an answer.
+- **Settings** is divided into **General** (title, client interaction, client
+  language, presets), **Feedback rules**, **Team & notifications**,
+  **Automation**, **Integrations** (camera uploads), **Privacy**, and **Danger
+  zone** (archive). Data deletion under Privacy becomes available once the
+  gallery is archived. Older links to Team, Automation, Privacy, or History
+  open their new place.
 
 Gallery cards show the gallery phase (Draft, Preparing, With client, Client
 responded, Completed) and what waits for you: open selections, uploads to
@@ -226,12 +238,12 @@ Set an expiry date on the client link under **Share**. Once it expires, clients 
 ## Client proofing and selections
 
 New **Review together** galleries start with client feedback and star ratings and
-pick/reject enabled. Under **Review → Configure review**, configure each
+pick/reject enabled. Under **Settings → Feedback rules**, configure each
 feedback feature. A disabled switch explains the administrative restriction;
 request **Client star ratings and pick or reject** in the administrator's
 Proofing Gallery settings when those features are blocked. In **Share**, check
 the link's feedback permissions as well. Existing galleries keep their settings;
-choose **With feedback** under **Overview → Client interaction** when needed.
+choose **With feedback** under **Settings → General → Client interaction** when needed.
 
 CSV exports offer only permitted rating fields. Filename exports continue to
 work when client ratings are disabled.
