@@ -11,7 +11,8 @@ import { cancelGalleryPurge, fetchGalleryPrivacy, galleryPrivacyExportUrl, sched
 import type { GalleryPrivacyPreview } from '../services/galleryApi.ts'
 import { formatDateTime } from '../domain/dateFormat.ts'
 
-const props = defineProps<{ galleryId: number }>()
+const props = defineProps<{ galleryId: number; archived?: boolean; canArchive?: boolean }>()
+const emit = defineEmits<{ archive: [] }>()
 const preview = ref<GalleryPrivacyPreview | null>(null)
 const loading = ref(true)
 const loadFailed = ref(false)
@@ -75,11 +76,17 @@ onMounted(load)
 				<NcButton :href="galleryPrivacyExportUrl(galleryId)" variant="tertiary">
 					{{ t('proofing_gallery', 'Export gallery data') }}
 				</NcButton>
-				<NcButton v-if="!preview.activeRequest"
+				<NcButton v-if="!preview.activeRequest && archived !== false"
 					variant="error"
 					:disabled="working"
 					@click="schedule">
 					{{ t('proofing_gallery', 'Schedule data deletion') }}
+				</NcButton>
+			</div>
+			<div v-if="archived === false" class="privacy-panel__locked">
+				<p>{{ t('proofing_gallery', 'To delete client data, archive the gallery first. Its client links pause, so no new feedback arrives while the data is removed.') }}</p>
+				<NcButton v-if="canArchive" variant="secondary" @click="emit('archive')">
+					{{ t('proofing_gallery', 'Archive gallery') }}
 				</NcButton>
 			</div>
 		</template>
@@ -102,5 +109,10 @@ onMounted(load)
 .privacy-panel__counts strong { color: var(--color-main-text); font-size: 18px; }
 
 .privacy-panel__scheduled div { display: grid; }
-@media (max-width: 640px) { .privacy-panel__counts { grid-template-columns: repeat(2, 1fr); }.privacy-panel__scheduled, .privacy-panel__actions { align-items: stretch; flex-direction: column; }.privacy-panel__actions :deep(.button-vue) { width: 100%; } }
+
+.privacy-panel__locked { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid var(--studio-line, var(--color-border)); color: var(--studio-muted, var(--color-text-maxcontrast)); }
+
+.privacy-panel__locked p { max-width: 62ch; }
+.privacy-panel__locked :deep(.button-vue) { flex-shrink: 0; }
+@media (max-width: 640px) { .privacy-panel__counts { grid-template-columns: repeat(2, 1fr); }.privacy-panel__scheduled, .privacy-panel__actions, .privacy-panel__locked { align-items: stretch; flex-direction: column; }.privacy-panel__actions :deep(.button-vue) { width: 100%; } }
 </style>

@@ -649,7 +649,7 @@ onBeforeUnmount(() => {
 
 				<GalleryAutomationWorkspace v-else-if="activeTab === 'automation'" v-model:settings="draft.settings" :gallery="gallery" />
 
-				<GalleryPrivacyWorkspace v-else-if="activeTab === 'privacy'" :gallery="gallery" />
+				<GalleryPrivacyWorkspace v-else-if="activeTab === 'privacy'" :gallery="gallery" @archive="emit('archive')" />
 
 				<GalleryReviewWorkspace
 					v-else-if="activeTab === 'review'"
