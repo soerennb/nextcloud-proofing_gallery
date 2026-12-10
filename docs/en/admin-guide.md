@@ -146,7 +146,8 @@ state changes also require the gallery's expected revision. The API deliberately
 does not expose public-link passwords, raw guest personal data, permanent
 deletion, arbitrary file reads, or administrator impersonation.
 
-The stable OCS agent API is part of the app contract. The repository also
+The OCS agent API is a stable app contract; see
+[API stability](https://soerennb.github.io/nextcloud-proofing_gallery/en/api-stability/). The repository also
 includes an experimental, locally maintained Context Agent tool module at
 `integrations/context_agent/proofing_gallery.py`. Install it only through the
 Context Agent deployment mechanism appropriate to your Nextcloud environment;
@@ -264,7 +265,8 @@ They authenticate with the generated access token in the header
 rotation. HTTP Basic is not accepted: Nextcloud treats Basic credentials as an
 account login and rejects the request before the app can check it. Clients that
 only support Basic need a gateway. Rotate or revoke credentials independently of
-public gallery links. The app does not implement
+public gallery links. The upload protocol is a stable interface from 1.0; see
+[API stability](https://soerennb.github.io/nextcloud-proofing_gallery/en/api-stability/). The app does not implement
 FTP or FTPS; a protocol gateway is outside its security boundary and must
 validate TLS, conceal credentials, deny reads, and avoid unsafe logs.
 

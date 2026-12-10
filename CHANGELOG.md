@@ -123,6 +123,8 @@ enter the token shown once in the camera or gateway.
   autosave, search the help, and group Needs attention by task
 - keep focus in the new-gallery dialog when you click or type before its second
   step has faded in; the title was selected and overwritten before
+- document which interfaces stay compatible from 1.0 and how deprecations are
+  announced, in English and German
 
 ## 0.13.2 — 2026-11-27
 
