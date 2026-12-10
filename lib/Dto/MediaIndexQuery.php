@@ -63,7 +63,7 @@ final class MediaIndexQuery {
 	public function cursorScope(bool $legacy = false): string {
 		$scope = [(string)$this->galleryId, $this->ownerUid, $this->pathPrefix, $this->search, (string)$this->minOwnerRating];
 		if (!$legacy) $scope[] = $this->sortRevision;
-		if ($this->culling->active()) $scope[] = json_encode($this->culling, JSON_THROW_ON_ERROR);
+		if ($this->culling->active() || $this->culling->client !== null) $scope[] = json_encode($this->culling, JSON_THROW_ON_ERROR);
 		if ($this->excludeRejected) $scope[] = 'without-rejected';
 		return hash('sha256', implode("\0", $scope));
 	}

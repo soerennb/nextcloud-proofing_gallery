@@ -17,6 +17,7 @@ import StarIcon from 'vue-material-design-icons/Star.vue'
 
 import { cullingShortcut, hasCommandModifier } from '../domain/cullingShortcuts.ts'
 import { CULLING_COLORS, defaultCullState, effectiveCullingFilmstripPlacement } from '../domain/cullingWorkspace.ts'
+import { useOwnerMediaFeedback } from '../composables/useOwnerMediaFeedback.ts'
 import { fetchGuestRatings, fetchIndexedMedia, fetchMediaCulling, fetchSemanticStatus, fetchUserPreferences, ownerPreviewUrl, previewGuestRatingPromotion, promoteGuestRatings, rebuildGalleryMediaIndex, rebuildSemanticIndex, searchSemanticMedia, synchronizeCullingXmp, updateMediaCulling, updateUserPreferences } from '../services/galleryApi.ts'
 import type { CullColor, CullingXmpReport, CullPick, Gallery, GuestRatingAggregate, GuestRatingPromotion, IndexedMediaItem, MediaCull, UserPreferences } from '../types.ts'
 import CullingFilmstrip from './CullingFilmstrip.vue'
@@ -39,9 +40,12 @@ const activeId = ref<number | null>(null)
 const ratingFilter = ref(-1)
 const pickFilter = ref<'all' | CullPick>('all')
 const colorFilter = ref<'all' | CullColor>('all')
+// Client feedback is filtered on the server, so it spans every page of the gallery, not only the loaded photos.
+const clientFilter = ref<'all' | 'chosen' | 'commented'>('all')
 const sortBy = ref<'name' | 'modified' | 'size' | 'capturedAt'>(props.gallery.settings.navigation.sortBy === 'collection' ? 'name' : props.gallery.settings.navigation.sortBy)
 const sortDirection = ref(props.gallery.settings.navigation.sortDirection)
 const savedViews = ref<UserPreferences['savedViews']>([])
+const { feedback: clientFeedback, loadFeedback } = useOwnerMediaFeedback(() => props.gallery.id)
 const activeViewId = ref('')
 const viewWorking = ref(false)
 const showShortcuts = ref(false)
@@ -74,7 +78,7 @@ let disposed = false
 let controller: AbortController | undefined
 
 const stateFor = (fileId: number) => states.value[fileId] ?? defaultCullState(fileId)
-const filters = computed(() => ({ ownerRating: ratingFilter.value < 0 ? undefined : ratingFilter.value, ownerPick: pickFilter.value === 'all' ? undefined : pickFilter.value, ownerColor: colorFilter.value === 'all' ? undefined : colorFilter.value, fileIds: semanticMatches.value ?? undefined }))
+const filters = computed(() => ({ ownerRating: ratingFilter.value < 0 ? undefined : ratingFilter.value, ownerPick: pickFilter.value === 'all' ? undefined : pickFilter.value, ownerColor: colorFilter.value === 'all' ? undefined : colorFilter.value, fileIds: semanticMatches.value ?? undefined, clientFeedback: clientFilter.value === 'all' ? undefined : clientFilter.value }))
 const filteredItems = computed(() => items.value)
 const activeIndex = computed(() => filteredItems.value.findIndex(item => item.id === activeId.value))
 const activeItem = computed(() => activeIndex.value < 0 ? null : filteredItems.value[activeIndex.value])
@@ -129,6 +133,7 @@ async function loadPage(reset = false) {
 		const culls = await fetchMediaCulling(props.gallery.id, page.items.map(item => item.id))
 		if (!current()) return
 		items.value = reset ? page.items : [...items.value, ...page.items]
+		void loadFeedback(page.items.map(item => item.id), reset)
 		states.value = { ...cullingStates(reset), ...Object.fromEntries(culls.map(state => [state.fileId, state])) }
 		selectedIds.value = selectedIds.value.filter(id => items.value.some(item => item.id === id))
 		total.value = page.total
@@ -503,6 +508,7 @@ onBeforeUnmount(() => {
 				</form>
 				<label><span>{{ t('proofing_gallery', 'Rating') }}</span><select v-model.number="ratingFilter" name="cullingRating"><option :value="-1">{{ t('proofing_gallery', 'All') }}</option><option v-for="rating in 6" :key="rating - 1" :value="rating - 1">{{ rating - 1 }} ★</option></select></label>
 				<label><span>{{ t('proofing_gallery', 'Decision') }}</span><select v-model="pickFilter" name="cullingDecision"><option value="all">{{ t('proofing_gallery', 'All') }}</option><option value="pick">{{ t('proofing_gallery', 'Picks') }}</option><option value="reject">{{ t('proofing_gallery', 'Rejects') }}</option><option value="none">{{ t('proofing_gallery', 'Undecided') }}</option></select></label>
+				<label><span>{{ t('proofing_gallery', 'Client') }}</span><select v-model="clientFilter" name="cullingClient"><option value="all">{{ t('proofing_gallery', 'All') }}</option><option value="chosen">{{ t('proofing_gallery', 'Chosen or liked') }}</option><option value="commented">{{ t('proofing_gallery', 'Commented') }}</option></select></label>
 				<label><span>{{ t('proofing_gallery', 'Color') }}</span><select v-model="colorFilter" name="cullingColor"><option value="all">{{ t('proofing_gallery', 'All') }}</option><option v-for="color in CULLING_COLORS" :key="color.value" :value="color.value">{{ color.label }}</option></select></label>
 
 				<label class="saved-view"><span>{{ t('proofing_gallery', 'Saved view') }}</span><select v-model="activeViewId" name="savedView" @change="applySavedView"><option value="">{{ t('proofing_gallery', 'Choose…') }}</option><option v-for="view in savedViews" :key="view.id" :value="view.id">{{ view.name }}</option></select></label>
@@ -663,12 +669,14 @@ onBeforeUnmount(() => {
 					:count="filteredItems.length"
 					:preview-url="ownerPreviewUrl(gallery.id, activeItem.id, 1600, 1200, 'fit')"
 					:colors="CULLING_COLORS"
+					:client="clientFeedback[activeItem.id]"
 					@navigate="moveActive"
 					@mutate="mutate"
 					@toggle-chrome="chromeVisible = !chromeVisible" />
 				<CullingFilmstrip
 					:items="filteredItems"
 					:states="states"
+					:client="clientFeedback"
 					:active-id="activeId"
 					:selected-ids="selectedIds"
 					:placement="effectiveFilmstripPlacement"

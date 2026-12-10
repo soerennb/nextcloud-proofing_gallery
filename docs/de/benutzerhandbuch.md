@@ -215,6 +215,13 @@ Filter und Sortierung im Nextcloud-Konto. Der virtualisierte Filmstreifen bleibt
 im Arbeitsbereich sichtbar und kann automatisch, rechts oder unten angeordnet
 werden; die Wahl folgt dem Nextcloud-Konto über Geräte hinweg.
 
+Kundenfeedback steht neben deinen eigenen Entscheidungen: Ein Herz auf einem
+Foto im Filmstreifen bedeutet, dass ein Kunde es gemocht oder in eine Auswahl
+gelegt hat, eine Sprechblase, dass er es kommentiert hat. Neben dem
+fokussierten Foto zeigt **Kunde** Likes, Auswahlen und Kommentare. Der Filter
+**Kunde** unter **Werkzeuge** grenzt die ganze Galerie ein, nicht nur die
+geladenen Fotos: auf **Gewählt oder gemocht** oder **Kommentiert**.
+
 Bewertungen in der App bleiben von XMP getrennt, bis du eine Synchronisation
 ausdrücklich prüfst und ausführst. Gleichzeitige Änderungen an Original oder
 Sidecar stoppen den Schreibvorgang und werden als Konflikt gemeldet.

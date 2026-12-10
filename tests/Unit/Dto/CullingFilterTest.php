@@ -33,6 +33,15 @@ final class CullingFilterTest extends TestCase {
 		CullingFilter::fromInput(null, null, null, '1,2garbage');
 	}
 
+	public function testClientFeedbackFilterIsValidatedAndScopesTheCursor(): void {
+		self::assertSame('chosen', CullingFilter::fromInput(null, null, null, null, 'chosen')->client);
+		self::assertNull(CullingFilter::fromInput(null, null, null, null, '')->client);
+		self::assertNotSame($this->query(new CullingFilter(client: 'chosen'))->cursorScope(), $this->query(new CullingFilter())->cursorScope());
+		self::assertNotSame($this->query(new CullingFilter(client: 'chosen'))->cursorScope(), $this->query(new CullingFilter(client: 'commented'))->cursorScope());
+		$this->expectException(\InvalidArgumentException::class);
+		CullingFilter::fromInput(null, null, null, null, 'liked-by-anyone');
+	}
+
 	private function query(CullingFilter $filter): MediaIndexQuery {
 		return MediaIndexQuery::fromInput(1, 'owner', 200, '', '', 'name', 'asc', 0, culling: $filter);
 	}

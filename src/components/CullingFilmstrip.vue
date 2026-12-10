@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { MediaFeedbackCounts } from '../composables/useOwnerMediaFeedback.ts'
 import { n, t } from '@nextcloud/l10n'
 import { useVirtualizer } from '@tanstack/vue-virtual'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
@@ -8,6 +9,8 @@ import FlagIcon from 'vue-material-design-icons/Flag.vue'
 import PlayIcon from 'vue-material-design-icons/Play.vue'
 import PlusIcon from 'vue-material-design-icons/Plus.vue'
 import StarIcon from 'vue-material-design-icons/Star.vue'
+import HeartIcon from 'vue-material-design-icons/Heart.vue'
+import CommentIcon from 'vue-material-design-icons/CommentText.vue'
 import type { IndexedMediaItem, MediaCull } from '../types.ts'
 import ProgressiveImage from './ProgressiveImage.vue'
 
@@ -19,6 +22,8 @@ const props = defineProps<{
 	placement: 'side' | 'bottom'
 	size: number
 	previewUrl: (fileId: number) => string
+	/** Client feedback per file, loaded beside the page; missing entries mean none yet. */
+	client?: Record<number, MediaFeedbackCounts>
 	hasMore: boolean
 	loadingMore: boolean
 }>()
@@ -53,9 +58,24 @@ function focusLabel(item: IndexedMediaItem): string {
 	const label = rating
 		? t('proofing_gallery', 'Focus {name}, {rating}', { name: item.name, rating: n('proofing_gallery', '%n star', '%n stars', rating) })
 		: t('proofing_gallery', 'Focus {name}', { name: item.name })
-	if (state?.pick === 'pick') return t('proofing_gallery', '{label}, picked', { label })
-	if (state?.pick === 'reject') return t('proofing_gallery', '{label}, rejected', { label })
-	return label
+	const decided = state?.pick === 'pick'
+		? t('proofing_gallery', '{label}, picked', { label })
+		: state?.pick === 'reject' ? t('proofing_gallery', '{label}, rejected', { label }) : label
+	return clientNote(item.id) ? `${decided}, ${clientNote(item.id)}` : decided
+}
+
+function clientChose(fileId: number): boolean {
+	const counts = props.client?.[fileId]
+	return !!counts && (counts.likes > 0 || counts.selections > 0)
+}
+
+function clientNote(fileId: number): string {
+	const counts = props.client?.[fileId]
+	if (!counts) return ''
+	return [
+		clientChose(fileId) ? t('proofing_gallery', 'chosen by the client') : '',
+		counts.comments > 0 ? n('proofing_gallery', '%n client comment', '%n client comments', counts.comments) : '',
+	].filter(Boolean).join(', ')
 }
 
 watch(() => props.activeId, async activeId => {
@@ -110,6 +130,10 @@ onMounted(() => virtualizer.value.measure())
 						aria-hidden="true" />
 					<span v-if="stateFor(items[virtualItem.index].id)?.rating" class="filmstrip-rating"><StarIcon :size="10" /> {{ stateFor(items[virtualItem.index].id)?.rating }}</span>
 					<i :class="`color-${stateFor(items[virtualItem.index].id)?.color ?? 'none'}`" />
+					<span v-if="clientNote(items[virtualItem.index].id)" class="filmstrip-client" aria-hidden="true">
+						<HeartIcon v-if="clientChose(items[virtualItem.index].id)" :size="11" />
+						<CommentIcon v-if="(client?.[items[virtualItem.index].id]?.comments ?? 0) > 0" :size="11" />
+					</span>
 					<b v-if="stateFor(items[virtualItem.index].id)?.pick === 'pick' || stateFor(items[virtualItem.index].id)?.pick === 'reject'"
 						class="filmstrip-decision"
 						:class="`filmstrip-decision--${stateFor(items[virtualItem.index].id)?.pick}`"

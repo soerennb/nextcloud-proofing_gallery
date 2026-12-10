@@ -61,7 +61,7 @@
 
 .filmstrip-item--selected .filmstrip-item__focus { box-shadow: inset 0 0 0 2px #9b82ff; }
 
-.filmstrip-item__focus span {
+.filmstrip-item__focus > span {
 	position: absolute;
 	inset: 5px auto auto 5px;
 	display: inline-flex;
@@ -74,6 +74,9 @@
 	font-size: 10px;
 	font-weight: 700;
 }
+
+/* Client feedback sits bottom right, left of the colour dot, so the owner's own marks keep their corners. */
+.filmstrip-item__focus > .filmstrip-client { inset: auto 17px 4px auto; gap: 2px; padding: 2px 4px; color: #f4d7e1; }
 
 .filmstrip-item__focus i { position: absolute; inset: auto 5px 5px auto; width: 8px; height: 8px; border-radius: 50%; }
 

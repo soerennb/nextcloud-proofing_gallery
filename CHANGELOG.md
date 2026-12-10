@@ -26,6 +26,9 @@ enter the token shown once in the camera or gateway.
 - order the Review tab as decisions, selections and guest uploads on one
   surface, show the photos of a submitted round and keep Approve as its only
   primary action
+- show client feedback while culling: likes, selections and comments mark the
+  filmstrip and the focused photo, and a Client filter narrows the whole
+  gallery to chosen or commented photos
 - make Live Push uploads work: camera credentials are a single access token
   sent as a Bearer header instead of HTTP Basic credentials
 - hide photos rejected while culling from clients by default, with a switch in

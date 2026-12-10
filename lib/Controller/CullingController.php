@@ -58,11 +58,11 @@ final class CullingController extends Controller {
 
 	#[NoAdminRequired]
 	#[ApiRoute(verb: 'GET', url: '/api/v1/galleries/{id}/indexed-media')]
-	public function indexedMedia(int $id, int $limit = 60, ?string $cursor = null, string $path = '', string $search = '', string $sortBy = 'name', string $sortDirection = 'asc', ?int $ownerRating = null, ?string $ownerPick = null, ?string $ownerColor = null, ?string $fileIds = null): DataResponse {
+	public function indexedMedia(int $id, int $limit = 60, ?string $cursor = null, string $path = '', string $search = '', string $sortBy = 'name', string $sortDirection = 'asc', ?int $ownerRating = null, ?string $ownerPick = null, ?string $ownerColor = null, ?string $fileIds = null, ?string $clientFeedback = null): DataResponse {
 		try {
 			$this->capabilities->assertFeature('ownerCulling');
 			$gallery = $this->galleries->view($this->userId(), $id);
-			return new DataResponse($this->mediaIndex->page($gallery, $limit, $cursor, $path, $search, $sortBy, $sortDirection, culling: \OCA\ProofingGallery\Dto\CullingFilter::fromInput($ownerRating, $ownerPick, $ownerColor, $fileIds)));
+			return new DataResponse($this->mediaIndex->page($gallery, $limit, $cursor, $path, $search, $sortBy, $sortDirection, culling: \OCA\ProofingGallery\Dto\CullingFilter::fromInput($ownerRating, $ownerPick, $ownerColor, $fileIds, $clientFeedback)));
 		} catch (PolicyViolationException $exception) {
 			return new DataResponse(['code' => $exception->policyCode, 'message' => $exception->getMessage()], Http::STATUS_FORBIDDEN);
 		} catch (DoesNotExistException|AuthorizationException|FolderAccessException) {
