@@ -18,6 +18,7 @@ import { usePublicPageSwipe } from './composables/usePublicPageSwipe.ts'
 import { usePublicSelection } from './composables/usePublicSelection.ts'
 import { usePublicSelectionSending } from './composables/usePublicSelectionSending.ts'
 import { usePublicBottomBars } from './composables/usePublicBottomBars.ts'
+import { publicMediaCountLabel } from './domain/publicMediaCount.ts'
 import { usePublicGalleryControls } from './composables/usePublicGalleryControls.ts'
 import { usePublicGalleryNavigation } from './composables/usePublicGalleryNavigation.ts'
 import { usePublicGalleryPage } from './composables/usePublicGalleryPage.ts'
@@ -100,7 +101,7 @@ const gridItems = computed(() => {
 	return mediaItems.value.filter(item => !assigned.has(item.id))
 })
 const mediaItems = computed(() => items.value.filter(item => !item.folder))
-const eventAlbumRoot = computed(() => deliveryMode.value === 'event' && currentPath.value === '' && scope.value?.viewMode === 'folder'), openerTotalLabel = computed(() => eventAlbumRoot.value ? n('proofing_gallery', '%n album', '%n albums', total.value) : undefined)
+const eventAlbumRoot = computed(() => deliveryMode.value === 'event' && currentPath.value === '' && scope.value?.viewMode === 'folder'), openerTotalLabel = computed(() => eventAlbumRoot.value ? n('proofing_gallery', '%n album', '%n albums', total.value) : publicMediaCountLabel(total.value, mediaItems.value))
 const headerHeroUrl = computed(() => settings.value.presentation.heroFileId ? assetUrl('hero') : null)
 const headerLogoUrl = computed(() => galleryHasLogo(settings.value.presentation) ? assetUrl('logo') : null)
 const activeIndex = ref<number | null>(props.staticPreview?.scene && props.staticPreview.scene !== 'gallery' ? 0 : null)

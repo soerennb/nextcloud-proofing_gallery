@@ -71,6 +71,10 @@ OC.L10N.register("proofing_gallery", {
     "%n Bild",
     "%n Bilder"
   ],
+  "_%n item_::_%n items_": [
+    "%n Element",
+    "%n Elemente"
+  ],
   "_%n like_::_%n likes_": [
     "%n Like",
     "%n Likes"

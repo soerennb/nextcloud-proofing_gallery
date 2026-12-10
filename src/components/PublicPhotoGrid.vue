@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { n, t } from '@nextcloud/l10n'
-import { defineAsyncComponent } from 'vue'
+import { defineAsyncComponent, reactive } from 'vue'
 import CheckIcon from 'vue-material-design-icons/Check.vue'
 
 import { groupLabel } from '../domain/publicGalleryMedia.ts'
@@ -29,6 +29,8 @@ const props = defineProps<{
 	previewUrl: (item: MediaItem) => string
 }>()
 
+// Videos show a poster when Nextcloud can render one (Movie preview provider); otherwise the play badge stands alone.
+const missingPosters = reactive(new Set<number>())
 const emit = defineEmits<{
 	open: [item: MediaItem, event: MouseEvent]
 	select: [item: MediaItem]
@@ -84,7 +86,15 @@ function startsGroup(item: MediaItem, index: number): boolean {
 						:priority="item.id === leadPhotoId"
 						@load="emit('dimensions', item, $event)" />
 					<span v-else-if="item.folder" class="media-tile__folder" aria-hidden="true" />
-					<span v-else class="media-tile__video" aria-hidden="true">▶</span>
+					<template v-else>
+						<ProgressiveImage v-if="item.mimeType.startsWith('video/') && !missingPosters.has(item.id)"
+							:src="previewUrl(item)"
+							class="media-tile__image"
+							direct
+							fetch-priority="low"
+							@error="missingPosters.add(item.id)" />
+						<span class="media-tile__video" :class="{ 'media-tile__video--poster': !missingPosters.has(item.id) }" aria-hidden="true">▶</span>
+					</template>
 					<span v-if="layout === 'list'" class="media-tile__details" aria-hidden="true">
 						<strong v-if="item.folder || showFilenames">{{ item.name }}</strong>
 						<span><PublicMediaListDetails :item="item" :dimensions="dimensions" /></span>

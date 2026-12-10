@@ -230,6 +230,14 @@
 	transform: translate(-50%, -50%);
 }
 
+.media-tile__video--poster {
+	z-index: 1;
+	border-color: rgb(255 255 255 / 70%);
+	background: rgb(0 0 0 / 45%);
+	color: #fff;
+	backdrop-filter: blur(6px);
+}
+
 .media-tile__name {
 	position: absolute;
 	inset: auto 0 0;
