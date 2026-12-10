@@ -77,7 +77,7 @@ components:
 
 Two worlds share one product. The **public gallery** is the photographer's portfolio handed to a client: an editorial, printed-wedding-album feel where photographs lead and the interface recedes. The **Studio** is the photographer's own workbench: a calm teal-and-ink tool with dense information and keyboard-first operation, carried consistently into Admin and Personal settings.
 
-Current state (2026-12): the Studio tokens below are implemented in `src/styles/studio.css`. The public gallery uses the warm editorial palette below (`src/styles/PublicApp.css`, `src/public-shell.css`) with Geist for interface text and Newsreader for editorial titles and story copy. The Studio visual system (pg-cgav.17) will extend the Studio values; update this file when it lands.
+Current state (2026-12): the Studio tokens below are implemented in `src/styles/studio-tokens.css` and shared by the Studio, Admin and Personal settings (`src/styles/studio.css`, `src/styles/studio-settings.css`). The public gallery uses the warm editorial palette below (`src/styles/PublicApp.css`, `src/public-shell.css`) with Geist for interface text and Newsreader for editorial titles and story copy.
 
 **The Two Worlds Rule.** Studio tokens (`--studio-*`) never appear on public pages, and gallery tokens (`--gallery-*`) never appear in the Studio, except inside the design preview frame, which renders the real public gallery.
 
