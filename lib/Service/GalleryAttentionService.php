@@ -9,7 +9,8 @@ use OCP\AppFramework\Utility\ITimeFactory;
 
 /**
  * What waits for the photographer in each project: client results to review,
- * deadlines the client missed and links that are about to stop working.
+ * deadlines the client missed, links that are about to stop working and
+ * sources that clients can no longer open.
  */
 final class GalleryAttentionService {
 	private const RECENT_WINDOW = 7 * 86400;
@@ -20,7 +21,7 @@ final class GalleryAttentionService {
 
 	/**
 	 * @param list<int> $galleryIds
-	 * @return array<int, array{openSelections: int, uploadsAwaitingReview: int, submittedReviews: int, overdueReviews: int, recentComments: int, expiringLinks: int, nextLinkExpiryAt: int|null, oldestReviewDueDate: ?string, submittedReviewLinkId: ?int, overdueReviewLinkId: ?int, expiringLinkId: ?int, lastClientActivityAt: int|null, needsAttention: bool}>
+	 * @return array<int, array{openSelections: int, uploadsAwaitingReview: int, submittedReviews: int, overdueReviews: int, recentComments: int, expiringLinks: int, nextLinkExpiryAt: int|null, oldestReviewDueDate: ?string, submittedReviewLinkId: ?int, overdueReviewLinkId: ?int, expiringLinkId: ?int, sourceUnavailable: bool, lastClientActivityAt: int|null, needsAttention: bool}>
 	 */
 	public function summaries(array $galleryIds): array {
 		if ($galleryIds === []) return [];
@@ -32,6 +33,7 @@ final class GalleryAttentionService {
 		$overdue = $this->rows->overdueReviews($galleryIds, $today);
 		$comments = $this->rows->recentGuestComments($galleryIds, $now - self::RECENT_WINDOW);
 		$feedback = $this->rows->guestFeedback($galleryIds);
+		$unavailable = $this->rows->unavailableSources($galleryIds);
 		$expiring = $this->rows->expiringLinks($galleryIds, new \DateTimeImmutable('@' . $now), new \DateTimeImmutable('@' . ($now + self::EXPIRY_WINDOW)));
 		$summaries = [];
 		foreach ($galleryIds as $id) {
@@ -54,10 +56,11 @@ final class GalleryAttentionService {
 				'submittedReviewLinkId' => $submitted[$id]['linkId'] ?? null,
 				'overdueReviewLinkId' => $overdue[$id]['linkId'] ?? null,
 				'expiringLinkId' => $expiring[$id]['linkId'] ?? null,
+				'sourceUnavailable' => isset($unavailable[$id]),
 				'lastClientActivityAt' => $latest > 0 ? $latest : null,
 			];
 			$summary['needsAttention'] = $summary['openSelections'] + $summary['uploadsAwaitingReview'] + $summary['submittedReviews']
-				+ $summary['overdueReviews'] + $summary['expiringLinks'] > 0;
+				+ $summary['overdueReviews'] + $summary['expiringLinks'] > 0 || $summary['sourceUnavailable'];
 			$summaries[$id] = $summary;
 		}
 		return $summaries;

@@ -179,6 +179,9 @@ const lightboxPaging = computed(() => {
 	}
 })
 const downloadScope = computed(() => settings.value.delivery.downloadScope)
+// An event's main link only lists shared albums; an empty one means guests need their personal link.
+const galleryEmpty = computed(() => total.value === 0 && currentPath.value === '' && search.value.trim() === '')
+const deliveredPersonally = computed(() => galleryEmpty.value && deliveryMode.value === 'event')
 function galleryControlProps() {
 	return {
 		total: total.value,
@@ -190,7 +193,7 @@ function galleryControlProps() {
 		sortOverride: sortOverride.value,
 		canFolderGroup: scope.value?.viewMode === 'recursive',
 		hasStory: !!settings.value.presentation.story.sections.length,
-		downloadScope: downloadScope.value,
+		downloadScope: galleryEmpty.value ? 'none' : downloadScope.value,
 		selectedCount: selectedIds.value.length,
 		contactSheet: settings.value.delivery?.contactSheet !== false,
 		canSelect: !eventAlbumRoot.value && (['selection', 'all'].includes(settings.value.delivery.downloadScope) || (settings.value.mode === 'collaboration' && settings.value.review?.selections !== false)),
@@ -455,7 +458,8 @@ function closeLightbox() {
 				:searching="searchOpen"
 				:selection-mode="selectionMode"
 				:selected-count="selectedIds.length"
-				:can-download="downloadScope !== 'none'"
+				:can-download="downloadScope !== 'none' && !galleryEmpty"
+				:can-share="!deliveredPersonally"
 				:can-compare="settings.mode === 'collaboration' && selectedIds.length >= 2"
 				:collaboration="settings.mode === 'collaboration'"
 				:configured-theme="settings.presentation.theme"
@@ -569,8 +573,8 @@ function closeLightbox() {
 						</div>
 
 						<div v-else-if="items.length === 0" class="public-gallery__message">
-							<h2>{{ t('proofing_gallery', 'This gallery is empty') }}</h2>
-							<p>{{ t('proofing_gallery', 'New photographs will appear here automatically.') }}</p>
+							<h2>{{ deliveredPersonally ? t('proofing_gallery', 'Your photos come with a personal link') : t('proofing_gallery', 'This gallery is empty') }}</h2>
+							<p>{{ deliveredPersonally ? t('proofing_gallery', 'Open the personal link you received to see your photos.') : props.gallery.initialPage?.gallery.liveUpdates ? t('proofing_gallery', 'New photographs will appear here automatically.') : t('proofing_gallery', 'No photos have been added yet.') }}</p>
 						</div>
 
 						<PublicEventAlbumGrid v-else-if="eventAlbumRoot"

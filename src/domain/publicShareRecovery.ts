@@ -15,7 +15,19 @@ export function shareRecoveryMessage(recovery: PublicShareRecovery | undefined):
 	return null
 }
 
+type ReadinessCheck = { code: string; state: string }
+
+function notReadyMessage(checks: ReadinessCheck[] | undefined): string | null {
+	const blocked = checks?.find(check => check.state === 'blocked')?.code
+	if (blocked === 'source_readable') return t('proofing_gallery', 'The photo source is unavailable. Choose another folder, then set up the link again.')
+	if (blocked === 'media_available') return t('proofing_gallery', 'Add at least one photo or video before publishing.')
+	if (blocked === 'publishing_allowed') return t('proofing_gallery', 'Publishing is disabled.')
+	if (blocked === 'artwork_scoped') return t('proofing_gallery', 'Choose artwork that is available to this gallery.')
+	return null
+}
+
 export function publicShareError(error: unknown, fallback: string): string {
 	if (typeof error !== 'object' || error === null || !('response' in error)) return fallback
-	return (error as { response?: { data?: { message?: string } } }).response?.data?.message || fallback
+	const data = (error as { response?: { data?: { code?: string; message?: string; checks?: ReadinessCheck[] } } }).response?.data
+	return (data?.code === 'gallery_not_ready' ? notReadyMessage(data.checks) : null) || data?.message || fallback
 }
