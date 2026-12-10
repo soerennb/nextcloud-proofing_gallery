@@ -96,6 +96,10 @@
       "%n offene Auswahl",
       "%n offene Auswahlen"
     ],
+    "_%n photo sent for review_::_%n photos sent for review_": [
+      "%n Foto zur Prüfung gesendet",
+      "%n Fotos zur Prüfung gesendet"
+    ],
     "_%n photo_::_%n photos_": [
       "%n Foto",
       "%n Fotos"
@@ -1638,7 +1642,9 @@
     "Send email invitations when links are released": "E-Mail-Einladungen beim Freigeben der Links senden",
     "Send files": "Dateien senden",
     "Send invitation": "Einladung senden",
+    "Send photos": "Fotos senden",
     "Send selection": "Auswahl senden",
+    "Sending as {name} · the photographer reviews every upload": "Senden als {name} · der Fotograf prüft jeden Upload",
     "Sending…": "Wird gesendet …",
     "Separate client deliveries": "Getrennte Kundenauslieferungen",
     "Separate private presentations": "Getrennte private Präsentationen",
@@ -1659,6 +1665,7 @@
     "Share": "Teilen",
     "Share audit retention (days)": "Freigabeprotokoll aufbewahren (Tage)",
     "Share gallery": "Galerie teilen",
+    "Share your photos": "Teilen Sie Ihre Fotos",
     "Shared by {owner} · View only": "Geteilt von {owner} · Nur ansehen",
     "Shared by {owner} · You can edit": "Geteilt von {owner} · Sie können bearbeiten",
     "Shared content": "Gemeinsame Inhalte",
@@ -1831,6 +1838,7 @@
     "The originals are removed from the gallery folder in Nextcloud, together with their client feedback. Nextcloud may keep them in its trash bin for a while.": "Die Originale werden mitsamt Kundenfeedback aus dem Galerieordner in Nextcloud entfernt. Nextcloud bewahrt sie eventuell noch eine Weile im Papierkorb auf.",
     "The photo source is unavailable.": "Die Fotoquelle ist nicht verfügbar.",
     "The photo source is unavailable. Choose another folder, then set up the link again.": "Die Fotoquelle ist nicht verfügbar. Wählen Sie einen anderen Ordner und richten Sie den Link dann erneut ein.",
+    "The photographer reviews every upload before it appears": "Der Fotograf prüft jeden Upload, bevor er erscheint",
     "The photos stay in the gallery; only this saved selection is removed.": "Die Fotos bleiben in der Galerie; nur diese gespeicherte Auswahl wird entfernt.",
     "The PHP GD extension is required for image processing.": "Die PHP-Erweiterung GD wird für die Bildverarbeitung benötigt.",
     "The point comment could not be saved. Try again.": "Der Punktkommentar konnte nicht gespeichert werden. Versuche es erneut.",
@@ -1956,6 +1964,7 @@
     "Upload sessions could not be prepared. No pending files were uploaded.": "Die Upload-Sitzungen konnten nicht vorbereitet werden. Es wurden keine ausstehenden Dateien hochgeladen.",
     "Uploaded": "Hochgeladen",
     "Uploaded logo": "Hochgeladenes Logo",
+    "Uploading {percent}%": "Wird hochgeladen … {percent} %",
     "Uploading event folder…": "Event-Ordner wird hochgeladen …",
     "Uploading…": "Wird hochgeladen …",
     "Uploads": "Uploads",
@@ -2027,6 +2036,7 @@
     "Who can create galleries": "Wer Galerien anlegen darf",
     "Who can share galleries with clients": "Wer Galerien für Kunden freigeben darf",
     "Who is giving feedback?": "Wer gibt Feedback?",
+    "Who is sending photos?": "Wer sendet die Fotos?",
     "Who may see the presentation?": "Wer darf die Präsentation sehen?",
     "Who may use which tools": "Wer welche Werkzeuge nutzen darf",
     "Who receives these photos?": "Wer erhält diese Fotos?",
@@ -2061,6 +2071,7 @@
     "Your last change could not be saved, so you stayed on this gallery. Check your connection and try again.": "Ihre letzte Änderung konnte nicht gespeichert werden, deshalb bleiben Sie in dieser Galerie. Prüfen Sie die Verbindung und versuchen Sie es erneut.",
     "Your name": "Ihr Name",
     "Your name keeps comments and selections clear for everyone.": "Ihr Name macht Kommentare und Auswahlen für alle eindeutig.",
+    "Your name tells the photographer who sent the photos.": "Ihr Name zeigt dem Fotografen, von wem die Fotos kommen.",
     "Your photo is not here yet. It appears as soon as the photo booth is online again; this page keeps checking.": "Ihr Foto ist noch nicht da. Es erscheint, sobald die Fotobox wieder online ist; diese Seite prüft weiter.",
     "Your photo is on its way and opens here by itself in a moment.": "Ihr Foto ist unterwegs und öffnet sich hier gleich von selbst.",
     "Your photographer has completed your selection": "Ihre Fotografin oder Ihr Fotograf hat Ihre Auswahl abgeschlossen",

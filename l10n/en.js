@@ -95,6 +95,10 @@ OC.L10N.register("proofing_gallery", {
     "%n open selection",
     "%n open selections"
   ],
+  "_%n photo sent for review_::_%n photos sent for review_": [
+    "%n photo sent for review",
+    "%n photos sent for review"
+  ],
   "_%n photo_::_%n photos_": [
     "%n photo",
     "%n photos"
@@ -1637,7 +1641,9 @@ OC.L10N.register("proofing_gallery", {
   "Send email invitations when links are released": "Send email invitations when links are released",
   "Send files": "Send files",
   "Send invitation": "Send invitation",
+  "Send photos": "Send photos",
   "Send selection": "Send selection",
+  "Sending as {name} · the photographer reviews every upload": "Sending as {name} · the photographer reviews every upload",
   "Sending…": "Sending…",
   "Separate client deliveries": "Separate client deliveries",
   "Separate private presentations": "Separate private presentations",
@@ -1658,6 +1664,7 @@ OC.L10N.register("proofing_gallery", {
   "Share": "Share",
   "Share audit retention (days)": "Share audit retention (days)",
   "Share gallery": "Share gallery",
+  "Share your photos": "Share your photos",
   "Shared by {owner} · View only": "Shared by {owner} · View only",
   "Shared by {owner} · You can edit": "Shared by {owner} · You can edit",
   "Shared content": "Shared content",
@@ -1830,6 +1837,7 @@ OC.L10N.register("proofing_gallery", {
   "The originals are removed from the gallery folder in Nextcloud, together with their client feedback. Nextcloud may keep them in its trash bin for a while.": "The originals are removed from the gallery folder in Nextcloud, together with their client feedback. Nextcloud may keep them in its trash bin for a while.",
   "The photo source is unavailable.": "The photo source is unavailable.",
   "The photo source is unavailable. Choose another folder, then set up the link again.": "The photo source is unavailable. Choose another folder, then set up the link again.",
+  "The photographer reviews every upload before it appears": "The photographer reviews every upload before it appears",
   "The photos stay in the gallery; only this saved selection is removed.": "The photos stay in the gallery; only this saved selection is removed.",
   "The PHP GD extension is required for image processing.": "The PHP GD extension is required for image processing.",
   "The point comment could not be saved. Try again.": "The point comment could not be saved. Try again.",
@@ -1955,6 +1963,7 @@ OC.L10N.register("proofing_gallery", {
   "Upload sessions could not be prepared. No pending files were uploaded.": "Upload sessions could not be prepared. No pending files were uploaded.",
   "Uploaded": "Uploaded",
   "Uploaded logo": "Uploaded logo",
+  "Uploading {percent}%": "Uploading {percent}%",
   "Uploading event folder…": "Uploading event folder…",
   "Uploading…": "Uploading…",
   "Uploads": "Uploads",
@@ -2026,6 +2035,7 @@ OC.L10N.register("proofing_gallery", {
   "Who can create galleries": "Who can create galleries",
   "Who can share galleries with clients": "Who can share galleries with clients",
   "Who is giving feedback?": "Who is giving feedback?",
+  "Who is sending photos?": "Who is sending photos?",
   "Who may see the presentation?": "Who may see the presentation?",
   "Who may use which tools": "Who may use which tools",
   "Who receives these photos?": "Who receives these photos?",
@@ -2060,6 +2070,7 @@ OC.L10N.register("proofing_gallery", {
   "Your last change could not be saved, so you stayed on this gallery. Check your connection and try again.": "Your last change could not be saved, so you stayed on this gallery. Check your connection and try again.",
   "Your name": "Your name",
   "Your name keeps comments and selections clear for everyone.": "Your name keeps comments and selections clear for everyone.",
+  "Your name tells the photographer who sent the photos.": "Your name tells the photographer who sent the photos.",
   "Your photo is not here yet. It appears as soon as the photo booth is online again; this page keeps checking.": "Your photo is not here yet. It appears as soon as the photo booth is online again; this page keeps checking.",
   "Your photo is on its way and opens here by itself in a moment.": "Your photo is on its way and opens here by itself in a moment.",
   "Your photographer has completed your selection": "Your photographer has completed your selection",

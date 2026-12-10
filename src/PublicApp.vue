@@ -17,6 +17,8 @@ import { publicGalleryPageQuery } from './services/publicGalleryApi.ts'
 import { usePublicPageSwipe } from './composables/usePublicPageSwipe.ts'
 import { usePublicSelection } from './composables/usePublicSelection.ts'
 import { usePublicSelectionSending } from './composables/usePublicSelectionSending.ts'
+import { usePublicBottomBars } from './composables/usePublicBottomBars.ts'
+import { usePublicGalleryControls } from './composables/usePublicGalleryControls.ts'
 import { usePublicGalleryNavigation } from './composables/usePublicGalleryNavigation.ts'
 import { usePublicGalleryPage } from './composables/usePublicGalleryPage.ts'
 import { usePublicGalleryScroll } from './composables/usePublicGalleryScroll.ts'
@@ -33,6 +35,7 @@ const PublicStoryGallery = defineAsyncComponent(() => import('./components/Publi
 const PublicGuestDialog = defineAsyncComponent(() => import('./components/PublicGuestDialog.vue'))
 const PublicCollaborationSheet = defineAsyncComponent(() => import('./components/PublicCollaborationSheet.vue'))
 const PublicSelectionBar = defineAsyncComponent(() => import('./components/PublicSelectionBar.vue'))
+const PublicGuestUploadBar = defineAsyncComponent(() => import('./components/PublicGuestUploadBar.vue'))
 const PublicGalleryLoadMore = defineAsyncComponent(() => import('./components/PublicGalleryLoadMore.vue'))
 const PublicEventAlbumGrid = defineAsyncComponent(() => import('./components/PublicEventAlbumGrid.vue')), virtualGridResolved = ref(false)
 const PublicPhotoGrid = defineAsyncComponent(() => import('./components/PublicPhotoGrid.vue').then(module => {
@@ -159,7 +162,6 @@ const contentRef = ref<InstanceType<typeof IonContent> | null>(null)
 const scrollElement = ref<HTMLElement | null>(null)
 const pageSwipe = usePublicPageSwipe({ page: currentPage, pageCount, blocked: () => continuousScroll.value || loading.value || activeIndex.value !== null || compareOpen.value || activePanel.value !== null, navigate: page => void navigateToPage(page) })
 const { openSendSelection, lastSentSelection } = usePublicSelectionSending({ preview: isStaticPreview, guest, guestDialogOpen, collaboration, prepareSave, openForm: () => setPanel('selection') })
-const selectionBar = computed(() => ({ selecting: selectionMode.value, selectedCount: selectedIds.value.length, canSave: settings.value.mode === 'collaboration' && settings.value.review?.selections !== false, canDownload: ['selection', 'all'].includes(downloadScope.value), saving: savingSelection.value, review: review.value, sent: lastSentSelection.value }))
 const { append, prepend, hasMore, hasPrevious, appending, appendError, prependError, mediaOffset, mediaTotal } = pageState
 const { continuation, continueVisible, rememberPosition, onContentScroll, restoreBatches, restoring } = usePublicGalleryScroll({
 	token: props.gallery.token, preview: isStaticPreview, enabled: continuousScroll, pageState,
@@ -179,32 +181,14 @@ const lightboxPaging = computed(() => {
 	}
 })
 const downloadScope = computed(() => settings.value.delivery.downloadScope)
+const { selectionBar, guestUploadBar, guestDialogPurpose, identifyForUpload } = usePublicBottomBars({
+	preview: isStaticPreview, token: props.gallery.token, settings, downloadScope, selectionMode, selectedIds, savingSelection, review, lastSentSelection, guest, nonce, guestDialogOpen, request: requestAsGuest,
+	hidden: computed(() => activeIndex.value !== null || compareOpen.value || eventAlbumRoot.value),
+})
 // An event's main link only lists shared albums; an empty one means guests need their personal link.
 const galleryEmpty = computed(() => total.value === 0 && currentPath.value === '' && search.value.trim() === '')
 const deliveredPersonally = computed(() => galleryEmpty.value && deliveryMode.value === 'event')
-function galleryControlProps() {
-	return {
-		total: total.value,
-		page: currentPage.value,
-		pageCount: visiblePageCount.value,
-		mobile: mobileViewport.value,
-		panel: activePanel.value,
-		collection: scope.value?.viewMode === 'collection',
-		sortOverride: sortOverride.value,
-		canFolderGroup: scope.value?.viewMode === 'recursive',
-		hasStory: !!settings.value.presentation.story.sections.length,
-		downloadScope: galleryEmpty.value ? 'none' : downloadScope.value,
-		selectedCount: selectedIds.value.length,
-		contactSheet: settings.value.delivery?.contactSheet !== false,
-		canSelect: !eventAlbumRoot.value && (['selection', 'all'].includes(settings.value.delivery.downloadScope) || (settings.value.mode === 'collaboration' && settings.value.review?.selections !== false)),
-		canCompare: settings.value.mode === 'collaboration' && selectedIds.value.length >= 2,
-		canSaveSelection: settings.value.mode === 'collaboration' && settings.value.review?.selections !== false,
-		savingSelection: savingSelection.value,
-		theme: effectiveTheme.value,
-		collaboration: settings.value.mode === 'collaboration',
-		albumRoot: eventAlbumRoot.value,
-	}
-}
+const galleryControls = usePublicGalleryControls({ total, currentPage, visiblePageCount, mobileViewport, activePanel, scope, sortOverride, settings, galleryEmpty, downloadScope, selectedIds, savingSelection, effectiveTheme, eventAlbumRoot })
 const { tileGap, tileMinWidth, targetRowHeight, gridPlaceholderStyle } = usePublicGridGeometry({ settings, mobile: mobileViewport, width: viewportWidth, items: gridItems, layout: gridLayout, resolved: virtualGridResolved, ratio: itemRatio })
 const leadPhotoId = computed(() => mediaItems.value[0]?.id)
 
@@ -525,7 +509,7 @@ function closeLightbox() {
 							v-model:selection-message="selectionMessage"
 							v-model:download-preset="downloadPreset"
 							v-model:download-watermark="downloadWatermark"
-							v-bind="galleryControlProps()"
+							v-bind="galleryControls"
 							:hide-chrome="activeIndex !== null || compareOpen"
 							@apply="applyView"
 							@sort-change="changeSort"
@@ -649,6 +633,7 @@ function closeLightbox() {
 						@error="collaborationError = $event" />
 
 					<PublicGuestDialog :open="guestDialogOpen"
+						:purpose="guestDialogPurpose"
 						:joining="joining"
 						:viewer="gallery.viewer"
 						@dismiss="cancelPendingMutation"
@@ -691,6 +676,10 @@ function closeLightbox() {
 				@start="startSelectionMode"
 				@save="openSendSelection"
 				@download="startDownload(selectionUrl('download/selection'))" />
+			<PublicGuestUploadBar v-if="guestUploadBar"
+				v-bind="guestUploadBar"
+				@identify="identifyForUpload"
+				@error="collaborationError = $event" />
 		</IonPage>
 	</IonApp>
 </template>

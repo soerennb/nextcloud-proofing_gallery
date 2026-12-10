@@ -4,19 +4,25 @@ import { t } from '@nextcloud/l10n'
 import { closeOutline } from 'ionicons/icons'
 
 import { IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonModal, IonTitle, IonToolbar } from '@ionic/vue'
-import { ref } from 'vue'
+import { ref, useTemplateRef } from 'vue'
 
-const props = defineProps<{ open: boolean; joining: boolean; viewer?: { displayName: string; email: string | null } | null }>()
+const props = defineProps<{ open: boolean; joining: boolean; viewer?: { displayName: string; email: string | null } | null; purpose?: 'feedback' | 'upload' }>()
 const name = ref(props.viewer?.displayName ?? '')
 const email = ref(props.viewer?.email ?? '')
 defineEmits<{ dismiss: []; submit: [identity: { displayName: string; email: string }] }>()
+const nameInput = useTemplateRef<HTMLInputElement>('nameInput')
+// Ionic moves focus to the modal wrapper; the name field is the only useful first stop.
+function focusName() { nameInput.value?.focus() }
 </script>
 
 <template>
-	<IonModal :is-open="open" class="proofing-public-overlay guest-dialog" @did-dismiss="$emit('dismiss')">
+	<IonModal :is-open="open"
+		class="proofing-public-overlay guest-dialog"
+		@did-present="focusName"
+		@did-dismiss="$emit('dismiss')">
 		<IonHeader>
 			<IonToolbar>
-				<IonTitle>{{ t('proofing_gallery', 'Who is giving feedback?') }}</IonTitle>
+				<IonTitle>{{ purpose === 'upload' ? t('proofing_gallery', 'Who is sending photos?') : t('proofing_gallery', 'Who is giving feedback?') }}</IonTitle>
 				<IonButtons slot="end">
 					<IonButton :aria-label="t('proofing_gallery', 'Close')" @click="$emit('dismiss')">
 						<IonIcon slot="icon-only" aria-hidden="true" :icon="closeOutline" />
@@ -26,9 +32,10 @@ defineEmits<{ dismiss: []; submit: [identity: { displayName: string; email: stri
 		</IonHeader>
 		<IonContent>
 			<form class="guest-dialog__form" @submit.prevent="$emit('submit', { displayName: name, email })">
-				<p>{{ t('proofing_gallery', 'Your name keeps comments and selections clear for everyone.') }}</p>
+				<p>{{ purpose === 'upload' ? t('proofing_gallery', 'Your name tells the photographer who sent the photos.') : t('proofing_gallery', 'Your name keeps comments and selections clear for everyone.') }}</p>
 				<div class="guest-dialog__fields">
 					<label for="proofing-gallery-guest-name"><span>{{ t('proofing_gallery', 'Your name') }}</span><input id="proofing-gallery-guest-name"
+						ref="nameInput"
 						v-model="name"
 						name="displayName"
 						autocomplete="name"
