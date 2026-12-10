@@ -312,6 +312,7 @@ onBeforeUnmount(() => {
 			<div class="folder-workspace__actions">
 				<input ref="fileInput"
 					class="visually-hidden"
+					tabindex="-1"
 					type="file"
 					:aria-label="t('proofing_gallery', 'Choose files to upload')"
 					accept="image/*,video/*"
@@ -548,6 +549,7 @@ onBeforeUnmount(() => {
 			</header>
 			<input ref="replacementInput"
 				class="visually-hidden"
+				tabindex="-1"
 				type="file"
 				:aria-label="t('proofing_gallery', 'Choose a new file version')"
 				accept="image/*,video/*"

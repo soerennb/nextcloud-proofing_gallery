@@ -357,6 +357,7 @@ onBeforeUnmount(() => {
 						<div><strong>{{ t('proofing_gallery', 'Studio logo') }}</strong><p>{{ t('proofing_gallery', 'Shown in the header of new client galleries.') }}</p></div>
 						<input ref="logoInput"
 							class="hidden-visually"
+							tabindex="-1"
 							type="file"
 							accept="image/png,image/jpeg,image/webp,image/svg+xml"
 							@change="uploadLogo">
