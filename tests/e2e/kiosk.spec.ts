@@ -88,7 +88,8 @@ test('visible empty gallery updates and preserves the QR-selected photo on deskt
 	try {
 		let page = await context.newPage()
 		await page.goto(connection.galleryUrl)
-		await expect(page.getByText('This gallery is empty')).toBeVisible()
+		await expect(page.getByText('Waiting for the first photos')).toBeVisible()
+		await expect(page.locator('.public-gallery__live')).toBeVisible()
 		await page.screenshot({ path: 'test-results/kiosk-empty-desktop.png', fullPage: true })
 		const photoId = randomUUID()
 		const receipt = (await (await upload(request, connection, photoId)).json()).ocs.data

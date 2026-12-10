@@ -43,7 +43,7 @@ const titleMode = computed(() => galleryTitleMode(props.settings.presentation))
 		<div v-if="(settings.presentation.showMediaCount && total > 0) || settings.presentation.welcomeMessage" class="gallery-opener__meta ion-padding-horizontal">
 			<IonNote v-if="settings.presentation.showMediaCount && total > 0">
 				<span v-if="live" class="gallery-opener__live">{{ t('proofing_gallery', 'Live') }}</span>
-				{{ totalLabel ?? n('proofing_gallery', '%n photo', '%n photos', total) }}
+				<span>{{ totalLabel ?? n('proofing_gallery', '%n photo', '%n photos', total) }}</span>
 			</IonNote>
 			<p v-if="settings.presentation.welcomeMessage">
 				{{ settings.presentation.welcomeMessage }}
