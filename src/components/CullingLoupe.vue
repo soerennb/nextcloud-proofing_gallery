@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { MediaFeedbackCounts } from '../composables/useOwnerMediaFeedback.ts'
 import { n, t } from '@nextcloud/l10n'
 
 import { classifyCullingGesture } from '../domain/cullingGesture.ts'
@@ -9,6 +10,9 @@ import FlagIcon from 'vue-material-design-icons/Flag.vue'
 import FlagRemoveIcon from 'vue-material-design-icons/FlagRemove.vue'
 import PlayIcon from 'vue-material-design-icons/Play.vue'
 import StarIcon from 'vue-material-design-icons/Star.vue'
+import HeartIcon from 'vue-material-design-icons/Heart.vue'
+import CommentIcon from 'vue-material-design-icons/CommentText.vue'
+import CheckIcon from 'vue-material-design-icons/CheckCircle.vue'
 import StarOutlineIcon from 'vue-material-design-icons/StarOutline.vue'
 import ProgressiveImage from './ProgressiveImage.vue'
 
@@ -19,6 +23,7 @@ const props = defineProps<{
 	count: number
 	previewUrl: string
 	colors: Array<{ value: CullColor; label: string }>
+	client?: MediaFeedbackCounts
 }>()
 const emit = defineEmits<{
 	navigate: [delta: number]
@@ -81,6 +86,13 @@ function togglePick(pick: Exclude<CullPick, 'none'>) {
 					<ChevronRightIcon :size="20" />
 				</button>
 			</div>
+			<!-- What the client said about this photo, read-only beside the photographer's own controls. -->
+			<p v-if="client && (client.likes || client.selections || client.comments)" class="culling-client">
+				<strong>{{ t('proofing_gallery', 'Client') }}</strong>
+				<span v-if="client.likes"><HeartIcon :size="14" aria-hidden="true" />{{ n('proofing_gallery', '%n like', '%n likes', client.likes) }}</span>
+				<span v-if="client.selections"><CheckIcon :size="14" aria-hidden="true" />{{ n('proofing_gallery', 'In %n selection', 'In %n selections', client.selections) }}</span>
+				<span v-if="client.comments"><CommentIcon :size="14" aria-hidden="true" />{{ n('proofing_gallery', '%n comment', '%n comments', client.comments) }}</span>
+			</p>
 			<div class="rating-buttons" :aria-label="t('proofing_gallery', 'Set rating')">
 				<button type="button"
 					:class="{ active: state.rating === 0 }"

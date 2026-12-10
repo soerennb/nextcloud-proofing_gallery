@@ -11,6 +11,10 @@ OC.L10N.register("proofing_gallery", {
     "%n album",
     "%n albums"
   ],
+  "_%n client comment_::_%n client comments_": [
+    "%n client comment",
+    "%n client comments"
+  ],
   "_%n client link prepared_::_%n client links prepared_": [
     "%n client link prepared",
     "%n client links prepared"
@@ -178,6 +182,10 @@ OC.L10N.register("proofing_gallery", {
   "_Download %n selected photo_::_Download %n selected photos_": [
     "Download %n selected photo",
     "Download %n selected photos"
+  ],
+  "_In %n selection_::_In %n selections_": [
+    "In %n selection",
+    "In %n selections"
   ],
   "_Liked · %n_::_Liked · %n_": [
     "Liked · %n",
@@ -482,6 +490,8 @@ OC.L10N.register("proofing_gallery", {
   "Choose your photos": "Choose your photos",
   "Choose…": "Choose…",
   "Chosen automatically, including images in subfolders.": "Chosen automatically, including images in subfolders.",
+  "chosen by the client": "chosen by the client",
+  "Chosen or liked": "Chosen or liked",
   "Chosen photos": "Chosen photos",
   "Cinematic": "Cinematic",
   "Clear": "Clear",
@@ -489,6 +499,7 @@ OC.L10N.register("proofing_gallery", {
   "Clear search and filters": "Clear search and filters",
   "Clear selection": "Clear selection",
   "Click the photos you love": "Click the photos you love",
+  "Client": "Client",
   "Client active {time}": "Client active {time}",
   "Client average": "Client average",
   "Client comments": "Client comments",
@@ -552,6 +563,7 @@ OC.L10N.register("proofing_gallery", {
   "Comment added": "Comment added",
   "Comment deleted": "Comment deleted",
   "Comment edited": "Comment edited",
+  "Commented": "Commented",
   "Comments": "Comments",
   "Compact": "Compact",
   "Compare": "Compare",

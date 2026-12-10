@@ -197,6 +197,13 @@ sort order in your Nextcloud account. The virtualized filmstrip remains in the
 workspace viewport and can be placed automatically, on the right, or below;
 the choice follows your Nextcloud account across devices.
 
+Client feedback appears next to your own decisions: a heart on a filmstrip
+photo means a client liked it or put it in a selection, a speech bubble that
+they commented. Beside the focused photo, **Client** lists the likes,
+selections and comments. The **Client** filter under **Tools** narrows the
+whole gallery, not just the loaded photos, to **Chosen or liked** or
+**Commented**.
+
 App culling values remain separate from XMP until you explicitly preview and
 apply an XMP synchronization. Concurrent changes to the source or sidecar stop
 the write and are reported for review.

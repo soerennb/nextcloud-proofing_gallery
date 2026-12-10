@@ -8,6 +8,7 @@ use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use OCA\ProofingGallery\Domain\MediaSort;
 use OCA\ProofingGallery\Dto\MediaIndexQuery;
 use OCP\AppFramework\Db\QBMapper;
+use OCP\DB\QueryBuilder\ICompositeExpression;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
 
@@ -138,6 +139,7 @@ final class MediaIndexMapper extends QBMapper {
 				$qb->andWhere($value === $default ? $qb->expr()->orX($equals, $qb->expr()->isNull('c.' . $column)) : $equals);
 			}
 		}
+		if ($query->culling->client !== null) $qb->andWhere($this->clientFeedbackCondition($qb, $query->galleryId, $query->culling->client));
 		if ($query->culling->fileIds !== null) $qb->andWhere($query->culling->fileIds === [] ? $qb->expr()->eq('m.file_id', $qb->createNamedParameter(-1, IQueryBuilder::PARAM_INT)) : $qb->expr()->in('m.file_id', $qb->createNamedParameter($query->culling->fileIds, IQueryBuilder::PARAM_INT_ARRAY)));
 		if ($query->pathPrefix !== '') {
 			$escaped = $this->db->escapeLikeParameter($query->pathPrefix);
@@ -263,5 +265,29 @@ final class MediaIndexMapper extends QBMapper {
 		} catch (UniqueConstraintViolationException) {
 			$this->upsert($galleryId, $fileId, $parentId, $relativePath, $depth, $generation, $now, $file);
 		}
+	}
+
+	/** Restricts the index to files with client feedback in this gallery; subqueries keep paging and counts exact. */
+	private function clientFeedbackCondition(IQueryBuilder $qb, int $galleryId, string $client): string|ICompositeExpression {
+		$gallery = $qb->createNamedParameter($galleryId, IQueryBuilder::PARAM_INT);
+		$subquery = function (string $table, string $alias, callable $where) use ($qb): string {
+			$sub = $this->db->getQueryBuilder();
+			$sub->select($alias . '.file_id')->from($table, $alias);
+			$where($sub);
+			return $qb->expr()->in('m.file_id', $qb->createFunction($sub->getSQL()));
+		};
+		if ($client === 'commented') {
+			return $subquery('proofing_comments', 'cc', static function (IQueryBuilder $sub) use ($gallery): void {
+				$sub->where($sub->expr()->eq('cc.gallery_id', $gallery))->andWhere($sub->expr()->isNull('cc.deleted_at'));
+			});
+		}
+		$liked = $subquery('proofing_feedback', 'cf', static function (IQueryBuilder $sub) use ($qb, $gallery): void {
+			$sub->where($sub->expr()->eq('cf.gallery_id', $gallery))->andWhere($sub->expr()->eq('cf.kind', $qb->createNamedParameter('like')));
+		});
+		$selected = $this->db->getQueryBuilder();
+		$selected->select('ci.file_id')->from('proofing_selection_items', 'ci')
+			->innerJoin('ci', 'proofing_selections', 'cs', $selected->expr()->eq('cs.id', 'ci.selection_id'))
+			->where($selected->expr()->eq('cs.gallery_id', $gallery));
+		return $qb->expr()->orX($liked, $qb->expr()->in('m.file_id', $qb->createFunction($selected->getSQL())));
 	}
 }

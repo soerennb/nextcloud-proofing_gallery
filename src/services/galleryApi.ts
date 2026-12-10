@@ -307,7 +307,7 @@ export async function revokeLivePushCredential(id: number, credentialId: number)
 	await axios.delete(`${galleriesUrl}/${id}/live-push/${credentialId}`)
 }
 
-export interface CullingFilters { ownerRating?: number; ownerPick?: string; ownerColor?: string; fileIds?: number[] }
+export interface CullingFilters { ownerRating?: number; ownerPick?: string; ownerColor?: string; fileIds?: number[]; clientFeedback?: 'chosen' | 'commented' }
 
 export async function fetchIndexedMedia(id: number, limit = 200, cursor?: string | null, path = '', signal?: AbortSignal, sortBy: 'name' | 'modified' | 'size' | 'capturedAt' = 'name', sortDirection: 'asc' | 'desc' = 'asc', filters: CullingFilters = {}): Promise<IndexedMediaPage> {
 	const { data } = await axios.get<IndexedMediaPage>(`${galleriesUrl}/${id}/indexed-media`, {
