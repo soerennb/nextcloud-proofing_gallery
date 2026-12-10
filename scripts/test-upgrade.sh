@@ -71,6 +71,7 @@ elif [[ -n "${upgrade_from_ref}" ]]; then
 	previous_version="$(git -C "${repo_dir}" show "${upgrade_from_ref}:appinfo/info.xml" \
 		| php -r '$xml=simplexml_load_string(stream_get_contents(STDIN)); echo (string)$xml->version;')"
 else
+	# versionsort.suffix sorts v1.0.0-rc.1 before v1.0.0 instead of after it.
 	while IFS= read -r candidate_ref; do
 		candidate_version="$(git -C "${repo_dir}" show "${candidate_ref}:appinfo/info.xml" \
 			| php -r '$xml=simplexml_load_string(stream_get_contents(STDIN)); echo (string)$xml->version;')"
@@ -79,7 +80,7 @@ else
 			previous_version="${candidate_version}"
 			break
 		fi
-	done < <(git -C "${repo_dir}" tag --merged HEAD --sort=-version:refname --list 'v[0-9]*')
+	done < <(git -C "${repo_dir}" -c versionsort.suffix=- tag --merged HEAD --sort=-version:refname --list 'v[0-9]*')
 fi
 
 if [[ "${UPGRADE_VERIFY_BASELINE_ONLY:-0}" == "1" ]]; then
