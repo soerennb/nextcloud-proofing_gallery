@@ -1,6 +1,6 @@
 import axios from '@nextcloud/axios'
 import { generateOcsUrl } from '@nextcloud/router'
-import type { Gallery, GalleryCursorPage } from '../types.ts'
+import type { Gallery, GalleryCursorPage, GalleryKind } from '../types.ts'
 
 const galleriesUrl = generateOcsUrl('/apps/proofing_gallery/api/v1/galleries')
 const galleriesV2Url = generateOcsUrl('/apps/proofing_gallery/api/v2/galleries')
@@ -13,7 +13,7 @@ export interface GalleryCursorQuery {
 	sourceType?: 'folder' | 'collection'
 	status?: 'draft' | 'published' | 'archived' | 'attention'
 	mode?: 'presentation' | 'collaboration'
-	purpose?: Gallery['purpose']
+	purpose?: GalleryKind
 	ownedOnly?: boolean
 	sort?: 'updated' | 'created' | 'title'
 }

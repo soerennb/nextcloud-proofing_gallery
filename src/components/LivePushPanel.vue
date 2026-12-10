@@ -102,7 +102,7 @@ function formatBytes(bytes: number): string {
 		<NcLoadingIcon v-if="loading" :size="28" />
 		<template v-else-if="overview">
 			<p v-if="!overview.connection.enabled" class="live-push__notice">
-				{{ t('proofing_gallery', 'Ask an administrator to enable the HTTPS upload ingress before creating camera credentials.') }}
+				{{ t('proofing_gallery', 'Ask an administrator to turn on secure camera uploads before creating camera credentials.') }}
 			</p>
 			<template v-else>
 				<div class="live-push__connection">

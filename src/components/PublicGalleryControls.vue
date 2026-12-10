@@ -104,9 +104,9 @@ const menuButtons = computed(() => props.selectedCount > 0
 			{ text: t('proofing_gallery', 'Cancel'), role: 'cancel' },
 		]
 	: [
-			...(props.canSelect ? [{ text: t('proofing_gallery', 'Select'), handler: () => emit('start-selection') }] : []),
+			...(props.canSelect ? [{ text: t('proofing_gallery', 'Select photos'), handler: () => emit('start-selection') }] : []),
 			...(!props.albumRoot ? [{ text: t('proofing_gallery', 'Display'), handler: () => emit('update:panel', 'view') }] : []),
-			...(props.collaboration ? [{ text: t('proofing_gallery', 'Review details'), handler: () => emit('collaboration') }] : []),
+			...(props.collaboration ? [{ text: t('proofing_gallery', 'Your feedback'), handler: () => emit('collaboration') }] : []),
 			...(props.downloadScope === 'all' ? [{ text: t('proofing_gallery', 'Download entire gallery'), icon: downloadOutline, handler: () => emit('download-gallery') }] : []),
 			...(props.downloadScope !== 'none' ? [{ text: props.downloadScope === 'all' ? t('proofing_gallery', 'More download options') : t('proofing_gallery', 'Download'), handler: () => emit('update:panel', 'download') }] : []),
 			{ text: t('proofing_gallery', 'Cancel'), role: 'cancel' },
@@ -297,7 +297,7 @@ function dismissMenu() {
 					<IonIcon slot="start" aria-hidden="true" :icon="imagesOutline" /><IonLabel><strong>{{ t('proofing_gallery', 'Open a photo to download it') }}</strong></IonLabel>
 				</IonItem>
 				<IonItem v-if="canDownloadSelection && selectedCount === 0" button @click="emit('select-downloads')">
-					<IonIcon slot="start" aria-hidden="true" :icon="imagesOutline" /><IonLabel><strong>{{ t('proofing_gallery', 'Choose photos') }}</strong><p>{{ t('proofing_gallery', 'Select photos across pages, then download them together.') }}</p></IonLabel>
+					<IonIcon slot="start" aria-hidden="true" :icon="imagesOutline" /><IonLabel><strong>{{ t('proofing_gallery', 'Choose photos') }}</strong><p>{{ t('proofing_gallery', 'Choose the photos you want and download them together.') }}</p></IonLabel>
 				</IonItem>
 				<IonItem v-if="canDownloadSelection && selectedCount > 0" button @click="emit('download-selection')">
 					<IonIcon slot="start" aria-hidden="true" :icon="downloadOutline" /><IonLabel><strong>{{ n('proofing_gallery', 'Download %n selected photo', 'Download %n selected photos', selectedCount) }}</strong><p>{{ t('proofing_gallery', 'ZIP archive') }}</p></IonLabel>

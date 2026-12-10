@@ -18,6 +18,7 @@ import { bulkGalleryMedia, createGalleryFolder, deleteGalleryMedia, fetchGallery
 import { useOwnerMediaFeedback } from '../composables/useOwnerMediaFeedback.ts'
 import { useOwnerMediaMetadata } from '../composables/useOwnerMediaMetadata.ts'
 import { useOwnerMediaVersions } from '../composables/useOwnerMediaVersions.ts'
+import WorkspaceSkeleton from './WorkspaceSkeleton.vue'
 import { useOwnerUploadQueue } from '../composables/useOwnerUploadQueue.ts'
 import type { Gallery, MediaItem } from '../types.ts'
 import ProgressiveImage from './ProgressiveImage.vue'
@@ -418,7 +419,8 @@ onBeforeUnmount(() => {
 			</div>
 		</div>
 
-		<div v-if="loading" class="workspace-status">
+		<WorkspaceSkeleton v-if="loading && items.length === 0" :aria-label="t('proofing_gallery', 'Loading files…')" />
+		<div v-else-if="loading" class="workspace-status">
 			<NcLoadingIcon :size="28" /> {{ t('proofing_gallery', 'Loading files…') }}
 		</div>
 		<NcEmptyContent v-else-if="items.length === 0" :name="t('proofing_gallery', 'This folder is empty')" :description="t('proofing_gallery', 'Upload images or videos to start the gallery.')">

@@ -40,7 +40,7 @@ describe('attention items', () => {
 
 	it('puts a missing source folder before client work', () => {
 		expect(attentionItems({ ...quiet, openSelections: 1, sourceUnavailable: true }).map(item => item.key)).toEqual(['source', 'selections'])
-		expect(attentionItems(null, true)).toEqual([expect.objectContaining({ key: 'source', workspace: 'overview', tone: 'warning' })])
+		expect(attentionItems(null, true)).toEqual([expect.objectContaining({ key: 'source', workspace: 'photos', tone: 'warning' })])
 		expect(attentionItems(null)).toEqual([])
 	})
 

@@ -39,7 +39,7 @@ for (const { width, layout } of [
 		await page.addStyleTag({ content: `.media-grid .media-tile__open img { filter: brightness(0)${mobile ? '' : ' invert(1)'} !important; }` })
 		await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
 		await page.getByRole('button', { name: 'More options', exact: true }).click()
-		await page.getByRole('button', { name: 'Select', exact: true }).click()
+		await page.locator('ion-action-sheet').getByRole('button', { name: 'Select photos', exact: true }).click()
 
 		const tile = page.locator('.media-tile:not(.media-tile--folder)').first()
 		const select = tile.getByRole('checkbox')
@@ -103,5 +103,42 @@ for (const { width, layout } of [
 		await select.click()
 		await expect(select).toHaveAttribute('aria-checked', 'false')
 		expect((await forcedFrame()).style).toBe('none')
+	})
+}
+
+for (const { width, touch } of [{ width: 1440, touch: false }, { width: 390, touch: true }] as const) {
+	test(`lightbox decision bar chooses photos by ${touch ? 'touch' : 'keyboard'} at ${width}px`, async ({ browser, baseURL }) => {
+		const context = await browser.newContext({ baseURL, viewport: { width, height: 900 }, hasTouch: touch, isMobile: touch })
+		const page = await context.newPage()
+		try {
+			const { token } = JSON.parse(await readFile(path.join(process.cwd(), 'test-results-e2e-state.json'), 'utf8')) as { token: string }
+			await page.goto(`/s/${token}`)
+			await page.locator('.media-tile__open').first().click()
+			const bar = page.getByRole('group', { name: 'Your choice for this photo' })
+			await expect(bar).toBeVisible()
+			const choose = bar.getByRole('button', { name: 'Choose' })
+			await expect(choose).toHaveAttribute('aria-pressed', 'false')
+			if (touch) await choose.tap()
+			else await page.keyboard.press('p')
+			await expect(choose).toHaveAttribute('aria-pressed', 'true')
+			await expect(bar.locator('[aria-live="polite"]')).toHaveText(/In your selection · 1 selected/)
+			await expect(bar).toContainText('1 selected')
+
+			// The bar sits inside the viewport, below the photo, and never widens the page.
+			const box = (await bar.boundingBox())!
+			expect(box.x).toBeGreaterThanOrEqual(0)
+			expect(box.x + box.width).toBeLessThanOrEqual(width)
+			expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+			const photo = page.locator('.pswp__item[aria-hidden="false"] .proofing-zoom-image, .pswp__item[aria-hidden="false"] img').first()
+			if (await photo.count()) expect((await photo.boundingBox())!.y + (await photo.boundingBox())!.height).toBeLessThanOrEqual(box.y + 1)
+
+			if (touch) await choose.tap()
+			else await page.keyboard.press('P')
+			await expect(choose).toHaveAttribute('aria-pressed', 'false')
+			await page.keyboard.press('Escape')
+			await expect(page.getByRole('contentinfo')).toContainText('0 selected')
+		} finally {
+			await context.close()
+		}
 	})
 }

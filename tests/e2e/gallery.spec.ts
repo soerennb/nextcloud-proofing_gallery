@@ -182,6 +182,8 @@ test('owner can move through the focused gallery workspace', async ({ browser, b
 	await readiness.locator('summary').click()
 	await expect(readiness.locator('.readiness-popover__panel')).toBeVisible()
 	await readiness.locator('summary').click()
+	await page.getByRole('navigation', { name: 'Gallery settings' }).getByRole('button', { name: 'Settings', exact: true }).click()
+	await expect(page).toHaveURL(/\/settings$/)
 	const originalTitle = await page.getByLabel('Gallery title').inputValue()
 	await page.getByLabel('Gallery title').fill(`${originalTitle} draft`)
 	await expect(page.locator('.save-indicator[data-state="pending"]')).toBeVisible()
@@ -431,7 +433,7 @@ test('guest completes an accessible proofing flow', async ({ page, baseURL }) =>
 	await page.getByRole('button', { name: 'Close feedback' }).click()
 
 	await lightbox.getByRole('button', { name: /^Feedback(?:, \d+)?$/ }).click()
-	await page.getByRole('tab', { name: 'Pins' }).click()
+	await page.getByRole('tab', { name: 'Point comments' }).click()
 	const addPointComment = page.getByRole('button', { name: 'Add point comment' })
 	await addPointComment.click()
 	await expect(page.getByRole('status')).toContainText('Move the point with the arrow keys')
@@ -440,7 +442,7 @@ test('guest completes an accessible proofing flow', async ({ page, baseURL }) =>
 	await expect(page.getByRole('status')).toHaveCount(0)
 	await expect(pointMarker).toHaveCount(1)
 	await lightbox.getByRole('button', { name: /^Feedback(?:, \d+)?$/ }).click()
-	await page.getByRole('tab', { name: 'Pins' }).click()
+	await page.getByRole('tab', { name: 'Point comments' }).click()
 	await page.getByRole('button', { name: 'Add point comment' }).click()
 	await page.keyboard.press('Enter')
 	await expect(page.getByRole('textbox', { name: 'Point comment' })).toBeFocused()
@@ -824,10 +826,10 @@ test('guest and owner complete a link-scoped review round', async ({ page, reque
 			return { status: response.status, body: await response.json() }
 		}, { token, nonce, fileId: proof!.id })
 		expect(allowedAnnotation).toEqual({ status: 201, body: { id: expect.any(Number) } })
-		await page.getByRole('button', { name: 'Review details' }).click()
-		await expect(page.getByText('Review open')).toBeVisible()
-		await page.getByRole('button', { name: 'Submit review' }).click()
-		await expect(page.getByText('Submitted for approval')).toBeVisible()
+		await page.getByRole('button', { name: 'Your feedback' }).click()
+		await expect(page.getByText('Waiting for your feedback')).toBeVisible()
+		await page.getByRole('button', { name: 'Send feedback' }).click()
+		await expect(page.getByText('Sent to your photographer')).toBeVisible()
 		const locked = await page.evaluate(async ({ token, nonce, fileId }) => fetch(`/apps/proofing_gallery/public/${token}/collaboration/selections`, {
 			method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Proofing-Nonce': nonce! }, body: JSON.stringify({ name: 'Too late', fileIds: [fileId] }),
 		}).then(response => response.status), { token, nonce, fileId: proof!.id })
@@ -862,8 +864,8 @@ test('guest and owner complete a link-scoped review round', async ({ page, reque
 		const approvedOverview = await approved.json() as { items: Array<{ linkId: number; progress: { count: number; status: string } | null }> }
 		expect(approvedOverview.items.find(item => item.linkId === link.id)?.progress).toEqual({ count: 1, status: 'completed' })
 		await page.reload()
-		await page.getByRole('button', { name: 'Review details' }).click()
-		await expect(page.getByText('Approved', { exact: true })).toBeVisible()
+		await page.getByRole('button', { name: 'Your feedback' }).click()
+		await expect(page.getByText('Confirmed by your photographer', { exact: true })).toBeVisible()
 	} finally {
 		await request.delete(`${galleries.replace('?format=json', '')}/${gallery.id}?format=json`, { headers: apiHeaders })
 	}

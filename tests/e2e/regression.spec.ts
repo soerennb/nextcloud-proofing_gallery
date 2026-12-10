@@ -215,7 +215,9 @@ test('archiving suspends native and app access and restore keeps the token', asy
 	expect((await request.delete(`${privacyUrl}/purge/${requestId}?format=json`, { headers: apiHeaders })).status()).toBe(204)
 	const archivedPage = await request.get(`${baseURL}/s/${token}`)
 	expect(archivedPage.status()).toBe(404)
-	expect(await archivedPage.text()).toContain('Gallery unavailable')
+	const archivedHtml = await archivedPage.text()
+	expect(archivedHtml).toContain('This gallery has been archived')
+	expect(archivedHtml).not.toContain('Get your own free account')
 	expect([401, 403, 404, 405]).toContain((await request.fetch(`${baseURL}/public.php/dav/files/${token}/`, {
 		method: 'PROPFIND',
 		headers: publicDavHeaders,
@@ -944,7 +946,7 @@ test('owner presets preserve gallery identity and explicit public language', asy
 
 		await page.goto(`${baseURL}/s/${token}`)
 		await expect(page.locator('html')).toHaveAttribute('lang', 'de')
-		await expect(page.getByText(/^\d+ Foto(?:s)?$/)).toBeVisible()
+		await expect(page.getByText(/^\d+ Fotos?(?: · \d+ Videos?)?$/)).toBeVisible()
 
 		const collection = await request.post(`${galleries}?format=json`, {
 			headers: { ...apiHeaders, 'Content-Type': 'application/json' },

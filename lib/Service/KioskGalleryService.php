@@ -144,6 +144,22 @@ final class KioskGalleryService {
 	}
 
 	/** @return array<string, mixed> */
+	/**
+	 * The connection of an existing photo booth with its live upload status, for the Studio's kiosk area.
+	 * @return array<string, mixed>
+	 */
+	public function show(string $ownerUid, int $galleryId): array {
+		$gallery = $this->links->gallery($ownerUid, $galleryId);
+		// KioskLinkService::gallery() refuses galleries without a kiosk event, so the event exists here.
+		$event = $this->kiosks->forGallery((int)$gallery->getId()) ?? [];
+		return [
+			...$this->connection($ownerUid, (string)$event['event_id'], $gallery),
+			'replayed' => false,
+			'status' => ['state' => (string)$event['state'], ...$this->kiosks->uploadSummary((int)$gallery->getId())],
+		];
+	}
+
+	/** @return array<string, mixed> */
 	private function connection(string $ownerUid, string $eventId, Gallery $gallery): array {
 		$galleryUrl = $this->links->galleryUrl($gallery);
 		return [

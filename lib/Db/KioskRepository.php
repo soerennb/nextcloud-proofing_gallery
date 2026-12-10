@@ -24,6 +24,23 @@ final class KioskRepository {
 		return $this->find('proofing_kiosk_events', ['gallery_id' => $galleryId]);
 	}
 
+	/**
+	 * Photo booth galleries among the given IDs.
+	 * @param list<int> $galleryIds
+	 * @return array<int, true>
+	 */
+	public function photoBoothGalleries(array $galleryIds): array {
+		if ($galleryIds === []) return [];
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('gallery_id')->from('proofing_kiosk_events')
+			->where($qb->expr()->in('gallery_id', $qb->createNamedParameter($galleryIds, IQueryBuilder::PARAM_INT_ARRAY)));
+		$result = $qb->executeQuery();
+		$ids = [];
+		while (($row = $result->fetch()) !== false) $ids[(int)$row['gallery_id']] = true;
+		$result->closeCursor();
+		return $ids;
+	}
+
 	/** @param array<string, mixed> $config */
 	public function reserveEvent(string $ownerUid, string $eventId, string $requestHash, array $config, int $now): void {
 		$this->insert('proofing_kiosk_events', [
@@ -58,6 +75,17 @@ final class KioskRepository {
 
 	public function storedPhoto(int $galleryId, string $photoId, int $fileId, int $now): void {
 		$this->update('proofing_kiosk_photos', ['gallery_id' => $galleryId, 'photo_id' => $photoId], ['file_id' => $fileId, 'stored_at' => $now]);
+	}
+
+	/** @return array{photos: int, lastStoredAt: int|null} */
+	public function uploadSummary(int $galleryId): array {
+		$qb = $this->db->getQueryBuilder();
+		$row = QueryResult::firstRow($qb->select($qb->func()->count('id', 'photos'))->selectAlias($qb->func()->max('stored_at'), 'last_stored_at')
+			->from('proofing_kiosk_photos')
+			->where($qb->expr()->eq('gallery_id', $qb->createNamedParameter($galleryId, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->isNotNull('stored_at'))
+			->executeQuery());
+		return ['photos' => (int)($row['photos'] ?? 0), 'lastStoredAt' => isset($row['last_stored_at']) ? (int)$row['last_stored_at'] : null];
 	}
 
 	public function recentUploads(int $galleryId, int $since): int {

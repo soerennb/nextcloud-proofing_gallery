@@ -28,7 +28,7 @@ final class GalleryReferenceProvider extends ADiscoverableReferenceProvider impl
 	}
 
 	public function getTitle(): string {
-		return $this->l10n->t('Customer galleries');
+		return $this->l10n->t('Client galleries');
 	}
 
 	public function getOrder(): int {

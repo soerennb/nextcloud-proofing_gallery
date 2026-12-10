@@ -582,7 +582,7 @@ onBeforeUnmount(() => { disposed = true; operationRequests.dispose(); clearTimeo
 										:aria-label="t('proofing_gallery', 'Release time')">
 							</fieldset>
 						</div><aside class="release-summary">
-							<strong>{{ n('proofing_gallery', '%n client link ready', '%n client links ready', validRecipients.length) }}</strong><small>{{ t('proofing_gallery', '{count} of {capacity} available links', { count: validRecipients.length, capacity: setup.capacity }) }}</small><div class="readiness-checks">
+							<strong>{{ n('proofing_gallery', '%n client link ready', '%n client links ready', validRecipients.length) }}</strong><small>{{ t('proofing_gallery', 'Room for up to {capacity} links', { capacity: setup.capacity }) }}</small><div class="readiness-checks">
 								<component :is="check.state === 'ready' ? 'div' : 'button'"
 									v-for="check in setup.readiness.checks"
 									:key="check.code"

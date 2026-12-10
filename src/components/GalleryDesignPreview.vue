@@ -28,11 +28,18 @@ const sceneHint = computed(() => ({
 		: t('proofing_gallery', 'Select public image information to make this panel available to guests.'),
 })[scene.value])
 
+// Like the public gallery, "use preview image" falls back to the automatically chosen preview image.
+function withAutomaticCover(settings: GallerySettings): GallerySettings {
+	const summary = props.gallery.mediaSummary
+	if (settings.presentation.coverFileId !== null || !summary.coverFileId || !summary.coverMimeType?.startsWith('image/')) return settings
+	return { ...settings, presentation: { ...settings.presentation, coverFileId: summary.coverFileId } }
+}
+
 function previewState() {
 	return {
 		galleryId: props.gallery.id,
 		title: props.title,
-		settings: props.settings,
+		settings: withAutomaticCover(props.settings),
 		items: props.media,
 		scene: scene.value,
 	}
@@ -118,7 +125,6 @@ watch(() => props.settings.metadata.publicFields.join('|'), (fields, previousFie
 					class="gallery-preview__frame"
 					:title="t('proofing_gallery', 'Live preview')"
 					:src="PREVIEW_FRAME_URL"
-					inert
 					@load="frameLoaded" />
 			</div>
 		</aside>

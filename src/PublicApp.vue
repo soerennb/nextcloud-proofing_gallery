@@ -17,6 +17,11 @@ import { publicGalleryPageQuery } from './services/publicGalleryApi.ts'
 import { usePublicPageSwipe } from './composables/usePublicPageSwipe.ts'
 import { usePublicSelection } from './composables/usePublicSelection.ts'
 import { usePublicSelectionSending } from './composables/usePublicSelectionSending.ts'
+import { usePublicBottomBars } from './composables/usePublicBottomBars.ts'
+import { publicMediaCountLabel } from './domain/publicMediaCount.ts'
+import { publicEmptyState } from './domain/publicEmptyState.ts'
+import { usePublicHero } from './composables/usePublicHero.ts'
+import { usePublicGalleryControls } from './composables/usePublicGalleryControls.ts'
 import { usePublicGalleryNavigation } from './composables/usePublicGalleryNavigation.ts'
 import { usePublicGalleryPage } from './composables/usePublicGalleryPage.ts'
 import { usePublicGalleryScroll } from './composables/usePublicGalleryScroll.ts'
@@ -33,6 +38,7 @@ const PublicStoryGallery = defineAsyncComponent(() => import('./components/Publi
 const PublicGuestDialog = defineAsyncComponent(() => import('./components/PublicGuestDialog.vue'))
 const PublicCollaborationSheet = defineAsyncComponent(() => import('./components/PublicCollaborationSheet.vue'))
 const PublicSelectionBar = defineAsyncComponent(() => import('./components/PublicSelectionBar.vue'))
+const PublicGuestUploadBar = defineAsyncComponent(() => import('./components/PublicGuestUploadBar.vue'))
 const PublicGalleryLoadMore = defineAsyncComponent(() => import('./components/PublicGalleryLoadMore.vue'))
 const PublicEventAlbumGrid = defineAsyncComponent(() => import('./components/PublicEventAlbumGrid.vue')), virtualGridResolved = ref(false)
 const PublicPhotoGrid = defineAsyncComponent(() => import('./components/PublicPhotoGrid.vue').then(module => {
@@ -97,9 +103,10 @@ const gridItems = computed(() => {
 	return mediaItems.value.filter(item => !assigned.has(item.id))
 })
 const mediaItems = computed(() => items.value.filter(item => !item.folder))
-const eventAlbumRoot = computed(() => deliveryMode.value === 'event' && currentPath.value === '' && scope.value?.viewMode === 'folder'), openerTotalLabel = computed(() => eventAlbumRoot.value ? n('proofing_gallery', '%n album', '%n albums', total.value) : undefined)
+const eventAlbumRoot = computed(() => deliveryMode.value === 'event' && currentPath.value === '' && scope.value?.viewMode === 'folder'), openerTotalLabel = computed(() => eventAlbumRoot.value ? n('proofing_gallery', '%n album', '%n albums', total.value) : publicMediaCountLabel(total.value, mediaItems.value))
 const headerHeroUrl = computed(() => settings.value.presentation.heroFileId ? assetUrl('hero') : null)
 const headerLogoUrl = computed(() => galleryHasLogo(settings.value.presentation) ? assetUrl('logo') : null)
+const hero = usePublicHero({ settings, chosenHeroUrl: headerHeroUrl })
 const activeIndex = ref<number | null>(props.staticPreview?.scene && props.staticPreview.scene !== 'gallery' ? 0 : null)
 const activeOpener = ref<HTMLElement | null>(null)
 const renderedMedia = shallowRef<MediaItem[]>([])
@@ -159,7 +166,6 @@ const contentRef = ref<InstanceType<typeof IonContent> | null>(null)
 const scrollElement = ref<HTMLElement | null>(null)
 const pageSwipe = usePublicPageSwipe({ page: currentPage, pageCount, blocked: () => continuousScroll.value || loading.value || activeIndex.value !== null || compareOpen.value || activePanel.value !== null, navigate: page => void navigateToPage(page) })
 const { openSendSelection, lastSentSelection } = usePublicSelectionSending({ preview: isStaticPreview, guest, guestDialogOpen, collaboration, prepareSave, openForm: () => setPanel('selection') })
-const selectionBar = computed(() => ({ selecting: selectionMode.value, selectedCount: selectedIds.value.length, canSave: settings.value.mode === 'collaboration' && settings.value.review?.selections !== false, canDownload: ['selection', 'all'].includes(downloadScope.value), saving: savingSelection.value, review: review.value, sent: lastSentSelection.value }))
 const { append, prepend, hasMore, hasPrevious, appending, appendError, prependError, mediaOffset, mediaTotal } = pageState
 const { continuation, continueVisible, rememberPosition, onContentScroll, restoreBatches, restoring } = usePublicGalleryScroll({
 	token: props.gallery.token, preview: isStaticPreview, enabled: continuousScroll, pageState,
@@ -179,32 +185,15 @@ const lightboxPaging = computed(() => {
 	}
 })
 const downloadScope = computed(() => settings.value.delivery.downloadScope)
+const { selectionBar, lightboxSelection, guestUploadBar, guestDialogPurpose, identifyForUpload } = usePublicBottomBars({
+	preview: isStaticPreview, token: props.gallery.token, settings, downloadScope, selectionMode, selectedIds, savingSelection, review, lastSentSelection, guest, nonce, guestDialogOpen, request: requestAsGuest,
+	hidden: computed(() => activeIndex.value !== null || compareOpen.value || eventAlbumRoot.value),
+})
 // An event's main link only lists shared albums; an empty one means guests need their personal link.
 const galleryEmpty = computed(() => total.value === 0 && currentPath.value === '' && search.value.trim() === '')
-const deliveredPersonally = computed(() => galleryEmpty.value && deliveryMode.value === 'event')
-function galleryControlProps() {
-	return {
-		total: total.value,
-		page: currentPage.value,
-		pageCount: visiblePageCount.value,
-		mobile: mobileViewport.value,
-		panel: activePanel.value,
-		collection: scope.value?.viewMode === 'collection',
-		sortOverride: sortOverride.value,
-		canFolderGroup: scope.value?.viewMode === 'recursive',
-		hasStory: !!settings.value.presentation.story.sections.length,
-		downloadScope: galleryEmpty.value ? 'none' : downloadScope.value,
-		selectedCount: selectedIds.value.length,
-		contactSheet: settings.value.delivery?.contactSheet !== false,
-		canSelect: !eventAlbumRoot.value && (['selection', 'all'].includes(settings.value.delivery.downloadScope) || (settings.value.mode === 'collaboration' && settings.value.review?.selections !== false)),
-		canCompare: settings.value.mode === 'collaboration' && selectedIds.value.length >= 2,
-		canSaveSelection: settings.value.mode === 'collaboration' && settings.value.review?.selections !== false,
-		savingSelection: savingSelection.value,
-		theme: effectiveTheme.value,
-		collaboration: settings.value.mode === 'collaboration',
-		albumRoot: eventAlbumRoot.value,
-	}
-}
+const liveUpdates = computed(() => !!props.gallery.initialPage?.gallery.liveUpdates)
+const emptyState = computed(() => publicEmptyState({ event: deliveryMode.value === 'event', eventDelivery: props.gallery.initialPage?.gallery.eventDelivery, live: liveUpdates.value }))
+const galleryControls = usePublicGalleryControls({ total, currentPage, visiblePageCount, mobileViewport, activePanel, scope, sortOverride, settings, galleryEmpty, downloadScope, selectedIds, savingSelection, effectiveTheme, eventAlbumRoot })
 const { tileGap, tileMinWidth, targetRowHeight, gridPlaceholderStyle } = usePublicGridGeometry({ settings, mobile: mobileViewport, width: viewportWidth, items: gridItems, layout: gridLayout, resolved: virtualGridResolved, ratio: itemRatio })
 const leadPhotoId = computed(() => mediaItems.value[0]?.id)
 
@@ -389,13 +378,6 @@ async function downloadEntireGallery() {
 	}
 }
 
-function selectionExportUrl(selectionId: string, format: 'csv' | 'plain' | 'search', fields: string[] = []): string {
-	const url = new URL(publicEndpoint(`collaboration/selections/${selectionId}/export`), window.location.origin)
-	url.searchParams.set('format', format)
-	if (fields.length) url.searchParams.set('fields', fields.join(','))
-	return url.toString()
-}
-
 function openItem(item: MediaItem, event?: MouseEvent) {
 	activePanel.value = null
 	if (selectionMode.value && !item.folder) {
@@ -448,7 +430,7 @@ function closeLightbox() {
 			<PublicGalleryHeader v-if="activeIndex === null && !compareOpen"
 				v-model:search="search"
 				v-model:appearance="appearancePreference"
-				:class="`logo-${settings.presentation.logoBackground}`"
+				v-bind="hero.headerBindings(searchOpen || selectionMode)"
 				:title="title"
 				:title-mode="galleryTitleMode(settings.presentation)"
 				:studio-name="settings.presentation.instanceStudioName"
@@ -459,7 +441,8 @@ function closeLightbox() {
 				:selection-mode="selectionMode"
 				:selected-count="selectedIds.length"
 				:can-download="downloadScope !== 'none' && !galleryEmpty"
-				:can-share="!deliveredPersonally"
+				:can-share="!galleryEmpty"
+				:can-search="!galleryEmpty"
 				:can-compare="settings.mode === 'collaboration' && selectedIds.length >= 2"
 				:collaboration="settings.mode === 'collaboration'"
 				:configured-theme="settings.presentation.theme"
@@ -475,7 +458,10 @@ function closeLightbox() {
 				@navigate="navigateToPage"
 				@collaboration="collaborationSheetOpen = true"
 				@cancel-selection="finishSelectionMode" />
-			<IonContent ref="contentRef" :scroll-events="true" @ion-scroll="onContentScroll">
+			<IonContent ref="contentRef"
+				:fullscreen="hero.overlay.value"
+				:scroll-events="true"
+				@ion-scroll="onContentScroll($event); hero.trackScroll($event)">
 				<div
 					class="public-gallery"
 					:class="[
@@ -491,8 +477,10 @@ function closeLightbox() {
 						:title="title"
 						:total="total"
 						:total-label="openerTotalLabel"
+						:live="liveUpdates"
 						:settings="settings"
-						:hero-url="headerHeroUrl" />
+						v-bind="hero.openerBindings.value"
+						@continue="scrollToGrid()" />
 					<PublicKioskPhotoNotice :endpoint="publicEndpoint" :enabled="!isStaticPreview" />
 					<div v-if="continueVisible" class="continuation-banner" role="status">
 						<span>{{ t('proofing_gallery', 'Continue where you left off?') }}</span>
@@ -525,7 +513,7 @@ function closeLightbox() {
 							v-model:selection-message="selectionMessage"
 							v-model:download-preset="downloadPreset"
 							v-model:download-watermark="downloadWatermark"
-							v-bind="galleryControlProps()"
+							v-bind="galleryControls"
 							:hide-chrome="activeIndex !== null || compareOpen"
 							@apply="applyView"
 							@sort-change="changeSort"
@@ -573,8 +561,9 @@ function closeLightbox() {
 						</div>
 
 						<div v-else-if="items.length === 0" class="public-gallery__message">
-							<h2>{{ deliveredPersonally ? t('proofing_gallery', 'Your photos come with a personal link') : t('proofing_gallery', 'This gallery is empty') }}</h2>
-							<p>{{ deliveredPersonally ? t('proofing_gallery', 'Open the personal link you received to see your photos.') : props.gallery.initialPage?.gallery.liveUpdates ? t('proofing_gallery', 'New photographs will appear here automatically.') : t('proofing_gallery', 'No photos have been added yet.') }}</p>
+							<span v-if="liveUpdates" class="public-gallery__live">{{ t('proofing_gallery', 'Live') }}</span>
+							<h2>{{ emptyState.title }}</h2>
+							<p>{{ emptyState.text }}</p>
 						</div>
 
 						<PublicEventAlbumGrid v-else-if="eventAlbumRoot"
@@ -649,6 +638,7 @@ function closeLightbox() {
 						@error="collaborationError = $event" />
 
 					<PublicGuestDialog :open="guestDialogOpen"
+						:purpose="guestDialogPurpose"
 						:joining="joining"
 						:viewer="gallery.viewer"
 						@dismiss="cancelPendingMutation"
@@ -667,8 +657,10 @@ function closeLightbox() {
 						:preview-url="previewUrl"
 						:stream-url="streamUrl"
 						:download-url="downloadUrl"
-						:selection-export-url="selectionExportUrl"
 						:preview-scene="staticPreview?.scene"
+						:page-overlay-open="guestDialogOpen"
+						:selection="lightboxSelection"
+						@toggle-select="item => { if (!selectionMode) startSelectionMode(); toggleSelection(item) }"
 						@active-change="onLightboxActive"
 						@close="closeLightbox" />
 					<PublicCompareLightTable v-if="settings.mode === 'collaboration' && compareOpen"
@@ -691,6 +683,10 @@ function closeLightbox() {
 				@start="startSelectionMode"
 				@save="openSendSelection"
 				@download="startDownload(selectionUrl('download/selection'))" />
+			<PublicGuestUploadBar v-if="guestUploadBar"
+				v-bind="guestUploadBar"
+				@identify="identifyForUpload"
+				@error="collaborationError = $event" />
 		</IonPage>
 	</IonApp>
 </template>

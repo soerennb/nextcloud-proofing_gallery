@@ -20,8 +20,9 @@ import { requestLifetime } from './services/requestLifetime.ts'
 import type { AttentionItem } from './domain/galleryPhase.ts'
 import { toGalleryListItem } from './domain/galleryListItem.ts'
 import { galleryTaskFromHash, galleryWorkspacePath, normalizeGalleryWorkspace } from './domain/gallerySettingsOptions.ts'
+import { galleryKindLabels } from './domain/galleryKind.ts'
 import { archiveGallery, fetchGallery, fetchGalleryPage, restoreGallery } from './services/galleryOverviewApi.ts'
-import type { Gallery, GalleryListItem } from './types.ts'
+import type { Gallery, GalleryKind, GalleryListItem } from './types.ts'
 
 const OwnerSortControl = defineAsyncComponent(() => import('./components/OwnerSortControl.vue'))
 const CreateGalleryModal = defineAsyncComponent(() => import('./components/CreateGalleryModal.vue'))
@@ -40,7 +41,7 @@ const nextCursor = ref<string | null>(null)
 const archived = ref(false)
 const helpOpen = ref(window.location.hash === '#help')
 const search = ref('')
-const modeFilter = ref<'all' | 'presentation' | 'collaboration'>('all')
+const kindFilter = ref<'all' | GalleryKind>('all')
 const sourceFilter = ref<'all' | 'folder' | 'collection'>('all')
 const statusFilter = ref<'all' | 'draft' | 'published' | 'attention'>(window.location.hash === '#attention' ? 'attention' : 'all')
 const attentionTotal = ref(0)
@@ -62,7 +63,7 @@ let pendingRoute: string | null = null
 let searchTimer: ReturnType<typeof setTimeout> | undefined
 
 const visibleGalleries = computed(() => galleries.value)
-const activeFilterCount = computed(() => Number(modeFilter.value !== 'all')
+const activeFilterCount = computed(() => Number(kindFilter.value !== 'all')
 	+ Number(sourceFilter.value !== 'all')
 	+ Number(!archived.value && statusFilter.value !== 'all'))
 useGalleryMediaCounts(galleries, computed(() => !selectedGallery.value && !helpOpen.value && !loading.value))
@@ -70,7 +71,7 @@ useGalleryMediaCounts(galleries, computed(() => !selectedGallery.value && !helpO
 watch(dashboardView, value => localStorage.setItem('proofing-gallery-dashboard-view', value))
 
 function resetFilters() {
-	modeFilter.value = 'all'
+	kindFilter.value = 'all'
 	sourceFilter.value = 'all'
 	statusFilter.value = 'all'
 	mobileFiltersOpen.value = false
@@ -108,7 +109,7 @@ async function load(reset = true) {
 			archived: archived.value,
 			search: search.value,
 			cursor: reset ? null : nextCursor.value,
-			mode: modeFilter.value === 'all' ? undefined : modeFilter.value,
+			purpose: kindFilter.value === 'all' ? undefined : kindFilter.value,
 			sourceType: sourceFilter.value === 'all' ? undefined : sourceFilter.value,
 			status: archived.value || statusFilter.value === 'all' ? undefined : statusFilter.value,
 			sort: gallerySort.value,
@@ -362,7 +363,7 @@ watch(search, () => {
 	clearTimeout(searchTimer)
 	searchTimer = setTimeout(load, 250)
 })
-watch([modeFilter, sourceFilter, statusFilter, gallerySort], () => load())
+watch([kindFilter, sourceFilter, statusFilter, gallerySort], () => load())
 watch(statusFilter, status => { if (status !== 'attention' && window.location.hash === '#attention') history.replaceState(null, '', window.location.pathname + window.location.search) })
 onMounted(() => {
 	load()
@@ -499,11 +500,12 @@ function onMobileViewportChange(event: MediaQueryListEvent) {
 						:aria-hidden="mobileViewport && !mobileFiltersOpen ? 'true' : undefined"
 						:inert="mobileViewport && !mobileFiltersOpen">
 						<label>
-							<span>{{ t('proofing_gallery', 'Mode') }}</span>
-							<select v-model="modeFilter">
+							<span>{{ t('proofing_gallery', 'Purpose') }}</span>
+							<select v-model="kindFilter">
 								<option value="all">{{ t('proofing_gallery', 'All') }}</option>
-								<option value="presentation">{{ t('proofing_gallery', 'Presentation') }}</option>
-								<option value="collaboration">{{ t('proofing_gallery', 'Proofing') }}</option>
+								<option v-for="(label, kind) in galleryKindLabels" :key="kind" :value="kind">
+									{{ label }}
+								</option>
 							</select>
 						</label>
 						<label>

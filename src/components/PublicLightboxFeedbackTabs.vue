@@ -26,7 +26,11 @@ const selectedTab = defineModel<'comments' | 'pins'>({ required: true })
 </script>
 
 <template>
-	<nav class="feedback-tabs" role="tablist" :aria-label="t('proofing_gallery', 'Feedback')">
+	<!-- One tab is no choice: without pins the comments show directly. -->
+	<nav v-if="canAnnotate"
+		class="feedback-tabs"
+		role="tablist"
+		:aria-label="t('proofing_gallery', 'Feedback')">
 		<button type="button"
 			role="tab"
 			:aria-selected="selectedTab === 'comments'"
@@ -34,16 +38,15 @@ const selectedTab = defineModel<'comments' | 'pins'>({ required: true })
 			@click="selectedTab = 'comments'">
 			{{ t('proofing_gallery', 'General comments') }}
 		</button>
-		<button v-if="canAnnotate"
-			type="button"
+		<button type="button"
 			role="tab"
 			:aria-selected="selectedTab === 'pins'"
 			:class="{ 'feedback-tabs__tab--active': selectedTab === 'pins' }"
 			@click="selectedTab = 'pins'">
-			{{ t('proofing_gallery', 'Pins') }}
+			{{ t('proofing_gallery', 'Point comments') }}
 		</button>
 	</nav>
-	<slot v-if="selectedTab === 'comments'" name="comments" />
+	<slot v-if="selectedTab === 'comments' || !canAnnotate" name="comments" />
 	<div v-else-if="canAnnotate" class="pin-feedback">
 		<button type="button" class="pin-feedback__add" @click="emit('start-annotation')">
 			{{ t('proofing_gallery', 'Add point comment') }}

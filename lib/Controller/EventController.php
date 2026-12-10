@@ -229,6 +229,7 @@ final class EventController extends Controller {
 		catch (\OCA\ProofingGallery\Exception\PublicShareMissingException $exception) { return new DataResponse(['code' => 'public_share_missing', 'message' => $exception->getMessage()], Http::STATUS_CONFLICT); }
 		catch (GalleryConflictException $exception) { return new DataResponse(['code' => 'revision_conflict', 'message' => $exception->getMessage()], Http::STATUS_CONFLICT); }
 		catch (DoesNotExistException|AuthorizationException) { return new DataResponse(['message' => 'Gallery not found'], Http::STATUS_NOT_FOUND); }
+		catch (\OCA\ProofingGallery\Exception\FolderAccessException) { return new DataResponse(['code' => 'source_missing', 'message' => 'The gallery source folder is missing'], Http::STATUS_CONFLICT); }
 		catch (PolicyViolationException $exception) { return new DataResponse(['code' => $exception->policyCode, 'message' => $exception->getMessage()], Http::STATUS_FORBIDDEN); }
 		catch (\OCP\HintException|\OCP\Share\Exceptions\GenericShareException $exception) {
 			return new DataResponse(['message' => $exception->getMessage()], Http::STATUS_UNPROCESSABLE_ENTITY);

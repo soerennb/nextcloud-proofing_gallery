@@ -9,6 +9,7 @@ export function toGalleryListItem(gallery: Gallery): GalleryListItem {
 		sourceType: gallery.sourceType,
 		deliveryMode: gallery.deliveryMode,
 		purpose: gallery.purpose,
+		photoBooth: gallery.photoBooth ?? false,
 		workflowState: gallery.workflowState,
 		createdAt: gallery.createdAt,
 		updatedAt: gallery.updatedAt,

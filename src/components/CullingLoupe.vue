@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { t } from '@nextcloud/l10n'
+import { n, t } from '@nextcloud/l10n'
 
 import { classifyCullingGesture } from '../domain/cullingGesture.ts'
 import type { CullColor, CullPick, IndexedMediaItem, MediaCull } from '../types.ts'
@@ -65,7 +65,7 @@ function togglePick(pick: Exclude<CullPick, 'none'>) {
 			<span v-if="state.pick !== 'none'" class="decision-badge" :class="`decision-badge--${state.pick}`"><FlagIcon :size="11" />{{ state.pick === 'pick' ? 'PICK' : 'REJECT' }}</span>
 		</div>
 		<aside class="culling-loupe__controls" :aria-label="t('proofing_gallery', 'Photo controls')">
-			<div><strong>{{ item.name }}</strong><small>{{ item.relativePath }}</small></div>
+			<div><strong>{{ item.name }}</strong><small v-if="item.relativePath && item.relativePath !== item.name">{{ item.relativePath }}</small></div>
 			<div class="culling-navigation" :aria-label="t('proofing_gallery', 'Photo navigation')">
 				<button type="button"
 					:disabled="index <= 0"
@@ -84,7 +84,7 @@ function togglePick(pick: Exclude<CullPick, 'none'>) {
 			<div class="rating-buttons" :aria-label="t('proofing_gallery', 'Set rating')">
 				<button type="button"
 					:class="{ active: state.rating === 0 }"
-					:aria-label="t('proofing_gallery', '{rating} stars', { rating: 0 })"
+					:aria-label="t('proofing_gallery', 'No rating')"
 					@click="emit('mutate', { rating: 0 })">
 					–
 				</button>
@@ -93,7 +93,7 @@ function togglePick(pick: Exclude<CullPick, 'none'>) {
 					type="button"
 					:class="{ active: state.rating >= rating }"
 					:aria-pressed="state.rating === rating"
-					:aria-label="t('proofing_gallery', '{rating} stars', { rating })"
+					:aria-label="n('proofing_gallery', '%n star', '%n stars', rating)"
 					@click="emit('mutate', { rating })">
 					<StarIcon v-if="state.rating >= rating" class="rating-star--filled" :size="20" />
 					<StarOutlineIcon v-else :size="20" />

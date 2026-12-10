@@ -71,7 +71,7 @@ class ProofingGallerySidebar extends HTMLElement {
 			if (request !== this.request) return
 			this.replaceChildren(this.content(resolution, fileId))
 		} catch {
-			if (request === this.request) this.replaceChildren(this.status(t('proofing_gallery', 'Customer galleries could not be loaded.')))
+			if (request === this.request) this.replaceChildren(this.status(t('proofing_gallery', 'Client galleries could not be loaded.')))
 		}
 	}
 
@@ -89,7 +89,7 @@ class ProofingGallerySidebar extends HTMLElement {
 		intro.className = 'proofing-files-intro'
 		intro.textContent = resolution.items.length === 0
 			? t('proofing_gallery', 'Turn this folder into a focused space for client selection and delivery.')
-			: t('proofing_gallery', 'Customer galleries using this folder')
+			: t('proofing_gallery', 'Client galleries using this folder')
 		root.append(intro)
 		for (const gallery of resolution.items) {
 			const link = document.createElement('a')
@@ -125,7 +125,7 @@ class ProofingGallerySidebar extends HTMLElement {
 
 registerSidebarTab({
 	id: 'proofing-gallery',
-	displayName: t('proofing_gallery', 'Customer galleries'),
+	displayName: t('proofing_gallery', 'Client galleries'),
 	iconSvgInline: galleryIcon,
 	order: 35,
 	tagName: 'proofing-gallery-files-sidebar',

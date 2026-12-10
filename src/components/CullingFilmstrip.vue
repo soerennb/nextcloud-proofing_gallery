@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { t } from '@nextcloud/l10n'
+import { n, t } from '@nextcloud/l10n'
 import { useVirtualizer } from '@tanstack/vue-virtual'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 
@@ -51,7 +51,7 @@ function focusLabel(item: IndexedMediaItem): string {
 	const state = stateFor(item.id)
 	const rating = state?.rating
 	const label = rating
-		? t('proofing_gallery', 'Focus {name}, {rating} stars', { name: item.name, rating })
+		? t('proofing_gallery', 'Focus {name}, {rating}', { name: item.name, rating: n('proofing_gallery', '%n star', '%n stars', rating) })
 		: t('proofing_gallery', 'Focus {name}', { name: item.name })
 	if (state?.pick === 'pick') return t('proofing_gallery', '{label}, picked', { label })
 	if (state?.pick === 'reject') return t('proofing_gallery', '{label}, rejected', { label })

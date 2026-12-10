@@ -36,6 +36,9 @@ defineProps<{
 	selectedCount: number
 	canDownload: boolean
 	canShare?: boolean
+	canSearch?: boolean
+	/** After scrolling past a cinematic cover, the header carries the gallery title. */
+	condensedTitle?: boolean
 	canCompare: boolean
 	collaboration: boolean
 	configuredTheme: 'auto' | 'light' | 'dark'
@@ -99,14 +102,15 @@ const emit = defineEmits<{
 					class="gallery-app-header__brand">
 					<img :src="logoUrl" :alt="t('proofing_gallery', 'Gallery logo')">
 				</IonButtons>
-				<IonTitle v-if="titleMode === 'compact' || studioName" class="gallery-app-header__identity">
+				<IonTitle v-if="titleMode === 'compact' || studioName || condensedTitle" class="gallery-app-header__identity">
 					<span v-if="studioName" class="gallery-app-header__studio">{{ studioName }}</span>
 					<h1 v-if="titleMode === 'compact'" class="gallery-app-header__title">
 						{{ title }}
 					</h1>
+					<span v-else-if="condensedTitle" class="gallery-app-header__title">{{ title }}</span>
 				</IonTitle>
 				<IonButtons slot="end">
-					<IonButton :aria-label="searchTarget === 'albums' ? t('proofing_gallery', 'Search albums') : t('proofing_gallery', 'Search photos')" @click="emit('toggle-search')">
+					<IonButton v-if="canSearch !== false" :aria-label="searchTarget === 'albums' ? t('proofing_gallery', 'Search albums') : t('proofing_gallery', 'Search photos')" @click="emit('toggle-search')">
 						<IonIcon slot="icon-only" aria-hidden="true" :icon="searchOutline" />
 					</IonButton>
 					<IonButton v-if="canDownload"
@@ -121,7 +125,7 @@ const emit = defineEmits<{
 					<PublicAppearanceMenu v-model="appearance" :configured-theme="configuredTheme" :effective-theme="effectiveTheme" />
 					<IonButton v-if="collaboration"
 						class="gallery-app-header__secondary-action"
-						:aria-label="t('proofing_gallery', 'Review details')"
+						:aria-label="t('proofing_gallery', 'Your feedback')"
 						@click="emit('collaboration')">
 						<IonIcon slot="icon-only" aria-hidden="true" :icon="chatbubblesOutline" />
 					</IonButton>

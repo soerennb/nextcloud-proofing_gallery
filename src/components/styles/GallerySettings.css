@@ -113,7 +113,6 @@
 .project-meta { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
 
 .project-status,
-.purpose-name { padding: 4px 8px; border-radius: 6px; background: var(--studio-surface-raised, var(--color-background-hover)); color: var(--studio-muted, var(--color-text-maxcontrast)); font-size: 11px; font-weight: 700; letter-spacing: .025em; }
 
 .project-status { color: var(--color-main-text); }
 
@@ -373,7 +372,12 @@
 	grid-template-columns: minmax(300px, 440px) minmax(0, 1fr);
 	align-items: start;
 	gap: 24px;
+	/* The settings column takes over the page's bottom space, so the grid row (and with it the sticky
+	   preview's range) reaches the very end of the page and the preview never shifts at the end. */
+	margin-bottom: -100px;
 }
+
+.design-layout > .design-fields { margin-bottom: 100px; }
 
 .design-fields {
 	max-width: none;

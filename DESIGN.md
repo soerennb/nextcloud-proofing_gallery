@@ -1,0 +1,148 @@
+---
+name: Proofing Gallery
+description: Editorial client galleries and a photographer's Studio inside Nextcloud
+colors:
+  studio-canvas: "#f4f5f5"
+  studio-surface: "#ffffff"
+  studio-surface-raised: "#eef0f0"
+  studio-surface-high: "#e3e7e7"
+  studio-ink: "#101519"
+  studio-muted: "#586970"
+  studio-accent: "#086f80"
+  studio-accent-soft: "#d5f0f3"
+  studio-success: "#11764e"
+  studio-warning: "#a86800"
+  studio-danger: "#bd3038"
+  studio-dark-canvas: "#101519"
+  studio-dark-surface: "#19242b"
+  studio-dark-ink: "#f4f5f5"
+  studio-dark-muted: "#9aabb2"
+  studio-dark-accent: "#48c5d6"
+  gallery-bg: "#f2f2f7"
+  gallery-surface: "#ffffff"
+  gallery-text: "#1c1c1e"
+  gallery-muted: "#636366"
+  gallery-dark-bg: "#000000"
+  gallery-dark-surface: "#1c1c1e"
+  gallery-dark-text: "#ffffff"
+  gallery-dark-muted: "#aeaeb2"
+  live-signal: "#d93025"
+typography:
+  studio-page:
+    fontFamily: "Manrope Variable, system-ui, sans-serif"
+    fontSize: "28px"
+    fontWeight: 700
+    lineHeight: 1.2
+  studio-section:
+    fontFamily: "Manrope Variable, system-ui, sans-serif"
+    fontSize: "20px"
+    fontWeight: 650
+    lineHeight: 1.3
+  studio-subsection:
+    fontFamily: "Manrope Variable, system-ui, sans-serif"
+    fontSize: "16px"
+    fontWeight: 650
+    lineHeight: 1.35
+  studio-wordmark:
+    fontFamily: "Newsreader Variable, Georgia, serif"
+  gallery-ui:
+    fontFamily: "Geist Variable, sans-serif"
+  gallery-editorial:
+    fontFamily: "Newsreader Variable, Georgia, serif"
+    fontSize: "clamp(32px, 5vw, 74px)"
+    fontWeight: 400
+    lineHeight: 0.96
+    letterSpacing: "-0.035em"
+rounded:
+  studio: "12px"
+  pill: "999px"
+components:
+  studio-button-primary:
+    backgroundColor: "{colors.studio-accent}"
+    textColor: "{colors.studio-surface}"
+    rounded: "{rounded.studio}"
+  studio-card:
+    backgroundColor: "{colors.studio-surface}"
+    textColor: "{colors.studio-ink}"
+    rounded: "{rounded.studio}"
+  gallery-live-badge:
+    textColor: "{colors.gallery-text}"
+    rounded: "{rounded.pill}"
+    padding: "3px 10px"
+---
+
+# Design System: Proofing Gallery
+
+## Overview
+
+Two worlds share one product. The **public gallery** is the photographer's portfolio handed to a client: an editorial, printed-wedding-album feel where photographs lead and the interface recedes. The **Studio** is the photographer's own workbench: a calm teal-and-ink tool with dense information and keyboard-first operation, carried consistently into Admin and Personal settings.
+
+Current state (2026-12): the Studio tokens below are implemented in `src/styles/studio.css`. The public gallery still uses an iOS-like Ionic palette (`src/styles/PublicApp.css`, `src/public-shell.css`) with Geist for interface text and Newsreader for editorial titles and story copy. The editorial renewal of the public gallery (pg-cgav.8) and the Studio visual system (pg-cgav.17) will replace or extend these values; update this file when they land.
+
+**The Two Worlds Rule.** Studio tokens (`--studio-*`) never appear on public pages, and gallery tokens (`--gallery-*`) never appear in the Studio, except inside the design preview frame, which renders the real public gallery.
+
+## Colors
+
+### Primary
+
+- **Studio accent** (teal, see `studio-accent`; `studio-dark-accent` in dark mode): primary actions, active navigation, focus. Soft accent fills selected rows and chips.
+- **Gallery accent**: chosen per gallery by the photographer (`--gallery-accent`); readable variants are mixed toward black or white (`--gallery-accent-on-light`, `--gallery-accent-on-dark`) so text on the gallery background keeps 4.5:1.
+
+### Neutral
+
+- Studio: cool off-white canvas with white surfaces and two raised steps; ink near-black; muted blue-grey for secondary text.
+- Gallery: light theme on a pale grey page with white surfaces; dark theme on pure black, which suits photographs. Muted text uses `gallery-muted` / `gallery-dark-muted`; never fall back to lower-contrast greys.
+
+### Named Rules
+
+**The Status Colours Rule.** Success, warning and danger are reserved for state (published, attention, blocked or removed); never decorate with them.
+
+**The Live Signal Rule.** `live-signal` red appears only as the pulsing dot that marks a photo booth gallery receiving new photos.
+
+## Typography
+
+- **Studio:** Manrope for all interface text, in three heading steps (page, section, subsection). Newsreader appears only in the wordmark.
+- **Gallery:** Geist for interface text; Newsreader for the editorial title style and story copy. The opener title offers modern (Geist) and editorial (Newsreader) styles.
+
+**The Balanced Headline Rule.** Headlines and empty-state titles use `text-wrap: balance`; short explanatory paragraphs use `text-wrap: pretty` and stay within about 46 characters per line in empty states.
+
+## Layout
+
+- Public gallery: justified photo rows below an opener (title, optional hero, count, welcome text); bottom bars for selection and guest uploads; lightbox with filmstrip. Must work at 390 px without horizontal overflow, with rows continuing below the hero.
+- Studio: gallery list (rows or grid) and per-gallery workspaces with a workspace switcher; long-loading workspaces show a skeleton after 120 ms.
+
+## Elevation & Depth
+
+Studio uses one soft card shadow (`--studio-shadow`) and a hairline control shadow; borders carry most structure. The public gallery is flat; overlays (sheets, dialogs) rely on Ionic backdrops, and only one overlay is open at a time.
+
+## Shapes
+
+Studio corners are gently rounded (`rounded.studio`). Counters, live badges and primary guest actions use full pills (`rounded.pill`). Gallery tile radius, gap and size are per-gallery design settings.
+
+## Components
+
+### Buttons
+
+Studio primary buttons fill with the accent; secondary buttons are outlined with `--studio-line-strong`. In the public gallery the main guest action (for example "Send photos") is an accent pill in the bottom bar.
+
+### Chips
+
+Studio status chips pair a status colour with a text label; lists show one attention chip plus "+n more".
+
+### Navigation
+
+Studio workspaces are reached by a switcher; on mobile it aligns flush with the content. Public pages use a minimal top bar: search, download, share, appearance and more, each shown only when it applies (for example no search or share on an empty gallery).
+
+## Do's and Don'ts
+
+### Do:
+
+- Let photographs fill the first viewport of the public gallery.
+- Explain every empty, scheduled or finished state in customer words.
+- Check light and dark themes, desktop and 390 px, after each visual change.
+
+### Don't:
+
+- Don't show photographer tools (review states, CSV, cull labels) to clients unless the gallery asks for proofing.
+- Don't stack dialogs; close the topmost layer first.
+- Don't introduce new greys or accents outside these tokens.

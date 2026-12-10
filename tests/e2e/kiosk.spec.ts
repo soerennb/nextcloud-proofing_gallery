@@ -88,7 +88,8 @@ test('visible empty gallery updates and preserves the QR-selected photo on deskt
 	try {
 		let page = await context.newPage()
 		await page.goto(connection.galleryUrl)
-		await expect(page.getByText('This gallery is empty')).toBeVisible()
+		await expect(page.getByText('Waiting for the first photos')).toBeVisible()
+		await expect(page.locator('.public-gallery__live')).toBeVisible()
 		await page.screenshot({ path: 'test-results/kiosk-empty-desktop.png', fullPage: true })
 		const photoId = randomUUID()
 		const receipt = (await (await upload(request, connection, photoId)).json()).ocs.data
@@ -174,19 +175,25 @@ test('wizard creates and exports a Fotobox gallery', async ({ page }) => {
 	await page.getByRole('textbox', { name: 'Password', exact: true }).fill('admin')
 	await page.getByRole('button', { name: 'Log in', exact: true }).click()
 	await page.getByRole('button', { name: 'New gallery', exact: true }).click()
-	await page.getByRole('radio', { name: /^Fotobox/ }).check()
-	await page.getByRole('button', { name: 'Continue with Fotobox', exact: true }).click()
-	const dialog = page.getByRole('dialog', { name: 'Fotobox', exact: true })
+	await page.getByRole('radio', { name: /^Photo booth/ }).check()
+	await page.getByRole('button', { name: 'Continue with Photo booth', exact: true }).click()
+	const dialog = page.getByRole('dialog', { name: 'Photo booth', exact: true })
 	await expect(dialog.getByRole('button', { name: new RegExp(folderName) })).toBeVisible()
 	await dialog.getByRole('textbox', { name: 'Event title' }).fill('E2E Wizard Fotobox')
 	await dialog.getByRole('button', { name: 'Create and publish' }).click()
-	await expect(dialog.getByText('Your Fotobox gallery is ready')).toBeVisible()
+	await expect(dialog.getByText('Your photo booth gallery is ready')).toBeVisible()
 	expect(await dialog.locator('.kiosk-setup').evaluate(e => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1)
 	const saved = page.waitForEvent('download')
 	await dialog.getByRole('button', { name: 'Download configuration' }).click()
 	const download = await saved
 	const config = JSON.parse(await readFile((await download.path())!, 'utf8'))
 	galleryIds.add(config.galleryId)
+	// The Studio lists the new gallery as a photo booth, apart from ordinary deliveries.
+	const listed = await page.request.get(`${root.replace('/v1', '/v2')}/galleries?purpose=photobooth&limit=100&format=json`, { headers })
+	const listedItem = (await listed.json() as { items: Array<{ id: number; photoBooth: boolean }> }).items.find(item => item.id === config.galleryId)
+	expect(listedItem?.photoBooth).toBe(true)
+	const deliveries = await page.request.get(`${root.replace('/v1', '/v2')}/galleries?purpose=delivery&limit=100&format=json`, { headers })
+	expect((await deliveries.json() as { items: Array<{ id: number }> }).items.some(item => item.id === config.galleryId)).toBe(false)
 	expect(config.schemaVersion).toBe(1)
 	expect(config.upload.authentication).toBe('nextcloud-app-password')
 	expect(config.password).toBeUndefined()
@@ -196,6 +203,18 @@ test('wizard creates and exports a Fotobox gallery', async ({ page }) => {
 	await dialog.getByRole('button', { name: 'Close', exact: true }).click()
 	await page.getByRole('button', { name: 'New gallery', exact: true }).click()
 	await expect(page.getByRole('dialog', { name: 'New gallery', exact: true })).toBeVisible()
+	await page.keyboard.press('Escape')
+	// After creation, the gallery's kiosk area shows the same connection with its live status.
+	const shown = await page.request.get(`${root}/kiosk/galleries/${config.galleryId}?format=json`, { headers })
+	expect(shown.status()).toBe(200)
+	const { status } = (await shown.json()).ocs.data as { status: { state: string; photos: number } }
+	expect(status).toMatchObject({ state: 'ready', photos: 0 })
+	await page.goto(`/apps/proofing_gallery/#gallery/${config.galleryId}/share`)
+	await expect(page.getByRole('heading', { name: 'Kiosk', exact: true })).toBeVisible()
+	await expect(page.getByText('Ready for uploads')).toBeVisible()
+	await expect(page.getByRole('img', { name: 'QR code for the gallery link' })).toBeVisible()
+	await expect(page.locator('.settings-page')).toBeVisible()
+	expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1)
 })
 
 test('ownership checks and ordinary empty-gallery publishing remain enforced', async ({ request, baseURL }) => {

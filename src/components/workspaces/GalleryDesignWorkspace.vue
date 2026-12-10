@@ -131,8 +131,8 @@ function previewUrl(fileId: number, width = 560, height = 360): string {
 						<option value="cinematic">{{ t('proofing_gallery', 'Cinematic cover') }}</option>
 					</select>
 				</label>
-				<p v-if="settings.presentation.openerStyle === 'cinematic' && !effectiveHeroFileId" class="field-hint">
-					{{ t('proofing_gallery', 'Choose a cover image for the cinematic opening. Until then, the gallery opens compactly.') }}
+				<p v-if="settings.presentation.openerStyle === 'cinematic' && settings.presentation.heroSource === 'none'" class="field-hint">
+					{{ t('proofing_gallery', 'Choose a title image for the cinematic opening. Without one, the gallery opens compactly.') }}
 				</p>
 				<div class="header-visibility">
 					<label class="select-field"><span>{{ t('proofing_gallery', 'Title display') }}</span><select v-model="titleMode" name="titleMode"><option value="large">{{ t('proofing_gallery', 'Large title') }}</option><option value="compact">{{ t('proofing_gallery', 'Compact title') }}</option><option value="hidden">{{ t('proofing_gallery', 'No title') }}</option></select></label>

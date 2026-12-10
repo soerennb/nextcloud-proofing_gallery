@@ -3,10 +3,32 @@
 This guide describes Proofing Gallery for gallery owners and managers.
 The controls available to you can be restricted by your Nextcloud administrator.
 
+## Glossary
+
+Each gallery has one **purpose**, shown as a labelled chip in the gallery list,
+its filter and the workspace header:
+
+| Purpose | Meaning |
+| --- | --- |
+| **Deliver finished photos** | Clients view and download the final photos. |
+| **Present photos** | An image-first presentation without feedback tools. |
+| **Collect a selection** | Clients choose photos and send one selection. |
+| **Review together** | Clients comment, label, rate and choose photos. |
+| **Receive files** | Clients upload files into a moderated inbox. |
+| **Event delivery** | Each recipient gets a private link to shared and personal photos. |
+| **Photo booth** | A live gallery that a kiosk fills during an event. |
+| **Custom setup** | Settings changed beyond one of the purposes above. |
+
+**Client interaction** is a technical detail under **Settings → General**: **View only**
+hides all feedback tools, **With feedback** turns on the feedback features the
+gallery allows. **Client** means the people who open a shared link; **client
+language** is the language of the public gallery and its emails, and **Follow
+device** uses the visitor's browser language or colour scheme.
+
 ## Create a gallery
 
 1. Open **Proofing Gallery** and choose **New gallery**.
-2. Choose the purpose that matches the job: **Show photos only**, **Deliver
+2. Choose the purpose that matches the job: **Present photos**, **Deliver
    finished photos**, **Collect a selection**, **Review together**, or
    **Receive files**.
 3. Enter a title, then choose from the audiences and sources that fit that job.
@@ -17,11 +39,12 @@ The controls available to you can be restricted by your Nextcloud administrator.
    gallery starts with one moderated upload inbox and cannot use collections or
    event delivery.
 
-For a photobooth event, choose **Fotobox** instead. Enter an event title, parent
+For a photo booth event, choose **Photo booth** instead. Enter an event title, parent
 folder and design, then choose **Create and publish**. This shared gallery is
 public immediately, even before the first upload. Copy its gallery link and
-copy or download the kiosk connection configuration. Account and app password
-are configured separately in the kiosk. The Fotobox integration reference describes the future kiosk API contract
+copy or download the kiosk connection configuration. Later, **Kiosk & Live
+Push** shows the same configuration with a QR code and the kiosk's upload status.
+Account and app password are configured separately in the kiosk. The photo booth integration reference describes the future kiosk API contract
 and QR workflow.
 
 A folder gallery references one existing folder. A collection combines files
@@ -93,8 +116,9 @@ recipients can be retried without recreating successful links.
 
 The gallery workspace separates the common tasks:
 
-- **Overview** starts with the gallery phase, the client link, and the client
-  work waiting for you, followed by source, purpose, and media summary.
+- **Overview** is the gallery's cockpit: the gallery phase, the client link,
+  the client work waiting for you, source and media summary, and the activity
+  feed.
 - **Photos** manages folder content, uploads, metadata, and collections.
   **Cull photos** switches to the culling mode with ratings, picks, rejects,
   color labels, saved views, and explicit XMP synchronization.
@@ -104,10 +128,20 @@ The gallery workspace separates the common tasks:
   are never watermarked.
 - **Share** creates independently configured public links. Each link card
   shows its URL, password and expiry state, downloads, and uploads; password,
-  expiry, and downloads are changed per link.
-- **Review** contains feedback, client selections, exports, and upload moderation.
-- **Settings** groups Team, Automation, Privacy, and History. Data export and
-  deletion under Privacy become available once the gallery is archived.
+  expiry, and downloads are changed per link. Event deliveries show **Event
+  delivery** here; a photo booth shows **Kiosk & Live Push** with the QR code,
+  the connection configuration, the kiosk's live upload status, and camera
+  uploads.
+- **Review** contains feedback, client selections, exports, and upload
+  moderation. It appears for galleries that collect decisions (choose photos,
+  review together, collect uploads, custom) and for any gallery whose clients
+  are waiting for an answer.
+- **Settings** is divided into **General** (title, client interaction, client
+  language, presets), **Feedback rules**, **Team & notifications**,
+  **Automation**, **Integrations** (camera uploads), **Privacy**, and **Danger
+  zone** (archive). Data deletion under Privacy becomes available once the
+  gallery is archived. Older links to Team, Automation, Privacy, or History
+  open their new place.
 
 Gallery cards show the gallery phase (Draft, Preparing, With client, Client
 responded, Completed) and what waits for you: open selections, uploads to
@@ -203,13 +237,13 @@ Set an expiry date on the client link under **Share**. Once it expires, clients 
 
 ## Client proofing and selections
 
-New **Review together** galleries start in Proofing mode with star ratings and
-pick/reject enabled. Under **Review → Configure review**, configure each
+New **Review together** galleries start with client feedback and star ratings and
+pick/reject enabled. Under **Settings → Feedback rules**, configure each
 feedback feature. A disabled switch explains the administrative restriction;
 request **Client star ratings and pick or reject** in the administrator's
 Proofing Gallery settings when those features are blocked. In **Share**, check
 the link's feedback permissions as well. Existing galleries keep their settings;
-choose Proofing under **Overview → Gallery mode** when needed.
+choose **With feedback** under **Settings → General → Client interaction** when needed.
 
 CSV exports offer only permitted rating fields. Filename exports continue to
 work when client ratings are disabled.
@@ -222,6 +256,27 @@ chosen photos under a prefilled name. Guests do
 not need Nextcloud accounts. Their identity and mutation token are stored in a
 private browser session; clearing site data ends access to private feedback.
 
+Guests see customer wording instead of photographer vocabulary:
+
+| Studio | Guest view |
+| --- | --- |
+| Like | **Like** (heart) – a personal reaction |
+| Selection | **Select photos** and **Send selection** – photos for the album |
+| Pick / Reject | **Keep** / **Set aside** in **Your private rating** |
+| Color label | **Colour label** |
+| Pins | **Point comments** |
+| Review round | **Review round**, **Send feedback**, **Your feedback** |
+
+In the viewer, a bar at the bottom offers the choices the gallery allows for the
+open photo: **Like**, **Choose** (add it to the selection, with the count and
+the round's limits) and, with pick/reject enabled, **Keep** or **Set aside**.
+On phones it sits in the thumb zone above the thumbnails. The keys **L**, **P**
+and **X** like, choose (or keep) and set aside; screen readers announce the
+new state. Colour labels appear as buttons in **Feedback**.
+
+The guest view lists only the guest's own sent selections that contain the open
+photo. Other guests' selections, CSV, list and search exports stay in the Studio.
+
 If you are signed in to Nextcloud, new feedback uses your account identity.
 Earlier guest comments remain linked to their original guest identity; signing
 in does not claim them. Account identity does not bypass gallery or link rules.
@@ -229,9 +284,9 @@ Uploads still require a guest session; signed-in reviewers can open the link
 in a private browser window when they need to upload files.
 
 **Feedback** opens **General comments**, newest first beneath the input.
-The **Pins** tab groups point conversations into expandable rows. Expand a row
+The **Point comments** tab groups point conversations into expandable rows. Expand a row
 to read its replies, or use its separate open button to show the conversation
-beside the pin. These panels do not dim the image. **Review state** shows both
+beside the pin. These panels do not dim the image. **Colour label** shows both
 the configured state name and its color indicator.
 Each pin has its own conversation, even when two pins share the same position.
 Replies remain available when the original comment is deleted; its text is
@@ -261,8 +316,9 @@ owners can inspect aggregates and individual responses, then preview an
 explicit promotion. Client signals never update XMP automatically.
 
 Selection exports can include paths, owner culling values, client aggregates,
-selection names, or comments. Guests can export only filenames and their own
-rating or decision. Review the UTF-8 CSV preview before downloading or copying it.
+selection names, or comments. The guest view offers no exports; the public
+export endpoint still limits guests to filenames and their own rating or
+decision. Review the UTF-8 CSV preview before downloading or copying it.
 
 ## Review rounds and Nextcloud follow-up
 
@@ -332,7 +388,7 @@ folder and original Nextcloud files are not removed.
 
 ### Export gallery data
 
-Open an archived gallery and select **Export app data (NDJSON)** under **Privacy**. The download includes records such as client feedback, shares, deliveries, and uploads. Original photos and videos stay in Nextcloud. You can cancel scheduled deletion of the app data within the period shown.
+Open an archived gallery and select **Export gallery data** under **Privacy**. The file is machine-readable (NDJSON). The download includes records such as client feedback, shares, deliveries, and uploads. Original photos and videos stay in Nextcloud. You can cancel scheduled deletion of the app data within the period shown.
 
 ### Troubleshoot access
 

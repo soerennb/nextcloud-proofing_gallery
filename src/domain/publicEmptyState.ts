@@ -1,0 +1,34 @@
+import { t } from '@nextcloud/l10n'
+
+import type { PublicGalleryPage } from '../publicTypes.ts'
+import { formatDate } from './dateFormat.ts'
+
+type EventDelivery = PublicGalleryPage['gallery']['eventDelivery']
+
+// The empty gallery explains why it is empty: an event main link points guests to their personal
+// link (and says whether it is still on its way), a photo booth promises live arrivals.
+export function publicEmptyState(options: { event: boolean; eventDelivery?: EventDelivery; live?: boolean }): { title: string; text: string } {
+	if (options.event) {
+		const delivery = options.eventDelivery
+		if (delivery?.state === 'scheduled' && delivery.releaseAt) {
+			return {
+				title: t('proofing_gallery', 'Your photos are on their way'),
+				text: t('proofing_gallery', 'Personal links will be sent on {date}. Each guest receives their own link by email.', { date: formatDate(delivery.releaseAt, true) }),
+			}
+		}
+		if (delivery?.state === 'released') {
+			return {
+				title: t('proofing_gallery', 'Your personal link has been sent'),
+				text: t('proofing_gallery', 'Look for the email with your personal link. If it has not arrived, check your spam folder or ask your photographer to send it again.'),
+			}
+		}
+		return {
+			title: t('proofing_gallery', 'Your photos come with a personal link'),
+			text: t('proofing_gallery', 'Open the personal link you received to see your photos.'),
+		}
+	}
+	if (options.live) {
+		return { title: t('proofing_gallery', 'Waiting for the first photos'), text: t('proofing_gallery', 'New photographs will appear here automatically.') }
+	}
+	return { title: t('proofing_gallery', 'This gallery is empty'), text: t('proofing_gallery', 'No photos have been added yet.') }
+}

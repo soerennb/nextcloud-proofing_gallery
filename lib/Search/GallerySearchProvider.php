@@ -22,7 +22,7 @@ final class GallerySearchProvider implements IProvider {
 	}
 
 	public function getName(): string {
-		return $this->l10n->t('Customer galleries');
+		return $this->l10n->t('Client galleries');
 	}
 
 	/** @param array<string, mixed> $routeParameters */

@@ -1,8 +1,39 @@
 <?php
 
 declare(strict_types=1);
+
+/** @var array{reason: string, title: ?string, studioName: string, accent: string, theme: string, l: \OCP\IL10N} $_ */
+$l10n = $_['l'];
+$copy = match ($_['reason']) {
+	'archived' => [$l10n->t('This gallery has been archived'), $l10n->t('The photographer has archived this gallery. If you still need your photos, please get in touch with them.')],
+	'withdrawn' => [$l10n->t('This link is no longer active'), $l10n->t('The photographer has paused or withdrawn this link. Ask them for a new link if you still need access.')],
+	default => [$l10n->t('This gallery is not available right now'), $l10n->t('The photos cannot be shown at the moment. Please try again later or contact the photographer.')],
+};
+$e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES);
 ?>
-<main class="proofing-gallery-unavailable">
-	<h1><?= htmlspecialchars($l->t('Gallery unavailable'), ENT_QUOTES) ?></h1>
-	<p><?= htmlspecialchars($l->t('This gallery is not currently available.'), ENT_QUOTES) ?></p>
+<style>
+	html, body#body-public { background: #f6f4f1 !important; }
+	body#body-public #content { margin: 0; border-radius: 0; background: none; }
+	.proofing-unavailable { --accent: <?= $e($_['accent']) ?>; --bg: #f6f4f1; --text: #1c1c1e; --muted: #5c5c60; display: grid; min-height: 100vh; place-items: center; margin: 0; padding: 32px 20px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Georgia, 'Times New Roman', serif; }
+	.proofing-unavailable--dark { --bg: #0b0b0c; --text: #f5f5f7; --muted: #b0b0b5; }
+	html:has(.proofing-unavailable--dark), html:has(.proofing-unavailable--dark) body#body-public { background: #0b0b0c !important; }
+	@media (prefers-color-scheme: dark) {
+		.proofing-unavailable--auto { --bg: #0b0b0c; --text: #f5f5f7; --muted: #b0b0b5; }
+		html:has(.proofing-unavailable--auto), html:has(.proofing-unavailable--auto) body#body-public { background: #0b0b0c !important; }
+	}
+	.proofing-unavailable__card { max-width: 34rem; text-align: center; }
+	.proofing-unavailable__studio { margin: 0 0 40px; color: var(--muted); font: 600 12px/1.4 system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; }
+	.proofing-unavailable__rule { width: 48px; height: 2px; margin: 0 auto 28px; border: 0; background: var(--accent); }
+	.proofing-unavailable__title { margin: 0 0 6px; color: var(--muted); font: italic 400 18px/1.4 Georgia, serif; }
+	.proofing-unavailable h1 { margin: 0 0 16px; font-size: clamp(28px, 6vw, 40px); font-weight: 400; line-height: 1.15; letter-spacing: -.01em; text-wrap: balance; }
+	.proofing-unavailable p.proofing-unavailable__text { margin: 0 auto; max-width: 30rem; color: var(--muted); font: 400 16px/1.6 system-ui, sans-serif; text-wrap: pretty; }
+</style>
+<main class="proofing-unavailable proofing-unavailable--<?= $e($_['theme']) ?>" data-reason="<?= $e($_['reason']) ?>">
+	<div class="proofing-unavailable__card">
+		<?php if ($_['studioName'] !== '') { ?><p class="proofing-unavailable__studio"><?= $e($_['studioName']) ?></p><?php } ?>
+		<hr class="proofing-unavailable__rule">
+		<?php if ($_['title'] !== null) { ?><p class="proofing-unavailable__title"><?= $e($_['title']) ?></p><?php } ?>
+		<h1><?= $e($copy[0]) ?></h1>
+		<p class="proofing-unavailable__text"><?= $e($copy[1]) ?></p>
+	</div>
 </main>

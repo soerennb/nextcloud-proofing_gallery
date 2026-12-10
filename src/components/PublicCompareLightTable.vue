@@ -7,7 +7,7 @@ import MagnifyPlusIcon from 'vue-material-design-icons/MagnifyPlus.vue'
 
 import type { MediaItem } from '../publicTypes.ts'
 
-defineProps<{
+const props = defineProps<{
 	items: MediaItem[]
 	previewUrl(item: MediaItem, width?: number, height?: number, mode?: 'cover' | 'fit'): string
 }>()
@@ -18,6 +18,12 @@ const slider = ref(50)
 const viewportWidth = ref(window.innerWidth)
 const dragging = ref<{ x: number; y: number; panX: number; panY: number } | null>(null)
 const mobile = computed(() => viewportWidth.value <= 700)
+// A wipe only reads when both frames line up; portrait against landscape falls back to the stacked grid.
+const wipeComparable = computed(() => {
+	const [first, second] = props.items
+	if (!first?.width || !first.height || !second?.width || !second.height) return true
+	return Math.abs(Math.log((first.width / first.height) / (second.width / second.height))) < 0.1
+})
 const transform = computed(() => `translate(${pan.value.x}px, ${pan.value.y}px) scale(${scale.value})`)
 
 function zoom(delta: number) {
@@ -68,12 +74,12 @@ onBeforeUnmount(() => { document.body.style.overflow = ''; window.removeEventLis
 			</button>
 		</header>
 
-		<div v-if="mobile && items.length >= 2" class="compare-table__ab">
+		<div v-if="mobile && items.length >= 2 && wipeComparable" class="compare-table__ab">
 			<div class="compare-table__ab-image">
-				<img :src="previewUrl(items[0]!, 1800, 1800, 'fit')" :alt="items[0]!.name">
+				<img :src="previewUrl(items[1]!, 1800, 1800, 'fit')" :alt="items[1]!.name">
 			</div>
 			<div class="compare-table__ab-image compare-table__ab-image--top" :style="{ clipPath: `inset(0 ${100 - slider}% 0 0)` }">
-				<img :src="previewUrl(items[1]!, 1800, 1800, 'fit')" :alt="items[1]!.name">
+				<img :src="previewUrl(items[0]!, 1800, 1800, 'fit')" :alt="items[0]!.name">
 			</div>
 			<i :style="{ left: `${slider}%` }" />
 			<input v-model.number="slider"
@@ -81,7 +87,10 @@ onBeforeUnmount(() => { document.body.style.overflow = ''; window.removeEventLis
 				min="0"
 				max="100"
 				:aria-label="t('proofing_gallery', 'Move comparison divider')">
-			<span class="compare-table__label compare-table__label--a">{{ items[0]!.name }}</span><span class="compare-table__label compare-table__label--b">{{ items[1]!.name }}</span>
+			<span class="compare-table__label compare-table__label--a" aria-hidden="true">A</span><span class="compare-table__label compare-table__label--b" aria-hidden="true">B</span>
+			<p class="compare-table__names">
+				<span><b>A</b> {{ items[0]!.name }}</span><span><b>B</b> {{ items[1]!.name }}</span>
+			</p>
 		</div>
 		<div v-else class="compare-table__grid" :class="`compare-table__grid--${items.length}`">
 			<figure v-for="(item, index) in items"
@@ -102,7 +111,7 @@ onBeforeUnmount(() => { document.body.style.overflow = ''; window.removeEventLis
 				</figcaption>
 			</figure>
 		</div>
-		<footer v-if="mobile && items.length > 2">
+		<footer v-if="mobile && items.length > 2 && wipeComparable">
 			<span>{{ t('proofing_gallery', 'The first two selected photos are shown on small screens.') }}</span>
 		</footer>
 	</div>

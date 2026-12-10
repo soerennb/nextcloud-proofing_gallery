@@ -4,11 +4,35 @@ Dieses Handbuch beschreibt Proofing Gallery für Eigentümer und
 Galerie-Manager. Welche Funktionen verfügbar sind, kann die
 Nextcloud-Administration einschränken.
 
+## Glossar
+
+Jede Galerie hat genau einen **Zweck**. Er erscheint als Chip mit Symbol in der
+Galerieliste, ihrem Filter und im Kopf des Arbeitsbereichs:
+
+| Zweck | Bedeutung |
+| --- | --- |
+| **Fertige Fotos ausliefern** | Kunden sehen und laden die fertigen Fotos. |
+| **Fotos präsentieren** | Eine bildbetonte Präsentation ohne Feedback-Werkzeuge. |
+| **Auswahl einsammeln** | Kunden wählen Fotos und schicken eine Auswahl ab. |
+| **Gemeinsam abstimmen** | Kunden kommentieren, markieren, bewerten und wählen aus. |
+| **Dateien empfangen** | Kunden laden Dateien in eine moderierte Inbox hoch. |
+| **Event-Auslieferung** | Jeder Empfänger erhält einen privaten Link zu gemeinsamen und eigenen Fotos. |
+| **Fotobox** | Eine Live-Galerie, die ein Kiosk während der Veranstaltung füllt. |
+| **Eigene Einrichtung** | Einstellungen, die über einen der Zwecke hinaus geändert wurden. |
+
+Die **Kundeninteraktion** ist ein technisches Detail unter **Einstellungen → Allgemein**: **Nur
+ansehen** blendet alle Feedback-Werkzeuge aus, **Mit Feedback** schaltet die
+erlaubten Feedback-Funktionen ein. **Kunden** sind alle, die einen geteilten
+Link öffnen; die **Sprache für Kunden** gilt für die öffentliche Galerie und
+ihre E-Mails, und **Geräteeinstellung verwenden** übernimmt Browsersprache bzw.
+Farbschema der Besucher.
+
 ## Galerie erstellen
 
 1. Öffne **Proofing Gallery** und wähle **Neue Galerie**.
-2. Wähle den passenden Zweck: **Fotos zeigen**, **Fertige Fotos ausliefern**,
-   **Auswahl einsammeln**, **Gemeinsam prüfen** oder **Dateien empfangen**.
+2. Wähle den passenden Zweck: **Fotos präsentieren**, **Fertige Fotos
+   ausliefern**, **Auswahl einsammeln**, **Gemeinsam abstimmen** oder **Dateien
+   empfangen**.
 3. Vergib einen Titel und wähle anschließend nur aus den Empfänger- und
    Quellenoptionen, die zu dieser Aufgabe passen. Vorhandene Ordner, neue Ordner
    und kuratierte Sammlungen bleiben dort verfügbar, wo sie sinnvoll sind.
@@ -23,8 +47,8 @@ Dateien aus mehreren eigenen Ordnergalerien ohne Kopien zusammen. Sammlungen
 können keine Gast-Uploads empfangen.
 
 Der Assistent hält drei Entscheidungen getrennt: Der Zweck beschreibt den
-Arbeitsablauf, der Galeriemodus ist **Präsentation** oder **Proofing**, und der
-Auslieferungsmodus ist **Standard** oder **Event**. Event-Auslieferung gibt es
+Arbeitsablauf, die Kundeninteraktion ist **Nur ansehen** oder **Mit Feedback**,
+und der Auslieferungsmodus ist **Standard** oder **Event**. Event-Auslieferung gibt es
 für Auslieferung, Präsentation, Auswahl und Korrektur; Empfangsgalerien haben
 nur einen moderierten Upload-Eingang und unterstützen weder Sammlungen noch
 Event-Auslieferung.
@@ -32,8 +56,9 @@ Event-Auslieferung.
 Für Fotobox-Veranstaltungen wähle **Fotobox**, vergib Titel, Zielordner und Design
 und klicke **Erstellen und veröffentlichen**. Die gemeinsame Galerie ist sofort
 öffentlich, auch vor dem ersten Foto. Kopiere den Galerie-Link und kopiere oder
-lade die Verbindungskonfiguration herunter. Konto und App-Passwort werden
-separat am Kiosk eingerichtet. Die Referenz zur Fotobox-Anbindung beschreibt die spätere API-Kommunikation und den QR-Ablauf.
+lade die Verbindungskonfiguration herunter. Später zeigt **Kiosk & Live Push**
+dieselbe Konfiguration mit QR-Code und dem Upload-Status des Kiosks. Konto und
+App-Passwort werden separat am Kiosk eingerichtet. Die Referenz zur Fotobox-Anbindung beschreibt die spätere API-Kommunikation und den QR-Ablauf.
 
 ## Bilder sortieren
 
@@ -103,8 +128,8 @@ Auslieferung einzeln wiederholt werden.
 
 Der Arbeitsbereich ist nach Aufgaben gegliedert:
 
-- **Übersicht** beginnt mit der Galeriephase, dem Kundenlink und den offenen
-  Kundenergebnissen, gefolgt von Quelle, Zweck und Medienübersicht.
+- **Übersicht** ist das Cockpit der Galerie: Galeriephase, Kundenlink, offene
+  Kundenergebnisse, Quelle und Medienübersicht sowie der Aktivitätsverlauf.
 - **Fotos** verwaltet Ordnerinhalt, Uploads, Metadaten und Sammlungen.
   **Fotos sichten** wechselt in den Sichtungsmodus mit Bewertungen, Picks,
   Ablehnungen, Farblabeln, gespeicherten Ansichten und einer ausdrücklich
@@ -116,11 +141,21 @@ Der Arbeitsbereich ist nach Aufgaben gegliedert:
   verändert.
 - **Teilen** erzeugt voneinander unabhängige öffentliche Links. Jede Link-Karte
   zeigt URL, Passwort- und Ablaufstatus, Downloads und Uploads; Passwort,
-  Ablaufdatum und Downloads werden pro Link geändert.
+  Ablaufdatum und Downloads werden pro Link geändert. Event-Auslieferungen
+  zeigen hier **Event-Auslieferung**; eine Fotobox zeigt **Kiosk & Live Push**
+  mit QR-Code, Verbindungskonfiguration, Live-Status der Kiosk-Uploads und
+  Kamera-Uploads.
 - **Prüfung** enthält Feedback, Kundenauswahlen, Exporte und Upload-Prüfung.
-- **Einstellungen** bündelt Team, Automatisierung, Datenschutz und Verlauf.
-  Export und Löschung der Daten unter Datenschutz sind verfügbar, sobald die
-  Galerie archiviert ist.
+  Der Bereich erscheint bei Galerien, die Entscheidungen sammeln (Fotos
+  auswählen, gemeinsam abstimmen, Uploads sammeln, eigene Einrichtung), und bei
+  jeder Galerie, deren Kunden auf eine Antwort warten.
+- **Einstellungen** gliedert sich in **Allgemein** (Titel, Kundeninteraktion,
+  Sprache für Kunden, Vorlagen), **Feedback-Regeln**, **Team &
+  Benachrichtigungen**, **Automatisierung**, **Integrationen**
+  (Kamera-Uploads), **Datenschutz** und **Gefahrenzone** (Archivieren). Das
+  Löschen der Daten unter Datenschutz ist verfügbar, sobald die Galerie
+  archiviert ist. Ältere Links auf Team, Automatisierung, Datenschutz oder
+  Verlauf öffnen den neuen Ort.
 
 Galeriekarten zeigen die Galeriephase (Entwurf, In Vorbereitung, Beim Kunden,
 Kunde hat geantwortet, Abgeschlossen) und was auf dich wartet: offene
@@ -205,14 +240,14 @@ werden übernommene Einstellungen des bisherigen Hauptlinks festgeschrieben.
 Zusätzliche Links behalten eigene Rechte;
 Admin- und Galeriesperren gelten weiterhin für jeden Link.
 
-Neue Galerien für gemeinsame Reviews starten im Proofing-Modus mit
-Sternebewertungen und Auswahl oder Ablehnung. Unter **Prüfung → Prüfung
-konfigurieren** kannst du die Funktionen einstellen. Gesperrte Schalter erklären
+Neue Galerien zum gemeinsamen Abstimmen starten mit Kundenfeedback,
+Sternebewertungen und Auswahl oder Ablehnung. Unter **Einstellungen →
+Feedback-Regeln** kannst du die Funktionen einstellen. Gesperrte Schalter erklären
 den Grund. Die Administration kann **Sternebewertungen und Auswahl oder
 Ablehnung durch Kunden** in den Einstellungen von Proofing Gallery freigeben.
 Prüfe zusätzlich die Rechte des verwendeten Links unter **Teilen**.
-Bestehende Galerien behalten ihren Modus; bei Bedarf unter **Übersicht → Galeriemodus**
-auf Proofing umstellen. CSV-Exporte bieten nur freigegebene Bewertungsspalten an;
+Bestehende Galerien behalten ihre Einstellung; bei Bedarf unter **Einstellungen →
+Allgemein → Kundeninteraktion** auf **Mit Feedback** umstellen. CSV-Exporte bieten nur freigegebene Bewertungsspalten an;
 Dateilisten funktionieren auch bei gesperrten Kundenbewertungen.
 
 
@@ -237,10 +272,34 @@ Im Abstimmungsmodus können Gäste sich benennen und – sofern freigegeben – 
 Bewertungen, Picks, Ablehnungen, Farben, Kommentare, Markierungen und benannte
 Auswahlen speichern. Eine Leiste am unteren Rand bietet **Fotos auswählen**;
 während der Auswahl zeigt sie Anzahl, Auswahlregeln und Frist, und **Auswahl
-senden** speichert die Fotos unter einem vorbelegten Namen. Ein Nextcloud-Konto
+abschicken** speichert die Fotos unter einem vorbelegten Namen. Ein Nextcloud-Konto
 ist nicht nötig. Identität und
 Änderungstoken liegen in einer privaten Browsersitzung; gelöschte Website-Daten
 beenden den Zugriff auf privates Feedback.
+
+Gäste sehen Kundenbegriffe statt Fotografen-Vokabular:
+
+| Studio | Kundenansicht |
+| --- | --- |
+| Like | **Gefällt mir** (Herz) – eine persönliche Reaktion |
+| Auswahl | **Fotos auswählen** und **Auswahl abschicken** – Fotos fürs Album |
+| Pick / Ablehnen | **Behalten** / **Aussortieren** unter **Ihre private Bewertung** |
+| Farblabel | **Farbmarkierung** |
+| Markierungen (Pins) | **Punktkommentare** |
+| Prüfrunde | **Freigaberunde**, **Feedback abschicken**, **Ihr Feedback** |
+
+Im Viewer bietet eine Leiste am unteren Rand die Entscheidungen, die die
+Galerie für das geöffnete Foto erlaubt: **Gefällt mir**, **Auswählen** (fürs
+Album, mit Anzahl und den Grenzen der Freigaberunde) und bei aktivierter
+Pick/Ablehnen-Funktion **Behalten** oder **Aussortieren**. Auf Smartphones
+liegt sie in Daumenreichweite über den Miniaturen. Die Tasten **L**, **P** und
+**X** setzen Gefällt mir, Auswählen (bzw. Behalten) und Aussortieren;
+Screenreader sagen den neuen Zustand an. Farbmarkierungen erscheinen unter
+**Feedback** als Schaltflächen.
+
+Die Kundenansicht zeigt nur die eigenen abgeschickten Auswahlen, die das
+geöffnete Foto enthalten. Auswahlen anderer Gäste sowie CSV-, Listen- und
+Suchexporte bleiben im Studio.
 
 Wenn du bei Nextcloud angemeldet bist, gehört neues Feedback zu deinem Konto.
 Frühere Gastkommentare bleiben ihrer ursprünglichen Gastidentität zugeordnet;
@@ -249,10 +308,10 @@ Uploads benötigen weiterhin eine Gastsitzung. Öffne dafür als angemeldeter
 Benutzer den Link in einem privaten Browserfenster.
 
 **Feedback** öffnet **Allgemeine Kommentare**, mit den neuesten Beiträgen direkt
-unter dem Eingabefeld. **Markierungen** gruppiert Punktgespräche in aufklappbaren
+unter dem Eingabefeld. **Punktkommentare** gruppiert Punktgespräche in aufklappbaren
 Zeilen. Klappe eine Zeile zum Lesen auf oder öffne das Gespräch über dessen
 separate Schaltfläche neben dem Punkt. Diese Fenster verdunkeln das Bild nicht.
-**Prüfstatus** zeigt den konfigurierten Statusnamen zusammen mit seiner Farbe.
+**Farbmarkierung** zeigt den konfigurierten Statusnamen zusammen mit seiner Farbe.
 Jeder Punkt hat ein eigenes Gespräch, auch bei identischen Bildkoordinaten.
 Antworten bleiben beim Löschen des ursprünglichen Kommentars erhalten; dessen
 Text wird durch einen Löschhinweis ersetzt.
@@ -354,7 +413,7 @@ ursprüngliche Nextcloud-Dateien werden nicht entfernt.
 
 ### Galeriedaten exportieren
 
-Öffne eine archivierte Galerie und wähle unter **Datenschutz** den **Export der App-Daten (NDJSON)**. Die Datei enthält etwa Kundenfeedback und Datensätze zu Freigaben, Auslieferungen und Uploads. Die Originalfotos und -videos bleiben in Nextcloud. Eine geplante Löschung der App-Daten kannst du innerhalb der angezeigten Frist abbrechen.
+Öffne eine archivierte Galerie und wähle unter **Datenschutz** **Galeriedaten exportieren**. Die Datei ist maschinenlesbar (NDJSON). Die Datei enthält etwa Kundenfeedback und Datensätze zu Freigaben, Auslieferungen und Uploads. Die Originalfotos und -videos bleiben in Nextcloud. Eine geplante Löschung der App-Daten kannst du innerhalb der angezeigten Frist abbrechen.
 
 ### Zugriffsprobleme beheben
 

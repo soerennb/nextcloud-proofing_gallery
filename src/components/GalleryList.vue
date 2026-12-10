@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { t } from '@nextcloud/l10n'
+import { n, t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { galleryMediaCountLabel } from '../domain/galleryMediaCounts.ts'
 import CheckIcon from 'vue-material-design-icons/Check.vue'
@@ -8,6 +8,7 @@ import ImageMultipleIcon from 'vue-material-design-icons/ImageMultiple.vue'
 import { galleryHasCoverPreview, ownerCoverPreviewUrl } from '../services/galleryCoverPreview.ts'
 import type { GalleryListItem } from '../types.ts'
 import GalleryActionsMenu from './GalleryActionsMenu.vue'
+import GalleryKindChip from './GalleryKindChip.vue'
 import { formatDate, toDate } from '../domain/dateFormat.ts'
 import type { AttentionItem } from '../domain/galleryPhase.ts'
 import { attentionItems, clientActivityLabel, galleryPhase, galleryPhaseLabel } from '../domain/galleryPhase.ts'
@@ -57,6 +58,10 @@ function hasCover(gallery: GalleryListItem): boolean {
 	return galleryHasCoverPreview(gallery)
 }
 
+function galleryAttention(gallery: GalleryListItem): AttentionItem[] {
+	return attentionItems(gallery.attention?.needsAttention ? gallery.attention : null)
+}
+
 function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 	if (item.workspace === 'share') return gallery.permissions.canManageAccess
 	if (item.key === 'source') return gallery.permissions.role === 'owner'
@@ -96,14 +101,10 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 				</span>
 				<span class="gallery-row__identity">
 					<strong>{{ gallery.title }}</strong>
-					<small>
+					<small class="gallery-row__meta">
+						<GalleryKindChip :gallery="gallery" />
 						<span class="gallery-row__phase" :data-phase="galleryPhase(gallery)">{{ galleryPhaseLabel(galleryPhase(gallery)) }}</span>
-						·
-						{{ gallery.deliveryMode === 'event' ? t('proofing_gallery', 'Event delivery') + ' · ' : '' }}
-						{{ gallery.sourceType === 'collection' ? t('proofing_gallery', 'Collection') + ' · ' : '' }}
-						{{ gallery.mode === 'collaboration'
-							? t('proofing_gallery', 'Proofing')
-							: t('proofing_gallery', 'Presentation') }}
+						<span v-if="gallery.sourceType === 'collection'">· {{ t('proofing_gallery', 'Collection') }}</span>
 					</small>
 					<small v-if="gallery.permissions.role !== 'owner'" class="gallery-row__role">{{ gallery.permissions.role === 'editor' ? t('proofing_gallery', 'Shared with you · Can edit') : t('proofing_gallery', 'Shared with you · View only') }}</small>
 					<small v-if="!gallery.attention?.needsAttention && clientActivityLabel(gallery.attention)" class="gallery-row__activity">{{ clientActivityLabel(gallery.attention) }}</small>
@@ -176,7 +177,7 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 			</GalleryActionsMenu>
 			<div v-if="gallery.attention?.needsAttention || failedPreviews[gallery.id] === previewUrl(gallery)" class="gallery-row__attention">
 				<component :is="canOpenTask(gallery, item) ? 'button' : 'span'"
-					v-for="item in attentionItems(gallery.attention?.needsAttention ? gallery.attention : null)"
+					v-for="item in galleryAttention(gallery).slice(0, 1)"
 					:key="item.key"
 					:type="canOpenTask(gallery, item) ? 'button' : undefined"
 					:data-tone="item.tone"
@@ -185,6 +186,9 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 						· {{ formatDate(item.due) }}
 					</template>
 				</component>
+				<span v-if="galleryAttention(gallery).length > 1" class="gallery-row__attention-more" :title="galleryAttention(gallery).slice(1).map(item => item.label).join(' · ')">
+					{{ n('proofing_gallery', '+%n more', '+%n more', galleryAttention(gallery).length - 1) }}
+				</span>
 				<button v-if="failedPreviews[gallery.id] === previewUrl(gallery)"
 					type="button"
 					@click="retries[gallery.id] = (retries[gallery.id] ?? 0) + 1">
@@ -308,6 +312,14 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 	font-size: 13px;
 }
 
+.gallery-row__identity .gallery-row__meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 8px;
+	margin-top: 5px;
+}
+
 .gallery-row__actions {
 	padding-inline-end: 6px;
 }
@@ -369,9 +381,11 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 
 .gallery-row__phase[data-phase='responded'] { color: var(--studio-accent, var(--color-primary-element)); }
 
-.gallery-row__attention { display: flex; grid-column: 2 / -1; flex-wrap: wrap; gap: 6px; padding: 0 54px 12px 8px; min-width: 0; }
+.gallery-row__attention { display: flex; grid-column: 2 / -1; flex-wrap: nowrap; overflow: hidden; gap: 6px; padding: 0 54px 12px 8px; min-width: 0; }
 
-.gallery-row__attention :is(button, span) { border: 0; max-width: 100%; overflow-wrap: anywhere; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--studio-accent, var(--color-primary-element)) 14%, transparent); color: var(--studio-ink, var(--color-main-text)); font-size: 12px; font-weight: 650; line-height: 1.6; }
+.gallery-row__attention :is(button, span) { overflow: hidden; flex: 0 1 auto; min-width: 0; border: 0; max-width: 100%; text-overflow: ellipsis; white-space: nowrap; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--studio-accent, var(--color-primary-element)) 14%, transparent); color: var(--studio-ink, var(--color-main-text)); font-size: 12px; font-weight: 650; line-height: 1.6; }
+
+.gallery-row__attention .gallery-row__attention-more { flex: none; }
 
 .gallery-row__attention [data-tone='warning'] { background: var(--color-warning); color: var(--color-warning-text); }
 
@@ -398,6 +412,10 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 		gap: 12px;
 		padding: 6px 8px;
 	}
+
+	/* Cards keep their cover flush with the top edge; the row padding is for the list view. */
+	.gallery-list--grid .gallery-row { padding: 0; }
+	.gallery-list--grid .gallery-row__main { margin: 0; }
 
 	.gallery-row__date {
 		display: none;

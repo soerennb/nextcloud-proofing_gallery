@@ -239,7 +239,7 @@ function reset() {
 
 <template>
 	<NcDialog :open="show"
-		:name="kiosk && step === 2 ? t('proofing_gallery', 'Fotobox') : t('proofing_gallery', 'New gallery')"
+		:name="kiosk && step === 2 ? t('proofing_gallery', 'Photo booth') : t('proofing_gallery', 'New gallery')"
 		:is-form="!(kiosk && step === 2)"
 		size="large"
 		@submit.prevent="step === 2 && submit()"
@@ -277,7 +277,7 @@ function reset() {
 						<label :class="{ selected: kiosk }"><input type="radio"
 							name="purpose"
 							:checked="kiosk"
-							@change="kiosk = true"><span class="purpose-marker" aria-hidden="true" /><span><strong>{{ t('proofing_gallery', 'Fotobox') }}</strong><small>{{ t('proofing_gallery', 'Publish an event gallery for continuous uploads and photo QR codes.') }}</small></span><span class="purpose-arrow" aria-hidden="true">→</span></label>
+							@change="kiosk = true"><span class="purpose-marker" aria-hidden="true" /><span><strong>{{ t('proofing_gallery', 'Photo booth') }}</strong><small>{{ t('proofing_gallery', 'Publish an event gallery for continuous uploads and photo QR codes.') }}</small></span><span class="purpose-arrow" aria-hidden="true">→</span></label>
 					</div>
 				</div>
 				<div v-else key="setup" class="source-setup">
@@ -341,7 +341,7 @@ function reset() {
 				</NcButton><NcButton v-else @click="step = 1">
 					{{ t('proofing_gallery', 'Back') }}
 				</NcButton><NcButton v-if="step === 1" variant="primary" @click="continueToSource">
-					{{ t('proofing_gallery', 'Continue with {type}', { type: kiosk ? t('proofing_gallery', 'Fotobox') : copy.title }) }}
+					{{ t('proofing_gallery', 'Continue with {type}', { type: kiosk ? t('proofing_gallery', 'Photo booth') : copy.title }) }}
 				</NcButton><NcButton v-else
 					type="submit"
 					variant="primary"

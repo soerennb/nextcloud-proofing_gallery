@@ -8,7 +8,8 @@
 
 .admin-settings { display: grid; grid-template-columns: 230px minmax(0, 1fr); column-gap: 42px; }
 
-.admin-settings__header { grid-column: 1 / -1; padding: 14px 0 28px; border-bottom: 1px solid var(--color-border); }
+/* Nextcloud's fixed navigation toggle sits in the top-left corner of the content; start the heading below it. */
+.admin-settings__header { grid-column: 1 / -1; padding: 44px 0 28px; border-bottom: 1px solid var(--color-border); }
 
 .admin-settings__header p, .admin-settings__header h2, .admin-settings__header span { margin: 0; }
 
@@ -104,7 +105,7 @@
 
 .admin-facts { display: grid; grid-template-columns: repeat(3, 1fr); margin: 12px 0 0; }
 
-.admin-facts div { padding: 8px 14px; border-inline-start: 1px solid var(--color-border); }
+.admin-facts div { display: grid; align-content: start; justify-items: start; gap: 2px; padding: 8px 14px; border-inline-start: 1px solid var(--color-border); text-align: start; }
 
 .admin-facts div:first-child { padding-inline-start: 0; border: 0; }
 
@@ -153,7 +154,7 @@
 @media (max-width: 760px) {
 	#proofing-gallery-admin { padding: 0 16px 100px; }
 	.admin-settings { display: block; }
-	.admin-settings__header { padding-top: 8px; }
+	.admin-settings__header { padding-top: 44px; }
 	.admin-settings__nav { position: sticky; z-index: 5; top: 0; display: flex; margin-inline: -16px; padding: 8px 16px; overflow-x: auto; background: var(--color-main-background); box-shadow: 0 1px var(--color-border); scrollbar-width: none; }
 	/* A fading edge shows that the category bar scrolls sideways. */
 	.admin-settings__nav { mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); scroll-padding-inline: 16px; scroll-snap-type: x proximity; }

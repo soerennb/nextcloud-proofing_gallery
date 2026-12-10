@@ -48,6 +48,11 @@ final class KioskController extends OCSController {
 	}
 
 	#[NoAdminRequired]
+	public function show(int $galleryId): DataResponse {
+		return $this->respond(fn (): array => $this->galleries->show($this->userId(), $galleryId));
+	}
+
+	#[NoAdminRequired]
 	public function upload(int $galleryId, string $photoId): DataResponse {
 		return $this->mutation(function () use ($galleryId, $photoId): array {
 			$gallery = $this->links->gallery($this->userId(), $galleryId);

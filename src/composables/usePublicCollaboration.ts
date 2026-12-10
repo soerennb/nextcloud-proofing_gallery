@@ -23,7 +23,9 @@ export function usePublicCollaboration(options: {
 	const collaborationError = ref('')
 	const guestDialogOpen = ref(false)
 	async function initializeCollaboration() {
-		if (disposed || !options.enabled || options.settings.value.mode !== 'collaboration') return
+		if (disposed || !options.enabled) return
+		// Upload albums run in presentation mode but still need the guest identity for their upload session.
+		if (options.settings.value.mode !== 'collaboration') return options.settings.value.delivery.guestUploads ? resumeGuestIdentity() : undefined
 		await resumeGuestIdentity()
 		await loadCollaboration()
 		if (guest.value && nonce.value) guestDialogOpen.value = false

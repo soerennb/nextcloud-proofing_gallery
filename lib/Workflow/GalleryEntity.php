@@ -19,7 +19,7 @@ final class GalleryEntity implements IEntity {
 	public function __construct(private IL10N $l10n, private IURLGenerator $urls, private GalleryAccessService $access) {
 	}
 
-	public function getName(): string { return $this->l10n->t('Customer gallery'); }
+	public function getName(): string { return $this->l10n->t('Client gallery'); }
 	public function getIcon(): string { return $this->urls->imagePath('proofing_gallery', 'app-dark.svg'); }
 
 	public function getEvents(): array {

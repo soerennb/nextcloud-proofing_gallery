@@ -31,6 +31,7 @@ import type { GalleryReviewArea, GalleryWorkspace } from '../domain/gallerySetti
 import { fetchGallery, fetchPublicLinks, fetchShareAudit, makePublicLinkPrimary, requestCustomDomain, revokeCustomDomain, revokePublicLink, savePublicLink } from '../services/galleryApi.ts'
 import type { Gallery, GalleryPublicLink, PublicLinkPolicy, ShareAuditItem } from '../types.ts'
 import { formatDate, formatDateTime, isOverdue } from '../domain/dateFormat.ts'
+import { galleryKindLabels } from '../domain/galleryKind.ts'
 
 const recoveryNeeded = ref(false)
 const recoveryNotice = ref('')
@@ -81,11 +82,11 @@ function customizedAreas(link: GalleryPublicLink): string {
 		: t('proofing_gallery', 'Own settings for {areas}', { areas: areas.join(', ') })
 }
 const presetLabels: Record<string, string> = {
-	presentation: t('proofing_gallery', 'Presentation'),
-	selection: t('proofing_gallery', 'Selection'),
-	proofing: t('proofing_gallery', 'Proofing'),
-	delivery: t('proofing_gallery', 'Delivery'),
-	upload: t('proofing_gallery', 'Upload'),
+	presentation: t('proofing_gallery', 'View only'),
+	selection: galleryKindLabels.selection,
+	proofing: galleryKindLabels.proofing,
+	delivery: galleryKindLabels.delivery,
+	upload: galleryKindLabels.uploads,
 }
 const reviewStatusLabels: Record<string, string> = {
 	awaiting_feedback: t('proofing_gallery', 'Review open'),
@@ -352,7 +353,10 @@ onMounted(load)
 						<LockOutlineIcon v-if="link.passwordProtected" :size="16" aria-hidden="true" /><LockOpenVariantOutlineIcon v-else :size="16" aria-hidden="true" />
 						{{ link.passwordProtected ? t('proofing_gallery', 'Password protected') : t('proofing_gallery', 'No password') }}
 					</li>
-					<li :data-tone="link.expired ? 'warning' : undefined">
+					<li v-if="link.shareMissing" data-tone="warning">
+						<CalendarClockIcon :size="16" aria-hidden="true" />{{ t('proofing_gallery', 'Expired or removed') }}
+					</li>
+					<li v-else :data-tone="link.expired ? 'warning' : undefined">
 						<CalendarClockIcon :size="16" aria-hidden="true" />
 						{{ link.expiresAt ? (link.expired ? t('proofing_gallery', 'Expired {date}', { date: formatDate(link.expiresAt) }) : t('proofing_gallery', 'Expires {date}', { date: formatDate(link.expiresAt) })) : t('proofing_gallery', 'No expiry date') }}
 					</li>
