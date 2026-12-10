@@ -172,7 +172,8 @@ for (const run of runs) {
 		} catch (error) {
 			add('script-error', error.message.slice(0, 200))
 		}
-		for (const item of problems.console) add('console-error', item)
+		// A closed link answers 404 on purpose; the browser logs that response as a console error.
+		for (const item of problems.console) if (!(target.expect === 'closed' && view.status === 404 && /status of 404/.test(item))) add('console-error', item)
 		for (const item of problems.requests) add('failed-request', item)
 		views.push(view)
 		await context.close()

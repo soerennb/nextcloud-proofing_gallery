@@ -31,6 +31,8 @@ export function inspectLayout({ mobile, root = 'body' }) {
 	for (const element of scope.querySelectorAll('*')) {
 		if (!visible(element)) continue
 		const rect = element.getBoundingClientRect()
+		// Screen-reader-only text sits off-screen on purpose (Nextcloud's hidden-visually, 1×1 px clips).
+		if (rect.width <= 1 && rect.height <= 1) continue
 		if ((rect.right > width + 1 || rect.left < -1) && !clippedByAncestor(element)) overflowing.push(`${describe(element)} [${Math.round(rect.left)}..${Math.round(rect.right)}]`)
 		if (overflowing.length >= 8) break
 	}
