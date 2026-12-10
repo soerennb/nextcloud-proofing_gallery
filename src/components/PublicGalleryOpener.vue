@@ -22,6 +22,8 @@ const props = defineProps<{
 	status?: PublicGalleryStatus | null
 }>()
 const emit = defineEmits<{ continue: []; download: [] }>()
+// Long titles step down a size so the cover keeps more of the photograph than the title.
+const longTitle = computed(() => props.title.length > 28)
 const titleMode = computed(() => galleryTitleMode(props.settings.presentation))
 const countLabel = computed(() => props.totalLabel ?? n('proofing_gallery', '%n photo', '%n photos', props.total))
 const showCount = computed(() => props.settings.presentation.showMediaCount && props.total > 0)
@@ -45,7 +47,7 @@ const focus = computed(() => props.heroFocus ?? { x: props.settings.presentation
 					{{ settings.presentation.instanceStudioName }}
 				</p>
 				<h1 class="gallery-hero__title"
-					:class="[`gallery-opener__title--${settings.presentation.fontPreset}`, `gallery-hero__title--${settings.presentation.titleSize}`]">
+					:class="[`gallery-opener__title--${settings.presentation.fontPreset}`, `gallery-hero__title--${settings.presentation.titleSize}`, { 'gallery-hero__title--long': longTitle }]">
 					{{ title }}
 				</h1>
 				<p v-if="showCount" class="gallery-hero__count">
@@ -180,6 +182,8 @@ const focus = computed(() => props.heroFocus ?? { x: props.settings.presentation
 
 .gallery-hero__title--large { font-size: clamp(46px, 12vw, 80px); }
 
+.gallery-hero__title--long { font-size: clamp(34px, 8.4vw, 52px); }
+
 .gallery-hero__count { display: flex; align-items: center; margin: 0; font: 500 14px/1.4 "Geist Variable", sans-serif; opacity: .9; }
 
 .gallery-hero .gallery-opener__live { color: #fff; }
@@ -200,6 +204,8 @@ const focus = computed(() => props.heroFocus ?? { x: props.settings.presentation
 	.gallery-hero__title { font-size: clamp(56px, 6.4vw, 96px); }
 
 	.gallery-hero__title--large { font-size: clamp(64px, 8vw, 120px); }
+
+	.gallery-hero__title--long { max-width: 16em; font-size: clamp(44px, 4.4vw, 68px); }
 
 	.gallery-opener__large-title { padding: 28px 24px 10px; }
 

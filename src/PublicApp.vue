@@ -107,7 +107,7 @@ const gridItems = computed(() => {
 	return mediaItems.value.filter(item => !assigned.has(item.id))
 })
 const mediaItems = computed(() => items.value.filter(item => !item.folder))
-const eventAlbumRoot = computed(() => deliveryMode.value === 'event' && currentPath.value === '' && scope.value?.viewMode === 'folder'), openerTotalLabel = computed(() => eventAlbumRoot.value ? n('proofing_gallery', '%n album', '%n albums', total.value) : publicMediaCountLabel(total.value, mediaItems.value))
+const eventAlbumRoot = computed(() => deliveryMode.value === 'event' && currentPath.value === '' && scope.value?.viewMode === 'folder'), openerTotalLabel = computed(() => eventAlbumRoot.value ? n('proofing_gallery', '%n album', '%n albums', total.value) : publicMediaCountLabel(mediaTotal.value ?? total.value, mediaItems.value))
 const headerHeroUrl = computed(() => settings.value.presentation.heroFileId ? assetUrl('hero') : null)
 const headerLogoUrl = computed(() => galleryHasLogo(settings.value.presentation) ? assetUrl('logo') : null)
 const hero = usePublicHero({ settings, chosenHeroUrl: headerHeroUrl })
@@ -196,7 +196,7 @@ const { selectionBar, lightboxSelection, guestUploadBar, guestDialogPurpose, ide
 // An event's main link only lists shared albums; an empty one means guests need their personal link.
 const galleryEmpty = computed(() => total.value === 0 && currentPath.value === '' && search.value.trim() === '')
 const liveUpdates = computed(() => !!props.gallery.initialPage?.gallery.liveUpdates)
-const emptyState = computed(() => publicEmptyState({ event: deliveryMode.value === 'event', eventDelivery: props.gallery.initialPage?.gallery.eventDelivery, live: liveUpdates.value }))
+const emptyState = computed(() => publicEmptyState({ event: deliveryMode.value === 'event', eventDelivery: props.gallery.initialPage?.gallery.eventDelivery, live: liveUpdates.value, folder: currentPath.value !== '' }))
 // The name prompt before sending asks about the selection, not about feedback in general.
 function sendSelection() {
 	if (!guest.value) guestDialogPurpose.value = 'selection'

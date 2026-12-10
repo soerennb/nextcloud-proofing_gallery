@@ -16,6 +16,9 @@ use OCP\Files\Node;
 use OCP\ICacheFactory;
 
 final class FolderPublicPageReader {
+	/** How many folder levels are searched for visible media before a folder is kept anyway. */
+	private const FOLDER_PROBE_DEPTH = 4;
+
 	private const ORDER_TTL = 300;
 	private readonly CompressedListCache $orders;
 
@@ -52,7 +55,7 @@ final class FolderPublicPageReader {
 		$key = $this->orderKey($context, $query, $currentFolder, $groupDepth);
 		$cached = $this->orders->get($key);
 		if (is_array($cached)) {
-			$page = $this->page($context, $query, $this->visible($context, self::matching($cached, $query->search)), fn (array $entry): ?Node => $this->childNode($currentFolder, $entry), [], false, $rootDetails, $groupDepth);
+			$page = $this->page($context, $query, $this->visible($context, self::matching($cached, $query->search), fn (array $entry): ?Node => $this->childNode($currentFolder, $entry)), fn (array $entry): ?Node => $this->childNode($currentFolder, $entry), [], false, $rootDetails, $groupDepth);
 			if ($page !== null) return $page;
 		}
 
@@ -65,7 +68,7 @@ final class FolderPublicPageReader {
 		$ordered = $this->orderNodes($context, $query, $nodes, false, []);
 		$entries = self::entries($ordered);
 		$this->orders->set($key, $entries, self::ORDER_TTL);
-		return $this->page($context, $query, $this->visible($context, self::matching($entries, $query->search)), self::nodeMap($ordered), [], false, $rootDetails, $groupDepth)
+		return $this->page($context, $query, $this->visible($context, self::matching($entries, $query->search), self::nodeMap($ordered)), self::nodeMap($ordered), [], false, $rootDetails, $groupDepth)
 			?? throw new \LogicException('Gallery page unavailable');
 	}
 
@@ -182,14 +185,41 @@ final class FolderPublicPageReader {
 	 * Culling changes do not touch the folder etag, so the owner-rating and rejection
 	 * boundary filters the cached order on every request instead of being cached with it.
 	 *
+	 * Folders without any media the client may see are left out, so a folder tile never opens onto
+	 * an empty page and never counts towards the gallery.
+	 *
 	 * @param list<array{id: int, name: string, folder: bool, group: string}> $entries
+	 * @param callable(array{id: int, name: string, folder: bool, group: string}): ?Node $nodeFor
 	 * @return list<array{id: int, name: string, folder: bool, group: string}>
 	 */
-	private function visible(PublicShareContext $context, array $entries): array {
-		if (!PublicMediaVisibility::active($context)) return $entries;
-		$files = array_values(array_map(static fn (array $entry): int => $entry['id'], array_filter($entries, static fn (array $entry): bool => !$entry['folder'])));
-		$allowed = array_flip($this->visibility->filter($context, $files));
-		return array_values(array_filter($entries, static fn (array $entry): bool => $entry['folder'] || isset($allowed[$entry['id']])));
+	private function visible(PublicShareContext $context, array $entries, callable $nodeFor): array {
+		$active = PublicMediaVisibility::active($context);
+		$allowed = [];
+		if ($active) {
+			$files = array_values(array_map(static fn (array $entry): int => $entry['id'], array_filter($entries, static fn (array $entry): bool => !$entry['folder'])));
+			$allowed = array_flip($this->visibility->filter($context, $files));
+		}
+		return array_values(array_filter($entries, function (array $entry) use ($context, $active, $allowed, $nodeFor): bool {
+			if (!$entry['folder']) return !$active || isset($allowed[$entry['id']]);
+			$node = $nodeFor($entry);
+			return !$node instanceof Folder || $this->hasVisibleMedia($context, $node, self::FOLDER_PROBE_DEPTH);
+		}));
+	}
+
+	/** Stops at the first visible file; below the depth limit a folder is assumed to have media rather than hidden. */
+	private function hasVisibleMedia(PublicShareContext $context, Folder $folder, int $depth): bool {
+		$files = [];
+		$folders = [];
+		foreach ($folder->getDirectoryListing() as $node) {
+			if (!$node->isReadable() || str_starts_with($node->getName(), '.')) continue;
+			if ($node instanceof File && $this->mediaTypes->supports($node)) $files[] = $node->getId();
+			elseif ($node instanceof Folder) $folders[] = $node;
+		}
+		if ($files !== [] && (!PublicMediaVisibility::active($context) || $this->visibility->filter($context, $files) !== [])) return true;
+		if ($folders === []) return false;
+		if ($depth <= 1) return true;
+		foreach ($folders as $child) if ($this->hasVisibleMedia($context, $child, $depth - 1)) return true;
+		return false;
 	}
 
 	/**
