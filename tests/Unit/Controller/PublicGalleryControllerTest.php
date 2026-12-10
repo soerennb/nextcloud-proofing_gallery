@@ -45,7 +45,7 @@ final class PublicGalleryControllerTest extends TestCase {
 		$settings = GallerySettings::fromArray(['delivery' => ['downloadScope' => 'none'], 'presentation' => ['watermarkText' => 'Copyright']]);
 		$context = new PublicShareContext($this->createMock(IShare::class), $gallery, $settings, new PublicLink(), PublicLinkPolicy::fromArray([]), $root);
 		$collections = (new \ReflectionClass(CollectionService::class))->newInstanceWithoutConstructor();
-		$media = new PublicMediaResolver($collections, new MediaTypePolicy());
+		$media = new PublicMediaResolver($collections, new MediaTypePolicy(), new \OCA\ProofingGallery\Service\PublicMediaVisibility($this->createMock(\OCA\ProofingGallery\Db\OwnerCullReader::class)));
 		$previewFile = $this->createMock(ISimpleFile::class);
 		$original = file_get_contents(__DIR__ . '/../../e2e/fixtures/kiosk.jpg');
 		$previewFile->method('getContent')->willReturn($original);

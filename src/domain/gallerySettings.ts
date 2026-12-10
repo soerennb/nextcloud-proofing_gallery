@@ -194,7 +194,7 @@ export function createDefaultGallerySettings(): GallerySettings {
 		},
 		delivery: { downloadScope: 'none', contactSheet: true, guestUploads: false },
 		navigation: { folders: true, recursive: false, groupDepth: 1, sortBy: 'name', sortDirection: 'asc', groupBy: 'none', browsingMode: 'pages' },
-		security: { allowModeSwitch: false, hideRejectedInPresentation: false },
+		security: { allowModeSwitch: false, hideRejectedInPresentation: true },
 		metadata: { publicFields: [] },
 		lifecycle: { enabled: false, trigger: 'after_completion', revokeAt: '', revokeAfterDays: 30, archiveAfterDays: 30, reminderDays: [7, 1], retentionHandoff: false },
 		presentation,

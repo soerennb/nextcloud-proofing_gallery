@@ -11,7 +11,7 @@ final class SecuritySettings implements JsonSerializable {
 	}
 
 	/** @return array<string, mixed> */
-	public static function defaults(): array { return ['allowModeSwitch' => false, 'hideRejectedInPresentation' => false]; }
+	public static function defaults(): array { return ['allowModeSwitch' => false, 'hideRejectedInPresentation' => true]; }
 
 	/** @param array<string, mixed> $input */
 	public static function fromArray(array $input): self {

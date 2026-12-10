@@ -270,6 +270,7 @@ compose cp "${repo_dir}/tests/smoke/UpgradeAgentRequests.php" "${service}:/tmp/p
 compose exec -T --user www-data "${service}" php /tmp/proofing-upgrade-agent-requests.php seed
 compose exec -T --user www-data "${service}" php /dev/stdin seed < "${repo_dir}/tests/smoke/UpgradeLinkInheritance.php"
 compose exec -T --user www-data "${service}" php /dev/stdin seed < "${repo_dir}/tests/smoke/UpgradeGalleryArtwork.php"
+compose exec -T --user www-data "${service}" php /dev/stdin seed < "${repo_dir}/tests/smoke/UpgradeRejectedVisibility.php"
 compose exec -T --user www-data "${service}" php /dev/stdin seed < "${repo_dir}/tests/smoke/UpgradeGalleryMediaCounts.php"
 
 run_upgrade() {
@@ -343,6 +344,7 @@ compose exec -T --user www-data "${service}" php /dev/stdin verify < "${repo_dir
 compose exec -T -e PG_FEEDBACK_ADMIN_CHOICE="${UPGRADE_FEEDBACK_ADMIN_CHOICE:-absent}" --user www-data "${service}" php /dev/stdin verify < "${repo_dir}/tests/smoke/UpgradeFeedbackPermissions.php"
 compose exec -T --user www-data "${service}" php /dev/stdin verify < "${repo_dir}/tests/smoke/UpgradeLinkInheritance.php"
 compose exec -T --user www-data "${service}" php /dev/stdin verify < "${repo_dir}/tests/smoke/UpgradeGalleryArtwork.php"
+compose exec -T --user www-data "${service}" php /dev/stdin verify < "${repo_dir}/tests/smoke/UpgradeRejectedVisibility.php"
 compose exec -T --user www-data "${service}" php /dev/stdin verify < "${repo_dir}/tests/smoke/UpgradeGalleryMediaCounts.php"
 compose exec -T --user www-data "${service}" php /tmp/proofing-upgrade-agent-requests.php verify
 compose exec -T --user www-data "${service}" php /dev/stdin < "${repo_dir}/tests/smoke/UpgradeKiosk.php"

@@ -27,15 +27,17 @@ final class IndexedPublicPageReader {
 
 		$relativePath = $path;
 		$indexPath = $context->scope->indexPath($relativePath);
-		$minOwnerRating = $link->getMinOwnerRating();
+		$minOwnerRating = PublicMediaVisibility::minimumRating($context);
+		$withoutRejected = PublicMediaVisibility::excludesRejected($context);
 		$focusIndex = null;
 		if ($focusId !== null) {
 			$this->publicMedia->resolve($context, $focusId);
-			$focusIndex = $this->mediaIndex->positionOf($gallery, $focusId, $indexPath, $search, $sortBy, $sortDirection, $minOwnerRating);
+			$focusIndex = $this->mediaIndex->positionOf($gallery, $focusId, $indexPath, $search, $sortBy, $sortDirection, $minOwnerRating, $withoutRejected);
 			if ($focusIndex === null) throw new \OCP\Files\NotFoundException('Gallery media not found');
 			$offset = \OCA\ProofingGallery\Domain\PublicPagePagination::offset(PHP_INT_MAX, $limit, $offset, $focusIndex);
 		}
-		$page = $this->mediaIndex->page($gallery, $limit, $cursor, $indexPath, $search, $sortBy, $sortDirection, $minOwnerRating, $offset);
+		$page = $this->mediaIndex->page($gallery, $limit, $cursor, $indexPath, $search, $sortBy, $sortDirection, $minOwnerRating, $offset, excludeRejected: $withoutRejected);
+		$this->publicMedia->prime($context, array_map(static fn (array $item): int => (int)$item['id'], $page['items']));
 		$items = [];
 		foreach ($page['items'] as $item) {
 			try {
@@ -49,7 +51,7 @@ final class IndexedPublicPageReader {
 				// Stale index entries never become public through a missing node.
 			}
 		}
-		$summary = $this->mediaIndex->summary($gallery, $indexPath, $search, $groupBy, $groupDepth, $minOwnerRating);
+		$summary = $this->mediaIndex->summary($gallery, $indexPath, $search, $groupBy, $groupDepth, $minOwnerRating, $withoutRejected);
 		$page['total'] = array_sum($summary['groups']);
 		return new PublicGalleryPage($items, $page['total'], $query, $offset,
 		nextCursor: $page['nextCursor'], previousCursor: $page['previousCursor'], groups: $summary['groups'],

@@ -12,7 +12,7 @@ use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
 
 /** @extends QBMapper<MediaCull> */
-final class MediaCullMapper extends QBMapper {
+final class MediaCullMapper extends QBMapper implements OwnerCullReader {
 	public function __construct(IDBConnection $db) {
 		parent::__construct($db, 'proofing_media_cull', MediaCull::class);
 	}
