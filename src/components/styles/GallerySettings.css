@@ -174,7 +174,7 @@
 
 .deliver-workspace { max-width: 1040px; }
 
-.deliver-workspace > .link-manager { margin-block: 8px 18px; padding-block: 20px; border-block: 1px solid var(--color-border); }
+.deliver-workspace > .link-manager { margin-block: 8px 0; border-block-start: 1px solid var(--color-border); }
 
 .section-heading h2,
 .section-heading p {

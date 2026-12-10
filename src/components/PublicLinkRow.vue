@@ -48,6 +48,8 @@ const stateLabel = computed(() => ({
 
 /** The part of the address that tells links apart: the path with its token, never a bare host. */
 const tokenPath = computed(() => props.link.url.replace(/^https?:\/\/[^/]+/, '').replace(/^\/index\.php/, '').replace(/\/$/, '') || props.link.url)
+// A link already named "Primary link" keeps only the pin; the word stays for screen readers.
+const primaryNamed = computed(() => props.link.name.toLocaleLowerCase().includes(t('proofing_gallery', 'Primary').toLocaleLowerCase()))
 const reachable = computed(() => props.link.status === 'active' && !props.link.expired && !props.link.shareMissing)
 
 const scope = computed(() => {
@@ -78,7 +80,7 @@ const reviewOverdue = computed(() => (props.link.review.current?.status ?? 'awai
 		tabindex="-1">
 		<div class="link-row__name">
 			<h3>{{ link.name }}</h3>
-			<span v-if="link.primary" class="link-card__primary" :title="t('proofing_gallery', 'Primary link: the gallery address clients already know')"><PinIcon :size="14" aria-hidden="true" />{{ t('proofing_gallery', 'Primary') }}</span>
+			<span v-if="link.primary" class="link-card__primary" :title="t('proofing_gallery', 'Primary link: the gallery address clients already know')"><PinIcon :size="14" aria-hidden="true" /><span :class="{ 'hidden-visually': primaryNamed }">{{ t('proofing_gallery', 'Primary') }}</span></span>
 			<p class="link-row__scope">
 				{{ scope }}
 			</p>

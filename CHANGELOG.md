@@ -32,6 +32,10 @@ enter the token shown once in the camera or gateway.
 - announce culling toggles and client counters properly: rating, colour and
   decision buttons report their pressed state in named groups, and the like,
   selection and comment counts on photo tiles are read with their meaning
+- tidy the Share tab: the help button follows the sentence it explains, the
+  client links are a flat list instead of a card within the card, one line
+  separates them from Downloads, and a link named "Primary link" shows only
+  the pin
 - make Live Push uploads work: camera credentials are a single access token
   sent as a Bearer header instead of HTTP Basic credentials
 - hide photos rejected while culling from clients by default, with a switch in

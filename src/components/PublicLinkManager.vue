@@ -275,12 +275,12 @@ onMounted(load)
 		<header>
 			<p class="link-manager__lead">
 				{{ t('proofing_gallery', 'Give every audience its own link, with its own permissions and folders.') }}
+				<GalleryHelpTopic topic="expiry" />
 			</p>
 			<NcButton variant="primary" :disabled="loading" @click="startNew">
 				{{ t('proofing_gallery', 'New client link') }}
 			</NcButton>
 		</header>
-		<GalleryHelpTopic topic="expiry" />
 		<div v-if="loading" role="status">
 			{{ t('proofing_gallery', 'Loading…') }}
 		</div>
@@ -460,11 +460,14 @@ onMounted(load)
 </template>
 
 <style scoped>
-.link-manager { display: grid; gap: 16px; padding: 24px 0; border-top: 1px solid var(--color-border); }
+.link-manager { display: grid; gap: 16px; padding: 24px 0 4px; border-top: 1px solid var(--color-border); }
 
 .link-manager > header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 
 .link-manager__lead { max-width: 68ch; margin: 0; color: var(--color-text-maxcontrast); }
+
+/* The help button follows the sentence it explains and wraps with it. */
+.link-manager__lead :deep(.studio-help-button) { display: inline-flex; vertical-align: middle; }
 
 .link-editor { display: grid; gap: 24px; padding: 24px 28px 0; }
 
