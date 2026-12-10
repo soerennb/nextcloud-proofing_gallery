@@ -139,7 +139,6 @@ function dismissMenu() {
 	<IonModal v-if="!hideChrome && panel !== 'menu'"
 		:is-open="panel !== null"
 		class="gallery-sheet proofing-public-overlay"
-		:class="{ 'gallery-sheet--fit': !mobile }"
 		aria-labelledby="gallery-sheet-title"
 		:initial-breakpoint="mobile ? 0.72 : 1"
 		:breakpoints="mobile ? [0, 0.42, 0.72, 1] : [0, 1]"
