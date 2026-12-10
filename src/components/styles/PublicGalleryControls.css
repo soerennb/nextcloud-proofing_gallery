@@ -40,3 +40,9 @@
 	.gallery-sheet { --width: 100%; }
 	.gallery-sheet__pages > div { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+.gallery-sheet__selection > p { margin: 0 4px 12px; color: var(--gallery-muted, var(--ion-color-medium)); }
+
+.gallery-sheet__selection ion-item { --background: transparent; }
+
+.gallery-sheet__submit { text-transform: none; letter-spacing: normal; }

@@ -1,4 +1,8 @@
 OC.L10N.register("proofing_gallery", {
+  "_“{name}” · %n photo_::_“{name}” · %n photos_": [
+    "“{name}” · %n photo",
+    "“{name}” · %n photos"
+  ],
   "_{count} entry_::_{count} entries_": [
     "{count} entry",
     "{count} entries"
@@ -163,6 +167,10 @@ OC.L10N.register("proofing_gallery", {
     "Updated %n gallery.",
     "Updated %n galleries."
   ],
+  "_Your photographer receives %n photo and your message._::_Your photographer receives %n photos and your message._": [
+    "Your photographer receives %n photo and your message.",
+    "Your photographer receives %n photos and your message."
+  ],
   "“{title}” archived. Its client links are paused until you restore it.": "“{title}” archived. Its client links are paused until you restore it.",
   "{assigned} folders tagged · {failed} failed": "{assigned} folders tagged · {failed} failed",
   "{count} existing files replaced.": "{count} existing files replaced.",
@@ -267,6 +275,7 @@ OC.L10N.register("proofing_gallery", {
   "All": "All",
   "All active client links of this event switch to this download setting at once. Links that are already revoked stay unchanged.": "All active client links of this event switch to this download setting at once. Links that are already revoked stay unchanged.",
   "All activity": "All activity",
+  "All albums": "All albums",
   "All caught up": "All caught up",
   "All changes are saved": "All changes are saved",
   "All collection files are available": "All collection files are available",
@@ -337,6 +346,7 @@ OC.L10N.register("proofing_gallery", {
   "Automation": "Automation",
   "Available placeholders: {gallery}, {owner}, {url}. The applied message remains editable.": "Available placeholders: {gallery}, {owner}, {url}. The applied message remains editable.",
   "Back": "Back",
+  "Back to {folder}": "Back to {folder}",
   "Back to photos": "Back to photos",
   "Background cleanup": "Background cleanup",
   "Balanced": "Balanced",
@@ -784,6 +794,7 @@ OC.L10N.register("proofing_gallery", {
   "Folder inside this gallery": "Folder inside this gallery",
   "Folder matching": "Folder matching",
   "Folder name": "Folder name",
+  "Folder navigation": "Folder navigation",
   "Folder scopes do not overlap": "Folder scopes do not overlap",
   "Folder unavailable": "Folder unavailable",
   "Folder view": "Folder view",
@@ -1523,7 +1534,6 @@ OC.L10N.register("proofing_gallery", {
   "Save link": "Save link",
   "Save live link": "Save live link",
   "Save next delivery": "Save next delivery",
-  "Save selection": "Save selection",
   "Save the connection configuration for your Fotobox integration. Configure the Nextcloud account and app password separately in the kiosk.": "Save the connection configuration for your Fotobox integration. Configure the Nextcloud account and app password separately in the kiosk.",
   "Save the gallery settings before applying this policy.": "Save the gallery settings before applying this policy.",
   "Save the gallery settings before releasing this delivery.": "Save the gallery settings before releasing this delivery.",
@@ -1600,11 +1610,13 @@ OC.L10N.register("proofing_gallery", {
   "Selection name": "Selection name",
   "Selection reopened.": "Selection reopened.",
   "Selection saved": "Selection saved",
+  "Selection sent to your photographer": "Selection sent to your photographer",
   "Selection updated.": "Selection updated.",
   "Selections": "Selections",
   "Selections from this link": "Selections from this link",
   "Send {name} a new link?": "Send {name} a new link?",
   "Send again": "Send again",
+  "Send another selection": "Send another selection",
   "Send by email": "Send by email",
   "Send email invitations when links are released": "Send email invitations when links are released",
   "Send files": "Send files",
@@ -2025,6 +2037,7 @@ OC.L10N.register("proofing_gallery", {
   "Your name keeps comments and selections clear for everyone.": "Your name keeps comments and selections clear for everyone.",
   "Your photo is not here yet. It appears as soon as the photo booth is online again; this page keeps checking.": "Your photo is not here yet. It appears as soon as the photo booth is online again; this page keeps checking.",
   "Your photo is on its way and opens here by itself in a moment.": "Your photo is on its way and opens here by itself in a moment.",
+  "Your photographer has completed your selection": "Your photographer has completed your selection",
   "Your private rating": "Your private rating",
   "Your review data could not be deleted.": "Your review data could not be deleted.",
   "Your review data was deleted.": "Your review data was deleted.",
