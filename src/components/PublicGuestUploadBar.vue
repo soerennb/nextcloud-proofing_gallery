@@ -20,7 +20,7 @@ const sentCount = ref(0)
 </script>
 
 <template>
-	<IonFooter class="guest-upload-bar" translucent>
+	<IonFooter class="guest-upload-bar public-floating-bar">
 		<IonToolbar>
 			<div class="guest-upload-bar__summary" aria-live="polite">
 				<strong>{{ t('proofing_gallery', 'Share your photos') }}</strong>
@@ -50,7 +50,7 @@ const sentCount = ref(0)
 </template>
 
 <style scoped>
-.guest-upload-bar ion-toolbar { --min-height: 64px; --padding-start: 16px; --padding-end: 12px; --padding-bottom: env(safe-area-inset-bottom); --border-color: var(--ion-border-color); }
+.guest-upload-bar ion-toolbar { --min-height: 60px; --padding-start: 22px; --padding-end: 8px; }
 
 .guest-upload-bar__summary { display: grid; gap: 2px; min-width: 0; }
 

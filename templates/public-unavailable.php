@@ -14,7 +14,7 @@ $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES);
 <style>
 	html, body#body-public { background: #f6f4f1 !important; }
 	body#body-public #content { margin: 0; border-radius: 0; background: none; }
-	.proofing-unavailable { --accent: <?= $e($_['accent']) ?>; --bg: #f6f4f1; --text: #1c1c1e; --muted: #5c5c60; display: grid; min-height: 100vh; place-items: center; margin: 0; padding: 32px 20px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Georgia, 'Times New Roman', serif; }
+	.proofing-unavailable { --accent: <?= $e($_['accent']) ?>; --bg: #f7f5f1; --text: #1c1a17; --muted: #67625a; display: grid; min-height: 100vh; place-items: center; margin: 0; padding: 32px 20px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Georgia, 'Times New Roman', serif; }
 	.proofing-unavailable--dark { --bg: #0b0b0c; --text: #f5f5f7; --muted: #b0b0b5; }
 	html:has(.proofing-unavailable--dark), html:has(.proofing-unavailable--dark) body#body-public { background: #0b0b0c !important; }
 	@media (prefers-color-scheme: dark) {

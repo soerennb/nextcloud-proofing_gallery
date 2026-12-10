@@ -24,7 +24,10 @@ import {
 	downloadOutline,
 	gridOutline,
 	imagesOutline,
+	moonOutline,
 	optionsOutline,
+	shareOutline,
+	sunnyOutline,
 	swapVerticalOutline,
 } from 'ionicons/icons'
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
@@ -52,9 +55,9 @@ const props = withDefaults(defineProps<{
 	canCompare: boolean
 	canSaveSelection: boolean
 	savingSelection: boolean
-	collaboration: boolean
 	albumRoot: boolean
 	theme: 'auto' | 'light' | 'dark'
+	canShare?: boolean
 	hideChrome?: boolean
 }>(), { hideChrome: false })
 
@@ -80,9 +83,10 @@ const emit = defineEmits<{
 	'download-selection': []
 	'contact-sheet': []
 	'start-selection': []
-	collaboration: []
 	'compare-selection': []
 	'save-selection': []
+	share: []
+	appearance: []
 }>()
 
 const searchInput = useTemplateRef<InstanceType<typeof IonSearchbar>>('searchInput')
@@ -106,9 +110,10 @@ const menuButtons = computed(() => props.selectedCount > 0
 	: [
 			...(props.canSelect ? [{ text: t('proofing_gallery', 'Select photos'), handler: () => emit('start-selection') }] : []),
 			...(!props.albumRoot ? [{ text: t('proofing_gallery', 'Display'), handler: () => emit('update:panel', 'view') }] : []),
-			...(props.collaboration ? [{ text: t('proofing_gallery', 'Your feedback'), handler: () => emit('collaboration') }] : []),
 			...(props.downloadScope === 'all' ? [{ text: t('proofing_gallery', 'Download entire gallery'), icon: downloadOutline, handler: () => emit('download-gallery') }] : []),
 			...(props.downloadScope !== 'none' ? [{ text: props.downloadScope === 'all' ? t('proofing_gallery', 'More download options') : t('proofing_gallery', 'Download'), handler: () => emit('update:panel', 'download') }] : []),
+			...(props.canShare ? [{ text: t('proofing_gallery', 'Share gallery'), icon: shareOutline, handler: () => emit('share') }] : []),
+			{ text: t('proofing_gallery', 'Appearance'), icon: props.theme === 'dark' ? moonOutline : sunnyOutline, handler: () => emit('appearance') },
 			{ text: t('proofing_gallery', 'Cancel'), role: 'cancel' },
 		])
 

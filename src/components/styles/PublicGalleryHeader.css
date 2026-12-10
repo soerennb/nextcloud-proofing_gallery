@@ -69,3 +69,14 @@
 .gallery-app-header--over-hero ion-button { --color: #fff; }
 
 .gallery-app-header--over-hero .gallery-app-header__identity { visibility: hidden; }
+
+/* The one main action carries its label on wider screens and shrinks to its icon on phones. */
+.gallery-app-header__main-action { --padding-start: 10px; --padding-end: 12px; font-size: 14px; font-weight: 600; }
+
+.gallery-app-header__main-action ion-icon { margin-inline-end: 6px; }
+
+@media (max-width: 760px) {
+	.gallery-app-header__label { display: none; }
+	.gallery-app-header__main-action { --padding-end: 10px; }
+	.gallery-app-header__main-action ion-icon { margin-inline-end: 0; }
+}

@@ -46,7 +46,7 @@ final class PublicShareMetadataServiceTest extends TestCase {
 		self::assertSame('A very long wedding gallery title', $manifest['name']);
 		self::assertSame(24, mb_strwidth($manifest['short_name']));
 		self::assertSame('#2854D7', $manifest['theme_color']);
-		self::assertSame('#f2f2f7', $manifest['background_color']);
+		self::assertSame('#f7f5f1', $manifest['background_color']);
 		self::assertSame('de', $manifest['lang']);
 		self::assertSame('standalone', $manifest['display']);
 		self::assertSame(['192x192', '512x512', '180x180'], array_column($manifest['icons'], 'sizes'));

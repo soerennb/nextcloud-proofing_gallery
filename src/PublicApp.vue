@@ -3,7 +3,7 @@ import { matchesInitialGalleryPage } from './composables/usePublicGallerySort.ts
 import { n, t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { IonAlert, IonApp, IonContent, IonLoading, IonPage } from '@ionic/vue'
-import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
 
 import { groupLabel } from './domain/publicGalleryMedia.ts'
 import { usePublicGridGeometry } from './composables/usePublicGridGeometry.ts'
@@ -194,6 +194,7 @@ const emptyState = computed(() => publicEmptyState({ event: deliveryMode.value =
 const galleryControls = usePublicGalleryControls({ total, currentPage, visiblePageCount, mobileViewport, activePanel, scope, sortOverride, settings, galleryEmpty, downloadScope, selectedIds, savingSelection, effectiveTheme, eventAlbumRoot })
 const { tileGap, tileMinWidth, targetRowHeight, gridPlaceholderStyle } = usePublicGridGeometry({ settings, mobile: mobileViewport, width: viewportWidth, items: gridItems, layout: gridLayout, resolved: virtualGridResolved, ratio: itemRatio })
 const leadPhotoId = computed(() => mediaItems.value[0]?.id)
+const galleryHeader = useTemplateRef<{ openAppearance(): void }>('galleryHeader')
 
 // The gallery prop is immutable on the public page; the design preview
 // iframe mutates it to stream unsaved settings changes into the app.
@@ -361,6 +362,7 @@ function closeLightbox() {
 		:style="pageStyle">
 		<IonPage>
 			<PublicGalleryHeader v-if="activeIndex === null && !compareOpen"
+				ref="galleryHeader"
 				v-model:search="search"
 				v-model:appearance="appearancePreference"
 				v-bind="hero.headerBindings(searchOpen || selectionMode)"
@@ -374,7 +376,6 @@ function closeLightbox() {
 				:selection-mode="selectionMode"
 				:selected-count="selectedIds.length"
 				:can-download="downloadScope !== 'none' && !galleryEmpty"
-				:can-share="!galleryEmpty"
 				:can-search="!galleryEmpty"
 				:can-compare="settings.mode === 'collaboration' && selectedIds.length >= 2"
 				:collaboration="settings.mode === 'collaboration'"
@@ -383,7 +384,6 @@ function closeLightbox() {
 				:search-target="eventAlbumRoot ? 'albums' : 'photos'"
 				@search="queueSearch"
 				@toggle-search="searchOpen = !searchOpen"
-				@share="shareGallery"
 				@download="selectionMode && selectedIds.length ? startDownload(selectionUrl('download/selection')) : setPanel('download')"
 				@compare="openSelectionCompare"
 				@more="setPanel('menu')"
@@ -455,13 +455,14 @@ function closeLightbox() {
 							@navigate="navigateToPage"
 							@update:panel="setPanel"
 							@start-selection="startSelectionMode"
-							@collaboration="collaborationSheetOpen = true"
 							@select-downloads="startSelectionMode"
 							@download-gallery="downloadEntireGallery"
 							@download-selection="startDownload(selectionUrl('download/selection'))"
 							@contact-sheet="startDownload(selectionUrl('contact-sheet'), true)"
 							@compare-selection="openSelectionCompare"
-							@save-selection="saveSelection" />
+							@save-selection="saveSelection"
+							@share="shareGallery"
+							@appearance="galleryHeader?.openAppearance()" />
 
 						<nav v-if="currentPath" class="public-gallery__summary" :aria-label="t('proofing_gallery', 'Folder navigation')">
 							<button type="button" class="public-gallery__back" @click="upOneLevel">

@@ -10,6 +10,8 @@ import type { PublicAppearancePreference, PublicEffectiveTheme } from '../compos
 const props = defineProps<{
 	configuredTheme: 'auto' | 'light' | 'dark'
 	effectiveTheme: PublicEffectiveTheme
+	/** Render only the menu; another control opens it through show(). */
+	headless?: boolean
 }>()
 const preference = defineModel<PublicAppearancePreference | null>({ required: true })
 const open = ref(false)
@@ -27,6 +29,8 @@ function show(source: Event) {
 	open.value = true
 }
 
+defineExpose({ show })
+
 function choose(value: PublicAppearancePreference | null) {
 	preference.value = value
 	open.value = false
@@ -34,7 +38,8 @@ function choose(value: PublicAppearancePreference | null) {
 </script>
 
 <template>
-	<IonButton class="public-appearance-button"
+	<IonButton v-if="!headless"
+		class="public-appearance-button"
 		:aria-label="t('proofing_gallery', 'Appearance: {theme}', { theme: effectiveTheme === 'dark' ? t('proofing_gallery', 'Dark') : t('proofing_gallery', 'Light') })"
 		@click="show($event)">
 		<IonIcon slot="icon-only" aria-hidden="true" :icon="effectiveTheme === 'dark' ? moonOutline : sunnyOutline" />

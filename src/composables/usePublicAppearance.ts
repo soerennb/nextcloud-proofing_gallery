@@ -54,7 +54,7 @@ export function usePublicAppearance(configuredTheme: Ref<'auto' | 'light' | 'dar
 		document.body.style.setProperty('--proofing-public-accent-contrast-rgb', contrastRgb(contrast))
 		document.body.style.setProperty('--proofing-public-accent-shade', mixHex(rgb, [0, 0, 0], 0.12))
 		document.body.style.setProperty('--proofing-public-accent-tint', mixHex(rgb, [255, 255, 255], 0.14))
-		syncThemeColor(effectiveTheme.value === 'dark' ? '#000000' : '#f2f2f7')
+		syncThemeColor(effectiveTheme.value === 'dark' ? '#000000' : '#f7f5f1')
 	}
 
 	// Browser and installed-app chrome follow the gallery surface, not Nextcloud's brand color.

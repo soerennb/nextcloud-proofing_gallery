@@ -19,8 +19,8 @@ import {
 	ellipsisHorizontal,
 	gitCompareOutline,
 	searchOutline,
-	shareOutline,
 } from 'ionicons/icons'
+import { useTemplateRef } from 'vue'
 import type { PublicAppearancePreference, PublicEffectiveTheme } from '../composables/usePublicAppearance.ts'
 import type { GalleryTitleMode } from '../domain/galleryTitlePresentation.ts'
 import PublicAppearanceMenu from './PublicAppearanceMenu.vue'
@@ -35,7 +35,6 @@ defineProps<{
 	selectionMode: boolean
 	selectedCount: number
 	canDownload: boolean
-	canShare?: boolean
 	canSearch?: boolean
 	/** After scrolling past a cinematic cover, the header carries the gallery title. */
 	condensedTitle?: boolean
@@ -52,7 +51,6 @@ const appearance = defineModel<PublicAppearancePreference | null>('appearance', 
 const emit = defineEmits<{
 	search: []
 	'toggle-search': []
-	share: []
 	download: []
 	compare: []
 	more: []
@@ -61,6 +59,19 @@ const emit = defineEmits<{
 	collaboration: []
 	'cancel-selection': []
 }>()
+
+const appearanceMenu = useTemplateRef<InstanceType<typeof PublicAppearanceMenu>>('appearanceMenu')
+const moreButton = useTemplateRef<InstanceType<typeof IonButton>>('moreButton')
+
+// The appearance choice opens from the options menu, anchored where that menu was opened.
+function openAppearance() {
+	const anchor = (moreButton.value?.$el as HTMLElement | undefined) ?? document.body
+	const source = new CustomEvent('proofing-appearance-anchor')
+	anchor.dispatchEvent(source)
+	appearanceMenu.value?.show(source)
+}
+
+defineExpose({ openAppearance })
 </script>
 
 <template>
@@ -113,23 +124,27 @@ const emit = defineEmits<{
 					<IonButton v-if="canSearch !== false" :aria-label="searchTarget === 'albums' ? t('proofing_gallery', 'Search albums') : t('proofing_gallery', 'Search photos')" @click="emit('toggle-search')">
 						<IonIcon slot="icon-only" aria-hidden="true" :icon="searchOutline" />
 					</IonButton>
-					<IonButton v-if="canDownload"
-						class="gallery-app-header__secondary-action"
-						:aria-label="t('proofing_gallery', 'Download')"
-						@click="emit('download')">
-						<IonIcon slot="icon-only" aria-hidden="true" :icon="downloadOutline" />
-					</IonButton>
-					<IonButton v-if="canShare !== false" :aria-label="t('proofing_gallery', 'Share')" @click="emit('share')">
-						<IonIcon slot="icon-only" aria-hidden="true" :icon="shareOutline" />
-					</IonButton>
-					<PublicAppearanceMenu v-model="appearance" :configured-theme="configuredTheme" :effective-theme="effectiveTheme" />
+					<!-- One labelled main action; share, appearance and the rest live in the options menu. -->
 					<IonButton v-if="collaboration"
-						class="gallery-app-header__secondary-action"
+						class="gallery-app-header__main-action"
 						:aria-label="t('proofing_gallery', 'Your feedback')"
 						@click="emit('collaboration')">
-						<IonIcon slot="icon-only" aria-hidden="true" :icon="chatbubblesOutline" />
+						<IonIcon slot="start" aria-hidden="true" :icon="chatbubblesOutline" />
+						<span class="gallery-app-header__label">{{ t('proofing_gallery', 'Feedback') }}</span>
 					</IonButton>
-					<IonButton :aria-label="t('proofing_gallery', 'More options')" @click="emit('more')">
+					<IonButton v-else-if="canDownload"
+						class="gallery-app-header__main-action"
+						:aria-label="t('proofing_gallery', 'Download')"
+						@click="emit('download')">
+						<IonIcon slot="start" aria-hidden="true" :icon="downloadOutline" />
+						<span class="gallery-app-header__label">{{ t('proofing_gallery', 'Download') }}</span>
+					</IonButton>
+					<PublicAppearanceMenu ref="appearanceMenu"
+						v-model="appearance"
+						headless
+						:configured-theme="configuredTheme"
+						:effective-theme="effectiveTheme" />
+					<IonButton ref="moreButton" :aria-label="t('proofing_gallery', 'More options')" @click="emit('more')">
 						<IonIcon slot="icon-only" aria-hidden="true" :icon="ellipsisHorizontal" />
 					</IonButton>
 				</IonButtons>

@@ -44,8 +44,8 @@ export function usePublicGalleryControls(state: {
 			canSaveSelection,
 			savingSelection: state.savingSelection.value,
 			theme: state.effectiveTheme.value,
-			collaboration,
 			albumRoot: state.eventAlbumRoot.value,
+			canShare: !state.galleryEmpty.value,
 		}
 	})
 }

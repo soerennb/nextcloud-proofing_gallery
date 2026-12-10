@@ -35,7 +35,7 @@ const visible = computed(() => props.selecting || props.canSave)
 </script>
 
 <template>
-	<IonFooter v-if="visible" class="selection-bar" translucent>
+	<IonFooter v-if="visible" class="selection-bar public-floating-bar">
 		<IonToolbar>
 			<div class="selection-bar__summary" aria-live="polite">
 				<template v-if="selecting">
@@ -80,7 +80,7 @@ const visible = computed(() => props.selecting || props.canSave)
 </template>
 
 <style scoped>
-.selection-bar ion-toolbar { --min-height: 64px; --padding-start: 16px; --padding-end: 12px; --padding-bottom: env(safe-area-inset-bottom); --border-color: var(--ion-border-color); }
+.selection-bar ion-toolbar { --min-height: 60px; --padding-start: 22px; --padding-end: 8px; }
 
 .selection-bar__summary { display: grid; gap: 2px; min-width: 0; }
 

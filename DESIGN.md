@@ -18,14 +18,14 @@ colors:
   studio-dark-ink: "#f4f5f5"
   studio-dark-muted: "#9aabb2"
   studio-dark-accent: "#48c5d6"
-  gallery-bg: "#f2f2f7"
+  gallery-bg: "#f7f5f1"
   gallery-surface: "#ffffff"
-  gallery-text: "#1c1c1e"
-  gallery-muted: "#636366"
+  gallery-text: "#1c1a17"
+  gallery-muted: "#67625a"
   gallery-dark-bg: "#000000"
-  gallery-dark-surface: "#1c1c1e"
+  gallery-dark-surface: "#1c1a17"
   gallery-dark-text: "#ffffff"
-  gallery-dark-muted: "#aeaeb2"
+  gallery-dark-muted: "#aea9a1"
   live-signal: "#d93025"
 typography:
   studio-page:
@@ -77,7 +77,7 @@ components:
 
 Two worlds share one product. The **public gallery** is the photographer's portfolio handed to a client: an editorial, printed-wedding-album feel where photographs lead and the interface recedes. The **Studio** is the photographer's own workbench: a calm teal-and-ink tool with dense information and keyboard-first operation, carried consistently into Admin and Personal settings.
 
-Current state (2026-12): the Studio tokens below are implemented in `src/styles/studio.css`. The public gallery still uses an iOS-like Ionic palette (`src/styles/PublicApp.css`, `src/public-shell.css`) with Geist for interface text and Newsreader for editorial titles and story copy. The editorial renewal of the public gallery (pg-cgav.8) and the Studio visual system (pg-cgav.17) will replace or extend these values; update this file when they land.
+Current state (2026-12): the Studio tokens below are implemented in `src/styles/studio.css`. The public gallery uses the warm editorial palette below (`src/styles/PublicApp.css`, `src/public-shell.css`) with Geist for interface text and Newsreader for editorial titles and story copy. The Studio visual system (pg-cgav.17) will extend the Studio values; update this file when it lands.
 
 **The Two Worlds Rule.** Studio tokens (`--studio-*`) never appear on public pages, and gallery tokens (`--gallery-*`) never appear in the Studio, except inside the design preview frame, which renders the real public gallery.
 
@@ -91,7 +91,7 @@ Current state (2026-12): the Studio tokens below are implemented in `src/styles/
 ### Neutral
 
 - Studio: cool off-white canvas with white surfaces and two raised steps; ink near-black; muted blue-grey for secondary text.
-- Gallery: light theme on a pale grey page with white surfaces; dark theme on pure black, which suits photographs. Muted text uses `gallery-muted` / `gallery-dark-muted`; never fall back to lower-contrast greys.
+- Gallery: light theme on a warm off-white page with white surfaces and fields; dark theme on pure black, which suits photographs. Muted text uses `gallery-muted` / `gallery-dark-muted`; never fall back to lower-contrast greys.
 
 ### Named Rules
 
@@ -113,11 +113,11 @@ Current state (2026-12): the Studio tokens below are implemented in `src/styles/
 
 ## Elevation & Depth
 
-Studio uses one soft card shadow (`--studio-shadow`) and a hairline control shadow; borders carry most structure. The public gallery is flat; overlays (sheets, dialogs) rely on Ionic backdrops, and only one overlay is open at a time.
+Studio uses one soft card shadow (`--studio-shadow`) and a hairline control shadow; borders carry most structure. The public gallery is flat; overlays (sheets, dialogs) rely on Ionic backdrops, and only one overlay is open at a time. The selection and upload bars float as one blurred pill above the photographs.
 
 ## Shapes
 
-Studio corners are gently rounded (`rounded.studio`). Counters, live badges and primary guest actions use full pills (`rounded.pill`). Gallery tile radius, gap and size are per-gallery design settings.
+Studio corners are gently rounded (`rounded.studio`). Counters, live badges and primary guest actions use full pills (`rounded.pill`). Public dialogs use 18 px corners (popovers and alerts 16 px); fields are white with a 1 px hairline and 12 px corners. Gallery tile radius, gap and size are per-gallery design settings; new galleries start with square tiles and a 6 px gap.
 
 ## Components
 
@@ -131,7 +131,7 @@ Studio status chips pair a status colour with a text label; lists show one atten
 
 ### Navigation
 
-Studio workspaces are reached by a switcher; on mobile it aligns flush with the content. Public pages use a minimal top bar: search, download, share, appearance and more, each shown only when it applies (for example no search or share on an empty gallery).
+Studio workspaces are reached by a switcher; on mobile it aligns flush with the content. Public pages use a minimal top bar with at most two actions: search and one main action (Feedback in proofing galleries, otherwise Download), labelled on screens wider than 760 px, plus the options menu (⋯), which holds share, appearance and the rest. Each appears only when it applies (for example no search or share on an empty gallery).
 
 ## Do's and Don'ts
 
