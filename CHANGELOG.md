@@ -36,6 +36,8 @@ enter the token shown once in the camera or gateway.
   client links are a flat list instead of a card within the card, one line
   separates them from Downloads, and a link named "Primary link" shows only
   the pin
+- on a verified custom domain, show the gallery's own "no longer available"
+  page for unknown links instead of Nextcloud's "Share not found"
 - make Live Push uploads work: camera credentials are a single access token
   sent as a Bearer header instead of HTTP Basic credentials
 - hide photos rejected while culling from clients by default, with a switch in

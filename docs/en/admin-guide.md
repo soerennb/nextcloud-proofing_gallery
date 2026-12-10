@@ -281,6 +281,12 @@ Removing DNS is not revocation. Revoke the mapping or native public link in the
 app. Continuous revalidation fails closed when ownership, address, TLS, or the
 Nextcloud endpoint becomes stale.
 
+On a verified custom domain, a `/s/` link that no longer exists, or never did,
+shows the gallery's own "This link is no longer available" page in the
+domain gallery's colours instead of Nextcloud's "Share not found". On the
+regular Nextcloud host only links that belonged to a gallery get that page;
+other shares keep Nextcloud's behaviour.
+
 ## Collections, storage, and lifecycle
 
 Collections keep ordered file references in the database and an empty native

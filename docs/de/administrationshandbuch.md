@@ -287,6 +287,12 @@ Gelöschtes DNS ist kein Widerruf. Widerrufe Mapping oder nativen öffentlichen
 Link in der App. Die regelmäßige Prüfung sperrt die Domain bei veraltetem
 Besitznachweis, Adressziel, TLS oder Nextcloud-Endpunkt.
 
+Auf einer verifizierten eigenen Domain zeigt ein `/s/`-Link, den es nicht mehr
+oder nie gab, die galerieeigene Seite „Dieser Link ist nicht mehr verfügbar“ in
+den Farben der Domain-Galerie statt Nextclouds „Freigabe nicht gefunden“. Auf
+dem normalen Nextcloud-Host bekommen nur Links, die zu einer Galerie gehörten,
+diese Seite; andere Freigaben behalten das Verhalten von Nextcloud.
+
 ## Sammlungen, Speicher und Lebenszyklus
 
 Sammlungen speichern geordnete Dateiverweise in der Datenbank und einen leeren
