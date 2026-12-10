@@ -654,6 +654,7 @@ function closeLightbox() {
 						:download-url="downloadUrl"
 						:selection-export-url="selectionExportUrl"
 						:preview-scene="staticPreview?.scene"
+						:page-overlay-open="guestDialogOpen"
 						@active-change="onLightboxActive"
 						@close="closeLightbox" />
 					<PublicCompareLightTable v-if="settings.mode === 'collaboration' && compareOpen"

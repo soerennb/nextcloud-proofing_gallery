@@ -47,6 +47,8 @@ const props = defineProps<{
 	downloadUrl(item: MediaItem): string
 	selectionExportUrl(selectionId: string, format: 'csv' | 'plain' | 'search', fields?: string[]): string
 	previewScene?: 'gallery' | 'photo' | 'slideshow' | 'metadata'
+	/** A page-level dialog (the guest identity dialog) is open above the lightbox. */
+	pageOverlayOpen?: boolean
 }>()
 const emit = defineEmits<{ close: []; 'active-change': [item: MediaItem] }>()
 
@@ -406,8 +408,8 @@ function onKeydown(event: KeyboardEvent) {
 		annotations.cancel()
 		return
 	}
-	// The active Ionic overlay owns its focus and keyboard events.
-	if (overlayOpen.value) return
+	// The active Ionic overlay owns its focus and keyboard events, including page-level ones such as the guest dialog.
+	if (overlayOpen.value || props.pageOverlayOpen) return
 	if (event.key === 'Escape') {
 		event.preventDefault()
 		if (!event.repeat) close()
@@ -429,8 +431,6 @@ async function toggleLike() {
 	if (!item) return
 	await props.mutate(`media/${item.id}/like`, 'POST')
 }
-
-async function openFeedbackAndLike() { openFeedback(); await toggleLike() }
 
 async function setColor(value: string) {
 	const item = activeItem.value
@@ -472,7 +472,7 @@ async function setGuestRating(rating: number, pick = activeGuestRating.value.pic
 			:download-url="downloadUrl(activeItem)"
 			@close="close"
 			@zoom="zoom"
-			@like="openFeedbackAndLike"
+			@like="toggleLike"
 			@feedback="openFeedback"
 			@info="metadataOpen = true; feedbackOpen = false"
 			@more="actionMenuOpen = true" />

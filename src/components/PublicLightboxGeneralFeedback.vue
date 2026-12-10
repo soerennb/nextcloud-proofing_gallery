@@ -57,13 +57,22 @@ function setReviewState(value: string): void {
 	emit('set-color', value)
 	reviewStateMenu.value?.removeAttribute('open')
 }
+// Escape closes only the open picker; it must not reach the feedback modal, which would close as well.
+function closeReviewStateMenu(event: KeyboardEvent): void {
+	const menu = reviewStateMenu.value
+	if (!menu?.open) return
+	event.preventDefault()
+	event.stopPropagation()
+	menu.removeAttribute('open')
+	menu.querySelector('summary')?.focus()
+}
 const orderedComments = computed(() => [...props.comments].sort((left, right) => right.createdAt - left.createdAt || right.id - left.id))
 </script>
 
 <template>
 	<div v-if="settings.review.colors" class="feedback-colors">
 		<span id="feedback-review-state-label">{{ t('proofing_gallery', 'Review state') }}</span>
-		<details ref="reviewStateMenu" class="feedback-state-picker" @keydown.escape="reviewStateMenu?.removeAttribute('open')">
+		<details ref="reviewStateMenu" class="feedback-state-picker" @keydown.escape="closeReviewStateMenu">
 			<summary aria-labelledby="feedback-review-state-label">
 				<span class="feedback-state-picker__pip"
 					:class="{ 'feedback-state-picker__pip--empty': !selectedReviewState.color }"
