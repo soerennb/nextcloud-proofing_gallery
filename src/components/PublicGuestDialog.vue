@@ -19,7 +19,7 @@ defineEmits<{ dismiss: []; submit: [identity: { displayName: string; email: stri
 				<IonTitle>{{ t('proofing_gallery', 'Who is giving feedback?') }}</IonTitle>
 				<IonButtons slot="end">
 					<IonButton :aria-label="t('proofing_gallery', 'Close')" @click="$emit('dismiss')">
-						<IonIcon slot="icon-only" :icon="closeOutline" />
+						<IonIcon slot="icon-only" aria-hidden="true" :icon="closeOutline" />
 					</IonButton>
 				</IonButtons>
 			</IonToolbar>

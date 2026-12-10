@@ -17,6 +17,8 @@ const props = defineProps<{ gallery: Gallery; focusedLinkId?: number | null; foc
 const emit = defineEmits<{ complete: []; 'open-link-settings': [linkId?: number] }>()
 const settings = defineModel<GallerySettings>('settings', { required: true })
 const workspace = ref<HTMLElement | null>(null)
+// Without review rounds, selections and guest uploads are what this gallery collects, so they lead.
+const roundsIdle = ref(false)
 const inboxLinkId = ref(props.focusedArea === 'inbox' ? props.focusedLinkId ?? null : null)
 const selectionLinkId = ref(props.focusedArea === 'selections' ? props.focusedLinkId : null)
 
@@ -33,12 +35,13 @@ function updateSelectionDueDate(event: Event) {
 </script>
 
 <template>
-	<section ref="workspace" class="settings-section review-workspace">
+	<section ref="workspace" class="settings-section review-workspace" :class="{ 'review-workspace--rounds-idle': roundsIdle }">
 		<ReviewWorkflowPanel v-if="gallery.permissions.role === 'owner'"
 			:gallery-id="gallery.id"
 			:focused-link-id="focusedArea !== 'selections' && focusedArea !== 'inbox' ? focusedLinkId : null"
 			:task-filter="focusedArea === 'reviews' || focusedArea === 'overdue' ? focusedArea : undefined"
 			:can-manage-access="gallery.permissions.canManageAccess && gallery.deliveryMode === 'standard' && gallery.status !== 'archived'"
+			@rounds="roundsIdle = !$event"
 			@open-link-settings="emit('open-link-settings', $event)" />
 		<SelectionManager v-if="gallery.permissions.role === 'owner'"
 			:key="`selections-${selectionLinkId ?? 0}`"
@@ -110,6 +113,11 @@ function updateSelectionDueDate(event: Event) {
 </template>
 
 <style scoped>
+.review-workspace--rounds-idle > :deep(.review-panel) { order: 1; }
+
+.review-workspace--rounds-idle > .workflow-completion,
+.review-workspace--rounds-idle > .review-config { order: 2; }
+
 .review-config summary { cursor: pointer; }
 
 .review-config summary strong { margin-inline-end: 8px; }

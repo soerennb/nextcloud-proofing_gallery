@@ -16,6 +16,7 @@ final class PublicGalleryDownloadService {
 		private PolicyService $policies,
 		private PublicMediaResolver $publicMedia,
 		private FolderMediaReader $reader,
+		private PublicMediaVisibility $visibility,
 	) {
 	}
 
@@ -50,7 +51,7 @@ final class PublicGalleryDownloadService {
 		if ($context->gallery->getSourceType() === 'collection') return $this->collectionEntries($context);
 		if ($context->link->getViewMode() === 'recursive') {
 			$prefix = $context->scope->indexPath('');
-			$rows = $this->mediaIndex->downloadableRows($context->gallery, $prefix, $context->link->getMinOwnerRating());
+			$rows = $this->mediaIndex->downloadableRows($context->gallery, $prefix, PublicMediaVisibility::minimumRating($context), PublicMediaVisibility::excludesRejected($context));
 			return $rows === null ? null : $this->indexedEntries($context, $prefix, $rows);
 		}
 		return $this->folderEntries($context);
@@ -59,7 +60,8 @@ final class PublicGalleryDownloadService {
 	/** @return \Generator<int, array{file: File, path: string}> */
 	private function collectionEntries(PublicShareContext $context): \Generator {
 		foreach ($this->collections->availableItemStream($context->gallery) as $item) {
-			$file = $this->publicMedia->resolve($context, (int)$item['id']);
+			try { $file = $this->publicMedia->resolve($context, (int)$item['id']); }
+			catch (\OCP\Files\NotFoundException) { continue; }
 			yield ['file' => $file, 'path' => $this->collections->downloadPath($context->gallery, $file)];
 		}
 	}
@@ -67,6 +69,20 @@ final class PublicGalleryDownloadService {
 	/** @param iterable<array{file_id: int, relative_path: string, mime_type: string}> $rows
 	 * @return \Generator<int, array{file: File, path: string}> */
 	private function indexedEntries(PublicShareContext $context, string $prefix, iterable $rows): \Generator {
+		$chunk = [];
+		foreach ($rows as $row) {
+			$chunk[] = $row;
+			if (count($chunk) < 500) continue;
+			yield from $this->indexedChunk($context, $prefix, $chunk);
+			$chunk = [];
+		}
+		yield from $this->indexedChunk($context, $prefix, $chunk);
+	}
+
+	/** @param list<array{file_id: int, relative_path: string, mime_type: string}> $rows
+	 * @return \Generator<int, array{file: File, path: string}> */
+	private function indexedChunk(PublicShareContext $context, string $prefix, array $rows): \Generator {
+		$this->publicMedia->prime($context, array_column($rows, 'file_id'));
 		foreach ($rows as $row) {
 			try { $file = $this->publicMedia->resolve($context, $row['file_id']); }
 			catch (\OCP\Files\NotFoundException) { continue; }
@@ -87,10 +103,11 @@ final class PublicGalleryDownloadService {
 				if ($budget <= 0) throw new \OCA\ProofingGallery\Exception\DownloadScanLimitException();
 				$page = $this->reader->page($context->root, $path, $after, min(500, $budget));
 				$budget -= max(1, $page['examined']); $after = $page['after'];
+				$this->visibility->prime($context, array_values(array_map(static fn ($node): int => $node->getId(), array_filter($page['items'], static fn ($node): bool => $node instanceof File))));
 				foreach ($page['items'] as $node) {
 					$relative = ltrim($path . '/' . $node->getName(), '/');
 					if ($node instanceof Folder && $recursive) $pending[] = $relative;
-					elseif ($node instanceof File && $this->mediaTypes->visibleFile($context->root, $node)) yield ['file' => $node, 'path' => $relative];
+					elseif ($node instanceof File && $this->mediaTypes->visibleFile($context->root, $node) && $this->visibility->allows($context, $node->getId())) yield ['file' => $node, 'path' => $relative];
 				}
 			} while (!$page['done']);
 		}

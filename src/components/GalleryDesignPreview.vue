@@ -118,7 +118,7 @@ watch(() => props.settings.metadata.publicFields.join('|'), (fields, previousFie
 					class="gallery-preview__frame"
 					:title="t('proofing_gallery', 'Live preview')"
 					:src="PREVIEW_FRAME_URL"
-					tabindex="-1"
+					inert
 					@load="frameLoaded" />
 			</div>
 		</aside>

@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { t } from '@nextcloud/l10n'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import type { Gallery } from '../types.ts'
-import { ownerCoverPreviewUrl } from '../services/galleryCoverPreview.ts'
+import { galleryHasCoverPreview, ownerCoverPreviewUrl } from '../services/galleryCoverPreview.ts'
 import { ownerPreviewUrl } from '../services/galleryApi.ts'
 import GalleryArtworkPicker from './GalleryArtworkPicker.vue'
 
@@ -11,9 +11,10 @@ const props = defineProps<{ gallery: Gallery; heroSource: Gallery['settings']['p
 const cover = defineModel<number | null>({ required: true })
 const open = ref(false)
 const failed = ref('')
-const preview = computed(() => cover.value !== null && cover.value !== props.gallery.settings.presentation.coverFileId
-	? ownerPreviewUrl(props.gallery.id, cover.value, 360, 204)
-	: ownerCoverPreviewUrl(props.gallery.id, props.gallery.revision))
+const preview = computed(() => {
+	if (cover.value !== null && cover.value !== props.gallery.settings.presentation.coverFileId) return ownerPreviewUrl(props.gallery.id, cover.value, 360, 204)
+	return cover.value !== null || galleryHasCoverPreview(props.gallery) ? ownerCoverPreviewUrl(props.gallery.id, props.gallery.revision) : ''
+})
 function select(fileId: number | null) { cover.value = fileId; open.value = false }
 </script>
 
@@ -29,7 +30,7 @@ function select(fileId: number | null) { cover.value = fileId; open.value = fals
 				{{ t('proofing_gallery', 'Change preview image') }}
 			</NcButton>
 		</div>
-		<img v-if="failed !== preview"
+		<img v-if="preview && failed !== preview"
 			:src="preview"
 			alt=""
 			@error="failed = preview">

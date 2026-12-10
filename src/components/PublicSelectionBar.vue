@@ -15,6 +15,7 @@ const props = defineProps<{
 	canDownload: boolean
 	saving: boolean
 	review: PublicReviewState
+	sent?: { name: string; count: number; status: 'open' | 'completed' } | null
 }>()
 const emit = defineEmits<{ start: []; save: []; download: [] }>()
 
@@ -53,6 +54,10 @@ const visible = computed(() => props.selecting || props.canSave)
 					<strong :data-progress="progress">{{ n('proofing_gallery', '%n selected', '%n selected', selectedCount) }}</strong>
 					<span>{{ rangeLabel }}</span>
 				</template>
+				<template v-else-if="sent">
+					<strong data-progress="ok">{{ sent.status === 'completed' ? t('proofing_gallery', 'Your photographer has completed your selection') : t('proofing_gallery', 'Selection sent to your photographer') }}</strong>
+					<span>{{ n('proofing_gallery', '“{name}” · %n photo', '“{name}” · %n photos', sent.count, { name: sent.name }) }}</span>
+				</template>
 				<template v-else>
 					<strong>{{ t('proofing_gallery', 'Pick your favourites') }}</strong>
 					<span :class="{ 'selection-bar__overdue': dueLabel && isOverdue(review.dueDate) }">{{ dueLabel || rangeLabel }}</span>
@@ -63,15 +68,15 @@ const visible = computed(() => props.selecting || props.canSave)
 					:aria-label="t('proofing_gallery', 'Download selected photos')"
 					:disabled="selectedCount === 0"
 					@click="emit('download')">
-					<IonIcon slot="icon-only" :icon="downloadOutline" />
+					<IonIcon slot="icon-only" aria-hidden="true" :icon="downloadOutline" />
 				</IonButton>
 				<IonButton v-if="!selecting"
 					class="selection-bar__primary"
 					fill="solid"
 					shape="round"
 					@click="emit('start')">
-					<IonIcon slot="start" :icon="checkmarkCircleOutline" />
-					{{ t('proofing_gallery', 'Select photos') }}
+					<IonIcon slot="start" :icon="checkmarkCircleOutline" aria-hidden="true" />
+					{{ sent ? t('proofing_gallery', 'Send another selection') : t('proofing_gallery', 'Select photos') }}
 				</IonButton>
 				<IonButton v-else-if="canSave"
 					class="selection-bar__primary"
@@ -79,7 +84,7 @@ const visible = computed(() => props.selecting || props.canSave)
 					shape="round"
 					:disabled="selectedCount === 0 || saving"
 					@click="emit('save')">
-					{{ saving ? t('proofing_gallery', 'Saving…') : t('proofing_gallery', 'Send selection') }}
+					{{ saving ? t('proofing_gallery', 'Sending…') : t('proofing_gallery', 'Send selection') }}
 				</IonButton>
 			</IonButtons>
 		</IonToolbar>

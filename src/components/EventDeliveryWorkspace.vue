@@ -658,7 +658,7 @@ onBeforeUnmount(() => { disposed = true; operationRequests.dispose(); clearTimeo
 							:data-status="wave.status">
 							<div class="wave-heading">
 								<span>#{{ wave.id }} · {{ waveLabel(wave) }}</span><strong>{{ wave.processed }} / {{ wave.total }}</strong>
-							</div><div class="wave-track" :aria-label="t('proofing_gallery', '{processed} of {total} processed', { processed: wave.processed, total: wave.total })">
+							</div><div class="wave-track" role="img" :aria-label="t('proofing_gallery', '{processed} of {total} processed', { processed: wave.processed, total: wave.total })">
 								<i :style="{ width: `${wave.total ? (wave.processed / wave.total) * 100 : 0}%` }" />
 							</div><div class="wave-actions">
 								<small v-if="wave.failed">{{ t('proofing_gallery', '{count} not delivered', { count: wave.failed }) }}</small><NcButton v-if="wave.status === 'draft' || wave.status === 'scheduled'"

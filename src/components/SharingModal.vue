@@ -166,6 +166,7 @@ async function removeTemplate() {
 
 async function publish(choices?: ShareRecoveryChoices) {
 	if (recoveryNeeded.value && !choices) return
+	const firstPublication = props.gallery.status !== 'published'
 	publishing.value = true
 	try {
 		const result = await publishGallery(props.gallery.id, {
@@ -179,7 +180,7 @@ async function publish(choices?: ShareRecoveryChoices) {
 		emit('updated', result.gallery)
 		recoveryNeeded.value = false
 		recoveryNotice.value = shareRecoveryMessage(result.recovery) ?? ''
-		showSuccess(recoveryNotice.value || t('proofing_gallery', 'Public gallery link updated.'))
+		showSuccess(recoveryNotice.value || (firstPublication ? t('proofing_gallery', 'Gallery published. The client link is ready to share.') : t('proofing_gallery', 'Public gallery link updated.')))
 	} catch (error) {
 		if (missingPublicShare(error)) recoveryNeeded.value = true
 		else showError(publicShareError(error, t('proofing_gallery', 'The public link could not be updated.')))
@@ -301,14 +302,15 @@ function updateOpen(open: boolean) {
 			<section v-if="!published">
 				<h3>{{ t('proofing_gallery', 'Protection and delivery') }}</h3>
 				<div class="sharing-fields">
-					<NcTextField
-						id="proofing-gallery-share-password"
-						v-model="password"
-						name="password"
-						type="password"
-						autocomplete="new-password"
-						:label="t('proofing_gallery', 'Password (optional)')" />
-					<label class="date-field">
+					<label class="sharing-field">
+						<span>{{ t('proofing_gallery', 'Password (optional)') }}</span>
+						<input id="proofing-gallery-share-password"
+							v-model="password"
+							name="password"
+							type="password"
+							autocomplete="new-password">
+					</label>
+					<label class="sharing-field">
 						<span>{{ t('proofing_gallery', 'Expires on (optional)') }}</span>
 						<input id="proofing-gallery-share-expiry"
 							v-model="expiresAt"
@@ -488,6 +490,7 @@ function updateOpen(open: boolean) {
 .sharing-fields {
 	display: grid;
 	grid-template-columns: 1fr 1fr;
+	align-items: end;
 	gap: 8px;
 }
 
@@ -520,7 +523,7 @@ function updateOpen(open: boolean) {
 	gap: 8px;
 }
 
-.date-field {
+.sharing-field {
 	display: flex;
 	flex-direction: column;
 	gap: 4px;
@@ -528,8 +531,10 @@ function updateOpen(open: boolean) {
 	font-size: 13px;
 }
 
-.date-field input,
-.date-field select {
+.sharing-field input {
+	box-sizing: border-box;
+	width: 100%;
+	min-width: 0;
 	min-height: 44px;
 	padding: 8px 10px;
 	border: 1px solid var(--color-border-maxcontrast);

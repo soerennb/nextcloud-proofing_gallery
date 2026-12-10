@@ -194,6 +194,7 @@ final class GalleryMapper extends QBMapper implements CollectionAnchorReferences
 		return $qb->expr()->andX(
 			$qb->expr()->neq('g.workflow_state', $qb->createNamedParameter('completed')),
 			$qb->expr()->orX(
+				$qb->createFunction('EXISTS (SELECT 1 FROM ' . $qb->getTableName('proofing_media_counts') . ' mc WHERE mc.gallery_id = g.id AND mc.state = ' . $qb->createNamedParameter('unavailable') . ')'),
 				$exists('proofing_selections', fn (IQueryBuilder $sub) => $sub->andWhere($sub->expr()->eq('a.status', $qb->createNamedParameter('open')))),
 				$exists('proofing_uploads', fn (IQueryBuilder $sub) => $sub->andWhere($sub->expr()->eq('a.status', $qb->createNamedParameter('awaiting_review')))),
 				$exists('proofing_review_rounds', fn (IQueryBuilder $sub) => $sub->andWhere($sub->expr()->eq('a.status', $qb->createNamedParameter('submitted')))),

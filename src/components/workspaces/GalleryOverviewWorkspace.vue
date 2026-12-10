@@ -28,6 +28,7 @@ const emit = defineEmits<{
 	'save-preset': []
 	'update-preset': []
 	'remove-preset': []
+	archive: []
 	navigate: [workspace: GalleryWorkspace]
 }>()
 const title = defineModel<string>('title', { required: true })
@@ -51,7 +52,7 @@ function previewUrl(fileId: number): string {
 		<dl class="gallery-facts">
 			<div v-if="gallery.source.type === 'folder'">
 				<dt>{{ t('proofing_gallery', 'Source folder') }}</dt><dd>
-					<span :class="{ 'source-missing': gallery.source.state === 'missing' }">{{ gallery.source.state === 'missing' ? t('proofing_gallery', 'Folder unavailable') : gallery.source.displayPath }}</span><NcButton v-if="gallery.permissions.role === 'owner'"
+					<span :class="{ 'source-missing': gallery.source.state === 'missing' }">{{ gallery.source.state === 'missing' ? t('proofing_gallery', 'Folder unavailable') : gallery.source.displayPath ?? t('proofing_gallery', 'Folder of {owner}', { owner: gallery.ownerUid }) }}</span><NcButton v-if="gallery.permissions.role === 'owner'"
 						variant="tertiary"
 						:disabled="rebinding"
 						@click="emit('choose-source')">
@@ -69,6 +70,12 @@ function previewUrl(fileId: number): string {
 			<div><dt>{{ t('proofing_gallery', 'Gallery content') }}</dt><dd>{{ galleryMediaCountLabel(gallery.mediaSummary) }}</dd></div>
 			<div><dt>{{ t('proofing_gallery', 'Last changed') }}</dt><dd>{{ formatDateTime(gallery.updatedAt) }}</dd></div>
 		</dl>
+		<p v-if="gallery.permissions.canArchive && gallery.status !== 'archived'" class="gallery-archive-action">
+			<NcButton variant="tertiary" @click="emit('archive')">
+				{{ t('proofing_gallery', 'Archive gallery') }}
+			</NcButton>
+			<span>{{ t('proofing_gallery', 'Pauses its client links. You can restore it from the archive.') }}</span>
+		</p>
 		<div v-if="previewMedia.length" class="contact-strip" :aria-label="t('proofing_gallery', 'Gallery preview')">
 			<img v-for="item in previewMedia"
 				:key="item.id"

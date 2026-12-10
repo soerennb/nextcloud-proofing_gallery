@@ -52,6 +52,21 @@ final class GalleryAttentionServiceTest extends TestCase {
 		self::assertSame(self::NOW + 3600, $summary['nextLinkExpiryAt']);
 	}
 
+	public function testUnavailableSourceNeedsAttentionWithoutClientActivity(): void {
+		$rows = $this->createMock(GalleryAttentionRepository::class);
+		foreach (['openSelections', 'uploadsAwaitingReview', 'submittedReviews', 'overdueReviews', 'recentGuestComments', 'guestFeedback', 'expiringLinks'] as $method) {
+			$rows->method($method)->willReturn([]);
+		}
+		$rows->expects(self::once())->method('unavailableSources')->with([7, 8])->willReturn([7 => true]);
+
+		$summaries = $this->service($rows)->summaries([7, 8]);
+
+		self::assertTrue($summaries[7]['sourceUnavailable']);
+		self::assertTrue($summaries[7]['needsAttention']);
+		self::assertFalse($summaries[8]['sourceUnavailable']);
+		self::assertFalse($summaries[8]['needsAttention']);
+	}
+
 	public function testEmptyPagesDoNotQuery(): void {
 		$rows = $this->createMock(GalleryAttentionRepository::class);
 		$rows->expects(self::never())->method('openSelections');

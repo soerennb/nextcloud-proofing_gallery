@@ -17,6 +17,23 @@ class GalleryAttentionRepository {
 	}
 
 	/**
+	 * Galleries whose source the media counter could not read, for example a deleted folder.
+	 *
+	 * @param list<int> $galleryIds
+	 * @return array<int, true>
+	 */
+	public function unavailableSources(array $galleryIds): array {
+		if ($galleryIds === []) return [];
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('gallery_id')->from('proofing_media_counts')
+			->where($qb->expr()->in('gallery_id', $qb->createNamedParameter($galleryIds, IQueryBuilder::PARAM_INT_ARRAY)))
+			->andWhere($qb->expr()->eq('state', $qb->createNamedParameter('unavailable')));
+		$result = [];
+		foreach (QueryResult::rows($qb->executeQuery()) as $row) $result[(int)$row['gallery_id']] = true;
+		return $result;
+	}
+
+	/**
 	 * @param list<int> $galleryIds
 	 * @return array<int, array{count: int, latest: int, dueDate?: ?string, linkId?: ?int}>
 	 */

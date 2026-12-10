@@ -17,7 +17,8 @@ const props = defineProps<{
 const emit = defineEmits<{ navigate: [workspace: GalleryWorkspace] }>()
 
 const phase = computed(() => galleryPhase(props.gallery))
-const items = computed(() => attentionItems(props.gallery.attention))
+const sourceMissing = computed(() => props.gallery.source.type === 'folder' && props.gallery.source.state === 'missing')
+const items = computed(() => attentionItems(props.gallery.attention, sourceMissing.value))
 const shareUrl = computed(() => props.gallery.status !== 'archived' && props.gallery.shareToken
 	? `${window.location.origin}${generateUrl('/s/{token}', { token: props.gallery.shareToken })}`
 	: null)
@@ -48,14 +49,17 @@ async function copyLink() {
 				<h2 class="status-panel__title">
 					{{ t('proofing_gallery', 'Client link') }}
 				</h2>
-				<button v-if="shareUrl && gallery.deliveryMode !== 'event'"
+				<button v-if="shareUrl && gallery.deliveryMode !== 'event' && gallery.permissions.canManageAccess"
 					type="button"
 					class="status-panel__more"
 					@click="emit('navigate', 'share')">
 					{{ t('proofing_gallery', 'All links') }}
 				</button>
 			</header>
-			<template v-if="shareUrl && gallery.deliveryMode !== 'event'">
+			<p v-if="shareUrl && sourceMissing" class="status-panel__warning">
+				{{ t('proofing_gallery', 'Clients cannot open this link until you choose another source folder.') }}
+			</p>
+			<template v-else-if="shareUrl && gallery.deliveryMode !== 'event'">
 				<a class="status-panel__link"
 					:href="shareUrl"
 					target="_blank"
@@ -74,7 +78,7 @@ async function copyLink() {
 			</template>
 			<template v-else-if="gallery.deliveryMode === 'event'">
 				<p>{{ t('proofing_gallery', 'Each participant receives a personal link from Event delivery.') }}</p>
-				<NcButton @click="emit('navigate', 'share')">
+				<NcButton v-if="gallery.permissions.canManageAccess" @click="emit('navigate', 'share')">
 					{{ t('proofing_gallery', 'Open event delivery') }}
 				</NcButton>
 			</template>
@@ -130,6 +134,8 @@ async function copyLink() {
 .status-panel__link:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 .status-panel__actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.status-panel__warning { color: var(--color-text-error); font-weight: 600; }
 
 .status-panel__tasks { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 

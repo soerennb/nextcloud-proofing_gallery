@@ -35,6 +35,7 @@ defineProps<{
 	selectionMode: boolean
 	selectedCount: number
 	canDownload: boolean
+	canShare?: boolean
 	canCompare: boolean
 	collaboration: boolean
 	configuredTheme: 'auto' | 'light' | 'dark'
@@ -64,22 +65,22 @@ const emit = defineEmits<{
 		<IonToolbar v-if="selectionMode" class="gallery-app-header__selection">
 			<IonButtons slot="start">
 				<IonButton :aria-label="t('proofing_gallery', 'Cancel selection')" @click="emit('cancel-selection')">
-					<IonIcon slot="icon-only" :icon="closeOutline" />
+					<IonIcon slot="icon-only" aria-hidden="true" :icon="closeOutline" />
 				</IonButton>
 			</IonButtons>
 			<IonTitle>{{ n('proofing_gallery', '%n selected', '%n selected', selectedCount) }}</IonTitle>
 			<IonButtons slot="end">
 				<IonButton v-if="canCompare" :aria-label="t('proofing_gallery', 'Compare')" @click="emit('compare')">
-					<IonIcon slot="icon-only" :icon="gitCompareOutline" />
+					<IonIcon slot="icon-only" aria-hidden="true" :icon="gitCompareOutline" />
 				</IonButton>
 				<IonButton v-if="canDownload"
 					:aria-label="t('proofing_gallery', 'Download')"
 					:disabled="selectedCount === 0"
 					@click="emit('download')">
-					<IonIcon slot="icon-only" :icon="downloadOutline" />
+					<IonIcon slot="icon-only" aria-hidden="true" :icon="downloadOutline" />
 				</IonButton>
 				<IonButton :aria-label="t('proofing_gallery', 'More options')" @click="emit('more')">
-					<IonIcon slot="icon-only" :icon="ellipsisHorizontal" />
+					<IonIcon slot="icon-only" aria-hidden="true" :icon="ellipsisHorizontal" />
 				</IonButton>
 			</IonButtons>
 		</IonToolbar>
@@ -106,26 +107,26 @@ const emit = defineEmits<{
 				</IonTitle>
 				<IonButtons slot="end">
 					<IonButton :aria-label="searchTarget === 'albums' ? t('proofing_gallery', 'Search albums') : t('proofing_gallery', 'Search photos')" @click="emit('toggle-search')">
-						<IonIcon slot="icon-only" :icon="searchOutline" />
+						<IonIcon slot="icon-only" aria-hidden="true" :icon="searchOutline" />
 					</IonButton>
 					<IonButton v-if="canDownload"
 						class="gallery-app-header__secondary-action"
 						:aria-label="t('proofing_gallery', 'Download')"
 						@click="emit('download')">
-						<IonIcon slot="icon-only" :icon="downloadOutline" />
+						<IonIcon slot="icon-only" aria-hidden="true" :icon="downloadOutline" />
 					</IonButton>
-					<IonButton :aria-label="t('proofing_gallery', 'Share')" @click="emit('share')">
-						<IonIcon slot="icon-only" :icon="shareOutline" />
+					<IonButton v-if="canShare !== false" :aria-label="t('proofing_gallery', 'Share')" @click="emit('share')">
+						<IonIcon slot="icon-only" aria-hidden="true" :icon="shareOutline" />
 					</IonButton>
 					<PublicAppearanceMenu v-model="appearance" :configured-theme="configuredTheme" :effective-theme="effectiveTheme" />
 					<IonButton v-if="collaboration"
 						class="gallery-app-header__secondary-action"
 						:aria-label="t('proofing_gallery', 'Review details')"
 						@click="emit('collaboration')">
-						<IonIcon slot="icon-only" :icon="chatbubblesOutline" />
+						<IonIcon slot="icon-only" aria-hidden="true" :icon="chatbubblesOutline" />
 					</IonButton>
 					<IonButton :aria-label="t('proofing_gallery', 'More options')" @click="emit('more')">
-						<IonIcon slot="icon-only" :icon="ellipsisHorizontal" />
+						<IonIcon slot="icon-only" aria-hidden="true" :icon="ellipsisHorizontal" />
 					</IonButton>
 				</IonButtons>
 			</IonToolbar>
@@ -133,7 +134,7 @@ const emit = defineEmits<{
 			<IonToolbar v-if="pageCount > 1" class="gallery-app-header__pager">
 				<IonButtons slot="start">
 					<IonButton :disabled="page <= 1" :aria-label="t('proofing_gallery', 'Previous page')" @click="emit('navigate', page - 1)">
-						<IonIcon slot="icon-only" :icon="chevronBackOutline" />
+						<IonIcon slot="icon-only" aria-hidden="true" :icon="chevronBackOutline" />
 					</IonButton>
 				</IonButtons>
 				<IonTitle>
@@ -143,7 +144,7 @@ const emit = defineEmits<{
 				</IonTitle>
 				<IonButtons slot="end">
 					<IonButton :disabled="page >= pageCount" :aria-label="t('proofing_gallery', 'Next page')" @click="emit('navigate', page + 1)">
-						<IonIcon slot="icon-only" :icon="chevronForwardOutline" />
+						<IonIcon slot="icon-only" aria-hidden="true" :icon="chevronForwardOutline" />
 					</IonButton>
 				</IonButtons>
 			</IonToolbar>

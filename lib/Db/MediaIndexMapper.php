@@ -120,12 +120,16 @@ final class MediaIndexMapper extends QBMapper {
 		$qb = $this->db->getQueryBuilder();
 		$qb->from($this->tableName, 'm')
 			->where($qb->expr()->eq('m.gallery_id', $qb->createNamedParameter($query->galleryId, IQueryBuilder::PARAM_INT)));
-		if ($query->minOwnerRating > 0 || $query->culling->active()) {
+		if ($query->minOwnerRating > 0 || $query->excludeRejected || $query->culling->active()) {
 			$qb->leftJoin('m', 'proofing_media_cull', 'c', $qb->expr()->andX(
 				$qb->expr()->eq('c.file_id', 'm.file_id'),
 				$qb->expr()->eq('c.owner_uid', $qb->createNamedParameter($query->ownerUid)),
 			));
 			if ($query->minOwnerRating > 0) $qb->andWhere($qb->expr()->gte('c.rating', $qb->createNamedParameter($query->minOwnerRating, IQueryBuilder::PARAM_INT)));
+			if ($query->excludeRejected) $qb->andWhere($qb->expr()->orX(
+				$qb->expr()->isNull('c.pick_state'),
+				$qb->expr()->neq('c.pick_state', $qb->createNamedParameter('reject')),
+			));
 			foreach (['rating' => 0, 'pick' => 'none', 'color' => 'none'] as $field => $default) {
 				$value = $query->culling->$field;
 				if ($value === null) continue;

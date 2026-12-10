@@ -50,7 +50,8 @@ const qrUrl = ref('')
 const qrData = ref('')
 const downloadScopeLabels = scopeLabels()
 
-function linkState(link: GalleryPublicLink): 'active' | 'expired' | 'suspended' | 'revoked' {
+function linkState(link: GalleryPublicLink): 'active' | 'expired' | 'missing' | 'suspended' | 'revoked' {
+	if (link.status === 'active' && link.shareMissing) return 'missing'
 	if (link.status === 'active') return link.expired ? 'expired' : 'active'
 	return link.status
 }
@@ -59,6 +60,7 @@ function linkStateLabel(link: GalleryPublicLink): string {
 	return {
 		active: t('proofing_gallery', 'Active'),
 		expired: t('proofing_gallery', 'Expired'),
+		missing: t('proofing_gallery', 'Not reachable'),
 		suspended: t('proofing_gallery', 'Suspended'),
 		revoked: t('proofing_gallery', 'Revoked'),
 	}[linkState(link)]
@@ -163,7 +165,7 @@ function startNew() {
 }
 
 function edit(link: GalleryPublicLink) {
-	recoveryNeeded.value = false
+	recoveryNeeded.value = link.shareMissing === true
 	recoveryNotice.value = ''
 	draft.value = { ...createDraft(), preset: matchingPreset(link.policy), expiresAt: link.expiresAt ?? '', name: link.name, feedbackPolicyMode: link.feedbackPolicyMode, permissionsPolicyMode: link.permissionsPolicyMode, navigationPolicyMode: link.navigationPolicyMode, startPath: link.startPath, allowedRoots: link.scopeMode === 'nodes' ? [...(link.allowedRoots ?? [])] : [], viewMode: link.viewMode, groupDepth: link.groupDepth, minOwnerRating: link.minOwnerRating, publicLocale: link.publicLocale, reviewEnabled: link.reviewEnabled, reviewDueDate: link.reviewDueDate ?? '', reviewSelectionMinimum: link.reviewSelectionMinimum, reviewSelectionMaximum: link.reviewSelectionMaximum, policy: structuredClone(link.policy) }
 	editingId.value = link.id
@@ -338,7 +340,7 @@ onMounted(load)
 				</div>
 				<div v-if="link.status !== 'revoked'" class="link-card__url">
 					<a :href="link.url" target="_blank" rel="noopener noreferrer">{{ displayUrl(link.url) }}</a>
-					<NcButton v-if="link.status === 'active' && !link.expired" variant="secondary" @click="copy(link)">
+					<NcButton v-if="link.status === 'active' && !link.expired && !link.shareMissing" variant="secondary" @click="copy(link)">
 						<template #icon>
 							<ContentCopyIcon :size="18" />
 						</template>
@@ -390,6 +392,12 @@ onMounted(load)
 						{{ t('proofing_gallery', 'Remove domain') }}
 					</NcButton>
 				</div>
+				<p v-if="link.shareMissing" class="link-card__repair">
+					{{ t('proofing_gallery', 'Nextcloud removed this link’s share, for example after it expired. Clients see “not found” until you set it up again.') }}
+					<NcButton v-if="gallery.status !== 'archived'" variant="secondary" @click="edit(link)">
+						{{ t('proofing_gallery', 'Set up link again') }}
+					</NcButton>
+				</p>
 				<p v-if="link.status === 'suspended' && link.scopeMode === 'empty'" class="link-card__repair">
 					{{ t('proofing_gallery', 'Folder access is disabled. Choose valid folders to reactivate this link.') }}
 					<NcButton v-if="gallery.status !== 'archived'" variant="secondary" @click="edit(link)">
@@ -407,13 +415,13 @@ onMounted(load)
 						{{ t('proofing_gallery', 'Edit') }}
 					</NcButton>
 					<GalleryActionsMenu :label="t('proofing_gallery', 'More actions for {name}', { name: link.name })">
-						<button v-if="!link.expired"
+						<button v-if="!link.expired && !link.shareMissing"
 							role="menuitem"
 							type="button"
 							@click="showQr(link)">
 							{{ t('proofing_gallery', 'Show QR code') }}
 						</button>
-						<a v-if="!link.expired" role="menuitem" :href="`mailto:?subject=${encodeURIComponent(gallery.title)}&body=${encodeURIComponent(link.url)}`">{{ t('proofing_gallery', 'Send by email') }}</a>
+						<a v-if="!link.expired && !link.shareMissing" role="menuitem" :href="`mailto:?subject=${encodeURIComponent(gallery.title)}&body=${encodeURIComponent(link.url)}`">{{ t('proofing_gallery', 'Send by email') }}</a>
 						<button v-if="!link.customDomain"
 							role="menuitem"
 							type="button"
@@ -591,7 +599,7 @@ onMounted(load)
 
 .link-card__status[data-status="active"] { background: var(--color-success); color: var(--color-success-text); }
 
-.link-card__status:is([data-status="expired"], [data-status="suspended"]) { background: var(--color-warning); color: var(--color-warning-text); }
+.link-card__status:is([data-status="expired"], [data-status="missing"], [data-status="suspended"]) { background: var(--color-warning); color: var(--color-warning-text); }
 
 .link-card__url { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 5px 5px 5px 12px; border-radius: 10px; background: var(--color-background-hover); }
 

@@ -42,6 +42,7 @@ export interface GalleryAttention {
 	submittedReviewLinkId?: number | null
 	overdueReviewLinkId?: number | null
 	expiringLinkId?: number | null
+	sourceUnavailable?: boolean
 	lastClientActivityAt: number | null
 	needsAttention: boolean
 }
@@ -305,6 +306,7 @@ export interface GalleryPublicLink {
 	allowedRoots?: string[]
 	scopeMode?: 'legacy' | 'nodes' | 'empty'
 	scopeHealth?: { state: 'healthy' | 'degraded' | 'empty'; total: number; available: number; missing: number }
+	shareMissing?: boolean
 	viewMode: 'folder' | 'recursive'
 	groupDepth: number
 	minOwnerRating: number

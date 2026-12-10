@@ -16,6 +16,7 @@ import type { MediaItem, PublicGallery, PublicGalleryPage } from './publicTypes.
 import { publicGalleryPageQuery } from './services/publicGalleryApi.ts'
 import { usePublicPageSwipe } from './composables/usePublicPageSwipe.ts'
 import { usePublicSelection } from './composables/usePublicSelection.ts'
+import { usePublicSelectionSending } from './composables/usePublicSelectionSending.ts'
 import { usePublicGalleryNavigation } from './composables/usePublicGalleryNavigation.ts'
 import { usePublicGalleryPage } from './composables/usePublicGalleryPage.ts'
 import { usePublicGalleryScroll } from './composables/usePublicGalleryScroll.ts'
@@ -79,6 +80,12 @@ const navigation = usePublicGalleryNavigation({
 	clearContinuation: () => { continuation.value = null; continueVisible.value = false },
 })
 const { currentPath, currentPage, search, sortBy, sortDirection, sortOverride, groupBy, layout, initialLocation, updateLocation, changeSort, resetSort, queueSearch, navigateToPage, upOneLevel, applyView, locationState } = navigation
+const currentFolderName = computed(() => currentPath.value.split('/').at(-1) ?? '')
+const folderBackLabel = computed(() => {
+	const parent = currentPath.value.split('/').slice(0, -1)
+	if (parent.length) return t('proofing_gallery', 'Back to {folder}', { folder: parent.at(-1) ?? '' })
+	return deliveryMode.value === 'event' ? t('proofing_gallery', 'All albums') : t('proofing_gallery', 'All photos')
+})
 const continuousScroll = computed(() => !isStaticPreview && settings.value.navigation.browsingMode === 'scroll')
 const storyCollection = computed(() => layout.value === 'story' && continuousScroll.value)
 const visiblePageCount = computed(() => continuousScroll.value ? 1 : pageCount.value)
@@ -151,7 +158,8 @@ const viewportWidth = ref(window.innerWidth)
 const contentRef = ref<InstanceType<typeof IonContent> | null>(null)
 const scrollElement = ref<HTMLElement | null>(null)
 const pageSwipe = usePublicPageSwipe({ page: currentPage, pageCount, blocked: () => continuousScroll.value || loading.value || activeIndex.value !== null || compareOpen.value || activePanel.value !== null, navigate: page => void navigateToPage(page) })
-const selectionBar = computed(() => ({ selecting: selectionMode.value, selectedCount: selectedIds.value.length, canSave: settings.value.mode === 'collaboration' && settings.value.review?.selections !== false, canDownload: ['selection', 'all'].includes(downloadScope.value), saving: savingSelection.value, review: review.value }))
+const { openSendSelection, lastSentSelection } = usePublicSelectionSending({ preview: isStaticPreview, guest, guestDialogOpen, collaboration, prepareSave, openForm: () => setPanel('selection') })
+const selectionBar = computed(() => ({ selecting: selectionMode.value, selectedCount: selectedIds.value.length, canSave: settings.value.mode === 'collaboration' && settings.value.review?.selections !== false, canDownload: ['selection', 'all'].includes(downloadScope.value), saving: savingSelection.value, review: review.value, sent: lastSentSelection.value }))
 const { append, prepend, hasMore, hasPrevious, appending, appendError, prependError, mediaOffset, mediaTotal } = pageState
 const { continuation, continueVisible, rememberPosition, onContentScroll, restoreBatches, restoring } = usePublicGalleryScroll({
 	token: props.gallery.token, preview: isStaticPreview, enabled: continuousScroll, pageState,
@@ -171,6 +179,9 @@ const lightboxPaging = computed(() => {
 	}
 })
 const downloadScope = computed(() => settings.value.delivery.downloadScope)
+// An event's main link only lists shared albums; an empty one means guests need their personal link.
+const galleryEmpty = computed(() => total.value === 0 && currentPath.value === '' && search.value.trim() === '')
+const deliveredPersonally = computed(() => galleryEmpty.value && deliveryMode.value === 'event')
 function galleryControlProps() {
 	return {
 		total: total.value,
@@ -182,7 +193,7 @@ function galleryControlProps() {
 		sortOverride: sortOverride.value,
 		canFolderGroup: scope.value?.viewMode === 'recursive',
 		hasStory: !!settings.value.presentation.story.sections.length,
-		downloadScope: downloadScope.value,
+		downloadScope: galleryEmpty.value ? 'none' : downloadScope.value,
 		selectedCount: selectedIds.value.length,
 		contactSheet: settings.value.delivery?.contactSheet !== false,
 		canSelect: !eventAlbumRoot.value && (['selection', 'all'].includes(settings.value.delivery.downloadScope) || (settings.value.mode === 'collaboration' && settings.value.review?.selections !== false)),
@@ -447,7 +458,8 @@ function closeLightbox() {
 				:searching="searchOpen"
 				:selection-mode="selectionMode"
 				:selected-count="selectedIds.length"
-				:can-download="downloadScope !== 'none'"
+				:can-download="downloadScope !== 'none' && !galleryEmpty"
+				:can-share="!deliveredPersonally"
 				:can-compare="settings.mode === 'collaboration' && selectedIds.length >= 2"
 				:collaboration="settings.mode === 'collaboration'"
 				:configured-theme="settings.presentation.theme"
@@ -530,14 +542,14 @@ function closeLightbox() {
 							@compare-selection="openSelectionCompare"
 							@save-selection="saveSelection" />
 
-						<div v-if="currentPath" class="public-gallery__summary">
-							<p>
-								<button v-if="currentPath" type="button" @click="upOneLevel">
-									←
-								</button>
-								<span v-if="currentPath">{{ currentPath }}</span>
-							</p>
-						</div>
+						<nav v-if="currentPath" class="public-gallery__summary" :aria-label="t('proofing_gallery', 'Folder navigation')">
+							<button type="button" class="public-gallery__back" @click="upOneLevel">
+								<span aria-hidden="true">←</span> {{ folderBackLabel }}
+							</button>
+							<h2 class="public-gallery__folder">
+								{{ currentFolderName }}
+							</h2>
+						</nav>
 						<div v-if="groupBy !== 'none' && Object.keys(groups).length" class="gallery-group-summary" :aria-label="t('proofing_gallery', 'Gallery groups')">
 							<span v-for="(count, group) in groups" :key="group">
 								<strong>{{ groupLabel(group) }}</strong>{{ count }}
@@ -561,8 +573,8 @@ function closeLightbox() {
 						</div>
 
 						<div v-else-if="items.length === 0" class="public-gallery__message">
-							<h2>{{ t('proofing_gallery', 'This gallery is empty') }}</h2>
-							<p>{{ t('proofing_gallery', 'New photographs will appear here automatically.') }}</p>
+							<h2>{{ deliveredPersonally ? t('proofing_gallery', 'Your photos come with a personal link') : t('proofing_gallery', 'This gallery is empty') }}</h2>
+							<p>{{ deliveredPersonally ? t('proofing_gallery', 'Open the personal link you received to see your photos.') : props.gallery.initialPage?.gallery.liveUpdates ? t('proofing_gallery', 'New photographs will appear here automatically.') : t('proofing_gallery', 'No photos have been added yet.') }}</p>
 						</div>
 
 						<PublicEventAlbumGrid v-else-if="eventAlbumRoot"
@@ -677,7 +689,7 @@ function closeLightbox() {
 			<PublicSelectionBar v-if="activeIndex === null && !compareOpen && !eventAlbumRoot"
 				v-bind="selectionBar"
 				@start="startSelectionMode"
-				@save="prepareSave(t('proofing_gallery', 'My selection')) && setPanel('selection')"
+				@save="openSendSelection"
 				@download="startDownload(selectionUrl('download/selection'))" />
 		</IonPage>
 	</IonApp>

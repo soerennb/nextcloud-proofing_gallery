@@ -62,6 +62,23 @@ final class PublicLinkMapper extends QBMapper {
 	}
 
 	/**
+	 * Nextcloud deletes an expired link share when someone opens it, and owners
+	 * can delete shares in Files, so a stored share ID may no longer exist.
+	 *
+	 * @param list<int> $shareIds
+	 * @return array<int, true>
+	 */
+	public function existingShares(array $shareIds): array {
+		if ($shareIds === []) return [];
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('id')->from('share')
+			->where($qb->expr()->in('id', $qb->createNamedParameter($shareIds, IQueryBuilder::PARAM_INT_ARRAY)));
+		$existing = [];
+		foreach (QueryResult::rows($qb->executeQuery()) as $row) $existing[(int)$row['id']] = true;
+		return $existing;
+	}
+
+	/**
 	 * @param list<int> $shareIds
 	 * @return array<int, true>
 	 */

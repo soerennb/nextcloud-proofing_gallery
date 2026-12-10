@@ -19,7 +19,7 @@ final class FolderPublicPageReader {
 	private const ORDER_TTL = 300;
 	private readonly CompressedListCache $orders;
 
-	public function __construct(private MediaIndexService $mediaIndex, private MediaMetadataService $metadata, private MediaTypePolicy $mediaTypes, private PolicyService $policies, ICacheFactory $cacheFactory) {
+	public function __construct(private MediaIndexService $mediaIndex, private MediaMetadataService $metadata, private MediaTypePolicy $mediaTypes, private PolicyService $policies, private PublicMediaVisibility $visibility, ICacheFactory $cacheFactory) {
 		$this->orders = new CompressedListCache($cacheFactory->createDistributed('proofing_gallery_order'));
 	}
 
@@ -52,7 +52,7 @@ final class FolderPublicPageReader {
 		$key = $this->orderKey($context, $query, $currentFolder, $groupDepth);
 		$cached = $this->orders->get($key);
 		if (is_array($cached)) {
-			$page = $this->page($context, $query, self::matching($cached, $query->search), fn (array $entry): ?Node => $this->childNode($currentFolder, $entry), [], false, $rootDetails, $groupDepth);
+			$page = $this->page($context, $query, $this->visible($context, self::matching($cached, $query->search)), fn (array $entry): ?Node => $this->childNode($currentFolder, $entry), [], false, $rootDetails, $groupDepth);
 			if ($page !== null) return $page;
 		}
 
@@ -65,7 +65,7 @@ final class FolderPublicPageReader {
 		$ordered = $this->orderNodes($context, $query, $nodes, false, []);
 		$entries = self::entries($ordered);
 		$this->orders->set($key, $entries, self::ORDER_TTL);
-		return $this->page($context, $query, self::matching($entries, $query->search), self::nodeMap($ordered), [], false, $rootDetails, $groupDepth)
+		return $this->page($context, $query, $this->visible($context, self::matching($entries, $query->search)), self::nodeMap($ordered), [], false, $rootDetails, $groupDepth)
 			?? throw new \LogicException('Gallery page unavailable');
 	}
 
@@ -131,7 +131,7 @@ final class FolderPublicPageReader {
 			if ($node === null) return null;
 			$nodes[] = $node;
 		}
-		$items = array_map(function (Node $node) use ($settings, $gallery, $eventAlbums, $eventRoots): array {
+		$items = array_map(function (Node $node) use ($context, $settings, $eventAlbums, $eventRoots): array {
 			$eventRoot = $eventRoots[$node->getId()] ?? null;
 			// One summary read per file serves both the metadata and the geometry.
 			$public = $node instanceof File ? $this->metadata->publicItem($node, $settings->metadata->publicFields) : null;
@@ -148,7 +148,7 @@ final class FolderPublicPageReader {
 			];
 			if ($eventRoot !== null) $item['relativePath'] = $eventRoot['path'];
 			if ($eventAlbums && $node instanceof Folder) {
-				$item['album'] = $this->eventAlbumSummary($gallery, $node, (string)$eventRoot['path'], (string)$eventRoot['role']);
+				$item['album'] = $this->eventAlbumSummary($context, $node, (string)$eventRoot['path'], (string)$eventRoot['role']);
 			}
 			return $public === null ? $item : [...$item, ...$public['geometry']];
 		}, $nodes);
@@ -176,6 +176,20 @@ final class FolderPublicPageReader {
 			$context->scope->multiRoot, $context->scope->roots, $query->path, $query->sortBy, $query->sortDirection, $query->groupBy,
 			$groupDepth, $context->settings->navigation->folders, $folder->getId(), $folder->getEtag(),
 		], JSON_THROW_ON_ERROR));
+	}
+
+	/**
+	 * Culling changes do not touch the folder etag, so the owner-rating and rejection
+	 * boundary filters the cached order on every request instead of being cached with it.
+	 *
+	 * @param list<array{id: int, name: string, folder: bool, group: string}> $entries
+	 * @return list<array{id: int, name: string, folder: bool, group: string}>
+	 */
+	private function visible(PublicShareContext $context, array $entries): array {
+		if (!PublicMediaVisibility::active($context)) return $entries;
+		$files = array_values(array_map(static fn (array $entry): int => $entry['id'], array_filter($entries, static fn (array $entry): bool => !$entry['folder'])));
+		$allowed = array_flip($this->visibility->filter($context, $files));
+		return array_values(array_filter($entries, static fn (array $entry): bool => $entry['folder'] || isset($allowed[$entry['id']])));
 	}
 
 	/**
@@ -219,8 +233,8 @@ final class FolderPublicPageReader {
 	}
 
 	/** @return array{role: string, mediaCount: int, folderCount: int, covers: list<array{id: int, name: string, mimeType: string, etag: string}>} */
-	private function eventAlbumSummary(Gallery $gallery, Folder $folder, string $path, string $role): array {
-		$page = $this->mediaIndex->page($gallery, 3, null, $path, '', 'name', 'asc');
+	private function eventAlbumSummary(PublicShareContext $context, Folder $folder, string $path, string $role): array {
+		$page = $this->mediaIndex->page($context->gallery, 3, null, $path, '', 'name', 'asc', PublicMediaVisibility::minimumRating($context), excludeRejected: PublicMediaVisibility::excludesRejected($context));
 		$covers = [];
 		foreach ($page['items'] as $item) {
 			if (count($covers) >= 3) break;
@@ -231,7 +245,7 @@ final class FolderPublicPageReader {
 		}
 		$mediaCount = (int)$page['total'];
 		if ($mediaCount === 0) {
-			$fallback = $this->unindexedAlbumMedia($folder, $this->policies->get('maxIndexedMedia'));
+			$fallback = $this->unindexedAlbumMedia($context, $folder, $this->policies->get('maxIndexedMedia'));
 			$mediaCount = $fallback['count'];
 			$covers = $fallback['covers'];
 		}
@@ -243,20 +257,20 @@ final class FolderPublicPageReader {
 	}
 
 	/** @return array{count: int, covers: list<array{id: int, name: string, mimeType: string, etag: string}>} */
-	private function unindexedAlbumMedia(Folder $folder, int $remaining): array {
+	private function unindexedAlbumMedia(PublicShareContext $context, Folder $folder, int $remaining): array {
 		$count = 0;
 		$covers = [];
 		foreach ($folder->getDirectoryListing() as $node) {
 			if ($count >= $remaining) break;
 			if (!$node->isReadable() || str_starts_with($node->getName(), '.')) continue;
-			if ($node instanceof File && $this->mediaTypes->supports($node)) {
+			if ($node instanceof File && $this->mediaTypes->supports($node) && $this->visibility->allows($context, $node->getId())) {
 				$count++;
 				if (count($covers) < 3) $covers[] = [
 					'id' => $node->getId(), 'name' => $node->getName(),
 					'mimeType' => $node->getMimeType(), 'etag' => $node->getEtag(),
 				];
 			} elseif ($node instanceof Folder) {
-				$nested = $this->unindexedAlbumMedia($node, $remaining - $count);
+				$nested = $this->unindexedAlbumMedia($context, $node, $remaining - $count);
 				$count += $nested['count'];
 				foreach ($nested['covers'] as $cover) {
 					if (count($covers) >= 3) break;

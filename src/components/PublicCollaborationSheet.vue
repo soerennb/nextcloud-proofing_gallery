@@ -42,7 +42,7 @@ const emit = defineEmits<{
 				<IonTitle>{{ t('proofing_gallery', 'Review details') }}</IonTitle>
 				<IonButtons slot="end">
 					<IonButton :aria-label="t('proofing_gallery', 'Close')" @click="emit('dismiss')">
-						<IonIcon slot="icon-only" :icon="closeOutline" />
+						<IonIcon slot="icon-only" aria-hidden="true" :icon="closeOutline" />
 					</IonButton>
 				</IonButtons>
 			</IonToolbar>

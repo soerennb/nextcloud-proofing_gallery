@@ -58,9 +58,11 @@ onMounted(() => requestAnimationFrame(() => centerActive()))
 				:aria-label="t('proofing_gallery', 'Open {name}', { name: items[virtualItem.index].name })"
 				@click="emit('select', virtualItem.index)">
 				<ProgressiveImage
+					v-if="items[virtualItem.index].mimeType.startsWith('image/')"
 					:src="previewUrl(items[virtualItem.index], 180, 140, 'cover')"
 					:alt="items[virtualItem.index].name"
 					direct />
+				<span v-else class="public-filmstrip__video" aria-hidden="true">▶</span>
 			</button>
 		</div>
 	</nav>
@@ -116,6 +118,19 @@ onMounted(() => requestAnimationFrame(() => centerActive()))
 }
 
 .public-filmstrip__item :deep(img) { object-fit: cover; }
+
+.public-filmstrip__video {
+	display: grid;
+	height: 100%;
+	place-items: center;
+	border: 3px solid transparent;
+	border-radius: 10px;
+	background: color-mix(in srgb, var(--gallery-text, #fff) 12%, transparent);
+	color: var(--gallery-text, #fff);
+	font-size: 20px;
+}
+
+.public-filmstrip__item--active .public-filmstrip__video { border-color: var(--gallery-accent); }
 
 .public-filmstrip__item--active :deep(.progressive-image) { border-color: var(--gallery-accent); }
 

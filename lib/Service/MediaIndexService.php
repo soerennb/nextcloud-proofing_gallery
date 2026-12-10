@@ -178,8 +178,9 @@ final class MediaIndexService {
 		int $minOwnerRating = 0,
 		int $offset = 0,
 		\OCA\ProofingGallery\Dto\CullingFilter $culling = new \OCA\ProofingGallery\Dto\CullingFilter(),
+		bool $excludeRejected = false,
 	): array {
-		$query = MediaIndexQuery::fromInput($gallery->getId(), $gallery->getOwnerUid(), $limit, $pathPrefix, $search, $sortBy, $sortDirection, $minOwnerRating, $this->sorts->revision((int)$gallery->getId()), $culling);
+		$query = MediaIndexQuery::fromInput($gallery->getId(), $gallery->getOwnerUid(), $limit, $pathPrefix, $search, $sortBy, $sortDirection, $minOwnerRating, $this->sorts->revision((int)$gallery->getId()), $culling, $excludeRejected);
 		$pageQuery = $query->withLimit($query->limit + 1);
 		[$afterValue, $afterFileId, $cursorDirection] = $this->cursors->decode($cursor, $query);
 		$before = $cursorDirection === 'previous';
@@ -214,10 +215,10 @@ final class MediaIndexService {
 	}
 
 	/** @return ?iterable<array{file_id: int, relative_path: string, mime_type: string}> */
-	public function downloadableRows(Gallery $gallery, string $pathPrefix, int $minOwnerRating): ?iterable {
-		$summary = $this->summary($gallery, $pathPrefix, '', 'none', 1, $minOwnerRating);
+	public function downloadableRows(Gallery $gallery, string $pathPrefix, int $minOwnerRating, bool $excludeRejected = false): ?iterable {
+		$summary = $this->summary($gallery, $pathPrefix, '', 'none', 1, $minOwnerRating, $excludeRejected);
 		if (!$summary['complete']) return null;
-		$query = MediaIndexQuery::fromInput((int)$gallery->getId(), $gallery->getOwnerUid(), 1, $pathPrefix, '', 'name', 'asc', $minOwnerRating);
+		$query = MediaIndexQuery::fromInput((int)$gallery->getId(), $gallery->getOwnerUid(), 1, $pathPrefix, '', 'name', 'asc', $minOwnerRating, excludeRejected: $excludeRejected);
 		return $this->downloadBatches($query);
 	}
 
@@ -238,14 +239,15 @@ final class MediaIndexService {
 		string $sortBy = 'name',
 		string $sortDirection = 'asc',
 		int $minOwnerRating = 0,
+		bool $excludeRejected = false,
 	): ?int {
-		$query = MediaIndexQuery::fromInput($gallery->getId(), $gallery->getOwnerUid(), 1, $pathPrefix, $search, $sortBy, $sortDirection, $minOwnerRating, $this->sorts->revision((int)$gallery->getId()));
+		$query = MediaIndexQuery::fromInput($gallery->getId(), $gallery->getOwnerUid(), 1, $pathPrefix, $search, $sortBy, $sortDirection, $minOwnerRating, $this->sorts->revision((int)$gallery->getId()), excludeRejected: $excludeRejected);
 		return $this->index->positionOf($query, $fileId);
 	}
 
 	/** @return array{groups: array<string, int>, indexed: int, limit: int, limitReached: bool, complete: bool, state: string, lastIndexedAt: ?int, sortRevision: string} */
-	public function summary(Gallery $gallery, string $pathPrefix, string $search, string $groupBy, int $groupDepth, int $minOwnerRating = 0): array {
-		$query = MediaIndexQuery::fromInput($gallery->getId(), $gallery->getOwnerUid(), 1, $pathPrefix, $search, 'name', 'asc', $minOwnerRating);
+	public function summary(Gallery $gallery, string $pathPrefix, string $search, string $groupBy, int $groupDepth, int $minOwnerRating = 0, bool $excludeRejected = false): array {
+		$query = MediaIndexQuery::fromInput($gallery->getId(), $gallery->getOwnerUid(), 1, $pathPrefix, $search, 'name', 'asc', $minOwnerRating, excludeRejected: $excludeRejected);
 		$pathPrefix = $query->pathPrefix;
 		$groups = [];
 		if ($groupBy === 'type') {

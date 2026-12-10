@@ -112,7 +112,8 @@
 	--tile-min: 240px;
 	--tile-gap: 6px;
 	--tile-radius: 6px;
-	min-height: 100dvh;
+	/* Fill the scroll area below the toolbar; 100dvh overflowed it by the toolbar height and made empty states scroll. */
+	min-height: 100%;
 	background: var(--gallery-bg);
 	color: var(--gallery-text);
 	font-family: "Geist Variable", sans-serif;
@@ -252,11 +253,12 @@
 }
 
 .public-gallery__summary {
-	display: flex;
-	justify-content: space-between;
+	display: grid;
+	justify-items: start;
+	gap: 6px;
 	padding: 0 4px 18px;
 	color: var(--gallery-muted);
-	font-size: 13px;
+	font-size: 14px;
 }
 
 .gallery-filter-chips {
@@ -333,16 +335,33 @@
 	color: #f2b8b5;
 }
 
-.public-gallery__summary p {
-	margin: 0;
-}
-
-.public-gallery__summary button {
-	margin-inline-end: 8px;
+.public-gallery__back {
+	display: inline-flex;
+	min-height: 44px;
+	align-items: center;
+	gap: 8px;
+	margin-inline-start: -8px;
+	padding: 0 8px;
 	border: 0;
+	border-radius: 8px;
 	background: transparent;
 	color: var(--gallery-accent-readable);
+	font: inherit;
+	font-weight: 650;
 	cursor: pointer;
+}
+
+.public-gallery__back:hover { background: color-mix(in srgb, var(--gallery-accent-readable) 10%, transparent); }
+
+.public-gallery__back:focus-visible { outline: 2px solid var(--gallery-accent-readable); outline-offset: 2px; }
+
+.public-gallery__folder {
+	margin: 0;
+	overflow-wrap: anywhere;
+	color: var(--gallery-text, inherit);
+	font-size: clamp(20px, 3vw, 28px);
+	font-weight: 650;
+	line-height: 1.2;
 }
 
 .delivery-bar {
@@ -590,7 +609,6 @@
 
 	.public-gallery__skeleton { grid-template-columns: 1fr; }
 
-	.public-gallery__summary p:last-child,
 	.public-gallery__footer span:first-child {
 		display: none;
 	}

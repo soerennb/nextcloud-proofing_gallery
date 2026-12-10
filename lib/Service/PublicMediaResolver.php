@@ -12,10 +12,22 @@ final class PublicMediaResolver {
 	public function __construct(
 		private CollectionService $collections,
 		private MediaTypePolicy $mediaTypes,
+		private PublicMediaVisibility $visibility,
 	) {
 	}
 
 	public function resolve(PublicShareContext $context, int $fileId): File {
+		$file = $this->resolveInScope($context, $fileId);
+		if (!$this->visibility->allows($context, $fileId)) throw new NotFoundException('Media file not found');
+		return $file;
+	}
+
+	/** @param list<int> $fileIds */
+	public function prime(PublicShareContext $context, array $fileIds): void {
+		$this->visibility->prime($context, $fileIds);
+	}
+
+	private function resolveInScope(PublicShareContext $context, int $fileId): File {
 		if ($context->gallery->getSourceType() === 'collection') {
 			if ($context->link->getStartPath() !== '') throw new NotFoundException('Media file not found');
 			try {
