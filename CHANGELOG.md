@@ -14,6 +14,18 @@ HTTP Basic never reached the app, because Nextcloud treats Basic credentials as
 an account login and answered 401. Create or rotate each camera credential and
 enter the token shown once in the camera or gateway.
 
+- keep a client's unsent selection after a reload, and offer Undo when they
+  cancel a selection instead of discarding it silently
+- give clients one gesture per gallery: galleries that collect a selection
+  offer only Choose, all others only the heart; colour labels and file names no
+  longer appear in the client view, and point comments are called notes on a
+  spot
+- show the chosen photos in the send dialog, centre it on wide screens, draw
+  each field with a single outline and give the guest and send dialogs
+  accessible names
+- order the Review tab as decisions, selections and guest uploads on one
+  surface, show the photos of a submitted round and keep Approve as its only
+  primary action
 - make Live Push uploads work: camera credentials are a single access token
   sent as a Bearer header instead of HTTP Basic credentials
 - hide photos rejected while culling from clients by default, with a switch in

@@ -50,8 +50,19 @@
 	.gallery-sheet__pages > div { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
-.gallery-sheet__selection > p { margin: 0 4px 12px; color: var(--gallery-muted, var(--ion-color-medium)); }
+.gallery-sheet__selection { display: grid; gap: 14px; }
 
-.gallery-sheet__selection ion-item { --background: transparent; }
+.gallery-sheet__selection > p { margin: 0; color: var(--gallery-muted, var(--ion-color-medium)); text-wrap: pretty; }
+
+.gallery-sheet__previews { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
+
+.gallery-sheet__previews li { flex: 0 0 auto; width: 56px; aspect-ratio: 1; overflow: hidden; border-radius: 8px; background: var(--gallery-surface-raised, var(--ion-color-light)); }
+
+.gallery-sheet__previews img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+.gallery-sheet__previews-more { display: grid; place-items: center; color: var(--gallery-muted, var(--ion-color-medium)); font-size: 14px; font-variant-numeric: tabular-nums; font-weight: 600; }
+
+/* One field pattern: a single outlined field with its label above, never an item frame around it. */
+.gallery-sheet__field { --border-radius: 12px; --border-color: var(--ion-border-color); --highlight-color-focused: var(--gallery-accent); --padding-start: 14px; --padding-end: 14px; --padding-top: 10px; --padding-bottom: 10px; }
 
 .gallery-sheet__submit { text-transform: none; letter-spacing: normal; }

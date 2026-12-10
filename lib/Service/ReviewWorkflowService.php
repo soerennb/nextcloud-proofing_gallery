@@ -20,6 +20,8 @@ use OCP\IDBConnection;
 final class ReviewWorkflowService {
 	use TTransactional;
 
+	private const PROGRESS_PREVIEW_LIMIT = 6;
+
 	public function __construct(
 		private ReviewRoundRepository $rounds,
 		private PublicLinkMapper $links,
@@ -175,10 +177,16 @@ final class ReviewWorkflowService {
 		];
 	}
 
-	/** @return array{count: int, status: string}|null */
+	/** Owner view of the round's latest selection; the first photos let the Studio show what the client chose.
+	 * @return array{count: int, status: string, fileIds: list<int>}|null
+	 */
 	private function ownerProgress(Gallery $gallery, PublicLink $link): ?array {
 		$selection = $this->collaboration->latestSelectionForLinkOwner((int)$gallery->getId(), (int)$link->getId());
-		return $selection === null ? null : ['count' => (int)$selection['item_count'], 'status' => (string)$selection['status']];
+		if ($selection === null) return null;
+		return [
+			'count' => (int)$selection['item_count'], 'status' => (string)$selection['status'],
+			'fileIds' => array_slice($this->collaboration->selectionFileIds((int)$selection['id']), 0, self::PROGRESS_PREVIEW_LIMIT),
+		];
 	}
 
 	/** @param array<string, mixed> $row

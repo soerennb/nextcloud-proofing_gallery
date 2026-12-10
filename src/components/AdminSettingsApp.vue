@@ -78,7 +78,6 @@ const mainFeatures = [
 ] as const
 const workflowFeatures = [
 	['likes', t('proofing_gallery', 'Likes'), t('proofing_gallery', 'Clients mark the photos they like with a heart.')],
-	['colors', t('proofing_gallery', 'Color workflow'), t('proofing_gallery', 'Clients sort photos with color labels, for example for retouching.')],
 	['comments', t('proofing_gallery', 'Comments'), t('proofing_gallery', 'Clients write notes on individual photos.')],
 	['annotations', t('proofing_gallery', 'Image annotations'), t('proofing_gallery', 'Clients mark a spot in a photo and comment on it. Needs comments.')],
 	['selections', t('proofing_gallery', 'Client selections'), t('proofing_gallery', 'Clients put together and submit a selection of photos.')],

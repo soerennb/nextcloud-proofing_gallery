@@ -287,21 +287,28 @@ Gäste sehen Kundenbegriffe statt Fotografen-Vokabular:
 
 | Studio | Kundenansicht |
 | --- | --- |
-| Like | **Gefällt mir** (Herz) – eine persönliche Reaktion |
+| Like | **Gefällt mir** (Herz) – eine persönliche Reaktion, nur in Galerien ohne Auswahl |
 | Auswahl | **Fotos auswählen** und **Auswahl abschicken** – Fotos fürs Album |
 | Pick / Ablehnen | **Behalten** / **Aussortieren** unter **Ihre private Bewertung** |
-| Farblabel | **Farbmarkierung** |
-| Markierungen (Pins) | **Punktkommentare** |
+| Markierungen (Pins) | **An einer Stelle**, mit nummerierten **Notizen** |
 | Prüfrunde | **Freigaberunde**, **Feedback abschicken**, **Ihr Feedback** |
 
 Im Viewer bietet eine Leiste am unteren Rand die Entscheidungen, die die
-Galerie für das geöffnete Foto erlaubt: **Gefällt mir**, **Auswählen** (fürs
-Album, mit Anzahl und den Grenzen der Freigaberunde) und bei aktivierter
-Pick/Ablehnen-Funktion **Behalten** oder **Aussortieren**. Auf Smartphones
+Galerie für das geöffnete Foto erlaubt: **Auswählen** (fürs Album, mit Anzahl
+und den Grenzen der Freigaberunde), wenn die Galerie eine Auswahl sammelt,
+sonst **Gefällt mir**, und bei aktivierter Pick/Ablehnen-Funktion **Behalten**
+oder **Aussortieren**. Kunden bekommen nur eine Geste für „das will ich“; eine
+Galerie mit Auswahl blendet das Herz deshalb aus. Auf Smartphones
 liegt sie in Daumenreichweite über den Miniaturen. Die Tasten **L**, **P** und
 **X** setzen Gefällt mir, Auswählen (bzw. Behalten) und Aussortieren;
-Screenreader sagen den neuen Zustand an. Farbmarkierungen erscheinen unter
-**Feedback** als Schaltflächen.
+Screenreader sagen den neuen Zustand an. Farbmarkierungen sind ein Werkzeug
+für Fotografen und erscheinen nicht in der Kundenansicht. **Feedback** nennt
+das Foto nach seiner Position, etwa **Foto 3 von 8**, sofern die Galerie keine
+Dateinamen zeigt.
+
+Eine begonnene Auswahl übersteht ein Neuladen im selben Browser. **Auswahl
+abbrechen** bietet einige Sekunden lang **Rückgängig**, bevor die Fotos
+verworfen werden. Der Sendedialog zeigt die gewählten Fotos vor dem Absenden.
 
 Die Kundenansicht zeigt nur die eigenen abgeschickten Auswahlen, die das
 geöffnete Foto enthalten. Auswahlen anderer Gäste sowie CSV-, Listen- und
@@ -313,11 +320,10 @@ die Anmeldung übernimmt sie nicht. Galerie- und Linkregeln gelten weiterhin.
 Uploads benötigen weiterhin eine Gastsitzung. Öffne dafür als angemeldeter
 Benutzer den Link in einem privaten Browserfenster.
 
-**Feedback** öffnet **Allgemeine Kommentare**, mit den neuesten Beiträgen direkt
-unter dem Eingabefeld. **Punktkommentare** gruppiert Punktgespräche in aufklappbaren
-Zeilen. Klappe eine Zeile zum Lesen auf oder öffne das Gespräch über dessen
+**Feedback** öffnet **Zum Foto**, mit den neuesten Beiträgen direkt
+unter dem Eingabefeld. **An einer Stelle** gruppiert Notizen zu einer Stelle in
+aufklappbaren Zeilen. Klappe eine Zeile zum Lesen auf oder öffne das Gespräch über dessen
 separate Schaltfläche neben dem Punkt. Diese Fenster verdunkeln das Bild nicht.
-**Farbmarkierung** zeigt den konfigurierten Statusnamen zusammen mit seiner Farbe.
 Jeder Punkt hat ein eigenes Gespräch, auch bei identischen Bildkoordinaten.
 Antworten bleiben beim Löschen des ursprünglichen Kommentars erhalten; dessen
 Text wird durch einen Löschhinweis ersetzt.
@@ -337,7 +343,7 @@ Bildrändern verschieben. Dabei wird kein neuer Punkt gesetzt.
 
 Klicke oder tippe direkt auf ein Bild, um einen nummerierten Punkt zu setzen
 und den zugehörigen Kommentar zu schreiben. Wähle für die Tastaturplatzierung
-**Punktkommentar hinzufügen**, verschiebe den Punkt mit den Pfeiltasten, drücke
+**Stelle markieren**, verschiebe den Punkt mit den Pfeiltasten, drücke
 zum Schreiben die Eingabetaste oder brich mit Escape ab. Kommentare ohne Punkt
 bleiben unter **Feedback** verfügbar. Im Abstimmungsmodus bleiben die
 Bedienelemente sichtbar; automatisches Ausblenden gilt nur für die

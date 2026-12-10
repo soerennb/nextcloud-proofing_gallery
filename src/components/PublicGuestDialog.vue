@@ -4,25 +4,40 @@ import { t } from '@nextcloud/l10n'
 import { closeOutline } from 'ionicons/icons'
 
 import { IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonModal, IonTitle, IonToolbar } from '@ionic/vue'
-import { ref, useTemplateRef } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 
-const props = defineProps<{ open: boolean; joining: boolean; viewer?: { displayName: string; email: string | null } | null; purpose?: 'feedback' | 'upload' }>()
+const props = defineProps<{ open: boolean; joining: boolean; viewer?: { displayName: string; email: string | null } | null; purpose?: 'feedback' | 'upload' | 'selection' }>()
 const name = ref(props.viewer?.displayName ?? '')
 const email = ref(props.viewer?.email ?? '')
 defineEmits<{ dismiss: []; submit: [identity: { displayName: string; email: string }] }>()
+const title = computed(() => props.purpose === 'upload'
+	? t('proofing_gallery', 'Who is sending photos?')
+	: props.purpose === 'selection'
+		? t('proofing_gallery', 'Who is sending this selection?')
+		: t('proofing_gallery', 'Who is giving feedback?'))
+const intro = computed(() => props.purpose === 'upload'
+	? t('proofing_gallery', 'Your name tells the photographer who sent the photos.')
+	: props.purpose === 'selection'
+		? t('proofing_gallery', 'Your name tells the photographer whose selection this is.')
+		: t('proofing_gallery', 'Your name keeps comments and selections clear for everyone.'))
 const nameInput = useTemplateRef<HTMLInputElement>('nameInput')
 // Ionic moves focus to the modal wrapper; the name field is the only useful first stop.
 function focusName() { nameInput.value?.focus() }
 </script>
 
 <template>
-	<IonModal :is-open="open"
+	<!-- Keyed by purpose: Ionic copies aria-label into its dialog element only when the modal is created. -->
+	<IonModal :key="purpose ?? 'feedback'"
+		:is-open="open"
 		class="proofing-public-overlay guest-dialog"
+		:aria-label="title"
 		@did-present="focusName"
 		@did-dismiss="$emit('dismiss')">
 		<IonHeader>
 			<IonToolbar>
-				<IonTitle>{{ purpose === 'upload' ? t('proofing_gallery', 'Who is sending photos?') : t('proofing_gallery', 'Who is giving feedback?') }}</IonTitle>
+				<IonTitle id="proofing-gallery-guest-title">
+					{{ title }}
+				</IonTitle>
 				<IonButtons slot="end">
 					<IonButton :aria-label="t('proofing_gallery', 'Close')" @click="$emit('dismiss')">
 						<IonIcon slot="icon-only" aria-hidden="true" :icon="closeOutline" />
@@ -32,7 +47,7 @@ function focusName() { nameInput.value?.focus() }
 		</IonHeader>
 		<IonContent>
 			<form class="guest-dialog__form" @submit.prevent="$emit('submit', { displayName: name, email })">
-				<p>{{ purpose === 'upload' ? t('proofing_gallery', 'Your name tells the photographer who sent the photos.') : t('proofing_gallery', 'Your name keeps comments and selections clear for everyone.') }}</p>
+				<p>{{ intro }}</p>
 				<div class="guest-dialog__fields">
 					<label for="proofing-gallery-guest-name"><span>{{ t('proofing_gallery', 'Your name') }}</span><input id="proofing-gallery-guest-name"
 						ref="nameInput"

@@ -124,7 +124,7 @@ function onComposerKeydown(event: KeyboardEvent) {
 			class="annotation-marker"
 			:class="{ 'annotation-marker--selected': selectedThreadKey === marker.threadKey }"
 			:style="markerStyle(marker.annotation)"
-			:aria-label="t('proofing_gallery', 'Open point comment {number}', { number: marker.number })"
+			:aria-label="t('proofing_gallery', 'Open note {number}', { number: marker.number })"
 			@pointerdown.stop
 			@click.stop="emit('select', marker.comment.id)">
 			{{ marker.number }}
@@ -148,14 +148,14 @@ function onComposerKeydown(event: KeyboardEvent) {
 		@keydown="onComposerKeydown">
 		<header class="annotation-composer__header">
 			<b>{{ markers.length + 1 }}</b>
-			<strong>{{ t('proofing_gallery', 'Point comment {number}', { number: markers.length + 1 }) }}</strong>
+			<strong>{{ t('proofing_gallery', 'Note {number}', { number: markers.length + 1 }) }}</strong>
 		</header>
 		<textarea ref="textarea"
 			:value="body"
 			required
 			maxlength="5000"
 			:placeholder="t('proofing_gallery', 'Describe what should change here…')"
-			:aria-label="t('proofing_gallery', 'Point comment')"
+			:aria-label="t('proofing_gallery', 'Note on this spot')"
 			@input="emit('update:body', ($event.target as HTMLTextAreaElement).value)" />
 		<p v-if="error" class="annotation-composer__error" role="alert">
 			{{ error }}

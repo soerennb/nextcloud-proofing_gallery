@@ -2,7 +2,7 @@
 import { matchesInitialGalleryPage } from './composables/usePublicGallerySort.ts'
 import { n, t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { IonAlert, IonApp, IonContent, IonLoading, IonPage } from '@ionic/vue'
+import { IonAlert, IonApp, IonContent, IonLoading, IonPage, IonToast } from '@ionic/vue'
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
 
 import { groupLabel } from './domain/publicGalleryMedia.ts'
@@ -124,7 +124,7 @@ const reviewMedia = computed(() => {
 const { guest, collaboration, nonce, requestAsGuest, clearIdentity, joining, collaborationError, guestDialogOpen, initializeCollaboration, loadCollaboration, joinCollaboration, mutateCollaboration, cancelPendingMutation } = usePublicCollaboration({
 	token: props.gallery.token, enabled: !isStaticPreview, settings, mediaItems: reviewMedia, endpoint: publicEndpoint, reloadPage: () => loadPage(currentPage.value),
 })
-const { sentMoment, selectedIds, selectionMode, compareOpen, compareItems, selectionName, selectionMessage, savingSelection, saveSelection, prepareSave, toggleSelection, startSelectionMode, finishSelectionMode, openSelectionCompare, toggleCompare } = usePublicSelection({
+const { sentMoment, selectedIds, selectionMode, discardedIds, undoFinishSelection, forgetDiscardedSelection, compareOpen, compareItems, selectionName, selectionMessage, savingSelection, saveSelection, prepareSave, toggleSelection, startSelectionMode, finishSelectionMode, openSelectionCompare, toggleCompare } = usePublicSelection({
 	token: props.gallery.token, preview: isStaticPreview, settings, mediaItems, mutate: mutateCollaboration, closePanel: () => { activePanel.value = null },
 })
 const { filter: galleryFilter, counts: filterCounts, apply: applyFilter } = usePublicGalleryFilter({ collaboration }), shownGridItems = computed(() => applyFilter(gridItems.value))
@@ -197,6 +197,11 @@ const { selectionBar, lightboxSelection, guestUploadBar, guestDialogPurpose, ide
 const galleryEmpty = computed(() => total.value === 0 && currentPath.value === '' && search.value.trim() === '')
 const liveUpdates = computed(() => !!props.gallery.initialPage?.gallery.liveUpdates)
 const emptyState = computed(() => publicEmptyState({ event: deliveryMode.value === 'event', eventDelivery: props.gallery.initialPage?.gallery.eventDelivery, live: liveUpdates.value }))
+// The name prompt before sending asks about the selection, not about feedback in general.
+function sendSelection() {
+	if (!guest.value) guestDialogPurpose.value = 'selection'
+	openSendSelection()
+}
 const galleryControls = usePublicGalleryControls({ total, currentPage, visiblePageCount, mobileViewport, activePanel, scope, sortOverride, settings, galleryEmpty, downloadScope, selectedIds, savingSelection, effectiveTheme, eventAlbumRoot })
 const { tileGap, tileMinWidth, targetRowHeight, gridPlaceholderStyle } = usePublicGridGeometry({ settings, mobile: mobileViewport, width: viewportWidth, items: gridItems, layout: gridLayout, resolved: virtualGridResolved, ratio: itemRatio })
 const leadPhotoId = computed(() => mediaItems.value[0]?.id)
@@ -455,6 +460,7 @@ function closeLightbox() {
 							v-model:download-preset="downloadPreset"
 							v-model:download-watermark="downloadWatermark"
 							v-bind="galleryControls"
+							:selection-previews="selectedIds.slice(0, mobileViewport ? 5 : 8).map(id => previewUrl({ id }, 160, 160))"
 							:menu-event="menuEvent"
 							:hide-chrome="activeIndex !== null || compareOpen"
 							@apply="applyView"
@@ -546,7 +552,7 @@ function closeLightbox() {
 									:continuous="continuousScroll"
 									:show-filenames="settings.presentation.showFilenames"
 									:grouped="groupBy !== 'none'"
-									:likes="settings.mode === 'collaboration' ? collaboration?.likes : undefined"
+									:likes="settings.mode === 'collaboration' && settings.review.likes && !lightboxSelection.enabled ? collaboration?.likes : undefined"
 									:selected-ids="selectedIds"
 									:selecting="selectionMode"
 									:preview-url="tilePreviewUrl"
@@ -626,12 +632,21 @@ function closeLightbox() {
 						:message="galleryDownloadError"
 						:buttons="[t('proofing_gallery', 'OK')]"
 						@did-dismiss="galleryDownloadError = ''" />
+					<IonToast
+						:is-open="discardedIds.length > 0"
+						css-class="proofing-public-overlay public-selection-undo"
+						position="bottom"
+						position-anchor="public-selection-bar"
+						:duration="8000"
+						:message="n('proofing_gallery', 'Selection of %n photo discarded', 'Selection of %n photos discarded', discardedIds.length)"
+						:buttons="[{ text: t('proofing_gallery', 'Undo'), role: 'undo', handler: undoFinishSelection }]"
+						@did-dismiss="forgetDiscardedSelection" />
 				</div>
 			</IonContent>
 			<PublicSelectionBar v-if="activeIndex === null && !compareOpen && !eventAlbumRoot"
 				v-bind="selectionBar"
 				@start="startSelectionMode"
-				@save="openSendSelection"
+				@save="sendSelection"
 				@download="startDownload(selectionUrl('download/selection'))" />
 			<PublicGuestUploadBar v-if="guestUploadBar"
 				v-bind="guestUploadBar"

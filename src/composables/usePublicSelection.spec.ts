@@ -1,0 +1,72 @@
+import { flushPromises } from '@vue/test-utils'
+import { ref } from 'vue'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type { GallerySettings } from '../domain/gallerySettings.ts'
+import type { MediaItem } from '../publicTypes.ts'
+import { usePublicSelection } from './usePublicSelection.ts'
+
+const token = 'tok123'
+const key = `proofing-gallery-selection:${token}`
+
+function setup(mode = 'collaboration', mutate = vi.fn(async () => true)) {
+	return usePublicSelection({
+		token,
+		preview: false,
+		settings: ref({ mode } as unknown as GallerySettings),
+		mediaItems: ref([] as MediaItem[]),
+		closePanel: vi.fn(),
+		mutate,
+	})
+}
+const item = (id: number) => ({ id }) as MediaItem
+
+describe('usePublicSelection', () => {
+	beforeEach(() => localStorage.clear())
+
+	it('keeps an unsent selection across a reload', async () => {
+		const first = setup()
+		first.startSelectionMode()
+		first.toggleSelection(item(4))
+		first.toggleSelection(item(9))
+		await flushPromises()
+		expect(JSON.parse(localStorage.getItem(key) ?? '[]')).toEqual([4, 9])
+
+		const reloaded = setup()
+		expect(reloaded.selectedIds.value).toEqual([4, 9])
+		expect(reloaded.selectionMode.value).toBe(true)
+	})
+
+	it('offers to undo a cancelled selection', async () => {
+		const selection = setup()
+		selection.startSelectionMode()
+		selection.toggleSelection(item(4))
+		selection.finishSelectionMode()
+		await flushPromises()
+		expect(selection.selectedIds.value).toEqual([])
+		expect(selection.discardedIds.value).toEqual([4])
+		expect(localStorage.getItem(key)).toBeNull()
+
+		selection.undoFinishSelection()
+		expect(selection.selectedIds.value).toEqual([4])
+		expect(selection.selectionMode.value).toBe(true)
+		expect(selection.discardedIds.value).toEqual([])
+	})
+
+	it('forgets the draft once the selection is sent', async () => {
+		const selection = setup()
+		selection.startSelectionMode()
+		selection.toggleSelection(item(4))
+		selection.selectionName.value = 'Ours'
+		await selection.saveSelection()
+		await flushPromises()
+		expect(localStorage.getItem(key)).toBeNull()
+		expect(selection.discardedIds.value).toEqual([])
+	})
+
+	it('ignores tampered drafts and galleries without collaboration', () => {
+		localStorage.setItem(key, JSON.stringify([3, 'x', -1, 3, 1.5]))
+		expect(setup().selectedIds.value).toEqual([3])
+		expect(setup('presentation').selectedIds.value).toEqual([])
+	})
+})

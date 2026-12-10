@@ -14,7 +14,7 @@ const emit = defineEmits<{ close: [] }>()
 <template>
 	<IonModal :is-open="open"
 		class="proofing-public-overlay selection-thanks"
-		aria-labelledby="selection-thanks-title"
+		:aria-label="t('proofing_gallery', 'Thank you for your selection')"
 		@did-dismiss="emit('close')">
 		<div class="selection-thanks__page">
 			<img v-if="coverUrl"

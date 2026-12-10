@@ -24,7 +24,7 @@ describe('FeedbackPermissionFields', () => {
 		props.availableCapabilities.guestRatings.allowed = false
 		const wrapper = mount(FeedbackPermissionFields, { props })
 		const fields = wrapper.findAll('.feedback-permission-field')
-		for (const field of fields.slice(5)) {
+		for (const field of fields.slice(4)) {
 			expect(field.get('input').attributes('disabled')).toBeDefined()
 			expect(field.get('p').text()).toContain('Disabled by administrator')
 			expect(field.get('label').attributes('aria-describedby')?.split(' ')).toContain(field.get('p').attributes('id'))
@@ -35,11 +35,11 @@ describe('FeedbackPermissionFields', () => {
 	it('allows enabling gallery ratings and preparing link rights while the gallery feature is off', async () => {
 		const props = fixture()
 		const gallery = mount(FeedbackPermissionFields, { props })
-		await gallery.findAll('input')[5].setValue(true)
+		await gallery.findAll('input')[4].setValue(true)
 		expect(gallery.emitted('change')).toEqual([['ratings', true]])
 		const link = mount(FeedbackPermissionFields, { props: { ...props, context: 'link' } })
-		expect(link.findAll('input')[5].attributes('disabled')).toBeUndefined()
-		expect(link.findAll('.feedback-permission-field')[5].text()).toContain('Disabled in the gallery')
+		expect(link.findAll('input')[4].attributes('disabled')).toBeUndefined()
+		expect(link.findAll('.feedback-permission-field')[4].text()).toContain('Disabled in the gallery')
 	})
 
 	it('makes inherited permissions read-only and explains comment prerequisites', () => {
@@ -48,7 +48,16 @@ describe('FeedbackPermissionFields', () => {
 		expect(inherited.findAll('input').every(input => input.attributes('disabled') !== undefined)).toBe(true)
 		props.settings.review.comments = false
 		const wrapper = mount(FeedbackPermissionFields, { props })
-		expect(wrapper.findAll('.feedback-permission-field')[3].text()).toContain('Enable comments')
-		expect(wrapper.findAll('input')[3].attributes('disabled')).toBeDefined()
+		expect(wrapper.findAll('.feedback-permission-field')[2].text()).toContain('Enable comments')
+		expect(wrapper.findAll('input')[2].attributes('disabled')).toBeDefined()
+	})
+
+	it('hides colour labels and explains why the heart stays hidden next to selections', () => {
+		const props = fixture()
+		const wrapper = mount(FeedbackPermissionFields, { props })
+		expect(wrapper.text()).not.toContain('Color labels')
+		expect(wrapper.findAll('.feedback-permission-field')[0].text()).toContain('so the heart stays hidden')
+		props.settings.review.selections = false
+		expect(mount(FeedbackPermissionFields, { props }).findAll('.feedback-permission-field')[0].text()).not.toContain('heart')
 	})
 })

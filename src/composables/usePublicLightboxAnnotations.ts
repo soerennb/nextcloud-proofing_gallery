@@ -336,7 +336,7 @@ export function usePublicLightboxAnnotations(options: Options) {
 			if (await options.mutate(`media/${item.id}/comments`, 'POST', { body: state.body.value, annotation: state.draft.value })) {
 				actions.cancel()
 			} else if (options.hasIdentity()) {
-				state.error.value = t('proofing_gallery', 'The point comment could not be saved. Try again.')
+				state.error.value = t('proofing_gallery', 'The note could not be saved. Try again.')
 			}
 		} finally {
 			state.submitting.value = false

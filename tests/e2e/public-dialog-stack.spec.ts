@@ -6,7 +6,7 @@ const api = '/ocs/v2.php/apps/proofing_gallery/api/v1/galleries'
 
 test('liking without an identity opens only the guest dialog, and Escape closes just that dialog', async ({ baseURL, browser, request }) => {
 	const stable = JSON.parse(await readFile('test-results-e2e-state.json', 'utf8')) as { folderId: number }
-	const created = await request.post(`${api}?format=json`, { headers, data: { folderId: stable.folderId, title: `Dialog stack ${Date.now()}`, settings: { mode: 'collaboration', publicLocale: 'en', review: { likes: true, comments: true } } } })
+	const created = await request.post(`${api}?format=json`, { headers, data: { folderId: stable.folderId, title: `Dialog stack ${Date.now()}`, settings: { mode: 'collaboration', publicLocale: 'en', review: { likes: true, comments: true, selections: false } } } })
 	expect(created.ok(), await created.text()).toBe(true)
 	const { id } = await created.json() as { id: number }
 	const context = await browser.newContext({ baseURL, viewport: { width: 1280, height: 860 } })

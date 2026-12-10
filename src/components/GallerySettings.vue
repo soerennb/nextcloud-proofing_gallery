@@ -148,6 +148,9 @@ const nextStep = computed(() => {
 	return canOpen('share') ? { label: t('proofing_gallery', 'Manage delivery'), tab: 'share' as const } : null
 })
 
+// While a client decision or selection still waits on the Review tab, its Approve stays the one primary action there.
+const nextStepSecondary = computed(() => activeTab.value === 'review' && ((props.gallery.attention?.submittedReviews ?? 0) > 0 || (props.gallery.attention?.openSelections ?? 0) > 0))
+
 function canOpen(tab: GalleryWorkspace) {
 	return availableTabs.value.some(item => item.id === tab)
 }
@@ -536,7 +539,7 @@ onBeforeUnmount(() => {
 				</NcButton>
 				<NcButton v-else-if="nextStep && nextStep.tab !== activeTab && !(activeTab === 'share' && gallery.status === 'draft')"
 					class="next-gallery-action"
-					variant="primary"
+					:variant="nextStepSecondary ? 'secondary' : 'primary'"
 					@click="runNextStep">
 					{{ nextStep.label }}
 				</NcButton>

@@ -13,8 +13,6 @@ const props = defineProps<{ gallery: Gallery; focusedLinkId?: number | null; foc
 const emit = defineEmits<{ 'open-link-settings': [linkId?: number] }>()
 const settings = defineModel<GallerySettings>('settings', { required: true })
 const workspace = ref<HTMLElement | null>(null)
-// Without review rounds, selections and guest uploads are what this gallery collects, so they lead.
-const roundsIdle = ref(false)
 const inboxLinkId = ref(props.focusedArea === 'inbox' ? props.focusedLinkId ?? null : null)
 const selectionLinkId = ref(props.focusedArea === 'selections' ? props.focusedLinkId : null)
 // Guest uploads appear only while uploads are on, or while some still wait for a decision.
@@ -29,13 +27,13 @@ onMounted(() => {
 </script>
 
 <template>
-	<section ref="workspace" class="settings-section review-workspace" :class="{ 'review-workspace--rounds-idle': roundsIdle }">
+	<!-- One surface in a fixed order: decisions, selections, guest uploads. Sections are divided by hairlines, not nested cards. -->
+	<section ref="workspace" class="settings-section review-workspace">
 		<ReviewWorkflowPanel v-if="gallery.permissions.role === 'owner'"
 			:gallery-id="gallery.id"
 			:focused-link-id="focusedArea !== 'selections' && focusedArea !== 'inbox' ? focusedLinkId : null"
 			:task-filter="focusedArea === 'reviews' || focusedArea === 'overdue' ? focusedArea : undefined"
 			:can-manage-access="gallery.permissions.canManageAccess && gallery.deliveryMode === 'standard' && gallery.status !== 'archived'"
-			@rounds="roundsIdle = !$event"
 			@open-link-settings="emit('open-link-settings', $event)" />
 		<SelectionManager v-if="gallery.permissions.role === 'owner'"
 			:key="`selections-${selectionLinkId ?? 0}`"
@@ -60,7 +58,19 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.review-workspace--rounds-idle > :deep(.review-panel) { order: 1; }
+.review-workspace { gap: 0; }
 
-.review-workspace--rounds-idle > .workflow-completion { order: 2; }
+.review-workspace > :deep(.review-panel) { margin-block: 0; }
+
+.review-workspace > :deep(.selection-manager),
+.review-workspace > :deep(.activity-panel) {
+	margin: 28px 0 0;
+	padding: 28px 0 0;
+	border: 0;
+	border-block-start: 1px solid var(--studio-line);
+	border-radius: 0;
+	background: none;
+}
+
+.review-workspace > .workflow-completion { margin-block-start: 28px; }
 </style>

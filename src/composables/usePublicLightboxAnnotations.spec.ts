@@ -143,7 +143,7 @@ describe('public lightbox annotation composer actions', () => {
 		annotations.startAt({ x: 300, y: 150 })
 		annotations.body.value = 'Tighten this curve'
 		await annotations.submit()
-		expect(annotations.error.value).toBe('The point comment could not be saved. Try again.')
+		expect(annotations.error.value).toBe('The note could not be saved. Try again.')
 		expect(annotations.body.value).toBe('Tighten this curve')
 		expect(annotations.draft.value).toMatchObject({ x: 2500, y: 2500 })
 		await annotations.submit()

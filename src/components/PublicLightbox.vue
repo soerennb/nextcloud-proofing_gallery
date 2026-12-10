@@ -95,7 +95,7 @@ const { chromeHidden, wakeChrome, toggleChrome, showChrome, setZoomFocus } = use
 	blocked: () => overlayOpen.value
 		|| !!shell.value?.querySelector('.lightbox-bar :focus-visible, .lightbox-controls :focus-visible'),
 })
-const { bindings: decisionBindings, reservedHeight, offered: decisionsOffered, toggleLike, setColor, setGuestRating } = usePublicLightboxDecisions({ settings: () => props.settings, collaboration: () => props.collaboration, selection: () => props.selection, item: activeItem, rating: () => activeGuestRating.value, mutate: props.mutate, compact: compactLayout, hidden: chromeHidden, filmstrip: () => filmstripPlacement.value }), decisions = useTemplateRef<InstanceType<typeof PublicLightboxDecisions>>('decisions')
+const { bindings: decisionBindings, reservedHeight, offered: decisionsOffered, toggleLike, setGuestRating } = usePublicLightboxDecisions({ settings: () => props.settings, collaboration: () => props.collaboration, selection: () => props.selection, item: activeItem, rating: () => activeGuestRating.value, mutate: props.mutate, compact: compactLayout, hidden: chromeHidden, filmstrip: () => filmstripPlacement.value }), decisions = useTemplateRef<InstanceType<typeof PublicLightboxDecisions>>('decisions')
 const hasPublicMetadata = computed(() => hasReadyPublicMetadata(activeItem.value?.metadata))
 const panelDocked = computed(() => !compactLayout.value && viewportWidth.value > LIGHTBOX_PANEL_DOCK_MIN_WIDTH
 	&& (metadataOpen.value || (feedbackOpen.value && props.settings.mode === 'collaboration')))
@@ -522,11 +522,11 @@ function onKeydown(event: KeyboardEvent) {
 				<IonToolbar>
 					<IonTitle>
 						{{ selectedAnnotationComment
-							? t('proofing_gallery', 'Point comment {number}', { number: annotationNumbers.get(selectedAnnotationComment.id)?.[0] ?? 0 })
+							? t('proofing_gallery', 'Note {number}', { number: annotationNumbers.get(selectedAnnotationComment.id)?.[0] ?? 0 })
 							: t('proofing_gallery', 'Feedback') }}
 					</IonTitle>
 					<IonButtons slot="end">
-						<IonButton v-if="!selectedAnnotationComment && settings.review.likes"
+						<IonButton v-if="!selectedAnnotationComment && decisionBindings.canLike"
 							:aria-label="t('proofing_gallery', 'Like')"
 							:aria-pressed="collaboration?.likes[activeItem.id]?.mine ?? false"
 							@click="toggleLike">
@@ -543,7 +543,7 @@ function onKeydown(event: KeyboardEvent) {
 			<IonContent class="lightbox-feedback">
 				<div class="lightbox-feedback__body ion-padding">
 					<p v-if="!selectedAnnotationComment" class="lightbox-sheet__filename lightbox-sheet__filename--feedback">
-						{{ activeItem.name }}
+						{{ settings.presentation.showFilenames ? activeItem.name : t('proofing_gallery', 'Photo {position} of {count}', { position: displayPosition, count: displayCount ?? '…' }) }}
 					</p>
 					<PublicLightboxFeedbackTabs v-if="!selectedAnnotationComment"
 						v-model="feedbackTab"
@@ -570,7 +570,6 @@ function onKeydown(event: KeyboardEvent) {
 								:annotation-numbers="annotationNumbers"
 								:editing-comment-id="editingCommentId"
 								:editing-comment-body="editingCommentBody"
-								@set-color="setColor"
 								@set-rating="setGuestRating"
 								@submit-comment="addComment"
 								@edit="editComment"

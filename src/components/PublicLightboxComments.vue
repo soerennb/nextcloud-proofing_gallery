@@ -55,7 +55,7 @@ function authorName(author: string): string {
 					data-point-link
 					:aria-pressed="selectedCommentId === comment.id"
 					@click="emit('select', comment.id)">
-					{{ t('proofing_gallery', 'Point comment {number}', { number: annotationNumbers.get(comment.id)?.[0] ?? 0 }) }}
+					{{ t('proofing_gallery', 'Note {number}', { number: annotationNumbers.get(comment.id)?.[0] ?? 0 }) }}
 				</button>
 				<i class="comment-list__avatar" aria-hidden="true">{{ authorName(comment.author).charAt(0).toUpperCase() || '?' }}</i>
 				<div>
