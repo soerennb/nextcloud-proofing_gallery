@@ -53,7 +53,7 @@ const runs = [
 	{ viewport: 'desktop', size: { width: 1440, height: 900 }, scheme: 'dark' },
 	{ viewport: 'mobile', size: { width: 390, height: 844 }, scheme: 'dark' },
 ]
-const darkKeys = new Set(['A4', 'A5', 'B2', 'C3', 'D4', 'E2'])
+const darkKeys = new Set(['A4', 'A5', 'B2', 'C3', 'D4', 'E2', 'G1', 'G2'])
 
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {})
 const findings = []
@@ -93,6 +93,13 @@ for (const run of runs) {
 			if (target.expect !== view.screen && !(target.expect === 'closed' && view.screen === 'other')) add('unexpected-screen', `expected ${target.expect}, got ${view.screen} (HTTP ${view.status}, "${view.heading}")`)
 			if (target.expect === 'closed' && view.status === 200 && view.screen === 'other') add('closed-link-status', `closed link answers HTTP 200 ("${view.heading}")`)
 
+			// Staged variants: the seeded title image and story sections must actually render.
+			const staged = state.galleries[target.key]?.expected ?? {}
+			if (target.label === 'primary' && staged.heroFileId && await page.locator('.gallery-hero__image').count() === 0) add('missing-hero', 'custom title image not rendered')
+			if (target.label === 'primary' && staged.storySections) {
+				const rendered = await page.locator('[class*="story-gallery__section--"]').count()
+				if (rendered < staged.storySections) add('missing-story', `${rendered} of ${staged.storySections} story sections rendered`)
+			}
 			const layout = await page.evaluate(inspectLayout, { mobile: run.viewport === 'mobile' })
 			view.layout = layout
 			if (layout.horizontalOverflow) add('horizontal-overflow', `scrollWidth ${layout.scrollWidth} > ${layout.width}`)

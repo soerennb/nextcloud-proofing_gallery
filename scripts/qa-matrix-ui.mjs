@@ -25,7 +25,7 @@ const shotDir = path.join(projectRoot, '.local/qa-ui')
 await mkdir(shotDir, { recursive: true })
 
 const argument = name => { const index = process.argv.indexOf(name); return index > -1 ? process.argv[index + 1].split(',') : null }
-const darkKeys = new Set(argument('--dark-keys') ?? ['A5', 'B1', 'C3', 'D4', 'E2', 'F1'])
+const darkKeys = new Set(argument('--dark-keys') ?? ['A5', 'B1', 'C3', 'D4', 'E2', 'F1', 'G1', 'G2'])
 const only = argument('--only')
 const workspaces = ['overview', 'photos', 'cull', 'design', 'share', 'review', 'team', 'automation', 'privacy', 'history']
 const viewports = { desktop: { width: 1440, height: 900 }, mobile: { width: 390, height: 844 } }
