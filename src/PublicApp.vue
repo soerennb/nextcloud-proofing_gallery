@@ -2,7 +2,7 @@
 import { matchesInitialGalleryPage } from './composables/usePublicGallerySort.ts'
 import { n, t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { IonAlert, IonApp, IonContent, IonLoading, IonPage, IonToast } from '@ionic/vue'
+import { IonAlert, IonApp, IonLoading, IonPage, IonToast } from '@ionic/vue'
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
 
 import { groupLabel } from './domain/publicGalleryMedia.ts'
@@ -165,8 +165,10 @@ const { dimensions: mediaDimensions, itemRatio, rememberDimensions } = usePublic
 const mobileViewportQuery = window.matchMedia('(max-width: 520px)')
 const mobileViewport = ref(mobileViewportQuery.matches)
 const viewportWidth = ref(window.innerWidth)
-const contentRef = ref<InstanceType<typeof IonContent> | null>(null)
-const scrollElement = ref<HTMLElement | null>(null)
+// The gallery scrolls the document, not an inner element, so mobile browsers can hide their
+// address bar while guests scroll. The grid and the load-more trigger follow the window.
+const contentRef = ref<HTMLElement | null>(null)
+const scrollElement = null
 const pageSwipe = usePublicPageSwipe({ page: currentPage, pageCount, blocked: () => continuousScroll.value || loading.value || activeIndex.value !== null || compareOpen.value || activePanel.value !== null, navigate: page => void navigateToPage(page) })
 const { openSendSelection, lastSentSelection } = usePublicSelectionSending({ preview: isStaticPreview, guest, guestDialogOpen, collaboration, prepareSave, openForm: () => setPanel('selection') })
 const { append, prepend, hasMore, hasPrevious, appending, appendError, prependError, mediaOffset, mediaTotal } = pageState
@@ -228,14 +230,12 @@ watch(() => props.gallery, gallery => {
 watch(() => props.staticPreview?.scene, async scene => { if (scene === 'gallery') await nextTick(); activeIndex.value = scene && scene !== 'gallery' && mediaItems.value.length > 0 ? 0 : null })
 
 onMounted(async () => {
-	const contentElement = contentRef.value?.$el as HTMLElement & { getScrollElement?: () => Promise<HTMLElement> }
-	scrollElement.value = await contentElement?.getScrollElement?.() ?? null
-	if (disposed) return
+	window.addEventListener('scroll', onDocumentScroll, { passive: true })
 	if (isStaticPreview) {
 		mobileViewportQuery.addEventListener('change', onMobileViewportChange); window.addEventListener('resize', onViewportResize, { passive: true })
 		return
 	}
-	await pageSwipe.attach(scrollElement.value, () => disposed)
+	await pageSwipe.attach(contentRef.value, () => disposed)
 	if (disposed) return
 	const initialMatches = matchesInitialGalleryPage(props.gallery.initialPage, { ...locationState(), photoId: initialLocation.photoId }, settings.value)
 	if (initialMatches) deferCollaborationInitialization()
@@ -248,8 +248,20 @@ onBeforeUnmount(() => {
 	window.cancelAnimationFrame(collaborationFrame ?? 0)
 	mobileViewportQuery.removeEventListener('change', onMobileViewportChange)
 	window.removeEventListener('resize', onViewportResize)
+	window.removeEventListener('scroll', onDocumentScroll)
+	document.documentElement.classList.remove('proofing-gallery-scroll-locked')
 	pageSwipe.destroy()
 })
+
+// The open lightbox or comparison covers the gallery; the document behind it must not scroll.
+watch(() => activeIndex.value !== null || compareOpen.value, locked => {
+	document.documentElement.classList.toggle('proofing-gallery-scroll-locked', locked)
+}, { immediate: true })
+
+function onDocumentScroll() {
+	onContentScroll(window.scrollY)
+	hero.trackScroll(window.scrollY)
+}
 
 function onMobileViewportChange(event: MediaQueryListEvent) {
 	mobileViewport.value = event.matches
@@ -295,7 +307,7 @@ async function continueViewing() {
 	}
 	await restoreBatches(saved.lastPage)
 	await nextTick()
-	requestAnimationFrame(() => scrollElement.value?.scrollTo({ top: saved.scrollY, behavior: 'smooth' }))
+	requestAnimationFrame(() => window.scrollTo({ top: saved.scrollY, behavior: 'smooth' }))
 	if (saved.fileId) {
 		const index = mediaItems.value.findIndex(item => item.id === saved.fileId)
 		if (index >= 0) {
@@ -317,10 +329,11 @@ async function navigateToPageAfterRefresh() {
 
 function scrollToGrid(behavior: ScrollBehavior = 'smooth') {
 	const grid = document.querySelector<HTMLElement>('.media-grid-shell, .event-albums, .story-gallery')
-	const scroller = scrollElement.value
-	if (!grid || !scroller) return
-	const top = grid.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 12
-	scroller.scrollTo({ top, behavior })
+	if (!grid) return
+	// The sticky header covers the top of the document; the grid starts below it.
+	const header = document.querySelector<HTMLElement>('.gallery-app-header')
+	const top = grid.getBoundingClientRect().top + window.scrollY - (header?.offsetHeight ?? 0) - 12
+	window.scrollTo({ top: Math.max(0, top), behavior })
 }
 
 function previewUrl(item: Pick<MediaItem, 'id'>, width = 900, height = 900, mode: 'cover' | 'fit' = 'cover'): string {
@@ -343,7 +356,7 @@ function openItem(item: MediaItem, event?: MouseEvent) {
 	if (!item.folder) {
 		activeOpener.value = event?.currentTarget instanceof HTMLElement ? event.currentTarget : null
 		activeIndex.value = lightboxMediaItems.value.findIndex(media => media.id === item.id)
-		rememberPosition(scrollElement.value?.scrollTop ?? 0, item.id)
+		rememberPosition(window.scrollY, item.id)
 		if (!isStaticPreview) {
 			updateLocation('push', item.id)
 		}
@@ -418,10 +431,9 @@ function closeLightbox() {
 				@collaboration="collaborationSheetOpen = true"
 				@finish-selection="finishSelectionMode"
 				@clear-selection="discardSelection" />
-			<IonContent ref="contentRef"
-				:fullscreen="hero.overlay.value"
-				:scroll-events="true"
-				@ion-scroll="onContentScroll($event); hero.trackScroll($event)">
+			<main ref="contentRef"
+				class="public-gallery-content"
+				:class="{ 'public-gallery-content--under-header': hero.overlay.value }">
 				<div
 					class="public-gallery"
 					:class="[
@@ -661,7 +673,7 @@ function closeLightbox() {
 						:buttons="[{ text: t('proofing_gallery', 'Undo'), role: 'undo', handler: undoDiscardSelection }]"
 						@did-dismiss="forgetDiscardedSelection" />
 				</div>
-			</IonContent>
+			</main>
 			<PublicSelectionBar v-if="activeIndex === null && !compareOpen && !eventAlbumRoot"
 				v-bind="selectionBar"
 				@start="startSelectionMode"

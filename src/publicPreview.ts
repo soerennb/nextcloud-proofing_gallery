@@ -160,9 +160,8 @@ if (root) {
 	const preview = reactive<{ scene: PreviewBootstrap['scene'] }>({ scene: 'gallery' })
 
 	async function mount(bootstrap: PreviewBootstrap) {
-		// The bare Nextcloud base layout ships global page CSS; pin the Ionic
-		// shell to the iframe viewport so it cannot be pushed around.
-		rootElement.style.cssText = 'position: fixed; inset: 0; width: 100%; height: 100%;'
+		// The gallery scrolls the iframe's document, like the public page scrolls the browser's.
+		rootElement.style.cssText = 'position: relative; width: 100%; min-height: 100%;'
 		document.body.classList.add('proofing-gallery-public-page')
 		document.documentElement.classList.add('proofing-gallery-public-page')
 		await applyPublicLocale(bootstrap.settings.publicLocale)

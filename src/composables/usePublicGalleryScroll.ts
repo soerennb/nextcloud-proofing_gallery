@@ -22,9 +22,8 @@ export function usePublicGalleryScroll(options: {
 		if (!options.preview) safelyStore(() => localStorage.setItem(continuationStorageKey(options.token), JSON.stringify(continuation.value)))
 	}
 
-	function onContentScroll(event: CustomEvent<{ scrollTop: number }>) {
+	function onContentScroll(scrollTop: number) {
 		if (options.preview || restoring.value) return
-		const { scrollTop } = event.detail
 		window.clearTimeout(scrollTimer)
 		scrollTimer = window.setTimeout(() => {
 			rememberPosition(scrollTop, options.location().photoId ?? continuation.value?.fileId ?? null)
