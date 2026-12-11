@@ -6,7 +6,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, toRef, watch } from 'vue'
 import OwnerSortControl from './OwnerSortControl.vue'
 import GalleryActionsMenu from './GalleryActionsMenu.vue'
 import CheckCircleOutlineIcon from 'vue-material-design-icons/CheckCircleOutline.vue'
@@ -29,11 +29,17 @@ import VirtualMediaGrid from './VirtualMediaGrid.vue'
 import { formatDateTime } from '../domain/dateFormat.ts'
 import { confirmAction, promptText } from '../services/confirmAction.ts'
 import { pickGalleryFolder } from '../services/galleryFolderPicker.ts'
+import CommentBadge from './CommentBadge.vue'
+import { commentBadgeLabel } from '../domain/commentBadges.ts'
+import { useOwnerCommentReview } from '../composables/useOwnerCommentReview.ts'
+import { publicGalleryThemeStyle } from '../domain/publicGalleryThemeStyle.ts'
+const OwnerCommentLightbox = defineAsyncComponent(() => import('./OwnerCommentLightbox.vue'))
 
 const props = defineProps<{ gallery: Gallery }>()
 const emit = defineEmits<{ changed: []; 'guest-order': []; cull: [] }>()
 
 const items = ref<MediaItem[]>([])
+const review = useOwnerCommentReview(toRef(props, 'gallery'), items)
 const { feedback, loadFeedback } = useOwnerMediaFeedback(() => props.gallery.id)
 const total = ref(0)
 const path = ref('')
@@ -449,26 +455,42 @@ onBeforeUnmount(() => {
 					<label v-if="!item.folder" class="file-card__select" :aria-label="t('proofing_gallery', 'Select {name}', { name: item.name })">
 						<input v-model="selectedIds" type="checkbox" :value="item.id">
 					</label>
-					<button v-if="item.folder"
-						class="file-card__preview file-card__folder"
-						type="button"
-						@click="openFolder(item)">
-						<FolderIcon :size="40" /><span>{{ t('proofing_gallery', 'Open folder') }}</span>
-					</button>
-					<ProgressiveImage v-else-if="item.mimeType.startsWith('image/')"
-						class="file-card__preview"
-						:src="ownerPreviewUrl(gallery.id, item.id, 400, 400, 'fit')"
-						:alt="item.name" />
-					<div v-else class="file-card__preview file-card__video">
-						<PlayIcon :size="28" /> <span>{{ t('proofing_gallery', 'Video') }}</span>
+					<div class="file-card__thumbnail" :style="publicGalleryThemeStyle(gallery.settings)">
+						<button v-if="item.folder"
+							class="file-card__preview file-card__folder"
+							type="button"
+							:title="review.badges.value[item.id]?.count ? commentBadgeLabel(review.badges.value[item.id]!, true) : undefined"
+							@click="openFolder(item)">
+							<FolderIcon :size="40" /><span>{{ t('proofing_gallery', 'Open folder') }}</span>
+							<CommentBadge :summary="review.badges.value[item.id]" folder />
+						</button>
+						<button v-else-if="item.mimeType.startsWith('image/') && review.isOwner.value"
+							class="file-card__preview file-card__open"
+							type="button"
+							:aria-label="t('proofing_gallery', 'Open {name}', { name: item.name })"
+							:title="review.badges.value[item.id]?.count ? commentBadgeLabel(review.badges.value[item.id]!) : undefined"
+							@click="review.openImage(item)">
+							<ProgressiveImage
+								class="file-card__image"
+								:src="ownerPreviewUrl(gallery.id, item.id, 400, 400, 'fit')"
+								:alt="item.name" />
+							<CommentBadge :summary="review.badges.value[item.id]" />
+						</button>
+						<ProgressiveImage v-else-if="item.mimeType.startsWith('image/')"
+							class="file-card__preview"
+							:src="ownerPreviewUrl(gallery.id, item.id, 400, 400, 'fit')"
+							:alt="item.name" />
+						<div v-else class="file-card__preview file-card__video">
+							<PlayIcon :size="28" /> <span>{{ t('proofing_gallery', 'Video') }}</span>
+						</div>
 					</div>
 					<div class="file-card__meta">
 						<strong :title="item.name">{{ item.name }}</strong><small>{{ item.folder ? t('proofing_gallery', 'Folder') : formatSize(item.size) }}</small>
-						<span v-if="feedback[item.id] && (feedback[item.id]!.likes || feedback[item.id]!.selections || feedback[item.id]!.comments)" class="file-card__feedback">
+						<span v-if="feedback[item.id] && (feedback[item.id]!.likes || feedback[item.id]!.selections || ((!review.isOwner.value || !item.mimeType.startsWith('image/')) && feedback[item.id]!.comments))" class="file-card__feedback">
 							<!-- The visible numbers stay terse; screen readers hear what each one counts. -->
 							<span v-if="feedback[item.id]!.likes" :title="n('proofing_gallery', '%n like', '%n likes', feedback[item.id]!.likes)"><HeartOutlineIcon :size="13" aria-hidden="true" /><span aria-hidden="true">{{ feedback[item.id]!.likes }}</span><span class="hidden-visually">{{ n('proofing_gallery', '%n like', '%n likes', feedback[item.id]!.likes) }}</span></span>
 							<span v-if="feedback[item.id]!.selections" :title="n('proofing_gallery', 'In %n selection', 'In %n selections', feedback[item.id]!.selections)"><CheckCircleOutlineIcon :size="13" aria-hidden="true" /><span aria-hidden="true">{{ feedback[item.id]!.selections }}</span><span class="hidden-visually">{{ n('proofing_gallery', 'In %n selection', 'In %n selections', feedback[item.id]!.selections) }}</span></span>
-							<span v-if="feedback[item.id]!.comments" :title="n('proofing_gallery', '%n comment', '%n comments', feedback[item.id]!.comments)"><CommentOutlineIcon :size="13" aria-hidden="true" /><span aria-hidden="true">{{ feedback[item.id]!.comments }}</span><span class="hidden-visually">{{ n('proofing_gallery', '%n comment', '%n comments', feedback[item.id]!.comments) }}</span></span>
+							<span v-if="(!review.isOwner.value || !item.mimeType.startsWith('image/')) && feedback[item.id]!.comments" :title="n('proofing_gallery', '%n comment', '%n comments', ((!review.isOwner.value || !item.mimeType.startsWith('image/')) && feedback[item.id]!.comments))"><CommentOutlineIcon :size="13" aria-hidden="true" /><span aria-hidden="true">{{ feedback[item.id]!.comments }}</span><span class="hidden-visually">{{ n('proofing_gallery', '%n comment', '%n comments', ((!review.isOwner.value || !item.mimeType.startsWith('image/')) && feedback[item.id]!.comments)) }}</span></span>
 						</span>
 						<span v-if="item.metadata?.state === 'ready' && (item.metadata.capturedAt || item.metadata.camera)" class="file-card__capture">
 							{{ [formatCapture(item.metadata.capturedAt), item.metadata.camera].filter(Boolean).join(' · ') }}
@@ -499,6 +521,14 @@ onBeforeUnmount(() => {
 			<NcLoadingIcon :size="20" /> {{ t('proofing_gallery', 'Loading files…') }}
 		</div>
 
+		<OwnerCommentLightbox v-if="review.activeIndex.value !== null"
+			:set-thread-resolved="review.setThreadResolved"
+			:gallery="gallery"
+			:items="review.images.value"
+			:initial-index="review.activeIndex.value"
+			:state="review.state.value"
+			@active-change="review.openImage"
+			@close="review.close" />
 		<aside v-if="metadataItem" class="metadata-panel">
 			<header>
 				<div><h3>{{ metadataItem.name }}</h3><p>{{ t('proofing_gallery', 'Technical data stays read-only. Descriptive fields are written to an XMP sidecar next to the original.') }}</p></div>

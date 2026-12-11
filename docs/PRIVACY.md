@@ -12,6 +12,7 @@ tracking pixels, or external media services.
   folder assignments, release-wave status, and scoped link history
 - likes, color states, comments, normalized point annotations, selections, and
   private per-client star ratings and pick/reject decisions
+- individual comment read state, associated with an account or guest identity
 - pending upload metadata and temporary chunks
 - locally extracted EXIF/IPTC technical and descriptive metadata, plus optional
   XMP sidecars stored beside originals

@@ -100,6 +100,10 @@
       "%n Galerie",
       "%n Galerien"
     ],
+    "_%n image with comments_::_%n images with comments_": [
+      "%n Bild mit Kommentaren",
+      "%n Bilder mit Kommentaren"
+    ],
     "_%n image_::_%n images_": [
       "%n Bild",
       "%n Bilder"
@@ -641,6 +645,7 @@
     "Commented": "Kommentiert",
     "Comments": "Kommentare",
     "Comments could not be loaded.": "Kommentare konnten nicht geladen werden.",
+    "Comments could not be marked as read.": "Kommentare konnten nicht als gelesen markiert werden.",
     "Compact": "Kompakt",
     "Compare": "Vergleichen",
     "Compare photos": "Fotos vergleichen",
@@ -667,6 +672,8 @@
     "Continuous scrolling": "Fortlaufend scrollen",
     "Control what happens to links and the gallery after delivery.": "Legen Sie fest, was nach der Auslieferung mit Links und Galerie geschieht.",
     "Controls the public gallery language.": "Legt die Sprache der öffentlichen Galerie fest.",
+    "Conversation resolved": "Unterhaltung als erledigt markiert",
+    "Conversation restored": "Unterhaltung wiederhergestellt",
     "Copied to clipboard": "In die Zwischenablage kopiert",
     "Copy": "Kopieren",
     "Copy camera setup": "Kamera-Einrichtung kopieren",
@@ -1669,10 +1676,14 @@
     "Required when invitations are enabled.": "Erforderlich, wenn Einladungen aktiviert sind.",
     "Reset": "Zurücksetzen",
     "Reset filters": "Filter zurücksetzen",
+    "Resolve": "Als erledigt markieren",
     "Resolve App and XMP": "App und XMP abgleichen",
     "Resolve the highlighted checks before creating links.": "Beheben Sie die markierten Punkte, bevor Sie Links erstellen.",
+    "Resolved": "Erledigt",
+    "Resolved — restore this conversation to continue.": "Erledigt — stelle diese Unterhaltung wieder her, um sie fortzusetzen.",
     "Restore": "Wiederherstellen",
     "Restore selected": "Auswahl wiederherstellen",
+    "Restore this conversation before changing its messages.": "Stelle diese Unterhaltung wieder her, bevor du ihre Nachrichten änderst.",
     "Restore this version?": "Diese Version wiederherstellen?",
     "Restore version": "Version wiederherstellen",
     "Restoring this gallery reactivates its suspended links.": "Beim Wiederherstellen werden die pausierten Links dieser Galerie wieder aktiviert.",
@@ -1978,6 +1989,7 @@
     "The camera connection could not be created.": "Die Kameraverbindung konnte nicht erstellt werden.",
     "The change could not be undone because the files changed elsewhere.": "Die Änderung konnte nicht rückgängig gemacht werden, da die Dateien an anderer Stelle geändert wurden.",
     "The collection changed elsewhere. Reload it before saving.": "Die Sammlung wurde an anderer Stelle geändert. Laden Sie sie vor dem Speichern neu.",
+    "The conversation could not be updated. Try again.": "Die Unterhaltung konnte nicht aktualisiert werden. Versuche es erneut.",
     "The culling workspace could not be loaded.": "Der Sichtungsbereich konnte nicht geladen werden.",
     "The current access token stops working immediately. Enter the new one in the camera before the next upload.": "Das bisherige Zugriffstoken funktioniert sofort nicht mehr. Tragen Sie das neue vor dem nächsten Upload in der Kamera ein.",
     "The current file is kept as an older version, so you can switch back later.": "Die aktuelle Datei bleibt als ältere Version erhalten, sodass Sie später zurückwechseln können.",

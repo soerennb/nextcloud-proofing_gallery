@@ -397,6 +397,24 @@ Kundenbewertungen bleiben von der Eigentümer-Sichtung getrennt. Berechtigte
 Personen können Zusammenfassungen prüfen und eine Übernahme ausdrücklich in
 einer Vorschau bestätigen. XMP wird dadurch nie automatisch verändert.
 
+Mit **Als erledigt markieren** wird eine Pin-Unterhaltung beendet, ohne
+Nachrichten zu löschen oder Freigaben, Ablehnungen, Bewertungen oder
+Prüfentscheidungen zu ändern. Der Pin wird ausgeblendet; die Unterhaltung bleibt
+im eingeklappten Bereich **Erledigt** unter den aktiven Pins lesbar.
+**Wiederherstellen** zeigt denselben Pin mit seiner ursprünglichen Nummer wieder
+an und erlaubt neue Antworten, Änderungen und Löschungen. Galerieinhaber,
+Editor-Manager und der ursprüngliche Pin-Autor können diese Aktionen innerhalb
+der bestehenden Kommentar- und Sichtbarkeitsregeln verwenden. Inhaber finden sie
+auch unter **Review → Client comments** im Studio.
+
+Bildmarkierungen zeigen die Anzahl aktiver Kommentare. Ordnermarkierungen
+zählen unterschiedliche Bilder mit aktiven Kommentaren, auch in Unterordnern.
+Erledigte Unterhaltungen zählen nicht mit; beim Wiederherstellen werden sie
+wieder berücksichtigt. Der Ungelesen-Status gilt nur für die jeweilige Person.
+Beim Öffnen eines Fotos werden vorhandene Kommentare als gelesen markiert;
+spätere Nachrichten erst beim Ansehen. Inhaber können Kommentare über Bild- und
+Sammlungsvorschauen öffnen, ohne dadurch Gästekommentare schreiben zu können.
+
 ## Prüfrunden und Nextcloud-Nachverfolgung
 
 Jeder aktive Kundenlink kann Mindestanzahl, Höchstanzahl und Frist der Galerie
