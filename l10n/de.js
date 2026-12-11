@@ -67,9 +67,21 @@ OC.L10N.register("proofing_gallery", {
     "%n Galerie konnte nicht geändert werden.",
     "%n Galerien konnten nicht geändert werden."
   ],
+  "_%n gallery could not be deleted._::_%n galleries could not be deleted._": [
+    "%n Galerie konnte nicht gelöscht werden.",
+    "%n Galerien konnten nicht gelöscht werden."
+  ],
   "_%n gallery could not be restored._::_%n galleries could not be restored._": [
     "%n Galerie konnte nicht wiederhergestellt werden.",
     "%n Galerien konnten nicht wiederhergestellt werden."
+  ],
+  "_%n gallery deleted._::_%n galleries deleted._": [
+    "%n Galerie gelöscht.",
+    "%n Galerien gelöscht."
+  ],
+  "_%n gallery is skipped: its deletion is already scheduled or it could not be checked._::_%n galleries are skipped: their deletion is already scheduled or they could not be checked._": [
+    "%n Galerie wird übersprungen: Ihre Löschung ist bereits geplant oder sie konnte nicht geprüft werden.",
+    "%n Galerien werden übersprungen: Ihre Löschung ist bereits geplant oder sie konnten nicht geprüft werden."
   ],
   "_%n gallery needs attention_::_%n galleries need attention_": [
     "%n Galerie braucht Aufmerksamkeit",
@@ -175,6 +187,10 @@ OC.L10N.register("proofing_gallery", {
     "+%n weitere",
     "+%n weitere"
   ],
+  "_and %n more_::_and %n more_": [
+    "und %n weitere",
+    "und %n weitere"
+  ],
   "_Apply the new design to %n gallery?_::_Apply the new design to %n galleries?_": [
     "Das neue Design auf %n Galerie anwenden?",
     "Das neue Design auf %n Galerien anwenden?"
@@ -191,6 +207,10 @@ OC.L10N.register("proofing_gallery", {
     "Wählen Sie bis zu %n Foto",
     "Wählen Sie bis zu %n Fotos"
   ],
+  "_Client feedback, selections, links, upload records and cached previews are removed: %n record in total. This cannot be undone._::_Client feedback, selections, links, upload records and cached previews are removed: %n records in total. This cannot be undone._": [
+    "Kundenfeedback, Auswahlen, Links, Upload-Einträge und zwischengespeicherte Vorschauen werden entfernt: insgesamt %n Eintrag. Das lässt sich nicht rückgängig machen.",
+    "Kundenfeedback, Auswahlen, Links, Upload-Einträge und zwischengespeicherte Vorschauen werden entfernt: insgesamt %n Einträge. Das lässt sich nicht rückgängig machen."
+  ],
   "_Client feedback, selections, links, upload records and cached previews of this gallery are removed: %n record in total. This cannot be undone._::_Client feedback, selections, links, upload records and cached previews of this gallery are removed: %n records in total. This cannot be undone._": [
     "Kundenfeedback, Auswahlen, Links, Upload-Einträge und zwischengespeicherte Vorschauen dieser Galerie werden entfernt: insgesamt %n Eintrag. Das lässt sich nicht rückgängig machen.",
     "Kundenfeedback, Auswahlen, Links, Upload-Einträge und zwischengespeicherte Vorschauen dieser Galerie werden entfernt: insgesamt %n Einträge. Das lässt sich nicht rückgängig machen."
@@ -198,6 +218,14 @@ OC.L10N.register("proofing_gallery", {
   "_Delete %n file from Nextcloud?_::_Delete %n files from Nextcloud?_": [
     "%n Datei aus Nextcloud löschen?",
     "%n Dateien aus Nextcloud löschen?"
+  ],
+  "_Delete %n gallery permanently_::_Delete %n galleries permanently_": [
+    "%n Galerie endgültig löschen",
+    "%n Galerien endgültig löschen"
+  ],
+  "_Deletion of %n gallery scheduled._::_Deletion of %n galleries scheduled._": [
+    "Löschung von %n Galerie geplant.",
+    "Löschung von %n Galerien geplant."
   ],
   "_Download %n selected photo_::_Download %n selected photos_": [
     "%n ausgewähltes Foto herunterladen",
@@ -271,6 +299,7 @@ OC.L10N.register("proofing_gallery", {
   "{label}, picked": "{label}, ausgewählt",
   "{label}, rejected": "{label}, abgelehnt",
   "{minimum}–{maximum} photos": "{minimum}–{maximum} Fotos",
+  "{movable} of {total} folders can be moved; the others and every collection keep their files in Nextcloud.": "{movable} von {total} Ordnern lassen sich verschieben; die übrigen und alle Sammlungen behalten ihre Dateien in Nextcloud.",
   "{name} (owner)": "{name} (Eigentümer/in)",
   "{processed} of {total} processed": "{processed} von {total} verarbeitet",
   "{purges} purges due · {lifecycle} lifecycle actions · {guests} expired guests · {folders} scan folders": "{purges} Löschungen fällig · {lifecycle} Lebenszyklusaktionen · {guests} abgelaufene Gäste · {folders} Scan-Ordner",
@@ -373,6 +402,7 @@ OC.L10N.register("proofing_gallery", {
   "Allowed": "Erlaubt",
   "Already current": "Bereits aktuell",
   "Already used in another section": "Bereits in einem anderen Abschnitt verwendet",
+  "Also move source folders to the Nextcloud trash where possible": "Quellordner nach Möglichkeit auch in den Nextcloud-Papierkorb verschieben",
   "Also move the folder {path} ({size}) to the Nextcloud trash": "Auch den Ordner {path} ({size}) in den Nextcloud-Papierkorb verschieben",
   "Also move the source folder to the Nextcloud trash": "Auch den Quellordner in den Nextcloud-Papierkorb verschieben",
   "Also send gallery updates by email": "Galerie-Neuigkeiten zusätzlich per E-Mail senden",
@@ -2129,6 +2159,7 @@ OC.L10N.register("proofing_gallery", {
   "Turn this folder into a focused space for client selection and delivery.": "Diesen Ordner für Kundenauswahl und Auslieferung nutzen.",
   "Turned off for this Nextcloud by your administrator: {features}.": "Von Ihrer Administration für diese Nextcloud ausgeschaltet: {features}.",
   "Type the gallery title to confirm": "Zur Bestätigung den Galerietitel eingeben",
+  "Type the number of galleries ({count}) to confirm": "Zur Bestätigung die Anzahl der Galerien ({count}) eingeben",
   "unavailable file": "nicht verfügbare Datei",
   "Unavailable file": "Nicht verfügbare Datei",
   "Unavailable photo #{id}": "Nicht verfügbares Foto #{id}",

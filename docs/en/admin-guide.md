@@ -321,7 +321,10 @@ staged worker removes Proofing Gallery records, private appdata and the
 gallery's cached derivatives. Originals remain in Nextcloud unless the owner
 also moves the source folder to their Nextcloud trash; that option requires the
 Deleted files app (`files_trashbin`) and is refused for shared, mounted or
-otherwise used folders. See [Controlled deletion](../OPERATIONS.md#controlled-deletion-and-nextcloud-retention). System status exposes due purge, lifecycle, guest-session,
+otherwise used folders. Administrators delete galleries of any owner with
+`occ proofing_gallery:gallery:delete <id>... [--now] [--with-folder] [--archive] --force`;
+without `--force` the command only reports what would happen. See
+[Controlled deletion](../OPERATIONS.md#controlled-deletion-and-nextcloud-retention). System status exposes due purge, lifecycle, guest-session,
 media-index, integration, and retention backlogs through indexed counters.
 
 Media counting has a separate persisted projection and is independent of the

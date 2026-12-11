@@ -485,6 +485,11 @@ nur bei aktiviertem Nextcloud-Papierkorb; andernfalls nennt der Dialog den
 Grund. Für sofortiges Löschen oder das Löschen des Ordners tippst du zur
 Bestätigung den Galerietitel ein.
 
+Um mehrere Galerien auf einmal zu löschen, wähle sie im **Archiv** aus und
+klicke in der Auswahlleiste auf **Endgültig löschen…**. Die Auswahl gilt für
+alle; Ordner wandern nur dort in den Papierkorb, wo das erlaubt ist, und zur
+Bestätigung tippst du die Anzahl der Galerien ein.
+
 ## Datenschutz und Fehlerbehebung
 
 Nach der Identifikation für die Zusammenarbeit können Gäste mit **Meine Daten

@@ -129,6 +129,57 @@ test('the folder offer is withheld while another gallery uses the folder', async
 	}
 })
 
+test('several archived galleries are deleted together from the selection bar', async ({ page, request }) => {
+	const stamp = Date.now()
+	const first = await archivedGallery(request, `e2e-delete-bulk-a-${stamp}`)
+	const second = await archivedGallery(request, `e2e-delete-bulk-b-${stamp}`)
+	try {
+		await login(page)
+		await page.getByRole('checkbox', { name: `Select ${first.title}` }).check()
+		await page.getByRole('checkbox', { name: `Select ${second.title}` }).check()
+		await page.getByRole('region', { name: 'Selected galleries' }).getByRole('button', { name: 'Delete permanently…' }).click()
+
+		const dialog = page.getByRole('dialog', { name: 'Delete 2 galleries permanently' })
+		await expect(dialog.getByText('2 of 2 folders can be moved')).toBeVisible()
+		await dialog.getByText('Now – cannot be cancelled').click()
+		await dialog.getByText('Also move source folders to the Nextcloud trash where possible').click()
+		await dialog.getByRole('textbox', { name: 'Type the number of galleries (2) to confirm' }).fill('2')
+		await dialog.getByRole('button', { name: 'Delete now' }).click()
+
+		await expect(dialog).toHaveCount(0)
+		await expect(page.getByText('2 galleries deleted.').first()).toBeVisible()
+		for (const gallery of [first, second]) {
+			await expect(page.locator('.gallery-row').filter({ hasText: gallery.title })).toHaveCount(0)
+			expect((await request.get(`${galleries}/${gallery.id}?format=json`, { headers })).status()).toBe(404)
+		}
+		await expect(page.getByRole('region', { name: 'Selected galleries' })).toHaveCount(0)
+	} finally {
+		await cleanup(request, `e2e-delete-bulk-a-${stamp}`, first.id)
+		await cleanup(request, `e2e-delete-bulk-b-${stamp}`, second.id)
+	}
+})
+
+test('administrators delete galleries with occ, which only reports without --force', async ({ request }) => {
+	const name = `e2e-delete-occ-${Date.now()}`
+	const gallery = await archivedGallery(request, name)
+	const occ = (...args: string[]) => exec('docker', ['compose', 'exec', '-T', '--user', 'www-data', 'nextcloud', 'php', 'occ', 'proofing_gallery:gallery:delete', ...args])
+	try {
+		const report = await occ(String(gallery.id), '--now', '--with-folder')
+		expect(report.stdout).toContain(`Would delete ${gallery.id} "${gallery.title}" (owner admin) now`)
+		expect(report.stdout).toContain(`source folder to trash: /${name}`)
+		expect(report.stdout).toContain('Nothing was changed')
+		expect((await request.get(`${galleries}/${gallery.id}?format=json`, { headers })).status()).toBe(200)
+
+		const deleted = await occ(String(gallery.id), '--now', '--with-folder', '--force')
+		expect(deleted.stdout).toContain(`Deleted ${gallery.id}`)
+		expect((await request.get(`${galleries}/${gallery.id}?format=json`, { headers })).status()).toBe(404)
+		expect((await request.fetch(`${dav}/${name}/`, { method: 'PROPFIND', headers: { ...auth, Depth: '0' } })).status()).toBe(404)
+		await expect(occ('999999999', '--force')).rejects.toMatchObject({ stdout: expect.stringContaining('999999999: gallery not found') })
+	} finally {
+		await cleanup(request, name, gallery.id)
+	}
+})
+
 test('the permanent deletion smoke covers derivatives, nested galleries and the trash', async () => {
 	const { stdout } = await exec('docker', ['compose', 'exec', '-T', '--user', 'www-data', 'nextcloud', 'php', '/var/www/html/custom_apps/proofing_gallery/tests/smoke/GalleryPermanentDelete.php'])
 	expect(stdout).toContain('Permanent gallery deletion verified.')

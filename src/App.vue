@@ -27,7 +27,6 @@ import { galleryKindLabels } from './domain/galleryKind.ts'
 import { archiveGallery, fetchGallery, fetchGalleryPage, restoreGallery } from './services/galleryOverviewApi.ts'
 import { useReleaseHighlights } from './composables/useReleaseHighlights.ts'
 import type { Gallery, GalleryKind, GalleryListItem } from './types.ts'
-import type { GalleryPurgeRequest } from './services/galleryPrivacyApi.ts'
 
 const OwnerSortControl = defineAsyncComponent(() => import('./components/OwnerSortControl.vue'))
 const CreateGalleryModal = defineAsyncComponent(() => import('./components/CreateGalleryModal.vue'))
@@ -36,7 +35,7 @@ const HelpView = defineAsyncComponent(() => import('./components/HelpView.vue'))
 const GalleryCoverDialog = defineAsyncComponent(() => import('./components/GalleryCoverDialog.vue'))
 const SharingModal = defineAsyncComponent(() => import('./components/SharingModal.vue'))
 const ReleaseHighlightsDialog = defineAsyncComponent(() => import('./components/ReleaseHighlightsDialog.vue'))
-const GalleryDeleteDialog = defineAsyncComponent(() => import('./components/GalleryDeleteDialog.vue'))
+const GalleryArchiveDeletion = defineAsyncComponent(() => import('./components/GalleryArchiveDeletion.vue'))
 useStudioTheme()
 
 const galleries = ref<GalleryListItem[]>([])
@@ -376,13 +375,14 @@ async function bulkArchiveOrRestore() {
 	}
 }
 
-const deletingGallery = ref<GalleryListItem | null>(null)
+const deleting = ref<GalleryListItem[]>([])
+const ownedSelection = computed(() => galleries.value.filter(item => selectedIds.value.includes(item.id) && item.permissions.role === 'owner'))
 
-function onDeleteClosed(request: GalleryPurgeRequest | null) {
-	const gallery = deletingGallery.value
-	deletingGallery.value = null
-	// An immediate deletion removes the gallery; a scheduled one keeps it in the archive until then.
-	if (gallery && request?.immediate) galleries.value = galleries.value.filter(item => item.id !== gallery.id)
+function onDeletionClosed(removedIds: number[]) {
+	deleting.value = []
+	// Deleted now: gone from the archive. Scheduled: stays there until the deletion runs.
+	galleries.value = galleries.value.filter(item => !removedIds.includes(item.id))
+	selectedIds.value = selectedIds.value.filter(id => !removedIds.includes(id))
 }
 
 function onOpenGalleryDeleted() {
@@ -624,7 +624,7 @@ function onMobileViewportChange(event: MediaQueryListEvent) {
 							@cover="openShare($event, true)"
 							@archive="archive"
 							@restore="restore"
-							@delete="deletingGallery = $event"
+							@delete="deleting = [$event]"
 							@open="(gallery, workspace) => selectGallery(gallery, workspace)"
 							@toggle-select="toggleSelected"
 							@copy-link="copyLink" />
@@ -640,6 +640,12 @@ function onMobileViewportChange(event: MediaQueryListEvent) {
 						</NcButton>
 						<NcButton variant="tertiary" @click="selectedIds = []">
 							{{ t('proofing_gallery', 'Clear selection') }}
+						</NcButton>
+						<NcButton v-if="archived"
+							variant="error"
+							:disabled="!ownedSelection.length"
+							@click="deleting = ownedSelection">
+							{{ t('proofing_gallery', 'Delete permanently…') }}
 						</NcButton>
 						<NcButton :variant="archived ? 'primary' : 'secondary'" :disabled="bulkBusy" @click="bulkArchiveOrRestore">
 							{{ archived ? t('proofing_gallery', 'Restore selected') : t('proofing_gallery', 'Archive selected') }}
@@ -705,10 +711,10 @@ function onMobileViewportChange(event: MediaQueryListEvent) {
 			:release="highlightRelease.release"
 			@close="closeReleaseHighlights" />
 
-		<GalleryDeleteDialog
-			v-if="deletingGallery"
-			:gallery-id="deletingGallery.id"
-			@close="onDeleteClosed" />
+		<GalleryArchiveDeletion
+			v-if="deleting.length"
+			:galleries="deleting"
+			@close="onDeletionClosed" />
 	</NcContent>
 </template>
 

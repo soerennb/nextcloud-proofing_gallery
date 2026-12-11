@@ -68,9 +68,21 @@
       "%n gallery could not be changed.",
       "%n galleries could not be changed."
     ],
+    "_%n gallery could not be deleted._::_%n galleries could not be deleted._": [
+      "%n gallery could not be deleted.",
+      "%n galleries could not be deleted."
+    ],
     "_%n gallery could not be restored._::_%n galleries could not be restored._": [
       "%n gallery could not be restored.",
       "%n galleries could not be restored."
+    ],
+    "_%n gallery deleted._::_%n galleries deleted._": [
+      "%n gallery deleted.",
+      "%n galleries deleted."
+    ],
+    "_%n gallery is skipped: its deletion is already scheduled or it could not be checked._::_%n galleries are skipped: their deletion is already scheduled or they could not be checked._": [
+      "%n gallery is skipped: its deletion is already scheduled or it could not be checked.",
+      "%n galleries are skipped: their deletion is already scheduled or they could not be checked."
     ],
     "_%n gallery needs attention_::_%n galleries need attention_": [
       "%n gallery needs attention",
@@ -176,6 +188,10 @@
       "+%n more",
       "+%n more"
     ],
+    "_and %n more_::_and %n more_": [
+      "and %n more",
+      "and %n more"
+    ],
     "_Apply the new design to %n gallery?_::_Apply the new design to %n galleries?_": [
       "Apply the new design to %n gallery?",
       "Apply the new design to %n galleries?"
@@ -192,6 +208,10 @@
       "Choose up to %n photo",
       "Choose up to %n photos"
     ],
+    "_Client feedback, selections, links, upload records and cached previews are removed: %n record in total. This cannot be undone._::_Client feedback, selections, links, upload records and cached previews are removed: %n records in total. This cannot be undone._": [
+      "Client feedback, selections, links, upload records and cached previews are removed: %n record in total. This cannot be undone.",
+      "Client feedback, selections, links, upload records and cached previews are removed: %n records in total. This cannot be undone."
+    ],
     "_Client feedback, selections, links, upload records and cached previews of this gallery are removed: %n record in total. This cannot be undone._::_Client feedback, selections, links, upload records and cached previews of this gallery are removed: %n records in total. This cannot be undone._": [
       "Client feedback, selections, links, upload records and cached previews of this gallery are removed: %n record in total. This cannot be undone.",
       "Client feedback, selections, links, upload records and cached previews of this gallery are removed: %n records in total. This cannot be undone."
@@ -199,6 +219,14 @@
     "_Delete %n file from Nextcloud?_::_Delete %n files from Nextcloud?_": [
       "Delete %n file from Nextcloud?",
       "Delete %n files from Nextcloud?"
+    ],
+    "_Delete %n gallery permanently_::_Delete %n galleries permanently_": [
+      "Delete %n gallery permanently",
+      "Delete %n galleries permanently"
+    ],
+    "_Deletion of %n gallery scheduled._::_Deletion of %n galleries scheduled._": [
+      "Deletion of %n gallery scheduled.",
+      "Deletion of %n galleries scheduled."
     ],
     "_Download %n selected photo_::_Download %n selected photos_": [
       "Download %n selected photo",
@@ -272,6 +300,7 @@
     "{label}, picked": "{label}, picked",
     "{label}, rejected": "{label}, rejected",
     "{minimum}–{maximum} photos": "{minimum}–{maximum} photos",
+    "{movable} of {total} folders can be moved; the others and every collection keep their files in Nextcloud.": "{movable} of {total} folders can be moved; the others and every collection keep their files in Nextcloud.",
     "{name} (owner)": "{name} (owner)",
     "{processed} of {total} processed": "{processed} of {total} processed",
     "{purges} purges due · {lifecycle} lifecycle actions · {guests} expired guests · {folders} scan folders": "{purges} purges due · {lifecycle} lifecycle actions · {guests} expired guests · {folders} scan folders",
@@ -374,6 +403,7 @@
     "Allowed": "Allowed",
     "Already current": "Already current",
     "Already used in another section": "Already used in another section",
+    "Also move source folders to the Nextcloud trash where possible": "Also move source folders to the Nextcloud trash where possible",
     "Also move the folder {path} ({size}) to the Nextcloud trash": "Also move the folder {path} ({size}) to the Nextcloud trash",
     "Also move the source folder to the Nextcloud trash": "Also move the source folder to the Nextcloud trash",
     "Also send gallery updates by email": "Also send gallery updates by email",
@@ -2130,6 +2160,7 @@
     "Turn this folder into a focused space for client selection and delivery.": "Turn this folder into a focused space for client selection and delivery.",
     "Turned off for this Nextcloud by your administrator: {features}.": "Turned off for this Nextcloud by your administrator: {features}.",
     "Type the gallery title to confirm": "Type the gallery title to confirm",
+    "Type the number of galleries ({count}) to confirm": "Type the number of galleries ({count}) to confirm",
     "unavailable file": "unavailable file",
     "Unavailable file": "Unavailable file",
     "Unavailable photo #{id}": "Unavailable photo #{id}",

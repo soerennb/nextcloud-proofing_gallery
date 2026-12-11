@@ -91,6 +91,21 @@ final class PrivacyService {
 	 */
 	public function schedule(Gallery $gallery, string $requestedBy, bool $immediate = false, bool $deleteSource = false): array {
 		if ($gallery->getOwnerUid() !== $requestedBy) throw new \InvalidArgumentException('Only the gallery owner can schedule a purge');
+		return $this->scheduleRequest($gallery, $requestedBy, $immediate, $deleteSource, $immediate ? self::IMMEDIATE_SECONDS : null);
+	}
+
+	/**
+	 * Permanent deletion requested by a server administrator (occ), not the owner. An
+	 * immediate deletion runs to completion here instead of handing over to the job.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public function scheduleForAdministrator(Gallery $gallery, bool $immediate, bool $deleteSource): array {
+		return $this->scheduleRequest($gallery, 'system:occ', $immediate, $deleteSource, $immediate ? INF : null);
+	}
+
+	/** @return array<string, mixed> */
+	private function scheduleRequest(Gallery $gallery, string $requestedBy, bool $immediate, bool $deleteSource, ?float $workSeconds): array {
 		if ($gallery->getStatus() !== 'archived') throw new \InvalidArgumentException('Archive the gallery before scheduling deletion');
 		if ($this->repository->active((int)$gallery->getId()) !== null) throw new \InvalidArgumentException('A purge is already scheduled');
 		if ($deleteSource && !($this->sourceFolder?->inspect($gallery)['available'] ?? false)) {
@@ -101,8 +116,8 @@ final class PrivacyService {
 		$snapshot['options'] = ['immediate' => $immediate, 'deleteSource' => $deleteSource];
 		$requestId = $this->repository->create((int)$gallery->getId(), $gallery->getTitle(), $requestedBy, $snapshot, $now, $immediate ? $now : $now + self::GRACE_SECONDS);
 		$this->jobs->add(ProcessPurgeRequestsJob::class);
-		if ($immediate) {
-			$deadline = microtime(true) + self::IMMEDIATE_SECONDS;
+		if ($workSeconds !== null) {
+			$deadline = microtime(true) + $workSeconds;
 			do {
 				$request = $this->repository->find($requestId);
 				if ($request === null || !in_array($request['status'], ['scheduled', 'running'], true)) break;

@@ -454,6 +454,11 @@ other gallery or collection uses, and only while the Nextcloud trash is enabled;
 the dialog explains why it is unavailable otherwise. Deleting now or deleting
 the folder asks you to type the gallery title first.
 
+To delete several galleries at once, select them in **Archive** and choose
+**Delete permanently…** in the selection bar. The same choices apply to all of
+them; folders move to the trash only where that is allowed, and you confirm by
+typing the number of galleries.
+
 ## Privacy and troubleshooting
 
 After identifying for collaboration, use **Export my data** to download your

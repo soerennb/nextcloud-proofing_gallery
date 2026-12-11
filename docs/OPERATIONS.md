@@ -298,6 +298,21 @@ collection. The check is repeated when the deletion runs; if it fails then, the
 app data is deleted and the folder is kept. Trash retention follows the
 server's `trashbin_retention_obligation`.
 
+Administrators delete galleries of any owner with occ. Without `--force` the
+command only reports what would happen:
+
+```bash
+occ proofing_gallery:gallery:delete 12 13            # report only
+occ proofing_gallery:gallery:delete 12 13 --force    # delete after 30 days
+occ proofing_gallery:gallery:delete 12 --now --with-folder --archive --force
+```
+
+`--now` deletes immediately and runs to completion within the command.
+`--with-folder` moves each source folder to its owner's trash where the checks
+above allow it and keeps it otherwise. `--archive` archives galleries that are
+still published, which stops their public links. The exit code is non-zero when
+any gallery was not found, not archived or already scheduled.
+
 Identified guests can export their own review data or erase it immediately.
 User and group deletion events remove scoped assignments and personal app
 records; galleries owned by a deleted user are revoked, archived, and scheduled

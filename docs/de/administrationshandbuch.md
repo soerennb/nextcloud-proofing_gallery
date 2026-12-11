@@ -331,7 +331,10 @@ privates Appdata und die zwischengespeicherten Derivate der Galerie. Originale
 bleiben in Nextcloud, außer der Eigentümer verschiebt den Quellordner
 zusätzlich in seinen Nextcloud-Papierkorb. Diese Option setzt die App
 „Gelöschte Dateien“ (`files_trashbin`) voraus und wird für geteilte,
-eingebundene oder anderweitig genutzte Ordner verweigert; siehe
+eingebundene oder anderweitig genutzte Ordner verweigert. Administratoren
+löschen Galerien beliebiger Eigentümer mit
+`occ proofing_gallery:gallery:delete <id>... [--now] [--with-folder] [--archive] --force`;
+ohne `--force` meldet der Befehl nur, was passieren würde. Siehe
 [Kontrollierte Löschung](../OPERATIONS.md#controlled-deletion-and-nextcloud-retention). Der Systemstatus zeigt
 fällige Löschungen, Lebenszyklusaktionen, Gastsitzungen, Medienindex-,
 Integrations- und Retention-Rückstände über indizierte Zähler.
