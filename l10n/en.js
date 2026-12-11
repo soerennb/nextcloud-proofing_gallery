@@ -15,6 +15,10 @@ OC.L10N.register("proofing_gallery", {
     "%n client comment",
     "%n client comments"
   ],
+  "_%n client like_::_%n client likes_": [
+    "%n client like",
+    "%n client likes"
+  ],
   "_%n client link prepared_::_%n client links prepared_": [
     "%n client link prepared",
     "%n client links prepared"
@@ -26,6 +30,10 @@ OC.L10N.register("proofing_gallery", {
   "_%n comment_::_%n comments_": [
     "%n comment",
     "%n comments"
+  ],
+  "_%n comment, newest photo first_::_%n comments, newest photo first_": [
+    "%n comment, newest photo first",
+    "%n comments, newest photo first"
   ],
   "_%n file deleted._::_%n files deleted._": [
     "%n file deleted.",
@@ -183,6 +191,10 @@ OC.L10N.register("proofing_gallery", {
     "Download %n selected photo",
     "Download %n selected photos"
   ],
+  "_in %n client selection_::_in %n client selections_": [
+    "in %n client selection",
+    "in %n client selections"
+  ],
   "_In %n selection_::_In %n selections_": [
     "In %n selection",
     "In %n selections"
@@ -202,6 +214,10 @@ OC.L10N.register("proofing_gallery", {
   "_Send %n photo_::_Send %n photos_": [
     "Send %n photo",
     "Send %n photos"
+  ],
+  "_Sent a selection of %n photo_::_Sent a selection of %n photos_": [
+    "Sent a selection of %n photo",
+    "Sent a selection of %n photos"
   ],
   "_Updated %n gallery._::_Updated %n galleries._": [
     "Updated %n gallery.",
@@ -494,7 +510,6 @@ OC.L10N.register("proofing_gallery", {
   "Choose your photos": "Choose your photos",
   "Choose…": "Choose…",
   "Chosen automatically, including images in subfolders.": "Chosen automatically, including images in subfolders.",
-  "chosen by the client": "chosen by the client",
   "Chosen or liked": "Chosen or liked",
   "Chosen photos": "Chosen photos",
   "Cinematic": "Cinematic",
@@ -502,6 +517,7 @@ OC.L10N.register("proofing_gallery", {
   "Clear search": "Clear search",
   "Clear search and filters": "Clear search and filters",
   "Clear selection": "Clear selection",
+  "Cleared a colour label": "Cleared a colour label",
   "Click the photos you love": "Click the photos you love",
   "Client": "Client",
   "Client active {time}": "Client active {time}",
@@ -539,6 +555,7 @@ OC.L10N.register("proofing_gallery", {
   "Clients cannot open the gallery until you choose another source folder.": "Clients cannot open the gallery until you choose another source folder.",
   "Clients cannot open this link until you choose another source folder.": "Clients cannot open this link until you choose another source folder.",
   "Clients choose photos for their selection here, so the heart stays hidden.": "Clients choose photos for their selection here, so the heart stays hidden.",
+  "Clients have not commented yet.": "Clients have not commented yet.",
   "Clients look at and download photos; no feedback tools.": "Clients look at and download photos; no feedback tools.",
   "Clients mark a spot in a photo and comment on it. Needs comments.": "Clients mark a spot in a photo and comment on it. Needs comments.",
   "Clients mark the photos they like with a heart.": "Clients mark the photos they like with a heart.",
@@ -561,7 +578,6 @@ OC.L10N.register("proofing_gallery", {
   "Color": "Color",
   "Color {number}": "Color {number}",
   "Color labels": "Color labels",
-  "Color state changed": "Color state changed",
   "Color states": "Color states",
   "Colors and branding": "Colors and branding",
   "Combine selected photos from several galleries.": "Combine selected photos from several galleries.",
@@ -571,6 +587,7 @@ OC.L10N.register("proofing_gallery", {
   "Comment edited": "Comment edited",
   "Commented": "Commented",
   "Comments": "Comments",
+  "Comments could not be loaded.": "Comments could not be loaded.",
   "Compact": "Compact",
   "Compare": "Compare",
   "Compare photos": "Compare photos",
@@ -937,6 +954,7 @@ OC.L10N.register("proofing_gallery", {
   "Gallery status": "Gallery status",
   "Gallery title": "Gallery title",
   "gallery update": "gallery update",
+  "Gallery updated": "Gallery updated",
   "Gallery updates for “%s”": "Gallery updates for “%s”",
   "Gallery view": "Gallery view",
   "General": "General",
@@ -1062,9 +1080,9 @@ OC.L10N.register("proofing_gallery", {
   "Light table": "Light table",
   "Lightbox filmstrip": "Lightbox filmstrip",
   "Like": "Like",
-  "Like changed": "Like changed",
   "Like, select or keep, set aside": "Like, select or keep, set aside",
   "Liked": "Liked",
+  "Liked a photo": "Liked a photo",
   "Likes": "Likes",
   "Likes, choices and comments mark the filmstrip, and a Client filter narrows the gallery to what clients reacted to.": "Likes, choices and comments mark the filmstrip, and a Client filter narrows the gallery to what clients reacted to.",
   "Limits and retention": "Limits and retention",
@@ -1100,6 +1118,7 @@ OC.L10N.register("proofing_gallery", {
   "Load older uploads": "Load older uploads",
   "Load server version": "Load server version",
   "Loading collection…": "Loading collection…",
+  "Loading comments": "Loading comments",
   "Loading customer galleries…": "Loading customer galleries…",
   "Loading domains…": "Loading domains…",
   "Loading event workflow…": "Loading event workflow…",
@@ -1303,6 +1322,7 @@ OC.L10N.register("proofing_gallery", {
   "Only you and the gallery owner can see this rating.": "Only you and the gallery owner can see this rating.",
   "Open": "Open",
   "Open {name}": "Open {name}",
+  "Open {name} large": "Open {name} large",
   "Open a moderated inbox where clients can send files.": "Open a moderated inbox where clients can send files.",
   "Open a photo to download it": "Open a photo to download it",
   "Open album {name}": "Open album {name}",
@@ -1366,6 +1386,8 @@ OC.L10N.register("proofing_gallery", {
   "Personal links will be sent on {date}. Each guest receives their own link by email.": "Personal links will be sent on {date}. Each guest receives their own link by email.",
   "Personal message (optional)": "Personal message (optional)",
   "Phone": "Phone",
+  "photo": "photo",
+  "Photo": "Photo",
   "Photo {position} of {count}": "Photo {position} of {count}",
   "Photo booth": "Photo booth",
   "Photo booth setup could not be loaded.": "Photo booth setup could not be loaded.",
@@ -1499,6 +1521,7 @@ OC.L10N.register("proofing_gallery", {
   "QR code for the selected client link": "QR code for the selected client link",
   "Quality": "Quality",
   "Rate": "Rate",
+  "Rated a photo": "Rated a photo",
   "rated photographs": "rated photographs",
   "Rating": "Rating",
   "Ratings and labels of all loaded photos, including subfolders, are updated as previewed. The image files themselves are never modified.": "Ratings and labels of all loaded photos, including subfolders, are updated as previewed. The image files themselves are never modified.",
@@ -1559,6 +1582,7 @@ OC.L10N.register("proofing_gallery", {
   "Remove subscription": "Remove subscription",
   "Remove Talk room": "Remove Talk room",
   "Remove the custom domain?": "Remove the custom domain?",
+  "Removed a like": "Removed a like",
   "Rename": "Rename",
   "Rename “{name}”": "Rename “{name}”",
   "Reopen": "Reopen",
@@ -1611,6 +1635,7 @@ OC.L10N.register("proofing_gallery", {
   "Review round {round}": "Review round {round}",
   "Review round {round}: {status}": "Review round {round}: {status}",
   "Review rounds could not be loaded.": "Review rounds could not be loaded.",
+  "Review submitted": "Review submitted",
   "Review the newer server version before continuing.": "Review the newer server version before continuing.",
   "Review together": "Review together",
   "Review updates are temporarily unavailable.": "Review updates are temporarily unavailable.",
@@ -1717,6 +1742,8 @@ OC.L10N.register("proofing_gallery", {
   "Selected photos": "Selected photos",
   "Selected recipient links updated.": "Selected recipient links updated.",
   "Selected story photos": "Selected story photos",
+  "Selection changed": "Selection changed",
+  "Selection deleted": "Selection deleted",
   "Selection deleted.": "Selection deleted.",
   "Selection marked as completed.": "Selection marked as completed.",
   "Selection name": "Selection name",
@@ -1744,6 +1771,7 @@ OC.L10N.register("proofing_gallery", {
   "Separate private presentations": "Separate private presentations",
   "Separate private reviews": "Separate private reviews",
   "Separate private selections": "Separate private selections",
+  "Set a colour label": "Set a colour label",
   "Set aside": "Set aside",
   "Set color label": "Set color label",
   "Set folder visibility": "Set folder visibility",
@@ -1777,6 +1805,7 @@ OC.L10N.register("proofing_gallery", {
   "Show important updates in Nextcloud": "Show important updates in Nextcloud",
   "Show individual ratings": "Show individual ratings",
   "Show media from every subfolder in one continuous gallery": "Show media from every subfolder in one continuous gallery",
+  "Show older comments": "Show older comments",
   "Show photo controls": "Show photo controls",
   "Show photo count in header": "Show photo count in header",
   "Show photos": "Show photos",

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { MediaFeedbackCounts } from '../composables/useOwnerMediaFeedback.ts'
 import { n, t } from '@nextcloud/l10n'
+import { ref, watch } from 'vue'
 
 import { classifyCullingGesture } from '../domain/cullingGesture.ts'
 import type { CullColor, CullPick, IndexedMediaItem, MediaCull } from '../types.ts'
@@ -15,6 +16,9 @@ import CommentIcon from 'vue-material-design-icons/CommentText.vue'
 import CheckIcon from 'vue-material-design-icons/CheckCircle.vue'
 import StarOutlineIcon from 'vue-material-design-icons/StarOutline.vue'
 import ProgressiveImage from './ProgressiveImage.vue'
+import { formatDateTime } from '../domain/dateFormat.ts'
+import { fetchOwnerComments } from '../services/galleryApi.ts'
+import type { OwnerComment } from '../services/galleryApi.ts'
 
 const props = defineProps<{
 	item: IndexedMediaItem
@@ -24,6 +28,7 @@ const props = defineProps<{
 	previewUrl: string
 	colors: Array<{ value: CullColor; label: string }>
 	client?: MediaFeedbackCounts
+	galleryId?: number
 }>()
 const emit = defineEmits<{
 	navigate: [delta: number]
@@ -32,6 +37,25 @@ const emit = defineEmits<{
 }>()
 
 let pointerStart: { x: number; y: number } | null = null
+
+// The client's words for this photo, loaded only when the photographer asks for them.
+const commentsOpen = ref(false)
+const comments = ref<OwnerComment[] | null>(null)
+const commentsFailed = ref(false)
+let commentRequest = 0
+watch(() => props.item.id, () => { commentsOpen.value = false; comments.value = null; commentsFailed.value = false })
+
+async function toggleComments() {
+	commentsOpen.value = !commentsOpen.value
+	if (!commentsOpen.value || comments.value !== null || props.galleryId === undefined) return
+	const request = ++commentRequest
+	try {
+		const page = await fetchOwnerComments(props.galleryId, null, props.item.id)
+		if (request === commentRequest) comments.value = [...page.items].reverse()
+	} catch {
+		if (request === commentRequest) commentsFailed.value = true
+	}
+}
 
 function onPointerStart(event: PointerEvent) {
 	if (!event.isPrimary) return
@@ -78,7 +102,7 @@ function togglePick(pick: Exclude<CullPick, 'none'>) {
 					@click="emit('navigate', -1)">
 					<ChevronLeftIcon :size="20" />
 				</button>
-				<span>{{ index + 1 }} / {{ count }}</span>
+				<span class="culling-navigation__count">{{ index + 1 }} / {{ count }}</span>
 				<button type="button"
 					:disabled="index >= count - 1"
 					:aria-label="t('proofing_gallery', 'Next photo')"
@@ -91,8 +115,30 @@ function togglePick(pick: Exclude<CullPick, 'none'>) {
 				<strong>{{ t('proofing_gallery', 'Client') }}</strong>
 				<span v-if="client.likes"><HeartIcon :size="14" aria-hidden="true" />{{ n('proofing_gallery', '%n like', '%n likes', client.likes) }}</span>
 				<span v-if="client.selections"><CheckIcon :size="14" aria-hidden="true" />{{ n('proofing_gallery', 'In %n selection', 'In %n selections', client.selections) }}</span>
-				<span v-if="client.comments"><CommentIcon :size="14" aria-hidden="true" />{{ n('proofing_gallery', '%n comment', '%n comments', client.comments) }}</span>
+				<button v-if="client.comments && galleryId !== undefined"
+					type="button"
+					class="culling-client__comments"
+					:aria-expanded="commentsOpen"
+					aria-controls="culling-client-comments"
+					@click="toggleComments">
+					<CommentIcon :size="14" aria-hidden="true" />{{ n('proofing_gallery', '%n comment', '%n comments', client.comments) }}
+				</button>
+				<span v-else-if="client.comments"><CommentIcon :size="14" aria-hidden="true" />{{ n('proofing_gallery', '%n comment', '%n comments', client.comments) }}</span>
 			</p>
+			<div v-if="commentsOpen" id="culling-client-comments" class="culling-comments">
+				<p v-if="commentsFailed" role="alert">
+					{{ t('proofing_gallery', 'Comments could not be loaded.') }}
+				</p>
+				<p v-else-if="comments === null" role="status">
+					{{ t('proofing_gallery', 'Loading comments') }}
+				</p>
+				<ol v-else>
+					<li v-for="comment in comments" :key="comment.id">
+						<span class="culling-comments__meta">{{ comment.author }} · {{ formatDateTime(comment.createdAt) }}<template v-if="comment.annotated"> · {{ t('proofing_gallery', 'On a spot') }}</template></span>
+						<span class="culling-comments__body">{{ comment.body }}</span>
+					</li>
+				</ol>
+			</div>
 			<div class="rating-buttons" role="group" :aria-label="t('proofing_gallery', 'Set rating')">
 				<button type="button"
 					:class="{ active: state.rating === 0 }"

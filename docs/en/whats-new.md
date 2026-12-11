@@ -20,6 +20,9 @@ can turn this off in the dialog itself or under **Studio settings → Updates**.
 - **Client feedback while culling.** Likes, choices and comments mark the
   filmstrip and the focused photo. The Client filter narrows the whole gallery
   to what clients reacted to.
+- **Read what clients wrote.** Review lists client comments by photo, the
+  culling loupe opens the comments of the focused photo, and the activity feed
+  names the photo and what happened.
 - **Share links at a glance.** Each link shows its password, expiry,
   downloads and uploads; copy, QR code, email and revoke sit in one menu.
 - **Follows your Nextcloud.** The Studio uses your instance colour, dark mode

@@ -43,6 +43,7 @@ final class GalleryWorkflowController extends Controller {
 		private MediaMetadataService $metadata,
 		private \OCA\ProofingGallery\Service\ScopedCursorCodec $cursors,
 		private IUserSession $userSession,
+		private \OCA\ProofingGallery\Db\MediaIndexMapper $mediaIndex,
 	) {
 		parent::__construct(Application::APP_ID, $request);
 	}
@@ -53,6 +54,34 @@ final class GalleryWorkflowController extends Controller {
 		try {
 			$gallery = $this->galleries->get($this->userId(), $id);
 			return new DataResponse($this->collaboration->ownerSelectionPage($gallery, $limit, $cursor, $this->cursors, $linkId));
+		} catch (DoesNotExistException|AuthorizationException) {
+			return new DataResponse(['message' => 'Gallery not found'], Http::STATUS_NOT_FOUND);
+		} catch (InvalidArgumentException $exception) {
+			return new DataResponse(['message' => $exception->getMessage()], Http::STATUS_UNPROCESSABLE_ENTITY);
+		}
+	}
+
+	#[NoAdminRequired]
+	#[ApiRoute(verb: 'GET', url: '/api/v1/galleries/{id}/comments')]
+	public function commentPage(int $id, int $limit = 50, ?string $cursor = null, ?int $fileId = null): DataResponse {
+		try {
+			$gallery = $this->galleries->get($this->userId(), $id);
+			$page = $this->collaboration->ownerCommentPage($gallery, $limit, $cursor, $this->cursors, $fileId !== null && $fileId > 0 ? $fileId : null);
+			$fileIds = array_values(array_unique(array_map(static fn (array $item): int => $item['fileId'], $page['items'])));
+			$names = $this->mediaIndex->names($gallery->getId(), $fileIds);
+			// Galleries that were never indexed still name their photos; a page holds at most 100 files.
+			foreach (array_diff($fileIds, array_keys($names)) as $fileId) {
+				try {
+					$names[$fileId] = $this->metadataFile($gallery, $fileId)->getName();
+				} catch (\Throwable) {
+					// A deleted or moved photo keeps its comments; the Studio labels it generically.
+				}
+			}
+			foreach ($page['items'] as &$item) $item['fileName'] = $names[$item['fileId']] ?? null;
+			unset($item);
+			$response = new DataResponse($page);
+			$response->addHeader('Cache-Control', 'private, no-store');
+			return $response;
 		} catch (DoesNotExistException|AuthorizationException) {
 			return new DataResponse(['message' => 'Gallery not found'], Http::STATUS_NOT_FOUND);
 		} catch (InvalidArgumentException $exception) {

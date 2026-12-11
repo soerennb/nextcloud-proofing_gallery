@@ -24,6 +24,7 @@ final class ActivityController extends Controller {
 		private ActivityService $activity,
 		private \OCA\ProofingGallery\Service\ScopedCursorCodec $cursors,
 		private IUserSession $userSession,
+		private \OCA\ProofingGallery\Db\MediaIndexMapper $mediaIndex,
 	) {
 		parent::__construct(Application::APP_ID, $request);
 	}
@@ -32,7 +33,8 @@ final class ActivityController extends Controller {
 	#[ApiRoute(verb: 'GET', url: '/api/v2/galleries/{galleryId}/activity')]
 	public function page(int $galleryId, int $limit = 50, ?string $cursor = null, string $type = ''): DataResponse {
 		try {
-			return new DataResponse($this->activity->page($this->galleries->view($this->userId(), $galleryId), $limit, $cursor, $type, $this->cursors));
+			$gallery = $this->galleries->view($this->userId(), $galleryId);
+			return new DataResponse($this->withFileNames($gallery->getId(), $this->activity->page($gallery, $limit, $cursor, $type, $this->cursors)));
 		} catch (DoesNotExistException|AuthorizationException) {
 			return new DataResponse(['message' => 'Gallery not found'], Http::STATUS_NOT_FOUND);
 		} catch (\InvalidArgumentException $exception) {
@@ -60,5 +62,26 @@ final class ActivityController extends Controller {
 			throw new \RuntimeException('Authenticated user required');
 		}
 		return $user->getUID();
+	}
+
+	/**
+	 * Names the photo an event is about, so the feed can say which one was liked or commented.
+	 *
+	 * @param array{items: list<array<string, mixed>>, total: int, nextCursor: ?string} $page
+	 * @return array{items: list<array<string, mixed>>, total: int, nextCursor: ?string}
+	 */
+	private function withFileNames(int $galleryId, array $page): array {
+		$fileIds = [];
+		foreach ($page['items'] as $item) {
+			$fileId = is_array($item['payload'] ?? null) ? ($item['payload']['fileId'] ?? null) : null;
+			if (is_int($fileId) && $fileId > 0) $fileIds[$fileId] = $fileId;
+		}
+		$names = $this->mediaIndex->names($galleryId, array_values($fileIds));
+		foreach ($page['items'] as &$item) {
+			$fileId = is_array($item['payload'] ?? null) ? ($item['payload']['fileId'] ?? null) : null;
+			$item['fileName'] = is_int($fileId) ? ($names[$fileId] ?? null) : null;
+		}
+		unset($item);
+		return $page;
 	}
 }

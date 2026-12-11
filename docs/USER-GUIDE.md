@@ -142,8 +142,8 @@ The gallery workspace separates the common tasks:
   delivery** here; a photo booth shows **Kiosk & Live Push** with the QR code,
   the connection configuration, the kiosk's live upload status, and camera
   uploads.
-- **Review** contains feedback, client selections, exports, and upload
-  moderation. It appears for galleries that collect decisions (choose photos,
+- **Review** contains feedback, client selections, client comments (by photo,
+  newest first), exports, and upload moderation. It appears for galleries that collect decisions (choose photos,
   review together, collect uploads, custom) and for any gallery whose clients
   are waiting for an answer.
 - **Settings** is divided into **General** (title, client interaction, client
@@ -206,10 +206,11 @@ sort order in your Nextcloud account. The virtualized filmstrip remains in the
 workspace viewport and can be placed automatically, on the right, or below;
 the choice follows your Nextcloud account across devices.
 
-Client feedback appears next to your own decisions: a heart on a filmstrip
-photo means a client liked it or put it in a selection, a speech bubble that
-they commented. Beside the focused photo, **Client** lists the likes,
-selections and comments. The **Client** filter under **Tools** narrows the
+Client feedback appears next to your own decisions: on a filmstrip photo a
+heart means a client liked it, a check mark that it is in a client selection,
+and a speech bubble that they commented. Beside the focused photo, **Client**
+lists the likes, selections and comments; select the comment count to read
+what the client wrote. The **Client** filter under **Tools** narrows the
 whole gallery, not just the loaded photos, to **Chosen or liked** or
 **Commented**.
 
