@@ -1,5 +1,7 @@
 # Photo booth kiosk integration
 
+To run an event, start with [Running a photo booth event](photo-booth-guide.md).
+
 Proofing Gallery provides an authenticated provisioning and JPEG upload API. The kiosk software calls this API; this document defines the communication contract, which is stable within version 1 (see [API stability](api-stability.md)). The [OpenAPI specification](../api/kiosk-v1.yaml) describes the wire format.
 
 ## Create a gallery from the owner interface

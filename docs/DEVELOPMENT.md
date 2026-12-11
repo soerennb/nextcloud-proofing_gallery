@@ -227,6 +227,48 @@ ratings and Live Push on the instance, creates the accounts `qa-editor` and
 database to reach expired and overdue states. The scripts refuse non-loopback
 hosts. Remove the galleries with `node scripts/e2e-cleanup.mjs --ids …`.
 
+### Photo booth on the local stack
+
+Play the kiosk side by hand against `make dev-up`. Create an app password for
+the account the kiosk uses, provision a gallery with a durable event ID and
+upload a JPEG under a durable photo ID:
+
+```bash
+APP=$(docker compose exec -T -e NC_PASS=admin --user www-data nextcloud php occ \
+  user:auth-tokens:add admin --password-from-env --name=dev-booth --no-interaction </dev/null | tail -1)
+OCS=http://127.0.0.1:8080/ocs/v2.php/apps/proofing_gallery/api/v1
+curl -fsS -u "admin:$APP" -H 'OCS-APIRequest: true' "$OCS/kiosk/setup?format=json" | jq .ocs.data
+# parentFolderId may be omitted when the Studio has a default parent folder.
+curl -fsS -u "admin:$APP" -H 'OCS-APIRequest: true' -H 'Content-Type: application/json' \
+  -d '{"eventId":"dev-booth-1","title":"Dev booth","parentFolderId":FOLDER_ID}' \
+  "$OCS/kiosk/galleries?format=json" | jq .ocs.data > .local/booth.json
+PHOTO=$(cat /proc/sys/kernel/random/uuid)
+curl -fsS -u "admin:$APP" -H 'OCS-APIRequest: true' -H 'Content-Type: image/jpeg' -X PUT \
+  --data-binary @tests/e2e/fixtures/kiosk.jpg \
+  "$(jq -r --arg id "$PHOTO" '.upload.urlTemplate | sub("PHOTO_ID"; $id)' .local/booth.json)" | jq .ocs.data
+```
+
+Open `galleryUrl` from `.local/booth.json` in a second window to watch the
+photo arrive, and `photoLink.urlTemplate` with a new UUID to see the waiting
+notice for a photo that is not uploaded yet. Repeating the same `PUT` returns
+200 with the same URL; different bytes under the same ID return 409.
+
+For Live Push, enable **Allow uploads directly from cameras** under
+Administration settings → Proofing Gallery → Limits and sharing, create a
+camera credential in **Kiosk & Live Push** and send a file with its token:
+
+```bash
+curl -fsS -X PUT -H "Authorization: Bearer $TOKEN" --data-binary @tests/e2e/fixtures/kiosk.jpg \
+  "http://127.0.0.1:8080/apps/proofing_gallery/live-push/upload?filename=camera-1.jpg"
+```
+
+`tests/e2e/kiosk.spec.ts` automates this path, and the QA matrix seeds the
+photo booth entries E1 and E2. Clean up with
+`occ proofing_gallery:gallery:delete <gallery.id> --archive --now --with-folder --force`
+and remove the `dev-booth` app password under Personal settings → Security →
+Devices & sessions. A new event needs a new `eventId`; the same
+one returns the existing gallery until it is deleted.
+
 ### Browser diagnosis
 
 Use Chrome DevTools/CDP before Playwright for fast JavaScript, DOM, and layout

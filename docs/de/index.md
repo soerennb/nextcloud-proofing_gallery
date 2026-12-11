@@ -16,5 +16,6 @@ Die aktuelle Einstellungs-Hierarchie, Event-Auslieferungswellen,
 Datenschutzgrenzen und Betriebswarteschlangen sind in den Architektur-,
 Betriebs-, Datenschutz- und App-Store-Dokumenten des Repositorys beschrieben.
 
+- [Fotobox-Event durchführen](fotobox-betrieb.md): Galerie vorbereiten, Fotobox und Kameras verbinden, Uploads verfolgen und danach aufräumen.
 - [Fotobox-Anbindung](fotobox-integration.md): Galerien erstellen, JPEGs hochladen und Foto-URLs für Kiosk-QR-Codes zurückgeben.
 - [API-Stabilität](api-stabilitaet.md): Welche Schnittstellen ab 1.0 kompatibel bleiben und wie Abkündigungen angekündigt werden.

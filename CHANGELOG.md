@@ -14,6 +14,8 @@ Upgrade note: this version raises the app version to 0.14.1 so instances on
 - delete several archived galleries at once from the selection bar, and let
   administrators delete galleries with
   `occ proofing_gallery:gallery:delete <id>... [--now] [--with-folder] [--archive] --force`
+- add a step-by-step guide for running a photo booth event (English and
+  German) and a local photo booth test path to the development guide
 - show gallery titles, names and paths with `&` or `<` as typed instead of
   `&amp;` and `&lt;` in the Studio and the public gallery
 - count public gallery visits per link and hour in the access audit instead of
