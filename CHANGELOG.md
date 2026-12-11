@@ -30,6 +30,10 @@ Upgrade note: this version raises the app version to 0.14.1 so instances on
 - run at most three ZIP downloads (selections and whole galleries) at once per
   gallery, because each keeps a PHP worker busy; the gallery checks first and
   asks visitors to try again in a minute instead of starting a fourth
+- render the grid previews of every photo in the background after publishing,
+  then the lightbox and filmstrip sizes, so guests of a freshly shared gallery
+  no longer wait for previews; new photos in a published gallery are rendered
+  the same way
 
 ## 0.14.0 — 2026-12-11
 

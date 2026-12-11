@@ -33,8 +33,32 @@ final class WatermarkPreviewService {
 		string $mode = 'cover',
 		?\Closure $beforeRender = null,
 	): array {
-		$text = $settings->watermarkText;
-		$opacity = $settings->watermarkOpacity;
+		[$cacheKey, $format, $imageAsset] = $this->cacheKey($file, $width, $height, $settings, $ownerUid, $mode);
+		$rendered = null;
+		// Concurrent misses for the same key render once (see DerivativeCache::remember).
+		$derivative = $this->derivatives->remember('watermark', $cacheKey, $format, function () use ($file, $width, $height, $mode, $imageAsset, $settings, $format, &$rendered): string {
+			return $rendered = $this->renderContent($file, $width, $height, $mode, $imageAsset, $settings, $format);
+		}, $beforeRender);
+		return [
+			'content' => $rendered ?? $derivative['file']->getContent(),
+			'mimeType' => 'image/' . $format,
+			'etag' => $cacheKey,
+			'cached' => $derivative['cached'],
+		];
+	}
+
+	/**
+	 * Makes sure the derivative exists without reading a cached one back, for background warming.
+	 * Returns whether it had to be rendered.
+	 */
+	public function ensure(File $file, int $width, int $height, PresentationSettings $settings, string $ownerUid, string $mode = 'cover'): bool {
+		[$cacheKey, $format, $imageAsset] = $this->cacheKey($file, $width, $height, $settings, $ownerUid, $mode);
+		$derivative = $this->derivatives->remember('watermark', $cacheKey, $format, fn (): string => $this->renderContent($file, $width, $height, $mode, $imageAsset, $settings, $format));
+		return !$derivative['cached'];
+	}
+
+	/** @return array{string, string, ?DesignAsset} cache key, file format and watermark image */
+	private function cacheKey(File $file, int $width, int $height, PresentationSettings $settings, string $ownerUid, string $mode): array {
 		$imageAsset = null;
 		if ($settings->watermarkImageAssetId !== null) {
 			try {
@@ -51,8 +75,8 @@ final class WatermarkPreviewService {
 			$file->getEtag(),
 			(string)$width,
 			(string)$height,
-			$text,
-			(string)$opacity,
+			$settings->watermarkText,
+			(string)$settings->watermarkOpacity,
 			$settings->watermarkTextPosition,
 			(string)$settings->watermarkTextSize,
 			$imageIdentity,
@@ -62,17 +86,7 @@ final class WatermarkPreviewService {
 			$mode,
 			$format,
 		]));
-		$rendered = null;
-		// Concurrent misses for the same key render once (see DerivativeCache::remember).
-		$derivative = $this->derivatives->remember('watermark', $cacheKey, $format, function () use ($file, $width, $height, $mode, $imageAsset, $settings, $format, &$rendered): string {
-			return $rendered = $this->renderContent($file, $width, $height, $mode, $imageAsset, $settings, $format);
-		}, $beforeRender);
-		return [
-			'content' => $rendered ?? $derivative['file']->getContent(),
-			'mimeType' => 'image/' . $format,
-			'etag' => $cacheKey,
-			'cached' => $derivative['cached'],
-		];
+		return [$cacheKey, $format, $imageAsset];
 	}
 
 	private function renderContent(File $file, int $width, int $height, string $mode, ?DesignAsset $imageAsset, PresentationSettings $settings, string $format): string {

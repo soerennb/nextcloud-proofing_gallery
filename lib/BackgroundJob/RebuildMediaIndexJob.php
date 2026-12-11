@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\ProofingGallery\BackgroundJob;
 
 use OCA\ProofingGallery\Db\GalleryMapper;
+use OCA\ProofingGallery\Domain\GalleryStatus;
 use OCA\ProofingGallery\Service\MediaIndexService;
 use OCP\BackgroundJob\QueuedJob;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -31,8 +32,12 @@ final class RebuildMediaIndexJob extends QueuedJob {
 		if ($galleryId < 1) return;
 		try {
 			$gallery = $this->galleries->find($galleryId);
-			if ((bool)($argument['continuation'] ?? false)) $this->index->continueRebuild($gallery);
-			else $this->index->rebuild($gallery);
+			$result = (bool)($argument['continuation'] ?? false) ? $this->index->continueRebuild($gallery) : $this->index->rebuild($gallery);
+			// New photographs in a published gallery are rendered before guests open them.
+			if ($result['complete'] && $gallery->getStatus() === GalleryStatus::Published->value && $gallery->getArchivedAt() === null
+				&& !$this->jobs->has(WarmGalleryPreviewJob::class, ['galleryId' => $galleryId])) {
+				$this->jobs->add(WarmGalleryPreviewJob::class, ['galleryId' => $galleryId]);
+			}
 		} catch (\OCP\AppFramework\Db\DoesNotExistException|\OCA\ProofingGallery\Exception\FolderAccessException) {
 			// A removed or unreadable source needs a new file event, not retries.
 		} catch (\Throwable $exception) {

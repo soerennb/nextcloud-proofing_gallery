@@ -19,7 +19,10 @@ New-gallery defaults include filename, capture date, last modified date and file
 
 One server with 4 vCPU, 8 GB RAM, PHP-FPM, and Redis serves about 300 guests
 browsing a gallery at once with response times below one second, once the
-gallery's previews exist. Use PHP-FPM rather than Apache prefork with mod_php.
+gallery's previews exist. After publishing, the background-job runner renders
+the previews of every photo (about 8.5 minutes for 300 photos of 24 megapixels
+on 4 vCPU), so publish a large gallery a few minutes before you send the link
+and use system cron. Use PHP-FPM rather than Apache prefork with mod_php.
 The operations guide lists the measurements and sizing rules.
 
 Nextcloud 35 requires PHP 8.3 or later. Nextcloud 31/32 no longer receive app updates. Upgrade the server one major version at a time to at least 33 before updating the app. Only PHP versions supported by the installed server are supported.
