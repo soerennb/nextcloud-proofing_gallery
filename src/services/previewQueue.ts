@@ -1,12 +1,31 @@
 type PreviewJob = {
 	controller: AbortController
 	source: string
+	priority: boolean
+	rateLimitRetries: number
 	resolve: (value: string) => void
 	reject: (reason: unknown) => void
 	abort: () => void
 }
 
 type PreviewFetch = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>
+
+/** A rate-limited preview is retried twice, after the server's Retry-After (at most 30 s). */
+const RATE_LIMIT_RETRIES = 2
+const MAXIMUM_RETRY_DELAY_MS = 30_000
+
+class RetryLater extends Error {
+
+	public constructor(public readonly delayMs: number) {
+		super('Preview request was rate limited')
+	}
+
+}
+
+function retryDelay(response: Response): number {
+	const seconds = Number(response.headers.get('Retry-After'))
+	return Math.min(MAXIMUM_RETRY_DELAY_MS, Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : 10_000)
+}
 
 export class PreviewQueue {
 
@@ -36,6 +55,8 @@ export class PreviewQueue {
 			const job: PreviewJob = {
 				controller,
 				source,
+				priority,
+				rateLimitRetries: 0,
 				resolve,
 				reject,
 				abort: () => this.cancel(job),
@@ -68,6 +89,7 @@ export class PreviewQueue {
 			this.active++
 			this.request(job.source, { credentials: 'same-origin', signal: job.controller.signal })
 				.then(response => {
+					if (response.status === 429 && job.rateLimitRetries < RATE_LIMIT_RETRIES) throw new RetryLater(retryDelay(response))
 					if (!response.ok) throw new Error(`Preview failed with ${response.status}`)
 					return response.blob()
 				})
@@ -80,12 +102,37 @@ export class PreviewQueue {
 					}
 					job.resolve(objectUrl)
 				})
-				.catch(job.reject)
+				.catch(error => {
+					if (error instanceof RetryLater) this.retryLater(job, error.delayMs)
+					else job.reject(error)
+				})
 				.finally(() => {
 					this.active--
 					this.drain()
 				})
 		}
+	}
+
+	/**
+	 * Waits outside the concurrency slots, then queues the job again unless it was aborted.
+	 *
+	 * @param job The rate-limited preview request.
+	 * @param delayMs How long to wait before queueing it again.
+	 */
+	private retryLater(job: PreviewJob, delayMs: number): void {
+		job.rateLimitRetries++
+		const abort = () => {
+			clearTimeout(timer)
+			job.reject(this.abortError())
+		}
+		const timer = setTimeout(() => {
+			job.controller.signal.removeEventListener('abort', abort)
+			if (job.controller.signal.aborted) return job.reject(this.abortError())
+			job.controller.signal.addEventListener('abort', job.abort, { once: true })
+			;(job.priority ? this.priorityJobs : this.normalJobs).push(job)
+			this.drain()
+		}, delayMs)
+		job.controller.signal.addEventListener('abort', abort, { once: true })
 	}
 
 	private nextJob(): PreviewJob | undefined {

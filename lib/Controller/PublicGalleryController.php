@@ -23,6 +23,7 @@ use OCP\AppFramework\Http\Attribute\AnonRateLimit;
 use OCP\AppFramework\Http\DataDisplayResponse;
 use OCP\AppFramework\Http\ZipResponse;
 use OCP\AppFramework\Http\JSONResponse;
+use OCP\Security\RateLimiting\IRateLimitExceededException;
 use OCP\AppFramework\Http\Response;
 use OCP\Files\File;
 use OCP\IPreview;
@@ -53,6 +54,7 @@ final class PublicGalleryController extends ResolvedPublicShareController {
 		private \OCA\ProofingGallery\Service\WebJpegDerivativeService $webJpegs,
 		private \OCA\ProofingGallery\Service\GalleryArtworkService $artwork,
 		private \OCA\ProofingGallery\Service\PublicShareMetadataService $metadata,
+		private \OCA\ProofingGallery\Service\PublicRateLimiter $rateLimits,
 	) {
 		parent::__construct($request, $session, $contextResolver);
 	}
@@ -74,6 +76,7 @@ final class PublicGalleryController extends ResolvedPublicShareController {
 	): JSONResponse {
 		try {
 			$context = $this->publicContext();
+			$this->rateLimits->galleryPage($this->getToken());
 			$result = $this->galleryData->page($context, new PublicGalleryQuery(
 				$limit, $offset, $path, $search, $sortBy, $sortDirection, $groupBy, $cursor, $page, $focusId,
 			));
@@ -84,6 +87,8 @@ final class PublicGalleryController extends ResolvedPublicShareController {
 			return new JSONResponse($result);
 		} catch (\InvalidArgumentException $exception) {
 			return new JSONResponse(['message' => $exception->getMessage()], Http::STATUS_UNPROCESSABLE_ENTITY);
+		} catch (IRateLimitExceededException) {
+			return self::tooManyRequests(new JSONResponse(['code' => 'rate_limited', 'message' => 'Too many gallery requests; try again shortly'], Http::STATUS_TOO_MANY_REQUESTS));
 		}
 	}
 
@@ -361,7 +366,7 @@ final class PublicGalleryController extends ResolvedPublicShareController {
 		try {
 			$appearance = $this->publicContext()->settings->presentation;
 			if ($applyWatermark) {
-				$derivative = $this->watermarks->render($file, $x, $y, $appearance, $this->resolvedGallery()->getOwnerUid(), $mode);
+				$derivative = $this->watermarks->render($file, $x, $y, $appearance, $this->resolvedGallery()->getOwnerUid(), $mode, fn () => $this->rateLimits->previewRender($this->getToken()));
 				return ImageResponse::create($derivative['content'], $derivative['mimeType'], 'private, max-age=86400, immutable', $derivative['etag'], [
 					'X-Proofing-Derivative-Cache' => $derivative['cached'] ? 'hit' : 'miss',
 				]);
@@ -376,7 +381,19 @@ final class PublicGalleryController extends ResolvedPublicShareController {
 			return ImageResponse::create($preview->getContent(), $preview->getMimeType(), 'private, no-cache', hash('sha256', $file->getId() . ':' . $file->getEtag() . ':' . $x . ':' . $y . ':' . $mode));
 		} catch (\OCP\Files\NotFoundException|\InvalidArgumentException) {
 			return new DataDisplayResponse('', Http::STATUS_NOT_FOUND);
+		} catch (IRateLimitExceededException) {
+			return self::tooManyRequests(new DataDisplayResponse('', Http::STATUS_TOO_MANY_REQUESTS, ['Cache-Control' => 'no-store']));
 		}
+	}
+
+	/**
+	 * @template T of Response
+	 * @param T $response
+	 * @return T
+	 */
+	private static function tooManyRequests(Response $response): Response {
+		$response->addHeader('Retry-After', '60');
+		return $response;
 	}
 
 	/** Smallest bucket that covers the requested dimension; the largest bucket caps it. */

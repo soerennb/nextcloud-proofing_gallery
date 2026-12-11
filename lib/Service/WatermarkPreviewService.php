@@ -7,7 +7,6 @@ namespace OCA\ProofingGallery\Service;
 use OCA\ProofingGallery\Db\DesignAsset;
 use OCA\ProofingGallery\Dto\Settings\PresentationSettings;
 use OCP\Files\File;
-use OCP\Files\IAppData;
 use OCP\IPreview;
 
 /**
@@ -16,12 +15,15 @@ use OCP\IPreview;
 final class WatermarkPreviewService {
 	public function __construct(
 		private IPreview $preview,
-		private IAppData $appData,
+		private DerivativeCache $derivatives,
 		private DesignAssetService $assets,
 	) {
 	}
 
-	/** @return array{content: string, mimeType: string, etag: string, cached: bool} */
+	/**
+	 * @param (\Closure(): void)|null $beforeRender runs only when the derivative must be rendered, e.g. a rate limit
+	 * @return array{content: string, mimeType: string, etag: string, cached: bool}
+	 */
 	public function render(
 		File $file,
 		int $width,
@@ -29,6 +31,7 @@ final class WatermarkPreviewService {
 		PresentationSettings $settings,
 		string $ownerUid,
 		string $mode = 'cover',
+		?\Closure $beforeRender = null,
 	): array {
 		$text = $settings->watermarkText;
 		$opacity = $settings->watermarkOpacity;
@@ -59,17 +62,22 @@ final class WatermarkPreviewService {
 			$mode,
 			$format,
 		]));
-		$folder = $this->cacheFolder();
-		$filename = $cacheKey . '.' . $format;
-		if ($folder->fileExists($filename)) {
-			return [
-				'content' => $folder->getFile($filename)->getContent(),
-				'mimeType' => 'image/' . $format,
-				'etag' => $cacheKey,
-				'cached' => true,
-			];
-		}
+		$rendered = null;
+		// Concurrent misses for the same key render once (see DerivativeCache::remember).
+		$derivative = $this->derivatives->remember('watermark', $cacheKey, $format, function () use ($file, $width, $height, $mode, $imageAsset, $settings, $format, &$rendered): string {
+			return $rendered = $this->renderContent($file, $width, $height, $mode, $imageAsset, $settings, $format);
+		}, $beforeRender);
+		return [
+			'content' => $rendered ?? $derivative['file']->getContent(),
+			'mimeType' => 'image/' . $format,
+			'etag' => $cacheKey,
+			'cached' => $derivative['cached'],
+		];
+	}
 
+	private function renderContent(File $file, int $width, int $height, string $mode, ?DesignAsset $imageAsset, PresentationSettings $settings, string $format): string {
+		$text = $settings->watermarkText;
+		$opacity = $settings->watermarkOpacity;
 		$preview = $this->preview->getPreview(
 			$file,
 			$width,
@@ -96,10 +104,7 @@ final class WatermarkPreviewService {
 		ob_start();
 		if ($format === 'webp') imagewebp($image, null, 84);
 		else imagepng($image, null, 7);
-		$content = (string)ob_get_clean();
-		$folder->newFile($filename, $content);
-
-		return ['content' => $content, 'mimeType' => 'image/' . $format, 'etag' => $cacheKey, 'cached' => false];
+		return (string)ob_get_clean();
 	}
 
 	/**
@@ -219,13 +224,5 @@ final class WatermarkPreviewService {
 			$cropHeight,
 		);
 		return $target;
-	}
-
-	private function cacheFolder(): \OCP\Files\SimpleFS\ISimpleFolder {
-		try {
-			return $this->appData->getFolder('watermarked-previews');
-		} catch (\OCP\Files\NotFoundException) {
-			return $this->appData->newFolder('watermarked-previews');
-		}
 	}
 }

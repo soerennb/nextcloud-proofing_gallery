@@ -60,6 +60,12 @@ the server, including existing galleries where a capability must fail closed.
 Native Nextcloud sharing, password, expiration, and upload restrictions remain
 authoritative; this app never weakens them.
 
+Public galleries limit anonymous visitors per link and IP address to 3,000
+gallery pages and 3,000 newly rendered previews an hour; cached previews are not
+counted. Guests of different links behind one venue address do not share this
+budget. Nextcloud's `ratelimit.protection.enabled` switches the limits off. See
+the operations guide for details.
+
 **Client star ratings and pick or reject** controls both private star ratings
 and photo decisions. It is enabled by default on new installations. Upgrades
 retain the previous instance choice, including the former implicit disabled

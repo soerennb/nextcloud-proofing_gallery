@@ -1170,6 +1170,7 @@ OC.L10N.register("proofing_gallery", {
   "Managers": "Verantwortliche",
   "Manual delivery": "Manuelle Auslieferung",
   "Manual PIN": "Manuelle PIN",
+  "Many people are viewing this gallery from your network right now. Wait a minute, then try again.": "Gerade sehen sich sehr viele Personen aus deinem Netzwerk diese Galerie an. Warte eine Minute und versuche es dann erneut.",
   "Mark a spot": "Stelle markieren",
   "Mark completed": "Als abgeschlossen markieren",
   "Mark gallery as complete": "Galerie als abgeschlossen markieren",

@@ -65,7 +65,7 @@ const pageState = usePublicGalleryPage({
 	url: (page, focusId) => publicEndpoint(pageQuery(page, focusId)),
 	apply: async (payload, focusId, current) => { applyGalleryPage(payload); await nextTick(); if (current() && focusId) openPhotoFromLocation(focusId) },
 })
-const { load: loadPage, loading, error } = pageState
+const { load: loadPage, loading, error, rateLimited } = pageState
 const items = computed(() => {
 	const base = pageState.snapshot.value?.items ?? []
 	return continuousScroll.value ? pageState.prependedItems.value.concat(base, pageState.appendedItems.value) : base
@@ -521,6 +521,9 @@ function closeLightbox() {
 
 						<div v-else-if="error" class="public-gallery__message" role="alert">
 							<h2>{{ t('proofing_gallery', 'The gallery could not be loaded') }}</h2>
+							<p v-if="rateLimited">
+								{{ t('proofing_gallery', 'Many people are viewing this gallery from your network right now. Wait a minute, then try again.') }}
+							</p>
 							<button type="button" @click="loadPage(currentPage)">
 								{{ t('proofing_gallery', 'Try again') }}
 							</button>

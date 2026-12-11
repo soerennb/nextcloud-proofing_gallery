@@ -91,6 +91,7 @@ final class Application extends App implements IBootstrap {
 		$context->registerServiceAlias(CollectionAnchorReferences::class, GalleryMapper::class);
 		$context->registerServiceAlias(PublicLinkAnchorReferences::class, PublicLinkRootRepository::class);
 		$context->registerServiceAlias(\OCA\ProofingGallery\Db\OwnerCullReader::class, \OCA\ProofingGallery\Db\MediaCullMapper::class);
+		$context->registerServiceAlias(\OCA\ProofingGallery\Db\DerivativeIndex::class, \OCA\ProofingGallery\Db\DerivativeIndexRepository::class);
 		$context->registerEventListener(\OCA\ProofingGallery\Event\MediaMetadataIndexedEvent::class, \OCA\ProofingGallery\Listener\MediaSortProjectionListener::class);
 		$context->registerEventListener(FileCacheUpdated::class, MediaIndexCacheListener::class);
 		$context->registerEventListener(NodeAddedToCache::class, MediaIndexCacheListener::class);
