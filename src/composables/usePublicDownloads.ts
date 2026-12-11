@@ -6,7 +6,7 @@ import { downloadQuery } from '../domain/publicDownloadOptions.ts'
 import type { PublicDownloadPreset } from '../domain/publicDownloadOptions.ts'
 import type { MediaItem } from '../publicTypes.ts'
 
-type GalleryDownloadStatus = { available: boolean, reason: 'empty' | 'too_many_files' | 'too_large' | 'index_incomplete' | null, fileCount: number, totalBytes: number, maxFiles: number, maxBytes: number }
+type GalleryDownloadStatus = { available: boolean, busy?: boolean, reason: 'empty' | 'too_many_files' | 'too_large' | 'index_incomplete' | null, fileCount: number, totalBytes: number, maxFiles: number, maxBytes: number }
 
 // Download URLs, the chosen size and watermark, and the whole-gallery download with its availability check.
 export function usePublicDownloads(options: { endpoint(path: string): string, selectedIds: Ref<number[]>, closePanel(): void }) {
@@ -24,6 +24,29 @@ export function usePublicDownloads(options: { endpoint(path: string): string, se
 		options.closePanel()
 	}
 
+	const archivesBusyMessage = () => t('proofing_gallery', 'Several downloads of this gallery are running right now. Try again in a minute.')
+
+	/**
+	 * ZIP downloads are limited per gallery; ask first, so the visitor never lands on an error page.
+	 *
+	 * @param url The ZIP download to start.
+	 */
+	async function downloadSelection(url: string) {
+		error.value = ''
+		try {
+			const response = await fetch(options.endpoint('download/slots'), { headers: { Accept: 'application/json' } })
+			const slots = response.ok ? await response.json() as { busy: boolean } : { busy: false }
+			if (slots.busy) {
+				options.closePanel()
+				error.value = archivesBusyMessage()
+				return
+			}
+		} catch {
+			// The download itself reports problems; a failed check must not block it.
+		}
+		await startDownload(url)
+	}
+
 	async function downloadEntireGallery() {
 		options.closePanel()
 		error.value = ''
@@ -32,6 +55,10 @@ export function usePublicDownloads(options: { endpoint(path: string): string, se
 			const response = await fetch(options.endpoint('download/gallery/status'), { headers: { Accept: 'application/json' } })
 			if (!response.ok) throw new Error()
 			const status = await response.json() as GalleryDownloadStatus
+			if (status.available && status.busy) {
+				error.value = archivesBusyMessage()
+				return
+			}
 			if (!status.available) {
 				error.value = status.reason === 'too_many_files'
 					? t('proofing_gallery', 'This gallery contains more than {limit} downloadable files.', { limit: status.maxFiles })
@@ -50,5 +77,5 @@ export function usePublicDownloads(options: { endpoint(path: string): string, se
 		}
 	}
 
-	return { busy, error, preset, watermark, downloadUrl, selectionUrl, startDownload, downloadEntireGallery }
+	return { busy, error, preset, watermark, downloadUrl, selectionUrl, startDownload, downloadSelection, downloadEntireGallery }
 }

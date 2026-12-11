@@ -6,6 +6,7 @@ namespace OCA\ProofingGallery\Controller;
 
 use OCA\ProofingGallery\Db\Gallery;
 use OCA\ProofingGallery\Http\ImageResponse;
+use OCA\ProofingGallery\Http\SlotZipResponse;
 use OCA\ProofingGallery\Db\PublicLink;
 use OCA\ProofingGallery\Dto\PublicGalleryQuery;
 use OCA\ProofingGallery\Http\RangedStreamResponse;
@@ -55,6 +56,7 @@ final class PublicGalleryController extends ResolvedPublicShareController {
 		private \OCA\ProofingGallery\Service\GalleryArtworkService $artwork,
 		private \OCA\ProofingGallery\Service\PublicShareMetadataService $metadata,
 		private \OCA\ProofingGallery\Service\PublicRateLimiter $rateLimits,
+		private \OCA\ProofingGallery\Service\GalleryDownloadSlots $archiveSlots,
 	) {
 		parent::__construct($request, $session, $contextResolver);
 	}
@@ -178,9 +180,11 @@ final class PublicGalleryController extends ResolvedPublicShareController {
 		if ($files === []) {
 			return new DataDisplayResponse('', Http::STATUS_UNPROCESSABLE_ENTITY);
 		}
-		$filename = preg_replace('/[^a-z0-9._-]+/i', '-', $this->resolvedGallery()->getTitle()) ?: 'gallery';
-		$archive = new ZipResponse($this->request, trim($filename, '-') . '-selection.zip');
 		if ($preset !== 'original' && !in_array($preset, $this->webJpegs->presets(), true)) return new DataDisplayResponse('', Http::STATUS_UNPROCESSABLE_ENTITY);
+		$release = $this->archiveSlots->acquire($this->resolvedGallery()->getId());
+		if ($release === null) return $this->archivesBusy();
+		$filename = preg_replace('/[^a-z0-9._-]+/i', '-', $this->resolvedGallery()->getTitle()) ?: 'gallery';
+		$archive = new SlotZipResponse($this->request, trim($filename, '-') . '-selection.zip', $release);
 		foreach ($files as $file) {
 			$name = $this->resolvedGallery()->getSourceType() === 'collection'
 				? $this->collections->downloadPath($this->resolvedGallery(), $file)
@@ -188,6 +192,7 @@ final class PublicGalleryController extends ResolvedPublicShareController {
 			try {
 				$download = $preset === 'original' ? $file : $this->webJpegs->derivative($file, $preset, $watermark, $this->publicContext()->settings->presentation, $this->resolvedGallery()->getOwnerUid());
 			} catch (\InvalidArgumentException|\RuntimeException) {
+				$release();
 				return new DataDisplayResponse('', Http::STATUS_UNPROCESSABLE_ENTITY);
 			}
 			if ($preset !== 'original') {
@@ -195,7 +200,10 @@ final class PublicGalleryController extends ResolvedPublicShareController {
 				$name = ($directory !== '.' ? $directory . '/' : '') . $this->webJpegs->filename(basename($name));
 			}
 			$stream = $preset === 'original' ? $file->fopen('rb') : $download->read();
-			if (!is_resource($stream)) return new DataDisplayResponse('', Http::STATUS_NOT_FOUND);
+			if (!is_resource($stream)) {
+				$release();
+				return new DataDisplayResponse('', Http::STATUS_NOT_FOUND);
+			}
 			$archive->addResource($stream, $name, (int)$download->getSize(), (int)$file->getMTime());
 		}
 		$this->shareAudit->record($this->resolvedPublicLink(), 'export');
@@ -210,7 +218,18 @@ final class PublicGalleryController extends ResolvedPublicShareController {
 		if (!$this->downloadAllowed('gallery')) return new JSONResponse([], Http::STATUS_FORBIDDEN);
 		$status = $this->galleryDownloads->inspect($this->publicContext());
 		unset($status['entries']);
+		$status['busy'] = $this->archiveSlots->busy($this->resolvedGallery()->getId());
 		return new JSONResponse($status);
+	}
+
+	/** Whether a ZIP download can start now; the client asks before it leaves for the download. */
+	#[PublicPage]
+	#[NoCSRFRequired]
+	#[AnonRateLimit(limit: 120, period: 3600)]
+	#[FrontpageRoute(verb: 'GET', url: '/public/{token}/download/slots')]
+	public function archiveSlots(): JSONResponse {
+		if (!$this->downloadAllowed('selection') && !$this->downloadAllowed('gallery')) return new JSONResponse([], Http::STATUS_FORBIDDEN);
+		return new JSONResponse(['busy' => $this->archiveSlots->busy($this->resolvedGallery()->getId())]);
 	}
 
 	#[PublicPage]
@@ -226,11 +245,16 @@ final class PublicGalleryController extends ResolvedPublicShareController {
 				: ($result['reason'] === 'index_incomplete' ? Http::STATUS_CONFLICT : Http::STATUS_UNPROCESSABLE_ENTITY);
 			return new DataDisplayResponse('', $status);
 		}
+		$release = $this->archiveSlots->acquire($this->resolvedGallery()->getId());
+		if ($release === null) return $this->archivesBusy();
 		$filename = preg_replace('/[^a-z0-9._-]+/i', '-', $this->resolvedGallery()->getTitle()) ?: 'gallery';
-		$archive = new ZipResponse($this->request, trim($filename, '-') . '.zip');
+		$archive = new SlotZipResponse($this->request, trim($filename, '-') . '.zip', $release);
 		foreach ($result['entries'] as $entry) {
 			$stream = $entry['file']->fopen('rb');
-			if (!is_resource($stream)) return new DataDisplayResponse('', Http::STATUS_NOT_FOUND);
+			if (!is_resource($stream)) {
+				$release();
+				return new DataDisplayResponse('', Http::STATUS_NOT_FOUND);
+			}
 			$archive->addResource($stream, $entry['path'], (int)$entry['file']->getSize(), (int)$entry['file']->getMTime());
 		}
 		$this->shareAudit->record($this->resolvedPublicLink(), 'export');
@@ -394,6 +418,18 @@ final class PublicGalleryController extends ResolvedPublicShareController {
 	private static function tooManyRequests(Response $response): Response {
 		$response->addHeader('Retry-After', '60');
 		return $response;
+	}
+
+	/**
+	 * Reached only when another download took the last slot after the client checked; the
+	 * browser shows this text instead of starting a download.
+	 */
+	private function archivesBusy(): DataDisplayResponse {
+		return new DataDisplayResponse(
+			'Several downloads of this gallery are running right now. Go back and try again in a minute.',
+			Http::STATUS_TOO_MANY_REQUESTS,
+			['Content-Type' => 'text/plain; charset=utf-8', 'Cache-Control' => 'no-store', 'Retry-After' => '60'],
+		);
 	}
 
 	/** Smallest bucket that covers the requested dimension; the largest bucket caps it. */

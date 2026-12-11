@@ -193,6 +193,21 @@ refused. The limits use Nextcloud's rate limiter (Redis when
 `memcache.distributed` is set, otherwise the database) and are switched off
 together with Nextcloud's own limits by `ratelimit.protection.enabled`.
 
+Downloads are streamed through PHP, so each one holds a PHP worker until the
+transfer ends. At most three ZIP downloads (selections and whole galleries) run
+at once per gallery; the slots are locks of Nextcloud's locking provider (Redis
+with `memcache.locking`, otherwise the database) and a crashed request frees its
+slot after `filelocking.ttl`. The gallery checks for a free slot before it
+starts a ZIP and otherwise asks the visitor to try again in a minute. Single
+originals are limited only per address (240 an hour). Size the PHP worker pool
+for these long transfers in addition to page traffic.
+
+The app does not hand files to the web server with `X-Accel-Redirect` or
+`X-Sendfile` in 1.0. Nextcloud storage may be external (S3, SMB) or
+server-side encrypted, where no plain file path exists, and every request must
+pass the share, password, expiry and download-policy checks in PHP; only local,
+unencrypted storage behind a matching web server configuration could use it.
+
 Preview and thumbnail responses are deliberately marked `private`: browsers
 cache them, shared caches and CDNs must not. Watermarked previews carry
 `private, max-age=86400, immutable`; previews without a watermark use

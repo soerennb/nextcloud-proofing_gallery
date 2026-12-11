@@ -24,6 +24,9 @@ Upgrade note: this version raises the app version to 0.14.1 so instances on
   3,000 newly rendered previews an hour; cached previews are free, and guests
   of different links behind one venue address do not share the limit. Refused
   previews are retried, and a refused page asks the visitor to wait a minute
+- run at most three ZIP downloads (selections and whole galleries) at once per
+  gallery, because each keeps a PHP worker busy; the gallery checks first and
+  asks visitors to try again in a minute instead of starting a fourth
 
 ## 0.14.0 — 2026-12-11
 

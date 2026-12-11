@@ -74,6 +74,10 @@ aus dem Cache zählen nicht. Gäste verschiedener Links hinter einer gemeinsamen
 Adresse, etwa im WLAN einer Veranstaltung, teilen sich dieses Kontingent nicht.
 Nextclouds `ratelimit.protection.enabled` schaltet die Grenzen ab.
 
+Je Galerie laufen höchstens drei ZIP-Downloads gleichzeitig, weil jeder
+Download einen PHP-Worker bis zum Ende belegt. Wer einen vierten startet, wird
+gebeten, es in einer Minute erneut zu versuchen.
+
 Öffentliche Prüfer können Gastidentitäten oder angemeldete Nextcloud-Konten
 verwenden. Konto-UIDs bestimmen die Urheberschaft, nicht zusätzliche Rechte.
 Frühere Gastbeiträge werden nicht anhand von Namen oder E-Mail-Adressen

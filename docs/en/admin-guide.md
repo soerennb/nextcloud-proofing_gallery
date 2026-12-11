@@ -66,6 +66,10 @@ counted. Guests of different links behind one venue address do not share this
 budget. Nextcloud's `ratelimit.protection.enabled` switches the limits off. See
 the operations guide for details.
 
+At most three ZIP downloads run at once per gallery, because each download
+keeps a PHP worker busy until it ends. Visitors who start a fourth are asked to
+try again in a minute.
+
 **Client star ratings and pick or reject** controls both private star ratings
 and photo decisions. It is enabled by default on new installations. Upgrades
 retain the previous instance choice, including the former implicit disabled
