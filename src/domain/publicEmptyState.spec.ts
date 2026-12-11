@@ -1,12 +1,21 @@
 import { describe, expect, it, vi } from 'vitest'
 import { publicEmptyState } from './publicEmptyState.ts'
-vi.mock('@nextcloud/l10n', () => ({ t: (_app: string, text: string, vars?: Record<string, string>) => text.replace('{date}', vars?.date ?? ''), getCanonicalLocale: () => 'en-US' }))
+vi.mock('@nextcloud/l10n', () => ({ t: (_app: string, text: string, vars?: Record<string, string>) => Object.entries(vars ?? {}).reduce((out, [key, value]) => out.replaceAll(`{${key}}`, value), text), getCanonicalLocale: () => 'en-US' }))
 
 describe('public empty state', () => {
 	it('tells event guests whether their personal links are scheduled or already sent', () => {
 		expect(publicEmptyState({ event: true, eventDelivery: { state: 'waiting', releaseAt: null } }).title).toBe('Your photos come with a personal link')
 		expect(publicEmptyState({ event: true, eventDelivery: { state: 'scheduled', releaseAt: 1797152400 } })).toMatchObject({ title: 'Your photos are on their way', text: expect.stringContaining('2026') })
 		expect(publicEmptyState({ event: true, eventDelivery: { state: 'released', releaseAt: null } }).title).toBe('Your personal link has been sent')
+	})
+
+	it('dates the email, names the studio and never promises an email that was not sent', () => {
+		const emailed = publicEmptyState({ event: true, studio: 'Studio Nord', eventDelivery: { state: 'released', releaseAt: null, sentAt: 1797152400, emailed: true } })
+		expect(emailed.title).toMatch(/^Personal links were emailed on .*2026/)
+		expect(emailed.text).toContain('Studio Nord')
+		const direct = publicEmptyState({ event: true, studio: 'Studio Nord', eventDelivery: { state: 'released', releaseAt: null, sentAt: 1797152400, emailed: false } })
+		expect(direct).toEqual({ title: 'Your photos come with a personal link', text: 'Studio Nord shares the personal links directly. Ask them for yours.' })
+		expect(publicEmptyState({ event: true, eventDelivery: { state: 'released', releaseAt: null, emailed: false } }).text).toContain('Your photographer')
 	})
 
 	it('promises live arrivals for photo booths', () => {

@@ -4,20 +4,24 @@ import { t } from '@nextcloud/l10n'
 import { closeOutline } from 'ionicons/icons'
 
 import { IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonModal, IonTitle, IonToolbar } from '@ionic/vue'
-import { computed, ref, useTemplateRef } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 
 const props = defineProps<{ open: boolean; joining: boolean; viewer?: { displayName: string; email: string | null } | null; purpose?: 'feedback' | 'upload' | 'selection' }>()
 const name = ref(props.viewer?.displayName ?? '')
 const email = ref(props.viewer?.email ?? '')
 defineEmits<{ dismiss: []; submit: [identity: { displayName: string; email: string }] }>()
-const title = computed(() => props.purpose === 'upload'
+// The modal is rebuilt for a new purpose only when it opens: rebuilding it while Ionic still animates
+// the old one out (the purpose resets on close) left a detached node and a stale selection bar.
+const modalKey = ref(props.purpose ?? 'feedback')
+watch(() => props.open, open => { if (open) modalKey.value = props.purpose ?? 'feedback' }, { flush: 'sync' })
+const title = computed(() => modalKey.value === 'upload'
 	? t('proofing_gallery', 'Who is sending photos?')
-	: props.purpose === 'selection'
+	: modalKey.value === 'selection'
 		? t('proofing_gallery', 'Who is sending this selection?')
 		: t('proofing_gallery', 'Who is giving feedback?'))
-const intro = computed(() => props.purpose === 'upload'
+const intro = computed(() => modalKey.value === 'upload'
 	? t('proofing_gallery', 'Your name tells the photographer who sent the photos.')
-	: props.purpose === 'selection'
+	: modalKey.value === 'selection'
 		? t('proofing_gallery', 'Your name tells the photographer whose selection this is.')
 		: t('proofing_gallery', 'Your name keeps comments and selections clear for everyone.'))
 const nameInput = useTemplateRef<HTMLInputElement>('nameInput')
@@ -27,7 +31,7 @@ function focusName() { nameInput.value?.focus() }
 
 <template>
 	<!-- Keyed by purpose: Ionic copies aria-label into its dialog element only when the modal is created. -->
-	<IonModal :key="purpose ?? 'feedback'"
+	<IonModal :key="modalKey"
 		:is-open="open"
 		class="proofing-public-overlay guest-dialog"
 		:aria-label="title"

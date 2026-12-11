@@ -5,28 +5,44 @@ import { formatDate } from './dateFormat.ts'
 
 type EventDelivery = PublicGalleryPage['gallery']['eventDelivery']
 
-// The empty gallery explains why it is empty: an event main link points guests to their personal
-// link (and says whether it is still on its way), a photo booth promises live arrivals.
-export function publicEmptyState(options: { event: boolean; eventDelivery?: EventDelivery; live?: boolean; folder?: boolean }): { title: string; text: string } {
-	if (options.event) {
-		const delivery = options.eventDelivery
-		if (delivery?.state === 'scheduled' && delivery.releaseAt) {
-			return {
-				title: t('proofing_gallery', 'Your photos are on their way'),
-				text: t('proofing_gallery', 'Personal links will be sent on {date}. Each guest receives their own link by email.', { date: formatDate(delivery.releaseAt, true) }),
-			}
-		}
-		if (delivery?.state === 'released') {
-			return {
-				title: t('proofing_gallery', 'Your personal link has been sent'),
-				text: t('proofing_gallery', 'Look for the email with your personal link. If it has not arrived, check your spam folder or ask your photographer to send it again.'),
-			}
-		}
+// An event main link points guests to their personal link and says whether, when and how it was sent.
+function eventEmptyState(delivery: EventDelivery | undefined, studioName: string | undefined): { title: string; text: string } {
+	const studio = studioName?.trim() ?? ''
+	if (delivery?.state === 'scheduled' && delivery.releaseAt) {
 		return {
-			title: t('proofing_gallery', 'Your photos come with a personal link'),
-			text: t('proofing_gallery', 'Open the personal link you received to see your photos.'),
+			title: t('proofing_gallery', 'Your photos are on their way'),
+			text: t('proofing_gallery', 'Personal links will be sent on {date}. Each guest receives their own link by email.', { date: formatDate(delivery.releaseAt, true) }),
 		}
 	}
+	if (delivery?.state === 'released' && delivery.emailed === false) {
+		return {
+			title: t('proofing_gallery', 'Your photos come with a personal link'),
+			text: studio
+				? t('proofing_gallery', '{studio} shares the personal links directly. Ask them for yours.', { studio })
+				: t('proofing_gallery', 'Your photographer shares the personal links directly. Ask them for yours.'),
+		}
+	}
+	if (delivery?.state === 'released') {
+		const date = delivery.sentAt ? formatDate(delivery.sentAt, true) : ''
+		return {
+			title: date
+				? t('proofing_gallery', 'Personal links were emailed on {date}', { date })
+				: t('proofing_gallery', 'Your personal link has been sent'),
+			text: studio
+				? t('proofing_gallery', 'Search your inbox and spam folder for the email from {studio}. If it has not arrived, reply to {studio} and they can send it again.', { studio })
+				: t('proofing_gallery', 'Look for the email with your personal link. If it has not arrived, check your spam folder or ask your photographer to send it again.'),
+		}
+	}
+	return {
+		title: t('proofing_gallery', 'Your photos come with a personal link'),
+		text: t('proofing_gallery', 'Open the personal link you received to see your photos.'),
+	}
+}
+
+// The empty gallery explains why it is empty: an event main link points guests to their personal
+// link, a photo booth promises live arrivals.
+export function publicEmptyState(options: { event: boolean; eventDelivery?: EventDelivery; live?: boolean; folder?: boolean; studio?: string }): { title: string; text: string } {
+	if (options.event) return eventEmptyState(options.eventDelivery, options.studio)
 	if (options.live) {
 		return { title: t('proofing_gallery', 'Waiting for the first photos'), text: t('proofing_gallery', 'New photographs will appear here automatically.') }
 	}

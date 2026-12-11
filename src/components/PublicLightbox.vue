@@ -179,6 +179,16 @@ const annotationNumbers = computed(() => annotationNumbersByComment(activeCommen
 const selectedAnnotationComment = computed(() => findSelectedAnnotationComment(activeComments.value, selectedCommentId.value))
 const { commentBody, annotationReplyBody, editingCommentId, editingCommentBody, addComment, addAnnotationReply, editComment, saveEditedComment } = usePublicLightboxComments({ item: activeItem, annotation: selectedAnnotationComment, mutate: props.mutate })
 const visibleComments = computed(() => commentsForAnnotationThread(activeComments.value, selectedCommentId.value))
+/** Feedback opens only when it holds something: comments, or the guest's own rating, pick or selections. */
+const canFeedback = computed(() => {
+	if (props.settings.mode !== 'collaboration') return false
+	const features = props.collaboration?.policy.features
+	const allowed = (key: 'comments' | 'ratings' | 'pick') => props.settings.review[key] && features?.[key] !== false
+	if (allowed('comments')) return true
+	if (!props.collaboration?.guest) return false
+	return allowed('ratings') || allowed('pick')
+		|| (props.collaboration.selections ?? []).some(selection => selection.mine && selection.fileIds.includes(activeItem.value.id))
+})
 const generalComments = computed(() => activeComments.value.filter(comment => comment.annotations.length === 0))
 const selectedAnnotationPoint = computed(() => {
 	const annotation = selectedAnnotationComment.value?.annotations[0]
@@ -408,7 +418,7 @@ function onKeydown(event: KeyboardEvent) {
 			:count="displayCount"
 			:is-image="activeItem.mimeType.startsWith('image/')"
 			:comment-count="activeComments.length"
-			:can-feedback="settings.mode === 'collaboration'"
+			:can-feedback="canFeedback"
 			:can-download="canDownloadIndividual"
 			:has-metadata="hasPublicMetadata"
 			:download-url="downloadUrl(activeItem)"
@@ -508,7 +518,7 @@ function onKeydown(event: KeyboardEvent) {
 			:item="activeItem"
 			:docked="panelDocked"
 			@close="metadataOpen = false" />
-		<IonModal :is-open="settings.mode === 'collaboration' && feedbackOpen"
+		<IonModal :is-open="canFeedback && feedbackOpen"
 			:data-presented="feedbackModal.presented.value"
 			:animated="false"
 			:show-backdrop="false"

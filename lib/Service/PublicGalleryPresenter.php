@@ -76,13 +76,17 @@ final class PublicGalleryPresenter {
 
 	/**
 	 * Where personal links stand, so the shared main link can say "on their way" or "sent" without naming recipients.
-	 * @return array{state: 'waiting'|'scheduled'|'released', releaseAt: ?int}
+	 * A released wave also says when it went out and whether guests were emailed, so the page never
+	 * promises an email that was not sent.
+	 * @return array{state: 'waiting'|'scheduled'|'released', releaseAt: ?int, sentAt?: int, emailed?: bool}
 	 */
 	private function eventDelivery(int $galleryId): array {
 		$scheduled = null;
 		foreach ($this->waves->gallery($galleryId) as $wave) {
 			$status = (string)$wave['status'];
-			if (in_array($status, ['releasing', 'released', 'partial_failed'], true)) return ['state' => 'released', 'releaseAt' => null];
+			if (in_array($status, ['releasing', 'released', 'partial_failed'], true)) {
+				return ['state' => 'released', 'releaseAt' => null, 'sentAt' => (int)($wave['release_at'] ?? $wave['updated_at']), 'emailed' => (bool)$wave['send_invitations']];
+			}
 			if ($status === 'scheduled' && $wave['release_at'] !== null) $scheduled = min($scheduled ?? PHP_INT_MAX, (int)$wave['release_at']);
 		}
 		return $scheduled === null ? ['state' => 'waiting', 'releaseAt' => null] : ['state' => 'scheduled', 'releaseAt' => $scheduled];
