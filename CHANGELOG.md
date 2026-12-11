@@ -1,13 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.14.0 — 2026-12-11
 
 Operations note: instances that serve public galleries need a distributed
 memory cache (`memcache.distributed`, Redis recommended); see
 `docs/OPERATIONS.md`.
 
-Upgrade note: this version raises the app version to 0.13.3 so instances that
-already run 0.13.2 apply the new guest-upload link migration.
+Upgrade note: instances on 0.13.2 apply the new guest-upload link migration
+when they update to this version.
 
 Live Push note: cameras now authenticate with `Authorization: Bearer <token>`.
 HTTP Basic never reached the app, because Nextcloud treats Basic credentials as
