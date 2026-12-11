@@ -29,6 +29,7 @@ final class UserPreferenceService {
 			'cullingFilmstripPlacement' => 'auto',
 			'cullingFilmstripSize' => 112,
 			'savedViews' => [],
+			'releaseHighlights' => ['enabled' => true, 'seenVersion' => null],
 		];
 		$raw = $this->config->getUserValue($userId, Application::APP_ID, self::KEY, '');
 		if ($raw === '') return $defaults;
@@ -49,6 +50,7 @@ final class UserPreferenceService {
 				'email' => array_replace($defaults['notifications']['email'], is_array($storedNotifications['email'] ?? null) ? $storedNotifications['email'] : []),
 			];
 			$merged['lifecycle'] = array_replace($defaults['lifecycle'], is_array($stored['lifecycle'] ?? null) ? $stored['lifecycle'] : []);
+			$merged['releaseHighlights'] = array_replace($defaults['releaseHighlights'], is_array($stored['releaseHighlights'] ?? null) ? $stored['releaseHighlights'] : []);
 			$merged['schemaVersion'] = 4;
 			return $merged;
 		} catch (\Throwable) {
@@ -61,11 +63,11 @@ final class UserPreferenceService {
 	 * @return array<string, mixed>
 	 */
 	public function save(string $userId, array $patch): array {
-		$allowed = ['defaultPurpose', 'parentFolder', 'designPresetId', 'publicLocale', 'notifications', 'lifecycle', 'cullingFilmstripPlacement', 'cullingFilmstripSize', 'savedViews'];
+		$allowed = ['defaultPurpose', 'parentFolder', 'designPresetId', 'publicLocale', 'notifications', 'lifecycle', 'cullingFilmstripPlacement', 'cullingFilmstripSize', 'savedViews', 'releaseHighlights'];
 		$unknown = array_diff(array_keys($patch), $allowed);
 		if ($unknown !== []) throw new \InvalidArgumentException('Unknown preference: ' . reset($unknown));
 		$defaults = $this->get($userId);
-		foreach (['notifications', 'lifecycle'] as $section) {
+		foreach (['notifications', 'lifecycle', 'releaseHighlights'] as $section) {
 			if (array_key_exists($section, $patch) && !is_array($patch[$section])) throw new \InvalidArgumentException($section . ' must be an object');
 			$unknownKeys = array_diff(array_keys($patch[$section] ?? []), array_keys($defaults[$section]));
 			if ($unknownKeys !== []) throw new \InvalidArgumentException('Unknown ' . $section . ' preference: ' . reset($unknownKeys));
@@ -91,6 +93,12 @@ final class UserPreferenceService {
 			}
 		}
 		if (is_array($patch['lifecycle'] ?? null)) $current['lifecycle'] = array_replace($defaults['lifecycle'], $patch['lifecycle']);
+		if (is_array($patch['releaseHighlights'] ?? null)) $current['releaseHighlights'] = array_replace($defaults['releaseHighlights'], $patch['releaseHighlights']);
+		$seenVersion = $current['releaseHighlights']['seenVersion'];
+		if (!is_bool($current['releaseHighlights']['enabled'])
+			|| ($seenVersion !== null && (!is_string($seenVersion) || preg_match('/^\d{1,4}\.\d{1,4}$/', $seenVersion) !== 1))) {
+			throw new \InvalidArgumentException('Invalid release highlight preference');
+		}
 		if (!is_array($current['savedViews']) || !array_is_list($current['savedViews']) || count($current['savedViews']) > 20) {
 			throw new \InvalidArgumentException('savedViews must contain no more than 20 presets');
 		}

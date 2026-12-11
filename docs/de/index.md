@@ -5,6 +5,7 @@ gestaltete Kundengalerien. Die Originale bleiben reguläre Nextcloud-Dateien;
 Präsentation, Abstimmung, Auswahl, Upload und Auslieferung werden ergänzt.
 
 - Das [Benutzerhandbuch](benutzerhandbuch.md) erklärt den täglichen Ablauf.
+- [Neuigkeiten](neuigkeiten.md) fasst zusammen, was sich zuletzt geändert hat.
 - Das [Administrationshandbuch](administrationshandbuch.md) beschreibt Installation und Betrieb.
 - Der [Entwicklungsleitfaden](/en/development/) ist derzeit auf Englisch verfügbar.
 

@@ -6,12 +6,14 @@ import { documentation } from 'virtual:proofing-documentation'
 
 type DocumentationLanguage = 'de' | 'en'
 
+const props = withDefaults(defineProps<{ document?: 'user' | 'news' }>(), { document: 'user' })
+
 const storedLanguage = localStorage.getItem('proofing-gallery-documentation-language')
 const defaultLanguage: DocumentationLanguage = storedLanguage === 'de' || storedLanguage === 'en'
 	? storedLanguage
 	: getLanguage().toLowerCase().startsWith('de') ? 'de' : 'en'
 const language = ref<DocumentationLanguage>(defaultLanguage)
-const content = computed(() => documentation[language.value].user)
+const content = computed(() => documentation[language.value][props.document])
 const query = ref('')
 const article = ref<HTMLElement | null>(null)
 
@@ -64,10 +66,14 @@ function selectLanguage(value: DocumentationLanguage) {
 <template>
 	<section class="proofing-help" aria-labelledby="proofing-help-title">
 		<header class="proofing-help__header">
-			<div>
+			<div class="proofing-help__heading">
 				<h1 id="proofing-help-title">
-					{{ t('proofing_gallery', 'Proofing Gallery help') }}
+					{{ document === 'news' ? t('proofing_gallery', 'What’s new in Proofing Gallery') : t('proofing_gallery', 'Proofing Gallery help') }}
 				</h1>
+				<nav class="proofing-help__documents" :aria-label="t('proofing_gallery', 'Help pages')">
+					<a href="#help" :aria-current="document === 'user' ? 'page' : undefined">{{ t('proofing_gallery', 'User guide') }}</a>
+					<a href="#whats-new" :aria-current="document === 'news' ? 'page' : undefined">{{ t('proofing_gallery', 'What’s new') }}</a>
+				</nav>
 			</div>
 			<div class="proofing-help__languages" :aria-label="t('proofing_gallery', 'Documentation language')">
 				<button type="button" :aria-pressed="language === 'en'" @click="selectLanguage('en')">
@@ -132,6 +138,18 @@ function selectLanguage(value: DocumentationLanguage) {
 	font: var(--studio-type-page);
 	letter-spacing: -.02em;
 }
+
+.proofing-help__heading { display: grid; gap: 14px; }
+
+.proofing-help__documents { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+
+.proofing-help__documents a { padding-block: 4px; border-bottom: 2px solid transparent; color: var(--studio-muted); font-weight: 600; text-decoration: none; }
+
+.proofing-help__documents a:hover { color: var(--studio-ink); }
+
+.proofing-help__documents a[aria-current="page"] { border-bottom-color: var(--studio-accent); color: var(--studio-ink); }
+
+.proofing-help__documents a:focus-visible { border-radius: 2px; outline: 2px solid var(--studio-accent); outline-offset: 3px; }
 
 .proofing-help__languages {
 	display: flex;

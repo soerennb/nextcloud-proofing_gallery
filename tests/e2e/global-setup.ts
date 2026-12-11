@@ -72,6 +72,14 @@ export default async function globalSetup(config: FullConfig) {
 		} }),
 	})
 	if (!preferences.ok) throw new Error(`E2E preferences could not be reset (${preferences.status})`)
+	// Release highlights would open a dialog over every Studio test after an update; release-highlights.spec.ts covers them.
+	// Older app versions without the preference answer 422, which is fine.
+	const highlights = await e2eFetch(`${baseURL}/ocs/v2.php/apps/proofing_gallery/api/v1/user/preferences?format=json`, {
+		method: 'PUT',
+		headers: { ...headers, 'Content-Type': 'application/json' },
+		body: JSON.stringify({ preferences: { releaseHighlights: { enabled: false, seenVersion: null } } }),
+	})
+	await highlights.body?.cancel()
 	const adminSettings = await e2eFetch(`${baseURL}/ocs/v2.php/apps/proofing_gallery/api/v1/admin/settings?format=json`, { headers })
 	if (!adminSettings.ok) throw new Error(`E2E Proofing Gallery health endpoint failed (${adminSettings.status})`)
 	const settingsDocument = await adminSettings.json() as {

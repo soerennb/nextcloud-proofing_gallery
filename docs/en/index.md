@@ -5,6 +5,7 @@ branded client galleries. Originals remain regular Nextcloud files while the
 app adds presentation, proofing, selection, upload, and delivery workflows.
 
 - Start with the [user guide](user-guide.md) to create and deliver galleries.
+- See [what's new](whats-new.md) in the latest release.
 - Use the [administrator guide](admin-guide.md) to install and operate the app.
 - Read the [development guide](development.md) to work on the source code.
 

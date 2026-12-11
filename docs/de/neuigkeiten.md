@@ -1,0 +1,52 @@
+# Neuigkeiten
+
+Was Fotografen und Kunden zuerst bemerken, Version für Version. Die
+vollständige technische Liste mit Upgrade- und Betriebshinweisen steht im
+[Changelog](https://github.com/soerennb/nextcloud-proofing_gallery/blob/main/CHANGELOG.md)
+(englisch).
+
+Nach einem Update zeigt das Studio die Highlights der neuen Version einmal an.
+Das lässt sich direkt im Dialog oder unter **Studio-Einstellungen →
+Aktualisierungen** abschalten.
+
+## 0.14
+
+### Im Studio
+
+- **Ein ruhigerer Galerie-Arbeitsbereich.** Jede Galerie hat höchstens sechs
+  Reiter: Übersicht, Fotos, Design, Teilen, Prüfung (wenn nötig) und
+  Einstellungen. Die Sichtung öffnet sich aus Fotos, alte Lesezeichen führen
+  weiterhin an die richtige Stelle.
+- **Design mit Live-Vorschau.** Der Design-Reiter zeigt die echte
+  Kundengalerie neben den Einstellungen, auch in einem Telefonrahmen in
+  Originalgröße. Reihenfolge, Gruppierung und ausgeblendete Fotos liegen jetzt
+  unter Fotos, das Wasserzeichen unter Teilen.
+- **Kundenfeedback beim Sichten.** Herzen, Auswahl und Kommentare markieren
+  den Filmstreifen und das fokussierte Foto. Der Kundenfilter grenzt die ganze
+  Galerie auf das ein, worauf Kunden reagiert haben.
+- **Freigabelinks auf einen Blick.** Jeder Link zeigt Passwort, Ablauf,
+  Downloads und Uploads; Kopieren, QR-Code, E-Mail und Widerrufen liegen in
+  einem Menü.
+- **Passt sich Ihrer Nextcloud an.** Das Studio übernimmt Instanzfarbe,
+  dunkles Design und hohen Kontrast. Bestätigungen erscheinen als
+  Nextcloud-Dialoge, die die Folge benennen; Archivieren wirkt sofort und
+  bietet Rückgängig an.
+
+### In der Kundengalerie
+
+- **Ein Auftakt wie ein Bildband.** Kunden sehen zuerst ein bildschirmfüllendes
+  Titelbild mit dem Galerienamen auf dem Foto, quadratische Kacheln und auf
+  dem Telefon größere Kacheln.
+- **Eine klare Geste.** Galerien, die eine Auswahl sammeln, bieten Auswählen
+  an, alle anderen das Herz. Dateinamen und Farbmarkierungen erscheinen nicht
+  mehr.
+- **Kunden wissen immer, wo sie stehen.** Die Galerie zeigt die Frist, ob die
+  Auswahl gesendet wurde, Änderungen gewünscht oder sie freigegeben ist, und
+  bietet nach Abschluss einen großen Download an.
+- **Die Auswahl bleibt erhalten.** Eine noch nicht gesendete Auswahl übersteht
+  das Neuladen, und Abbrechen bietet Rückgängig an, statt sie zu verwerfen.
+- **Event-Gäste sehen nur ihre eigenen Herzen**, und Ordner ohne sichtbare
+  Fotos bleiben verborgen.
+
+Den vollständigen Ablauf beschreibt das
+[Benutzerhandbuch](https://soerennb.github.io/nextcloud-proofing_gallery/de/benutzerhandbuch/).
