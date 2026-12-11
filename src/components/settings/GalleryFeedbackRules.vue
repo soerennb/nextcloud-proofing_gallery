@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { t } from '@nextcloud/l10n'
+import { t } from '../../l10n.ts'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 import type { GallerySettings } from '../../domain/gallerySettings.ts'

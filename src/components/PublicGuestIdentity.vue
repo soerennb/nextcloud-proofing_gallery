@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { showError, showSuccess } from '@nextcloud/dialogs'
-import { t } from '@nextcloud/l10n'
+import { t } from '../l10n.ts'
 import { generateUrl } from '@nextcloud/router'
 import { defineAsyncComponent } from 'vue'
 

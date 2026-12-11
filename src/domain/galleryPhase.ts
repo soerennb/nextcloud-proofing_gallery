@@ -1,4 +1,4 @@
-import { n, t } from '@nextcloud/l10n'
+import { n, t } from '../l10n.ts'
 
 import type { Gallery, GalleryAttention } from '../types.ts'
 import { formatDate, formatRelative } from './dateFormat.ts'

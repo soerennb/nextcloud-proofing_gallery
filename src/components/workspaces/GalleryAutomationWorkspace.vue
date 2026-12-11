@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { formatDate, formatDateTime } from '../../domain/dateFormat.ts'
-import { t } from '@nextcloud/l10n'
+import { t } from '../../l10n.ts'
 
 import type { GallerySettings } from '../../domain/gallerySettings.ts'
 import type { Gallery } from '../../types.ts'

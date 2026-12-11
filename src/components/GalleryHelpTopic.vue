@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /* eslint-disable vue/no-v-html -- The excerpt comes from the same trusted documentation build as HelpView. */
-import { getLanguage, t } from '@nextcloud/l10n'
+import { getLanguage } from '@nextcloud/l10n'
+import { t } from '../l10n.ts'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcDialog from '@nextcloud/vue/components/NcDialog'
 import HelpCircleOutlineIcon from 'vue-material-design-icons/HelpCircleOutline.vue'

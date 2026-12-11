@@ -1,4 +1,4 @@
-import { t } from '@nextcloud/l10n'
+import { t } from '../l10n.ts'
 
 import { formatDate, isOverdue } from './dateFormat.ts'
 import type { PublicReviewState } from '../publicTypes.ts'

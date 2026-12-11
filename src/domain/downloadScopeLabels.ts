@@ -1,4 +1,4 @@
-import { t } from '@nextcloud/l10n'
+import { t } from '../l10n.ts'
 import type { GallerySettings } from './gallerySettings.ts'
 
 export function downloadScopeLabels(): Record<GallerySettings['delivery']['downloadScope'], string> {

@@ -1,4 +1,4 @@
-import { t } from '@nextcloud/l10n'
+import { t } from '../l10n.ts'
 import { computed, watch } from 'vue'
 import type { Ref } from 'vue'
 import type { CollaborationState } from '../publicTypes.ts'

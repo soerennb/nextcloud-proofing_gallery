@@ -1,4 +1,4 @@
-import { n, t } from '@nextcloud/l10n'
+import { n, t } from '../l10n.ts'
 import type { Gallery } from '../types.ts'
 
 export function galleryMediaCountLabel(summary: Gallery['mediaSummary']): string {

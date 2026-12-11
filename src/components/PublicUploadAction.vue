@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { t } from '@nextcloud/l10n'
+import { t } from '../l10n.ts'
 import { computed, onBeforeUnmount, ref } from 'vue'
 
 import { missingChunkIndexes } from '../domain/collaboration.ts'

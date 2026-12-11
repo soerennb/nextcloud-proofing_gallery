@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { t } from '@nextcloud/l10n'
+import { t } from '../l10n.ts'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import type { Gallery } from '../types.ts'
 import { galleryHasCoverPreview, ownerCoverPreviewUrl } from '../services/galleryCoverPreview.ts'

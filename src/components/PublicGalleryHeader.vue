@@ -9,7 +9,7 @@ import {
 	IonTitle,
 	IonToolbar,
 } from '@ionic/vue'
-import { n, t } from '@nextcloud/l10n'
+import { n, t } from '../l10n.ts'
 import {
 	chatbubblesOutline,
 	chevronBackOutline,

@@ -1,7 +1,7 @@
 import type { ISidebarContext } from '@nextcloud/files'
 import { registerFileAction, registerSidebarTab } from '@nextcloud/files'
 import { showError } from '@nextcloud/dialogs'
-import { t } from '@nextcloud/l10n'
+import { t } from './l10n.ts'
 import { galleryMediaCountLabel } from './domain/galleryMediaCounts.ts'
 import type { FolderGalleryResolution } from './services/filesIntegrationApi'
 import { createFolderGallery, openOrCreateFolderGallery, resolveFolderGallery } from './services/filesIntegrationApi'

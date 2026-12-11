@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import GalleryHelpTopic from './GalleryHelpTopic.vue'
 import { showError, showSuccess } from '@nextcloud/dialogs'
-import { n, t } from '@nextcloud/l10n'
+import { n, t } from '../l10n.ts'
 import { missingPublicShare, publicShareError, shareRecoveryMessage } from '../domain/publicShareRecovery.ts'
 import type { ShareRecoveryChoices } from '../domain/publicShareRecovery.ts'
 import PublicShareRecoveryForm from './PublicShareRecoveryForm.vue'

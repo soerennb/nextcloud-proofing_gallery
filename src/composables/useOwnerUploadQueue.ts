@@ -1,6 +1,6 @@
 import { onBeforeUnmount, ref } from 'vue'
 import { showError, showInfo, showSuccess } from '@nextcloud/dialogs'
-import { t } from '@nextcloud/l10n'
+import { t } from '../l10n.ts'
 import type { OwnerUploadTarget } from '../services/uploadConflictResolver.ts'
 import type { OwnerUploadSession, UploadResolution } from '../services/ownerUploadApi.ts'
 import { ownerUploadConcurrency, prepareOwnerUploadSessions, uploadGalleryMedia } from '../services/ownerUploadApi.ts'

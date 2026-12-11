@@ -2,7 +2,7 @@
 import GalleryDeleteDialog from './GalleryDeleteDialog.vue'
 import GalleryHelpTopic from './GalleryHelpTopic.vue'
 import { showError, showSuccess } from '@nextcloud/dialogs'
-import { t } from '@nextcloud/l10n'
+import { t } from '../l10n.ts'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import { onMounted, ref } from 'vue'

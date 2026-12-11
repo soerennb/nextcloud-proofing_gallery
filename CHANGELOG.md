@@ -11,6 +11,8 @@ Upgrade note: this version raises the app version to 0.14.1 so instances on
   offered only for an owned folder no other gallery or collection uses and only
   with the trash enabled. Deletion also removes the gallery's cached previews,
   and deleting a file in Nextcloud removes its cached previews
+- show gallery titles, names and paths with `&` or `<` as typed instead of
+  `&amp;` and `&lt;` in the Studio and the public gallery
 - count public gallery visits per link and hour in the access audit instead of
   writing one row per visit; an entry shows how many visits it stands for, and
   an audit write error no longer stops the gallery from loading

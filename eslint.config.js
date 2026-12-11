@@ -35,6 +35,16 @@ export default [
 				allowlist: ['/^[^\\p{L}]+$/u', '/^[A-Z]$/u', 'Ø', 'TXT', 'px'],
 			}],
 			'vue/v-on-event-hyphenation': ['error', 'always'],
+			// src/l10n.ts translates without HTML-escaping placeholders, which Vue escapes itself.
+			'no-restricted-imports': ['error', { paths: [{
+				name: '@nextcloud/l10n',
+				importNames: ['t', 'n', 'translate', 'translatePlural'],
+				message: 'Import t and n from src/l10n.ts, so placeholders such as gallery titles are not shown HTML-escaped.',
+			}] }],
 		},
+	},
+	{
+		files: ['src/l10n.ts', 'src/**/*.spec.ts'],
+		rules: { 'no-restricted-imports': 'off' },
 	},
 ]

@@ -1,7 +1,7 @@
 import { confirmAction } from '../services/confirmAction.ts'
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { showError, showSuccess } from '@nextcloud/dialogs'
-import { t } from '@nextcloud/l10n'
+import { t } from '../l10n.ts'
 import { fetchMediaVersions, replaceGalleryMedia, restoreMediaVersion } from '../services/galleryApi.ts'
 import type { MediaItem, MediaVersion } from '../types.ts'
 

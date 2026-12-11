@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { t } from '@nextcloud/l10n'
+import { t } from '../l10n.ts'
 import type { Gallery } from '../types.ts'
 import { fetchGallery, ownerPreviewUrl, updateGallery } from '../services/galleryApi.ts'
 import GalleryArtworkPicker from './GalleryArtworkPicker.vue'

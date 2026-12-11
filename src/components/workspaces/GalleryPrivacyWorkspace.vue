@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { t } from '@nextcloud/l10n'
+import { t } from '../../l10n.ts'
 
 import type { Gallery } from '../../types.ts'
 import GalleryPrivacyPanel from '../GalleryPrivacyPanel.vue'

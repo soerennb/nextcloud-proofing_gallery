@@ -1,4 +1,4 @@
-import { t } from '@nextcloud/l10n'
+import { t } from '../l10n.ts'
 
 import type { MediaCull, UserPreferences } from '../types.ts'
 

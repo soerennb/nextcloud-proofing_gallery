@@ -1,6 +1,6 @@
 import { confirmAction } from '../services/confirmAction.ts'
 import { showError, showSuccess } from '@nextcloud/dialogs'
-import { t } from '@nextcloud/l10n'
+import { t } from '../l10n.ts'
 import { ref } from 'vue'
 import type {Ref} from 'vue'
 

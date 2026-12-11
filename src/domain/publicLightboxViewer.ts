@@ -1,4 +1,4 @@
-import { t } from '@nextcloud/l10n'
+import { t } from '../l10n.ts'
 import { contractOutline, downloadOutline, expandOutline, gridOutline, helpCircleOutline, pauseOutline, playOutline } from 'ionicons/icons'
 import type { PhotoSwipeOptions } from 'photoswipe'
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { IonNote, IonTitle, IonToolbar } from '@ionic/vue'
-import { n, t } from '@nextcloud/l10n'
+import { n, t } from '../l10n.ts'
 import { computed } from 'vue'
 
 import type { GallerySettings } from '../domain/gallerySettings.ts'

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { getLanguage, t } from '@nextcloud/l10n'
+import { getLanguage } from '@nextcloud/l10n'
+import { t } from '../l10n.ts'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import { ref } from 'vue'
 import { documentation } from 'virtual:proofing-documentation'

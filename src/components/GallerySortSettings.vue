@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { t } from '@nextcloud/l10n'
+import { t } from '../l10n.ts'
 import { showError } from '@nextcloud/dialogs'
 import OwnerSortControl from './OwnerSortControl.vue'
 import NcButton from '@nextcloud/vue/components/NcButton'

@@ -1,6 +1,6 @@
 import { openConflictPicker, showInfo } from '@nextcloud/dialogs'
 import { File as NextcloudFile } from '@nextcloud/files'
-import { t } from '@nextcloud/l10n'
+import { t } from '../l10n.ts'
 
 import type { Gallery } from '../types.ts'
 import { fetchOwnerUploadConflicts } from './ownerUploadApi.ts'

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import MapMarkerOutlineIcon from 'vue-material-design-icons/MapMarkerOutline.vue'
-import { n, t } from '@nextcloud/l10n'
+import { n, t } from '../l10n.ts'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import { computed, onMounted, ref } from 'vue'

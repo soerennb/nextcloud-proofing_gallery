@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { n, t } from '@nextcloud/l10n'
+import { n, t } from '../l10n.ts'
 import { generateUrl } from '@nextcloud/router'
 import { galleryMediaCountLabel } from '../domain/galleryMediaCounts.ts'
 import { galleryKind } from '../domain/galleryKind.ts'

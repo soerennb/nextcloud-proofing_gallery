@@ -1,6 +1,6 @@
 import { onBeforeUnmount, ref, watch } from 'vue'
 import type { Ref } from 'vue'
-import { t } from '@nextcloud/l10n'
+import { t } from '../l10n.ts'
 import type { GallerySettings } from '../domain/gallerySettings.ts'
 import type { GuestIdentity, MediaItem } from '../publicTypes.ts'
 import { publicFeedbackError } from '../domain/feedbackPermissions.ts'

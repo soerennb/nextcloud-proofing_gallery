@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { n, t } from '@nextcloud/l10n'
+import { n, t } from '../l10n.ts'
 
 import type { PublicGalleryFilter } from '../composables/usePublicGalleryFilter.ts'
 

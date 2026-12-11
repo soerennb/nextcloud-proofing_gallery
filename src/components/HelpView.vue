@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /* eslint-disable vue/no-v-html -- trusted Markdown is compiled with raw HTML disabled at build time */
-import { getLanguage, n, t } from '@nextcloud/l10n'
+import { getLanguage } from '@nextcloud/l10n'
+import { n, t } from '../l10n.ts'
 import { computed, ref } from 'vue'
 import { documentation } from 'virtual:proofing-documentation'
 

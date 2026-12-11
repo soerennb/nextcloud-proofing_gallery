@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { t } from '@nextcloud/l10n'
+import { t } from '../../l10n.ts'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import ArchiveOutlineIcon from 'vue-material-design-icons/ArchiveOutline.vue'
 import { computed } from 'vue'

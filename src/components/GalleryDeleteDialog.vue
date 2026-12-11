@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { showError, showSuccess } from '@nextcloud/dialogs'
-import { n, t } from '@nextcloud/l10n'
+import { n, t } from '../l10n.ts'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcDialog from '@nextcloud/vue/components/NcDialog'
@@ -82,7 +82,7 @@ onMounted(load)
 <template>
 	<NcDialog
 		:open="true"
-		:name="preview ? t('proofing_gallery', 'Delete “{title}” permanently', { title: { value: preview.title, escape: false } }) : t('proofing_gallery', 'Delete gallery permanently')"
+		:name="preview ? t('proofing_gallery', 'Delete “{title}” permanently', { title: preview.title }) : t('proofing_gallery', 'Delete gallery permanently')"
 		size="normal"
 		is-form
 		:no-close="busy"
@@ -127,7 +127,7 @@ onMounted(load)
 						<legend>{{ t('proofing_gallery', 'Photos and videos') }}</legend>
 						<NcCheckboxRadioSwitch v-model="deleteSource" :disabled="!preview.source.available">
 							<template v-if="preview.source.available">
-								{{ t('proofing_gallery', 'Also move the folder {path} ({size}) to the Nextcloud trash', { path: { value: preview.source.path ?? '', escape: false }, size: formatFileSize(preview.source.bytes) }) }}
+								{{ t('proofing_gallery', 'Also move the folder {path} ({size}) to the Nextcloud trash', { path: preview.source.path ?? '', size: formatFileSize(preview.source.bytes) }) }}
 							</template>
 							<template v-else>
 								{{ t('proofing_gallery', 'Also move the source folder to the Nextcloud trash') }}
