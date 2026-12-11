@@ -1,6 +1,6 @@
 # Fotobox-Anbindung
 
-Proofing Gallery stellt eine authentifizierte Schnittstelle für Galerie-Erstellung und JPEG-Uploads bereit. Die vorhandene Fotobox-Software wird dabei nicht verändert. Dieses Dokument beschreibt ihre künftigen Kommunikationswege. Das [OpenAPI-Dokument](../api/kiosk-v1.yaml) und die [englische Referenz mit curl-Beispielen](../en/kiosk-integration.md) enthalten den vollständigen Vertrag.
+Proofing Gallery stellt eine authentifizierte Schnittstelle für Galerie-Erstellung und JPEG-Uploads bereit. Die Fotobox-Software ruft diese Schnittstelle auf. Dieses Dokument beschreibt die Kommunikationswege; innerhalb von Version 1 bleiben sie stabil (siehe [API-Stabilität](api-stabilitaet.md)). Das [OpenAPI-Dokument](../api/kiosk-v1.yaml) und die [englische Referenz mit curl-Beispielen](../en/kiosk-integration.md) enthalten den vollständigen Vertrag.
 
 ## Galerie einfach vorbereiten
 

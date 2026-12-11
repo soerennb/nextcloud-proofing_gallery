@@ -10,7 +10,7 @@ release.
 
 | Interface | What is covered | Reference |
 | --- | --- | --- |
-| Fotobox kiosk API v1 | `/ocs/v2.php/apps/proofing_gallery/api/v1/kiosk/…`: paths, methods, authentication, request fields, response fields below `ocs.data`, status codes, `schemaVersion`, and the replay rules for `eventId` and `photoId` | [Fotobox integration](kiosk-integration.md), [OpenAPI](../api/kiosk-v1.yaml) |
+| Photo booth kiosk API v1 | `/ocs/v2.php/apps/proofing_gallery/api/v1/kiosk/…`: paths, methods, authentication, request fields, response fields below `ocs.data`, status codes, `schemaVersion`, and the replay rules for `eventId` and `photoId` | [Photo booth integration](kiosk-integration.md), [OpenAPI](../api/kiosk-v1.yaml) |
 | Agent API v1 | `/ocs/v2.php/apps/proofing_gallery/api/v1/agent/…`: paths, methods, response fields below `ocs.data`, status codes, the idempotency request ID, and the expected-revision check for state changes | [Administrator guide](admin-guide.md#agent-and-automation-api) |
 | Live Push upload | `PUT /apps/proofing_gallery/live-push/upload?filename=…` with `Authorization: Bearer <token>`, the raw request body, and the status codes 201, 401, 422, 423 with `Retry-After`, and 429 from Nextcloud's rate limit | [Administrator guide](admin-guide.md#live-push) |
 | Client links | Public gallery links (`/s/<token>`), their `?photo=<fileId>` and `?kioskPhoto=<photoId>` forms, and custom-domain gallery URLs keep opening the same gallery or photo while the link is valid; printed QR codes depend on this | [User guide](user-guide.md) |
