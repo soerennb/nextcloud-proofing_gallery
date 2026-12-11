@@ -4,6 +4,12 @@ Dieses Handbuch beschreibt Proofing Gallery für Eigentümer und
 Galerie-Manager. Welche Funktionen verfügbar sind, kann die
 Nextcloud-Administration einschränken.
 
+Nach einem Update zeigt das Studio die auffälligsten Änderungen einmal an. Das
+lässt sich im Dialog oder unter **Studio-Einstellungen → Aktualisierungen**
+abschalten; die Seite
+[Neuigkeiten](https://soerennb.github.io/nextcloud-proofing_gallery/de/neuigkeiten/),
+auch unter **Hilfe → Neuigkeiten**, listet jede Version auf.
+
 ## Glossar
 
 Jede Galerie hat genau einen **Zweck**. Er erscheint als Chip mit Symbol in der

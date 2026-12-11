@@ -14,6 +14,9 @@ HTTP Basic never reached the app, because Nextcloud treats Basic credentials as
 an account login and answered 401. Create or rotate each camera credential and
 enter the token shown once in the camera or gateway.
 
+- show the highlights of a new release once after an update, with a switch in
+  the dialog and under Studio settings, Updates; a What's new page in English
+  and German lists the changes in plain words and is part of the in-app help
 - keep a client's unsent selection after a reload, and offer Undo when they
   cancel a selection instead of discarding it silently
 - give clients one gesture per gallery: galleries that collect a selection

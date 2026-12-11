@@ -3,6 +3,11 @@
 This guide describes Proofing Gallery for gallery owners and managers.
 The controls available to you can be restricted by your Nextcloud administrator.
 
+After an update, the Studio shows the most noticeable changes once. Turn this
+off in the dialog or under **Studio settings → Updates**; the
+[What's new](https://soerennb.github.io/nextcloud-proofing_gallery/en/whats-new/)
+page, also under **Help → What's new**, lists every release.
+
 ## Glossary
 
 Each gallery has one **purpose**, shown as a labelled chip in the gallery list,
