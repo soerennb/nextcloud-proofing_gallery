@@ -59,7 +59,7 @@ export async function searchPrincipals(search: string): Promise<PrincipalOption[
 }
 
 export interface InboxUpload { upload_id: string; file_id: number | null; filename: string; mime_type: string; size: number; status: 'pending' | 'awaiting_review' | 'accepted' | 'rejected'; created_at: number; display_name: string | null; publicLink?: { id: number; name: string } | null }
-export interface GalleryActivity { id: number; type: string; actor: string; payload: Record<string, unknown>; createdAt: number }
+export interface GalleryActivity { id: number; type: string; actor: string; payload: Record<string, unknown>; createdAt: number; fileName?: string | null }
 export interface CursorPage<T> { items: T[]; total: number; nextCursor: string | null }
 
 export async function fetchInbox(galleryId: number): Promise<InboxUpload[]> {

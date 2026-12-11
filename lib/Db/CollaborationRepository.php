@@ -92,6 +92,40 @@ final class CollaborationRepository {
 		];
 	}
 
+	/**
+	 * Visible comments for the Studio, newest first, with author names and pin markers.
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	public function ownerCommentPage(int $galleryId, ?int $beforeId, int $limit, ?int $fileId = null): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')->from('proofing_comments')
+			->where($qb->expr()->eq('gallery_id', $qb->createNamedParameter($galleryId, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->isNull('deleted_at'))
+			->orderBy('id', 'DESC')->setMaxResults(max(1, min(101, $limit)));
+		if ($beforeId !== null) $qb->andWhere($qb->expr()->lt('id', $qb->createNamedParameter($beforeId, IQueryBuilder::PARAM_INT)));
+		if ($fileId !== null) $qb->andWhere($qb->expr()->eq('file_id', $qb->createNamedParameter($fileId, IQueryBuilder::PARAM_INT)));
+		$comments = QueryResult::rows($qb->executeQuery());
+		$annotations = $this->annotations(array_map(static fn (array $row): int => (int)$row['id'], $comments));
+		$guestNames = $this->guestNames($this->guestIds($comments));
+		$userNames = $this->userNames($this->actorUids($comments));
+		foreach ($comments as &$comment) {
+			$comment['author'] = $this->authorName($comment, $guestNames, $userNames);
+			$comment['annotated'] = ($annotations[(int)$comment['id']] ?? []) !== [];
+		}
+		unset($comment);
+		return $comments;
+	}
+
+	public function ownerCommentCount(int $galleryId, ?int $fileId = null): int {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select($qb->func()->count())->from('proofing_comments')
+			->where($qb->expr()->eq('gallery_id', $qb->createNamedParameter($galleryId, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->isNull('deleted_at'));
+		if ($fileId !== null) $qb->andWhere($qb->expr()->eq('file_id', $qb->createNamedParameter($fileId, IQueryBuilder::PARAM_INT)));
+		return (int)QueryResult::value($qb->executeQuery());
+	}
+
 	/** @return list<array<string, mixed>> */
 	public function selections(int $galleryId, ?int $guestId): array {
 		$selections = $this->rows('proofing_selections', $galleryId, $guestId, null, 'updated_at');

@@ -24,6 +24,9 @@ Aktualisierungen** abschalten.
 - **Kundenfeedback beim Sichten.** Herzen, Auswahl und Kommentare markieren
   den Filmstreifen und das fokussierte Foto. Der Kundenfilter grenzt die ganze
   Galerie auf das ein, worauf Kunden reagiert haben.
+- **Lesen, was Kunden schreiben.** Die Prüfung listet Kundenkommentare je
+  Foto, die Lupe beim Sichten öffnet die Kommentare des fokussierten Fotos, und
+  die Aktivität nennt das Foto und was passiert ist.
 - **Freigabelinks auf einen Blick.** Jeder Link zeigt Passwort, Ablauf,
   Downloads und Uploads; Kopieren, QR-Code, E-Mail und Widerrufen liegen in
   einem Menü.

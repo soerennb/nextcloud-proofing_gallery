@@ -8,6 +8,7 @@ import GalleryActivity from '../GalleryActivity.vue'
 import ReviewWorkflowPanel from '../ReviewWorkflowPanel.vue'
 import SelectionManager from '../SelectionManager.vue'
 import GalleryCompletionCard from '../GalleryCompletionCard.vue'
+import ClientComments from '../ClientComments.vue'
 
 const props = defineProps<{ gallery: Gallery; focusedLinkId?: number | null; focusedArea?: GalleryReviewArea }>()
 const emit = defineEmits<{ 'open-link-settings': [linkId?: number] }>()
@@ -27,7 +28,7 @@ onMounted(() => {
 </script>
 
 <template>
-	<!-- One surface in a fixed order: decisions, selections, guest uploads. Sections are divided by hairlines, not nested cards. -->
+	<!-- One surface in a fixed order: decisions, selections, comments, guest uploads. Sections are divided by hairlines, not nested cards. -->
 	<section ref="workspace" class="settings-section review-workspace">
 		<ReviewWorkflowPanel v-if="gallery.permissions.role === 'owner'"
 			:gallery-id="gallery.id"
@@ -44,6 +45,7 @@ onMounted(() => {
 			:ratings-available="gallery.availableCapabilities.guestRatings?.allowed === true"
 			@clear-link="selectionLinkId = null"
 			@open-link-settings="emit('open-link-settings', $event)" />
+		<ClientComments v-if="gallery.permissions.role === 'owner' && settings.mode === 'collaboration'" :gallery-id="gallery.id" />
 		<GalleryActivity v-if="uploadsRelevant"
 			:key="`inbox-${inboxLinkId ?? 0}`"
 			:gallery-id="gallery.id"
@@ -63,6 +65,7 @@ onMounted(() => {
 .review-workspace > :deep(.review-panel) { margin-block: 0; }
 
 .review-workspace > :deep(.selection-manager),
+.review-workspace > .client-comments,
 .review-workspace > :deep(.activity-panel) {
 	margin: 28px 0 0;
 	padding: 28px 0 0;

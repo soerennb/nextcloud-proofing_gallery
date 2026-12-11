@@ -664,6 +664,7 @@ onBeforeUnmount(() => {
 					:preview-url="ownerPreviewUrl(gallery.id, activeItem.id, 1600, 1200, 'fit')"
 					:colors="CULLING_COLORS"
 					:client="clientFeedback[activeItem.id]"
+					:gallery-id="gallery.id"
 					@navigate="moveActive"
 					@mutate="mutate"
 					@toggle-chrome="chromeVisible = !chromeVisible" />

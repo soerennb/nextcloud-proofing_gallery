@@ -223,3 +223,40 @@ test('the gallery inbox opens the task and skips the cover request for a known e
 		await request.delete(`${routeApi}/${id}?format=json`, { headers: routeHeaders })
 	}
 })
+
+test('the Studio shows what clients wrote in Review and in the culling loupe', async ({ page, request, baseURL }) => {
+	const { galleryId, token } = JSON.parse(await readFile('test-results-e2e-state.json', 'utf8')) as { galleryId: number; token: string }
+	const endpoint = `${baseURL}/index.php/apps/proofing_gallery/public/${token}`
+	const body = `Please brighten the left side ${Date.now()}`
+	const session = await request.post(`${endpoint}/session`, { data: { displayName: 'Comment client' } }).then(response => response.json())
+	const files = await request.get(`${endpoint}/gallery`).then(response => response.json())
+	const fileId = files.items.find((file: { name: string }) => file.name === 'proof.png').id as number
+	const created = await request.post(`${endpoint}/collaboration/media/${fileId}/comments`, { headers: { 'X-Proofing-Nonce': session.nonce as string }, data: { body } })
+	expect(created.status()).toBe(201)
+	const commentId = (await created.json()).id as number
+	try {
+		const headers = { Authorization: `Basic ${Buffer.from('admin:admin').toString('base64')}`, 'OCS-APIRequest': 'true' }
+		const page1 = await request.get(`${baseURL}/ocs/v2.php/apps/proofing_gallery/api/v1/galleries/${galleryId}/comments?format=json&fileId=${fileId}`, { headers }).then(response => response.json())
+		expect(page1.items[0]).toMatchObject({ id: commentId, fileId, fileName: 'proof.png', body, author: 'Comment client', reply: false })
+
+		await page.setViewportSize({ width: 1440, height: 900 })
+		await login(page)
+		await page.goto(`/apps/proofing_gallery/#gallery/${galleryId}/review`)
+		const comments = page.locator('.client-comments')
+		await expect(comments.getByRole('heading', { name: 'Client comments' })).toBeVisible()
+		await expect(comments.getByText(body, { exact: true })).toBeVisible()
+		await expect(comments.getByRole('heading', { name: 'proof.png', level: 3 })).toBeVisible()
+
+		await page.setViewportSize({ width: 390, height: 844 })
+		await page.goto(`/apps/proofing_gallery/#gallery/${galleryId}/cull`)
+		await page.locator('.filmstrip-item__focus').filter({ has: page.locator('img[alt="proof.png"]') }).click()
+		await expectReachable(page.getByRole('button', { name: 'Next photo' }))
+		expect(await page.getByRole('button', { name: 'Next photo' }).locator('svg').evaluate(icon => getComputedStyle(icon).visibility)).toBe('visible')
+		const toggle = page.locator('.culling-client__comments')
+		await toggle.click()
+		await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+		await expect(page.locator('.culling-comments').getByText(body, { exact: true })).toBeVisible()
+	} finally {
+		await request.delete(`${endpoint}/collaboration/comments/${commentId}`, { headers: { 'X-Proofing-Nonce': session.nonce as string } })
+	}
+})

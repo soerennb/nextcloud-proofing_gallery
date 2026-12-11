@@ -201,9 +201,27 @@ kbd { padding: 2px 6px; border: 1px solid var(--color-border-maxcontrast); borde
 
 .culling-client .material-design-icon { color: #f4a7c0; }
 
+.culling-client .culling-client__comments { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; margin: 0; padding: 0 8px; border: 1px solid rgb(255 255 255 / 18%); border-radius: 999px; background: transparent; color: #e3e5ea; font: inherit; cursor: pointer; }
+
+.culling-client .culling-client__comments:hover, .culling-client .culling-client__comments[aria-expanded="true"] { border-color: rgb(255 255 255 / 40%); background: rgb(255 255 255 / 8%); }
+
+.culling-client__comments:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+.culling-comments { max-height: 30vh; overflow-y: auto; color: #e3e5ea; font-size: 13px; }
+
+.culling-comments p { margin: 0; color: #a9aeb9; }
+
+.culling-comments ol { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+
+.culling-comments li { display: grid; gap: 2px; }
+
+.culling-comments__meta { color: #a9aeb9; font-size: 12px; }
+
+.culling-comments__body { line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }
+
 .culling-navigation { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 7px; }
 
-.culling-navigation span { color: #a9aeb9; font-variant-numeric: tabular-nums; text-align: center; }
+.culling-navigation__count { color: #a9aeb9; font-variant-numeric: tabular-nums; text-align: center; }
 
 .culling-navigation button { --btn-accent: var(--studio-accent); display: grid; min-height: 38px; place-items: center; border: 1px solid #3c404a; border-radius: 6px; background: #0e1014; color: #fff; cursor: pointer; transition: border-color 120ms ease, background 120ms ease, color 120ms ease; }
 
@@ -475,7 +493,7 @@ kbd { padding: 2px 6px; border: 1px solid var(--color-border-maxcontrast); borde
 	.culling-loupe__controls > div:first-child { display: none; }
 	.culling-navigation { position: absolute; z-index: 2; inset: 50% 8px auto; grid-template-columns: 44px 1fr 44px; pointer-events: none; transform: translateY(-50%); }
 	.culling-navigation button { border-color: rgb(255 255 255 / 26%); background: rgb(9 10 12 / 68%); pointer-events: auto; backdrop-filter: blur(12px); }
-	.culling-navigation span { visibility: hidden; }
+	.culling-navigation__count { visibility: hidden; }
 	.rating-buttons button, .decision-buttons button { min-height: 40px; }
 	.color-buttons { display: none; }
 	.culling-selection { display: none; }

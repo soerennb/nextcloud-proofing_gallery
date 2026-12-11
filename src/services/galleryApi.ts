@@ -405,6 +405,23 @@ export async function fetchOwnerSelections(id: number, cursor: string | null = n
 	return data
 }
 
+export interface OwnerComment {
+	id: number
+	fileId: number
+	fileName: string | null
+	threadId: number
+	reply: boolean
+	body: string
+	author: string
+	createdAt: number
+	annotated: boolean
+}
+
+export async function fetchOwnerComments(id: number, cursor: string | null = null, fileId?: number): Promise<{ items: OwnerComment[]; total: number; nextCursor: string | null }> {
+	const { data } = await axios.get<{ items: OwnerComment[]; total: number; nextCursor: string | null }>(`${galleriesUrl}/${id}/comments`, { params: { limit: 50, cursor, fileId } })
+	return data
+}
+
 export async function updateOwnerSelection(galleryId: number, selection: OwnerSelection): Promise<void> {
 	await axios.put(`${galleriesUrl}/${galleryId}/selections/${selection.id}`, { name: selection.name, status: selection.status })
 }

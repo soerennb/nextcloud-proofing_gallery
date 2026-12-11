@@ -11,6 +11,7 @@ import PlusIcon from 'vue-material-design-icons/Plus.vue'
 import StarIcon from 'vue-material-design-icons/Star.vue'
 import HeartIcon from 'vue-material-design-icons/Heart.vue'
 import CommentIcon from 'vue-material-design-icons/CommentText.vue'
+import CheckCircleIcon from 'vue-material-design-icons/CheckCircle.vue'
 import type { IndexedMediaItem, MediaCull } from '../types.ts'
 import ProgressiveImage from './ProgressiveImage.vue'
 
@@ -64,16 +65,12 @@ function focusLabel(item: IndexedMediaItem): string {
 	return clientNote(item.id) ? `${decided}, ${clientNote(item.id)}` : decided
 }
 
-function clientChose(fileId: number): boolean {
-	const counts = props.client?.[fileId]
-	return !!counts && (counts.likes > 0 || counts.selections > 0)
-}
-
 function clientNote(fileId: number): string {
 	const counts = props.client?.[fileId]
 	if (!counts) return ''
 	return [
-		clientChose(fileId) ? t('proofing_gallery', 'chosen by the client') : '',
+		counts.likes > 0 ? n('proofing_gallery', '%n client like', '%n client likes', counts.likes) : '',
+		counts.selections > 0 ? n('proofing_gallery', 'in %n client selection', 'in %n client selections', counts.selections) : '',
 		counts.comments > 0 ? n('proofing_gallery', '%n client comment', '%n client comments', counts.comments) : '',
 	].filter(Boolean).join(', ')
 }
@@ -131,7 +128,9 @@ onMounted(() => virtualizer.value.measure())
 					<span v-if="stateFor(items[virtualItem.index].id)?.rating" class="filmstrip-rating"><StarIcon :size="10" /> {{ stateFor(items[virtualItem.index].id)?.rating }}</span>
 					<i :class="`color-${stateFor(items[virtualItem.index].id)?.color ?? 'none'}`" />
 					<span v-if="clientNote(items[virtualItem.index].id)" class="filmstrip-client" aria-hidden="true">
-						<HeartIcon v-if="clientChose(items[virtualItem.index].id)" :size="11" />
+						<!-- Same symbols as the loupe and Photos: heart for likes, check for selections. -->
+						<HeartIcon v-if="(client?.[items[virtualItem.index].id]?.likes ?? 0) > 0" :size="11" />
+						<CheckCircleIcon v-if="(client?.[items[virtualItem.index].id]?.selections ?? 0) > 0" :size="11" />
 						<CommentIcon v-if="(client?.[items[virtualItem.index].id]?.comments ?? 0) > 0" :size="11" />
 					</span>
 					<b v-if="stateFor(items[virtualItem.index].id)?.pick === 'pick' || stateFor(items[virtualItem.index].id)?.pick === 'reject'"

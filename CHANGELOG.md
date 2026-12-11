@@ -17,6 +17,13 @@ enter the token shown once in the camera or gateway.
 - show the highlights of a new release once after an update, with a switch in
   the dialog and under Studio settings, Updates; a What's new page in English
   and German lists the changes in plain words and is part of the in-app help
+- read what clients wrote without leaving the Studio: Review lists client
+  comments by photo, the comment count in the culling loupe opens the photo's
+  comments, and the activity feed names the photo and says what happened
+  ("Liked a photo", "Set a colour label") instead of "Like changed"
+- mark client selections with a check mark in the culling filmstrip; the heart
+  now means likes only, as in the loupe and on Photos
+- show the previous and next arrows in the culling loupe on phones again
 - keep a client's unsent selection after a reload, and offer Undo when they
   cancel a selection instead of discarding it silently
 - give clients one gesture per gallery: galleries that collect a selection

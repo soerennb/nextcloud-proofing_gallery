@@ -156,6 +156,31 @@ final class CollaborationService {
 		return ['items' => $items, 'total' => $this->repository->selectionCount($gallery->getId(), $linkId), 'nextCursor' => $hasMore && $last !== null ? $cursors->encode($scope, (int)$last['id']) : null];
 	}
 
+	/**
+	 * Client comments for the Studio's Review tab, newest first. Bodies are guest content and stay plain text.
+	 *
+	 * @return array{items: list<array<string, mixed>>, total: int, nextCursor: ?string}
+	 */
+	public function ownerCommentPage(Gallery $gallery, int $limit, ?string $cursor, ScopedCursorCodec $cursors, ?int $fileId = null): array {
+		$limit = max(1, min(100, $limit));
+		$scope = 'owner-comments:' . $gallery->getId() . ($fileId === null ? '' : ':file:' . $fileId);
+		$rows = $this->repository->ownerCommentPage($gallery->getId(), $cursors->decode($cursor, $scope), $limit + 1, $fileId);
+		$hasMore = count($rows) > $limit;
+		if ($hasMore) array_pop($rows);
+		$items = array_map(static fn (array $row): array => [
+			'id' => (int)$row['id'],
+			'fileId' => (int)$row['file_id'],
+			'threadId' => $row['parent_id'] === null ? (int)$row['id'] : (int)$row['parent_id'],
+			'reply' => $row['parent_id'] !== null,
+			'body' => (string)$row['body'],
+			'author' => (string)$row['author'],
+			'createdAt' => (int)$row['created_at'],
+			'annotated' => (bool)$row['annotated'],
+		], $rows);
+		$last = $rows === [] ? null : $rows[array_key_last($rows)];
+		return ['items' => $items, 'total' => $this->repository->ownerCommentCount($gallery->getId(), $fileId), 'nextCursor' => $hasMore && $last !== null ? $cursors->encode($scope, (int)$last['id']) : null];
+	}
+
 	public function toggleLike(Gallery $gallery, CollaborationActor $actor, int $fileId): bool {
 		return $this->atomic(function () use ($gallery, $actor, $fileId): bool {
 			$this->capabilities->assertFeature('likes');

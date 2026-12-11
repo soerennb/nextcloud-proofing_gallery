@@ -173,6 +173,21 @@ final class MediaIndexMapper extends QBMapper {
 		return array_map('intval', QueryResult::column($qb->executeQuery()));
 	}
 
+	/**
+	 * @param list<int> $fileIds
+	 * @return array<int, string> file names by file id, for indexed files only
+	 */
+	public function names(int $galleryId, array $fileIds): array {
+		if ($fileIds === []) return [];
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('file_id', 'name')->from($this->tableName)
+			->where($qb->expr()->eq('gallery_id', $qb->createNamedParameter($galleryId, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->in('file_id', $qb->createNamedParameter($fileIds, IQueryBuilder::PARAM_INT_ARRAY)));
+		$names = [];
+		foreach (QueryResult::rows($qb->executeQuery()) as $row) $names[(int)$row['file_id']] = (string)$row['name'];
+		return $names;
+	}
+
 	public function lastSeenAt(int $galleryId): ?int {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select($qb->func()->max('seen_at'))->from($this->tableName)

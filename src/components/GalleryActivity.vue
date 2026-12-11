@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { confirmAction } from '../services/confirmAction.ts'
 import { showError, showSuccess } from '@nextcloud/dialogs'
-import { t } from '@nextcloud/l10n'
+import { n, t } from '@nextcloud/l10n'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
@@ -113,7 +113,16 @@ function formatBytes(size: number): string {
 	return `${(size / 1024 / 1024).toFixed(1)} MB`
 }
 
-function eventLabel(type: string): string {
+/**
+ * Says what happened in the client's terms; the photo and actor are shown beside it.
+ *
+ * @param event The activity entry.
+ */
+function eventLabel(event: GalleryActivity): string {
+	const { type, payload } = event
+	if (type === 'like.changed') return payload.liked === false ? t('proofing_gallery', 'Removed a like') : t('proofing_gallery', 'Liked a photo')
+	if (type === 'color.changed') return payload.value ? t('proofing_gallery', 'Set a colour label') : t('proofing_gallery', 'Cleared a colour label')
+	if (type === 'selection.created' && typeof payload.count === 'number') return n('proofing_gallery', 'Sent a selection of %n photo', 'Sent a selection of %n photos', payload.count)
 	const labels: Record<string, string> = {
 		'upload.received': t('proofing_gallery', 'Guest upload received'),
 		'upload.accepted': t('proofing_gallery', 'Guest upload accepted'),
@@ -122,14 +131,16 @@ function eventLabel(type: string): string {
 		'comment.created': t('proofing_gallery', 'Comment added'),
 		'comment.updated': t('proofing_gallery', 'Comment edited'),
 		'comment.deleted': t('proofing_gallery', 'Comment deleted'),
-		'like.changed': t('proofing_gallery', 'Like changed'),
-		'color.changed': t('proofing_gallery', 'Color state changed'),
+		'rating.changed': t('proofing_gallery', 'Rated a photo'),
+		'review.submitted': t('proofing_gallery', 'Review submitted'),
+		'selection.updated': t('proofing_gallery', 'Selection changed'),
+		'selection.deleted': t('proofing_gallery', 'Selection deleted'),
 		'review.approved': t('proofing_gallery', 'Review approved'),
 		'review.changes_requested': t('proofing_gallery', 'Changes requested'),
 		'review.reopened': t('proofing_gallery', 'Review reopened'),
 		'selection.created': t('proofing_gallery', 'Selection saved'),
 	}
-	return labels[type] ?? t('proofing_gallery', 'Gallery activity')
+	return labels[type] ?? t('proofing_gallery', 'Gallery updated')
 }
 
 onMounted(load)
@@ -228,9 +239,9 @@ onMounted(load)
 			<ol v-if="mode !== 'inbox' && events.length" class="event-list">
 				<li v-for="event in events" :key="event.id">
 					<div>
-						<strong>{{ eventLabel(event.type) }}</strong>
+						<strong>{{ eventLabel(event) }}</strong>
 						<span>{{ event.actor || t('proofing_gallery', 'System') }} · {{ formatDateTime(event.createdAt) }}</span>
-						<small v-if="event.payload.filename">{{ event.payload.filename }}</small>
+						<small v-if="event.payload.filename || event.fileName">{{ event.payload.filename || event.fileName }}</small>
 						<small v-else-if="typeof event.payload.round === 'number'">{{ t('proofing_gallery', 'Round {round}', { round: event.payload.round }) }}</small>
 					</div>
 				</li>
