@@ -17,6 +17,12 @@ Die Vorgaben für neue Galerien enthalten Dateiname, Aufnahmedatum, letztes Änd
 - SQLite, MariaDB/MySQL oder PostgreSQL
 - Nextcloud-Cron sowie ein Mailtransport für Einladungen oder E-Mail-Hinweise
 
+Ein Server mit 4 vCPU, 8 GB RAM, PHP-FPM und Redis bedient etwa 300 Gäste, die
+gleichzeitig eine Galerie ansehen, mit Antwortzeiten unter einer Sekunde, sobald
+die Vorschauen der Galerie erzeugt sind. Nutze PHP-FPM statt Apache prefork mit
+mod_php. Messwerte und Dimensionierungsregeln stehen im Betriebshandbuch
+(`docs/OPERATIONS.md`).
+
 Nextcloud 35 benötigt mindestens PHP 8.3. Für Nextcloud 31/32 gibt es keine neuen App-Versionen. Aktualisiere Nextcloud schrittweise auf mindestens 33, bevor du die App aktualisierst.
 
 Prüfe `proofing_gallery.tar.gz` gegen `SHA256SUMS` und die GitHub-Artefakt-

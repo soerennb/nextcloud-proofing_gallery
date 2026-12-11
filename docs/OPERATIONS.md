@@ -12,6 +12,62 @@
 - a distributed memory cache (`memcache.distributed`, Redis recommended) on any
   instance that serves public galleries; see
   [Caching and web server logs](#caching-and-web-server-logs)
+- PHP-FPM for instances that serve events; see
+  [Capacity and sizing](#capacity-and-sizing)
+
+## Capacity and sizing
+
+Target for 1.0: one server with 4 vCPU, 8 GB RAM, PHP-FPM, Redis, and MariaDB
+serves 300 guests browsing one gallery at the same time with a 95th-percentile
+response time below one second, once the gallery's previews exist.
+
+Measured on 2026-12-11 with `tests/load/` (nginx, PHP-FPM with 24 static
+workers, MariaDB 11.4, Redis 7.4, Nextcloud 35, all pinned to the same 4 CPUs of
+a desktop host; 300 synthetic 24-megapixel JPEGs). These are guide values for
+that hardware, not a guarantee for yours:
+
+| Run | Requests/s | Errors | p95 |
+| --- | --- | --- | --- |
+| 300 guests, previews cached | 112 | 0 | entry page 590 ms, gallery data 380 ms, grid 240 ms, lightbox 230 ms |
+| 300 guests, gallery just shared, nothing cached | 82 | 0 | 14–18 s while previews render (CPU saturated for about 3.5 minutes) |
+| fixed rate 50/s, cached | 50 | 0 | below 750 ms on every endpoint, images below 50 ms |
+| fixed rate 70/s, cached | 70 | 0 | entry page 1.1 s, all others below 130 ms |
+| fixed rate 85/s, cached | 85 | 0 | entry page 1.3 s, gallery data 530 ms, images below 410 ms |
+| rising rate, cached | about 98 at most | 0 | saturated; requests queue for several seconds |
+
+The guest profile opens the gallery, scrolls grid pages with eight thumbnails
+each, and steps through the lightbox with 4–16 seconds of think time; the fixed
+rates use a heavier mix (60 % grid, 20 % lightbox, 15 % gallery data, 5 % entry
+page). The median stayed near 100 ms in every run, including the cold one.
+
+Sizing:
+
+- **PHP-FPM, not Apache prefork with mod_php.** Previews of large photos and
+  downloads hold a worker for their whole duration; FPM lets nginx or Apache
+  event keep thousands of idle connections without a PHP process each. Use
+  `pm = static` (or `dynamic` with a high `pm.min_spare_servers`) and about
+  six workers per vCPU: 24 on 4 vCPU. Fewer workers queue requests behind
+  preview renders; many more exhaust memory.
+- **Memory:** the workers peaked at 3.9 GB while rendering 24-megapixel
+  previews and stayed below 1.9 GB once cached. Plan 8 GB for 4 vCPU with the
+  database on the same host; raise `memory_limit` to at least 512 MB.
+- **The first minutes after sharing are the expensive part.** Each photo needs
+  one full render for its previews (about two seconds of CPU at 24 megapixels).
+  Publish a large gallery some time before you send the link, and scroll
+  through it once, so guests find the previews ready.
+- **Preview storage:** about 40 % of the originals' size for grid and lightbox
+  previews.
+- **More guests:** add vCPUs and workers in proportion, or put several PHP
+  servers behind one load balancer with shared Redis, database, and storage.
+  Every gallery request is independent; no sticky sessions are needed beyond
+  Nextcloud's own session handling.
+
+The stack in `tests/load/` reproduces these numbers: start it with
+`docker compose -f tests/load/compose.yaml up -d`, add photos with
+`tests/load/generate-photos.php`, publish a gallery, and run
+`TOKEN=<share token> tests/load/capacity.sh guests` or `... steps`. Disable
+`ratelimit.protection.enabled` on that stack only: all simulated guests come
+from one address.
 
 ## Install and upgrade
 
