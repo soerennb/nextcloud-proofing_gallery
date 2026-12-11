@@ -14,6 +14,19 @@ HTTP Basic never reached the app, because Nextcloud treats Basic credentials as
 an account login and answered 401. Create or rotate each camera credential and
 enter the token shown once in the camera or gateway.
 
+- cull faster from the keyboard: 6–9 toggle colour labels, U clears the
+  decision, ? lists every shortcut, buttons name their key, and Escape closes
+  the topmost panel; Shortcuts, XMP sync and Client signal no longer stack
+- split culling Tools into Filter, View and Sync, count active filters on the
+  Tools button with a Clear beside it, and label progress as "6 of 8 reviewed",
+  also on phones
+- count submitted client selections in Review: a Submitted filter lists them
+  first, and Open, Completed and All add up
+- let clients leave selection mode with Done and keep their photos; Clear
+  selection empties it with Undo, and Skip to selection reaches the bar from
+  the keyboard
+- show one chevron on every Studio select and give the navigation badge
+  readable text in the dark theme
 - show the highlights of a new release once after an update, with a switch in
   the dialog and under Studio settings, Updates; a What's new page in English
   and German lists the changes in plain words and is part of the in-app help

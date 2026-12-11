@@ -678,3 +678,9 @@
 
 /* Keep the last row reachable above the floating selection or upload pill. */
 .public-gallery-app:has(.public-floating-bar) .public-gallery { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+
+.public-skip-link { position: absolute; z-index: 1000; inset: 8px auto auto 8px; padding: 10px 16px; border-radius: 999px; background: var(--ion-background-color, #fff); color: var(--ion-text-color, #111); font-weight: 650; text-decoration: none; box-shadow: 0 6px 24px rgb(0 0 0 / 20%); transform: translateY(-200%); }
+
+.public-skip-link:focus-visible { outline: 2px solid var(--gallery-accent, currentcolor); outline-offset: 2px; transform: none; }
+
+#public-selection-bar:focus-visible { outline: 2px solid var(--gallery-accent, currentcolor); outline-offset: -2px; }

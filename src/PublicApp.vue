@@ -124,7 +124,7 @@ const reviewMedia = computed(() => {
 const { guest, collaboration, nonce, requestAsGuest, clearIdentity, joining, collaborationError, guestDialogOpen, initializeCollaboration, loadCollaboration, joinCollaboration, mutateCollaboration, cancelPendingMutation } = usePublicCollaboration({
 	token: props.gallery.token, enabled: !isStaticPreview, settings, mediaItems: reviewMedia, endpoint: publicEndpoint, reloadPage: () => loadPage(currentPage.value),
 })
-const { sentMoment, selectedIds, selectionMode, discardedIds, undoFinishSelection, forgetDiscardedSelection, compareOpen, compareItems, selectionName, selectionMessage, savingSelection, saveSelection, prepareSave, toggleSelection, startSelectionMode, finishSelectionMode, openSelectionCompare, toggleCompare } = usePublicSelection({
+const { sentMoment, selectedIds, selectionMode, discardedIds, undoDiscardSelection, discardSelection, forgetDiscardedSelection, compareOpen, compareItems, selectionName, selectionMessage, savingSelection, saveSelection, prepareSave, toggleSelection, startSelectionMode, finishSelectionMode, openSelectionCompare, toggleCompare } = usePublicSelection({
 	token: props.gallery.token, preview: isStaticPreview, settings, mediaItems, mutate: mutateCollaboration, closePanel: () => { activePanel.value = null },
 })
 const { filter: galleryFilter, counts: filterCounts, apply: applyFilter } = usePublicGalleryFilter({ collaboration }), shownGridItems = computed(() => applyFilter(gridItems.value))
@@ -195,6 +195,9 @@ const gridLikes = computed(() => {
 	return Object.fromEntries(Object.entries(likes).filter(([, like]) => like.mine).map(([id]) => [id, { count: 1, mine: true }]))
 })
 const galleryStatus = computed(() => publicGalleryStatus({ delivered: !!(pageState.snapshot.value?.gallery ?? props.gallery.initialPage?.gallery)?.delivered, canDownload: downloadScope.value !== 'none', review: review.value, sentAt: lastSentSelection.value?.sentAt ?? null }))
+function focusSelectionBar() {
+	document.getElementById('public-selection-bar')?.focus()
+}
 const { selectionBar, lightboxSelection, guestUploadBar, guestDialogPurpose, identifyForUpload } = usePublicBottomBars({
 	preview: isStaticPreview, token: props.gallery.token, settings, downloadScope, selectionMode, selectedIds, savingSelection, review, status: galleryStatus, guest, nonce, guestDialogOpen, request: requestAsGuest,
 	hidden: computed(() => activeIndex.value !== null || compareOpen.value || eventAlbumRoot.value),
@@ -379,6 +382,11 @@ function closeLightbox() {
 		]"
 		:style="pageStyle">
 		<IonPage>
+			<!-- The selection bar comes last in the DOM; keyboard users reach it without tabbing through every photo. -->
+			<a v-if="activeIndex === null && !compareOpen && !eventAlbumRoot && (selectionBar.selecting || selectionBar.canSave)"
+				class="public-skip-link"
+				href="#public-selection-bar"
+				@click.prevent="focusSelectionBar">{{ t('proofing_gallery', 'Skip to selection') }}</a>
 			<PublicGalleryHeader v-if="activeIndex === null && !compareOpen"
 				ref="galleryHeader"
 				v-model:search="search"
@@ -408,7 +416,8 @@ function closeLightbox() {
 				@pages="setPanel('pages')"
 				@navigate="navigateToPage"
 				@collaboration="collaborationSheetOpen = true"
-				@cancel-selection="finishSelectionMode" />
+				@finish-selection="finishSelectionMode"
+				@clear-selection="discardSelection" />
 			<IonContent ref="contentRef"
 				:fullscreen="hero.overlay.value"
 				:scroll-events="true"
@@ -646,7 +655,7 @@ function closeLightbox() {
 						position-anchor="public-selection-bar"
 						:duration="8000"
 						:message="n('proofing_gallery', 'Selection of %n photo discarded', 'Selection of %n photos discarded', discardedIds.length)"
-						:buttons="[{ text: t('proofing_gallery', 'Undo'), role: 'undo', handler: undoFinishSelection }]"
+						:buttons="[{ text: t('proofing_gallery', 'Undo'), role: 'undo', handler: undoDiscardSelection }]"
 						@did-dismiss="forgetDiscardedSelection" />
 				</div>
 			</IonContent>

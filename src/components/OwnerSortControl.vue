@@ -51,9 +51,9 @@ const emit = defineEmits<{ change: [] }>()
 
 .owner-sort__choice :deep(.material-design-icon) { flex: none; color: var(--studio-accent); }
 
-.owner-sort__choice select { min-width: 0; min-height: 42px; margin: 0; padding: 0 28px 0 4px; border: 0; border-radius: 6px; background-color: transparent; color: inherit; font: inherit; font-size: 13px; appearance: auto; cursor: pointer; }
+.owner-sort__choice select { min-width: 0; min-height: 42px; margin: 0; padding: 0 28px 0 4px; border: 0; border-radius: 6px; background-color: transparent; color: inherit; font: inherit; font-size: 13px; appearance: none; cursor: pointer; }
 
-.owner-sort__direction { min-width: 0; min-height: 44px; margin: 0; padding-inline: 10px 28px; border: 1px solid var(--studio-line-strong, var(--color-border-maxcontrast)); border-radius: 8px; background-color: var(--studio-surface, var(--color-main-background)); color: var(--studio-ink, var(--color-main-text)); font: inherit; font-size: 13px; appearance: auto; cursor: pointer; }
+.owner-sort__direction { min-width: 0; min-height: 44px; margin: 0; padding-inline: 10px 28px; border: 1px solid var(--studio-line-strong, var(--color-border-maxcontrast)); border-radius: 8px; background-color: var(--studio-surface, var(--color-main-background)); color: var(--studio-ink, var(--color-main-text)); font: inherit; font-size: 13px; appearance: none; cursor: pointer; }
 
 .owner-sort__choice:focus-within { outline: 2px solid var(--studio-accent); outline-offset: 2px; }
 

@@ -27,6 +27,7 @@ const props = defineProps<{
 	count: number
 	previewUrl: string
 	colors: Array<{ value: CullColor; label: string }>
+	colorKeys?: Partial<Record<CullColor, string>>
 	client?: MediaFeedbackCounts
 	galleryId?: number
 }>()
@@ -99,6 +100,8 @@ function togglePick(pick: Exclude<CullPick, 'none'>) {
 				<button type="button"
 					:disabled="index <= 0"
 					:aria-label="t('proofing_gallery', 'Previous photo')"
+					:title="`${t('proofing_gallery', 'Previous photo')} (←)`"
+					aria-keyshortcuts="ArrowLeft"
 					@click="emit('navigate', -1)">
 					<ChevronLeftIcon :size="20" />
 				</button>
@@ -106,6 +109,8 @@ function togglePick(pick: Exclude<CullPick, 'none'>) {
 				<button type="button"
 					:disabled="index >= count - 1"
 					:aria-label="t('proofing_gallery', 'Next photo')"
+					:title="`${t('proofing_gallery', 'Next photo')} (→)`"
+					aria-keyshortcuts="ArrowRight"
 					@click="emit('navigate', 1)">
 					<ChevronRightIcon :size="20" />
 				</button>
@@ -144,6 +149,8 @@ function togglePick(pick: Exclude<CullPick, 'none'>) {
 					:class="{ active: state.rating === 0 }"
 					:aria-pressed="state.rating === 0"
 					:aria-label="t('proofing_gallery', 'No rating')"
+					:title="`${t('proofing_gallery', 'No rating')} (0)`"
+					aria-keyshortcuts="0"
 					@click="emit('mutate', { rating: 0 })">
 					–
 				</button>
@@ -153,6 +160,8 @@ function togglePick(pick: Exclude<CullPick, 'none'>) {
 					:class="{ active: state.rating >= rating }"
 					:aria-pressed="state.rating === rating"
 					:aria-label="n('proofing_gallery', '%n star', '%n stars', rating)"
+					:title="`${n('proofing_gallery', '%n star', '%n stars', rating)} (${rating})`"
+					:aria-keyshortcuts="String(rating)"
 					@click="emit('mutate', { rating })">
 					<StarIcon v-if="state.rating >= rating" class="rating-star--filled" :size="20" />
 					<StarOutlineIcon v-else :size="20" />
@@ -163,6 +172,8 @@ function togglePick(pick: Exclude<CullPick, 'none'>) {
 					:class="{ active: state.pick === 'pick' }"
 					:aria-pressed="state.pick === 'pick'"
 					:aria-label="t('proofing_gallery', 'Pick')"
+					:title="`${t('proofing_gallery', 'Pick')} (P)`"
+					aria-keyshortcuts="P"
 					@click="togglePick('pick')">
 					<FlagIcon :size="16" /> {{ t('proofing_gallery', 'Pick') }}
 				</button>
@@ -170,6 +181,8 @@ function togglePick(pick: Exclude<CullPick, 'none'>) {
 					:class="{ active: state.pick === 'reject' }"
 					:aria-pressed="state.pick === 'reject'"
 					:aria-label="t('proofing_gallery', 'Reject')"
+					:title="`${t('proofing_gallery', 'Reject')} (X)`"
+					aria-keyshortcuts="X"
 					@click="togglePick('reject')">
 					<FlagRemoveIcon :size="16" /> {{ t('proofing_gallery', 'Reject') }}
 				</button>
@@ -181,6 +194,8 @@ function togglePick(pick: Exclude<CullPick, 'none'>) {
 					:class="[`color-${color.value}`, { active: state.color === color.value }]"
 					:aria-pressed="state.color === color.value"
 					:aria-label="color.label"
+					:title="colorKeys?.[color.value] ? `${color.label} (${colorKeys[color.value]})` : color.label"
+					:aria-keyshortcuts="colorKeys?.[color.value]"
 					@click="emit('mutate', { color: color.value })" />
 			</div>
 		</aside>

@@ -99,7 +99,7 @@ body[data-proofing-gallery-theme='dark'][data-proofing-gallery-accent='studio'] 
 
 #proofing_gallery :is(.gallery-page, .help-view, .settings-page:not(.settings-page--workspace)) :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
 	border-color: var(--studio-line-strong);
-	background: var(--studio-canvas);
+	background-color: var(--studio-canvas);
 	color: var(--studio-ink);
 }
 
@@ -120,7 +120,7 @@ body[data-proofing-gallery-theme='dark'] .modal-container:has(.sharing-modal) { 
 
 #proofing_gallery .gallery-toolbar .owner-sort__choice { display: flex; color: var(--studio-ink); }
 
-#proofing_gallery .gallery-toolbar .owner-sort__choice select { min-height: 42px; border: 0; background: transparent; }
+#proofing_gallery .gallery-toolbar .owner-sort__choice select { min-height: 42px; border: 0; background-color: transparent; }
 @media (max-width: 640px) { #proofing_gallery .gallery-page__title { padding-inline-start: 32px; } }
 
 body[data-proofing-gallery-theme] :is(.gallery-actions__menu, .modal-container) { font-family: "Manrope Variable", var(--font-face, system-ui), sans-serif; }

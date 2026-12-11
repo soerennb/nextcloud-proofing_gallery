@@ -21,9 +21,9 @@ const emit = defineEmits<{ exit: [] }>()
 				</h2>
 			</div>
 		</div>
-		<div class="culling-progress" :aria-label="t('proofing_gallery', '{percent}% reviewed', { percent: progress.percent })">
-			<strong>{{ progress.percent }}%</strong><span>{{ progress.reviewed }} / {{ count }}</span>
-			<i :style="{ '--progress': `${progress.percent}%` }" />
+		<div class="culling-progress">
+			<strong aria-hidden="true">{{ progress.percent }}%</strong><span>{{ t('proofing_gallery', '{reviewed} of {count} reviewed', { reviewed: progress.reviewed, count }) }}</span>
+			<i aria-hidden="true" :style="{ '--progress': `${progress.percent}%` }" />
 		</div>
 	</header>
 </template>

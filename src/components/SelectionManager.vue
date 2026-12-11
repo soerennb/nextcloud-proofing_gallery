@@ -25,13 +25,21 @@ const workingId = ref('')
 const loadFailed = ref(false)
 const composerId = ref('')
 const renamingId = ref('')
-const statusFilter = ref<'open' | 'completed' | 'all'>(props.linkId ? 'all' : 'open')
-const visibleItems = computed(() => statusFilter.value === 'all' ? items.value : items.value.filter(item => item.status === statusFilter.value))
+type StatusFilter = OwnerSelection['status'] | 'all'
+const STATUS_FILTERS: StatusFilter[] = ['submitted', 'open', 'completed', 'all']
+// Until the owner picks a filter, submitted selections come first because they wait for the photographer.
+const chosenFilter = ref<StatusFilter | null>(props.linkId ? 'all' : null)
 const counts = computed(() => ({
+	submitted: items.value.filter(item => item.status === 'submitted').length,
 	open: items.value.filter(item => item.status === 'open').length,
 	completed: items.value.filter(item => item.status === 'completed').length,
 	all: items.value.length,
 }))
+const statusFilter = computed<StatusFilter>(() => chosenFilter.value ?? (counts.value.submitted ? 'submitted' : 'open'))
+const visibleItems = computed(() => statusFilter.value === 'all' ? items.value : items.value.filter(item => item.status === statusFilter.value))
+function statusLabel(status: StatusFilter) {
+	return { submitted: t('proofing_gallery', 'Submitted'), open: t('proofing_gallery', 'Open'), completed: t('proofing_gallery', 'Completed'), all: t('proofing_gallery', 'All') }[status]
+}
 const THUMBNAILS = 8
 const exportFields = ref(['filename', 'path', 'ownerRating', 'ownerPick', 'guestAverage', 'guestCount'])
 const exportPreview = ref('')
@@ -202,12 +210,12 @@ onMounted(load)
 			:description="t('proofing_gallery', 'Client selections will appear here with their files and export options.')" />
 		<template v-else>
 			<div class="selection-manager__filters" role="group" :aria-label="t('proofing_gallery', 'Show selections')">
-				<button v-for="filter in (['open', 'completed', 'all'] as const)"
+				<button v-for="filter in STATUS_FILTERS"
 					:key="filter"
 					type="button"
 					:aria-pressed="statusFilter === filter"
-					@click="statusFilter = filter">
-					{{ filter === 'open' ? t('proofing_gallery', 'Open') : filter === 'completed' ? t('proofing_gallery', 'Completed') : t('proofing_gallery', 'All') }}
+					@click="chosenFilter = filter">
+					{{ statusLabel(filter) }}
 					<span>{{ counts[filter] }}</span>
 				</button>
 			</div>
@@ -231,7 +239,7 @@ onMounted(load)
 							{{ selection.name }}
 						</h3>
 						<p class="selection-manager__meta">
-							<span class="selection-card__status">{{ selection.status === 'open' ? t('proofing_gallery', 'Open') : t('proofing_gallery', 'Completed') }}</span>
+							<span class="selection-card__status">{{ statusLabel(selection.status) }}</span>
 							{{ selection.author }} · {{ t('proofing_gallery', '{count} files', { count: selection.fileIds.length }) }} · {{ formatDateTime(selection.updatedAt) }}
 						</p>
 					</div>
@@ -239,8 +247,8 @@ onMounted(load)
 						<NcButton v-if="editable"
 							variant="secondary"
 							:disabled="workingId === selection.id"
-							@click="setStatus(selection, selection.status === 'open' ? 'completed' : 'open')">
-							{{ selection.status === 'open' ? t('proofing_gallery', 'Mark completed') : t('proofing_gallery', 'Reopen') }}
+							@click="setStatus(selection, selection.status === 'completed' ? 'open' : 'completed')">
+							{{ selection.status === 'completed' ? t('proofing_gallery', 'Reopen') : t('proofing_gallery', 'Mark completed') }}
 						</NcButton>
 						<NcButton :href="ownerSelectionExportUrl(galleryId, selection.id, 'csv')" variant="tertiary">
 							{{ t('proofing_gallery', 'CSV') }}
@@ -367,6 +375,8 @@ onMounted(load)
 .selection-card__status { margin-inline-end: 6px; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--studio-accent) 14%, transparent); color: var(--studio-ink, var(--color-main-text)); font-size: 12px; font-weight: 700; }
 
 li[data-status="completed"] .selection-card__status { background: var(--color-success); color: var(--color-success-text); }
+
+li[data-status="submitted"] .selection-card__status { background: var(--studio-accent); color: var(--studio-accent-ink); }
 
 .selection-card__thumbs { display: flex; gap: 6px; margin-block-start: 12px; overflow-x: auto; }
 

@@ -32,12 +32,20 @@ const visible = computed(() => props.selecting || props.canSave)
 </script>
 
 <template>
-	<IonFooter v-if="visible" id="public-selection-bar" class="selection-bar public-floating-bar">
+	<IonFooter v-if="visible"
+		id="public-selection-bar"
+		tabindex="-1"
+		:aria-label="t('proofing_gallery', 'Selection')"
+		class="selection-bar public-floating-bar">
 		<IonToolbar>
 			<div class="selection-bar__summary" aria-live="polite">
 				<template v-if="selecting">
 					<strong :data-progress="progress">{{ n('proofing_gallery', '%n selected', '%n selected', selectedCount) }}</strong>
 					<span>{{ rangeLabel }}</span>
+				</template>
+				<template v-else-if="selectedCount > 0 && canSave">
+					<strong>{{ n('proofing_gallery', '%n photo chosen, not sent yet', '%n photos chosen, not sent yet', selectedCount) }}</strong>
+					<span>{{ t('proofing_gallery', 'Continue choosing, then send your selection.') }}</span>
 				</template>
 				<template v-else-if="status">
 					<strong :data-progress="['sent', 'approved'].includes(status.tone) ? 'ok' : undefined">{{ status.title }}</strong>
@@ -61,7 +69,7 @@ const visible = computed(() => props.selecting || props.canSave)
 					shape="round"
 					@click="emit('start')">
 					<IonIcon slot="start" :icon="checkmarkCircleOutline" aria-hidden="true" />
-					{{ status?.tone === 'sent' ? t('proofing_gallery', 'Send another selection') : t('proofing_gallery', 'Select photos') }}
+					{{ selectedCount > 0 ? t('proofing_gallery', 'Continue choosing') : status?.tone === 'sent' ? t('proofing_gallery', 'Send another selection') : t('proofing_gallery', 'Select photos') }}
 				</IonButton>
 				<IonButton v-else-if="canSave"
 					class="selection-bar__primary"

@@ -32,14 +32,18 @@ for (const close of ['Escape', 'close button'] as const) {
 			// The bar still responds: deselecting updates it, so it is not a stale copy.
 			await page.getByRole('checkbox', { name: /^Select / }).first().click()
 			await expect(page.getByText('0 selected').first()).toBeVisible()
-			// Choosing again and sending reopens the dialog with its selection wording, then cancelling leaves selection mode.
+			// Choosing again and sending reopens the dialog with its selection wording; Done leaves selection mode and keeps the photo.
 			await page.getByRole('checkbox', { name: /^Select / }).first().click()
 			await page.getByRole('button', { name: 'Send selection' }).click()
 			await expect(page.locator('ion-modal.show-modal').getByText('Who is sending this selection?')).toBeVisible()
 			await page.keyboard.press('Escape')
 			await expect(page.locator('ion-modal.show-modal')).toHaveCount(0)
-			await page.getByRole('button', { name: 'Cancel selection' }).click()
+			await page.getByRole('button', { name: 'Done selecting' }).click()
 			await expect(page.getByRole('button', { name: 'Send selection' })).toHaveCount(0)
+			await expect(page.getByText('1 photo chosen, not sent yet')).toBeVisible()
+			await page.getByRole('button', { name: 'Continue choosing' }).click()
+			await page.getByRole('button', { name: 'Clear selection' }).click()
+			await expect(page.getByText('Selection of 1 photo discarded')).toBeVisible()
 			expect(errors).toEqual([])
 		} finally {
 			await context.close()
