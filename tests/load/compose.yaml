@@ -1,0 +1,62 @@
+# Capacity measurement stack (pg-6f1y.12): Nextcloud 35 with PHP-FPM behind nginx, MariaDB and
+# Redis, all pinned to the same four CPUs to model one 4 vCPU server. The repository is mounted
+# read-only as the app. Run through scripts/capacity.sh; never point it at client material.
+name: proofing-capacity
+
+x-cpus: &cpus
+  cpuset: "${CAPACITY_CPUSET:-0-3}"
+
+services:
+  db:
+    <<: *cpus
+    image: mariadb:11.4
+    command: --transaction-isolation=READ-COMMITTED --innodb-buffer-pool-size=512M --max-connections=300
+    environment:
+      MARIADB_DATABASE: nextcloud
+      MARIADB_USER: nextcloud
+      MARIADB_PASSWORD: nextcloud
+      MARIADB_ROOT_PASSWORD: nextcloud-root
+    volumes: [db:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      retries: 40
+
+  redis:
+    <<: *cpus
+    image: redis:7.4-alpine
+
+  app:
+    <<: *cpus
+    image: nextcloud:35-fpm
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_started }
+    environment:
+      MYSQL_HOST: db
+      MYSQL_DATABASE: nextcloud
+      MYSQL_USER: nextcloud
+      MYSQL_PASSWORD: nextcloud
+      NEXTCLOUD_ADMIN_USER: admin
+      NEXTCLOUD_ADMIN_PASSWORD: capacity-admin
+      NEXTCLOUD_TRUSTED_DOMAINS: "127.0.0.1 localhost web"
+      REDIS_HOST: redis
+      PHP_MEMORY_LIMIT: 512M
+    volumes:
+      - html:/var/www/html
+      - ../..:/var/www/html/custom_apps/proofing_gallery:ro
+      - ./php-fpm-pool.conf:/usr/local/etc/php-fpm.d/zz-capacity.conf:ro
+
+  web:
+    <<: *cpus
+    image: nginx:1.31.10-alpine3.24
+    depends_on: [app]
+    ports: ["127.0.0.1:${CAPACITY_PORT:-8090}:80"]
+    volumes:
+      - html:/var/www/html:ro
+      - ../..:/var/www/html/custom_apps/proofing_gallery:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+
+volumes:
+  db:
+  html:

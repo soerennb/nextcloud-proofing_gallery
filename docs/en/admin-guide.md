@@ -17,6 +17,11 @@ New-gallery defaults include filename, capture date, last modified date and file
 - Nextcloud cron, plus a configured mail transport when invitations or email
   notifications are enabled
 
+One server with 4 vCPU, 8 GB RAM, PHP-FPM, and Redis serves about 300 guests
+browsing a gallery at once with response times below one second, once the
+gallery's previews exist. Use PHP-FPM rather than Apache prefork with mod_php.
+The operations guide lists the measurements and sizing rules.
+
 Nextcloud 35 requires PHP 8.3 or later. Nextcloud 31/32 no longer receive app updates. Upgrade the server one major version at a time to at least 33 before updating the app. Only PHP versions supported by the installed server are supported.
 
 Verify the downloaded `proofing_gallery.tar.gz` against `SHA256SUMS` and its
@@ -65,6 +70,10 @@ gallery pages and 3,000 newly rendered previews an hour; cached previews are not
 counted. Guests of different links behind one venue address do not share this
 budget. Nextcloud's `ratelimit.protection.enabled` switches the limits off. See
 the operations guide for details.
+
+At most three ZIP downloads run at once per gallery, because each download
+keeps a PHP worker busy until it ends. Visitors who start a fourth are asked to
+try again in a minute.
 
 **Client star ratings and pick or reject** controls both private star ratings
 and photo decisions. It is enabled by default on new installations. Upgrades

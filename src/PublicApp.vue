@@ -128,7 +128,7 @@ const { sentMoment, selectedIds, selectionMode, discardedIds, undoDiscardSelecti
 	token: props.gallery.token, preview: isStaticPreview, settings, mediaItems, mutate: mutateCollaboration, closePanel: () => { activePanel.value = null },
 })
 const { filter: galleryFilter, counts: filterCounts, apply: applyFilter } = usePublicGalleryFilter({ collaboration }), shownGridItems = computed(() => applyFilter(gridItems.value))
-const { busy: galleryDownloadBusy, error: galleryDownloadError, preset: downloadPreset, watermark: downloadWatermark, downloadUrl, selectionUrl, startDownload, downloadEntireGallery } = usePublicDownloads({ endpoint: publicEndpoint, selectedIds, closePanel: () => { activePanel.value = null } })
+const { busy: galleryDownloadBusy, error: galleryDownloadError, preset: downloadPreset, watermark: downloadWatermark, downloadUrl, selectionUrl, startDownload, downloadSelection, downloadEntireGallery } = usePublicDownloads({ endpoint: publicEndpoint, selectedIds, closePanel: () => { activePanel.value = null } })
 const review = ref(props.gallery.review ?? { enabled: false, dueDate: null, rules: { minimum: 0, maximum: 0 }, progress: null, current: null })
 const lightboxMediaItems = computed(() => {
 	if (layout.value !== 'story') return mediaItems.value
@@ -410,7 +410,7 @@ function closeLightbox() {
 				:search-target="eventAlbumRoot ? 'albums' : 'photos'"
 				@search="queueSearch"
 				@toggle-search="searchOpen = !searchOpen"
-				@download="selectionMode && selectedIds.length ? startDownload(selectionUrl('download/selection')) : setPanel('download')"
+				@download="selectionMode && selectedIds.length ? downloadSelection(selectionUrl('download/selection')) : setPanel('download')"
 				@compare="openSelectionCompare"
 				@more="menuEvent = $event; setPanel('menu')"
 				@pages="setPanel('pages')"
@@ -488,7 +488,7 @@ function closeLightbox() {
 							@start-selection="startSelectionMode"
 							@select-downloads="startSelectionMode"
 							@download-gallery="downloadEntireGallery"
-							@download-selection="startDownload(selectionUrl('download/selection'))"
+							@download-selection="downloadSelection(selectionUrl('download/selection'))"
 							@contact-sheet="startDownload(selectionUrl('contact-sheet'), true)"
 							@compare-selection="openSelectionCompare"
 							@save-selection="saveSelection"
@@ -647,7 +647,7 @@ function closeLightbox() {
 					<IonAlert
 						:is-open="galleryDownloadError !== ''"
 						css-class="proofing-public-overlay public-gallery-alert"
-						:header="t('proofing_gallery', 'Gallery download unavailable')"
+						:header="t('proofing_gallery', 'Download unavailable')"
 						:message="galleryDownloadError"
 						:buttons="[t('proofing_gallery', 'OK')]"
 						@did-dismiss="galleryDownloadError = ''" />
@@ -666,7 +666,7 @@ function closeLightbox() {
 				v-bind="selectionBar"
 				@start="startSelectionMode"
 				@save="sendSelection"
-				@download="startDownload(selectionUrl('download/selection'))" />
+				@download="downloadSelection(selectionUrl('download/selection'))" />
 			<PublicGuestUploadBar v-if="guestUploadBar"
 				v-bind="guestUploadBar"
 				@identify="identifyForUpload"
