@@ -13,4 +13,7 @@ describe('public empty state', () => {
 		expect(publicEmptyState({ event: false, live: true }).title).toBe('Waiting for the first photos')
 		expect(publicEmptyState({ event: false }).title).toBe('This gallery is empty')
 	})
+	it('names a folder instead of the whole gallery', () => {
+		expect(publicEmptyState({ event: false, folder: true }).title).toBe('No photos in this folder')
+	})
 })

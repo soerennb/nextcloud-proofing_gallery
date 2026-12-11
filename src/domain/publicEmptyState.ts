@@ -7,7 +7,7 @@ type EventDelivery = PublicGalleryPage['gallery']['eventDelivery']
 
 // The empty gallery explains why it is empty: an event main link points guests to their personal
 // link (and says whether it is still on its way), a photo booth promises live arrivals.
-export function publicEmptyState(options: { event: boolean; eventDelivery?: EventDelivery; live?: boolean }): { title: string; text: string } {
+export function publicEmptyState(options: { event: boolean; eventDelivery?: EventDelivery; live?: boolean; folder?: boolean }): { title: string; text: string } {
 	if (options.event) {
 		const delivery = options.eventDelivery
 		if (delivery?.state === 'scheduled' && delivery.releaseAt) {
@@ -29,6 +29,10 @@ export function publicEmptyState(options: { event: boolean; eventDelivery?: Even
 	}
 	if (options.live) {
 		return { title: t('proofing_gallery', 'Waiting for the first photos'), text: t('proofing_gallery', 'New photographs will appear here automatically.') }
+	}
+	// Folders without visible photos are hidden, so this is reached only through an old or shared folder address.
+	if (options.folder) {
+		return { title: t('proofing_gallery', 'No photos in this folder'), text: t('proofing_gallery', 'Go back to see all photos in this gallery.') }
 	}
 	return { title: t('proofing_gallery', 'This gallery is empty'), text: t('proofing_gallery', 'No photos have been added yet.') }
 }

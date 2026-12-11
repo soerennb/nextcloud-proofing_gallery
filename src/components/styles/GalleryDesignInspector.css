@@ -34,6 +34,6 @@
 
 .design-inspector .color-field code { color: var(--studio-muted); }
 
-.design-inspector__pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; }
+.design-inspector__pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
 
 .design-inspector .design-section__fields { display: grid; gap: 18px; }

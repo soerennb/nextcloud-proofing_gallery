@@ -43,6 +43,19 @@ enter the token shown once in the camera or gateway.
 - show event guests only their own hearts instead of other guests' counts
 - format comment dates like every other date, with the browser's region when
   Nextcloud only knows the language (no more US dates for British guests)
+- give the personal Proofing Gallery settings their own page in Nextcloud's
+  settings navigation, which the Studio links to directly
+- Studio polish: the readiness chip appears only for drafts or when something
+  blocks, the folder path keeps its Change button beside it, title alignment
+  no longer overflows at 390 px, the Photos tab shows its skeleton instead of
+  flashing the empty state, and empty group fields in the administration say
+  "Choose groups…"
+- hide folders from clients when none of their photos are visible through the
+  link (for example below a link's minimum rating), and count only photos in
+  the gallery total; a folder address without photos says so instead of
+  calling the gallery empty
+- align story text with the cover title, step long cover titles down a size,
+  and frame new covers on the upper third so faces are not cut off
 - make Live Push uploads work: camera credentials are a single access token
   sent as a Bearer header instead of HTTP Basic credentials
 - hide photos rejected while culling from clients by default, with a switch in

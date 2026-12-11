@@ -55,7 +55,7 @@ final class PresentationSettings implements JsonSerializable {
 		return [
 			'accentColor' => '#E85D4A', 'welcomeMessage' => '', 'logoMode' => 'inherit', 'logoBackground' => 'transparent', 'logoFileId' => null, 'logoAssetId' => null, 'instanceLogoAssetId' => null, 'instanceStudioName' => '', 'heroFileId' => null,
 			'coverFileId' => null, 'heroSource' => 'cover',
-			'openerStyle' => 'minimal', 'heroFocusX' => 50, 'heroFocusY' => 50, 'fontPreset' => 'modern',
+			'openerStyle' => 'minimal', 'heroFocusX' => 50, 'heroFocusY' => 35, 'fontPreset' => 'modern',
 			'watermarkText' => '', 'watermarkOpacity' => 24, 'watermarkTextPosition' => 'tile', 'watermarkTextSize' => 18,
 			'watermarkImageAssetId' => null, 'watermarkImageOpacity' => 24, 'watermarkImagePosition' => 'bottom-right', 'watermarkImageScale' => 20,
 			'theme' => 'auto', 'layout' => 'grid',
