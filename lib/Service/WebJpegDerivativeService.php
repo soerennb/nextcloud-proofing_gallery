@@ -6,9 +6,7 @@ namespace OCA\ProofingGallery\Service;
 
 use OCA\ProofingGallery\Dto\Settings\PresentationSettings;
 use OCP\Files\File;
-use OCP\Files\IAppData;
 use OCP\Files\SimpleFS\ISimpleFile;
-use OCP\Files\SimpleFS\ISimpleFolder;
 use OCP\IPreview;
 
 /** Creates metadata-free, bounded JPEGs without ever modifying source files. */
@@ -21,7 +19,7 @@ final class WebJpegDerivativeService {
 
 	public function __construct(
 		private IPreview $previews,
-		private IAppData $appData,
+		private DerivativeCache $derivatives,
 		private WatermarkPreviewService $watermarks,
 	) {
 	}
@@ -36,11 +34,10 @@ final class WebJpegDerivativeService {
 		if (!str_starts_with($source->getMimeType(), 'image/')) throw new \InvalidArgumentException('Web JPEG downloads require an image');
 		$settingsHash = $watermark ? hash('sha256', json_encode($settings, JSON_THROW_ON_ERROR)) : 'none';
 		$key = hash('sha256', implode('|', ['web-jpeg-v1', (string)$source->getId(), $source->getEtag(), $preset, $watermark ? '1' : '0', $settingsHash]));
-		$folder = $this->folder();
-		$name = $key . '.jpg';
-		if ($folder->fileExists($name)) return $folder->getFile($name);
+		return $this->derivatives->remember('web-jpeg', $key, 'jpg', fn (): string => $this->encode($source, $config['size'], $config['quality'], $watermark, $settings, $ownerUid))['file'];
+	}
 
-		$size = $config['size'];
+	private function encode(File $source, int $size, int $quality, bool $watermark, PresentationSettings $settings, string $ownerUid): string {
 		$content = $watermark
 			? $this->watermarks->render($source, $size, $size, $settings, $ownerUid, 'fit')['content']
 			: $this->previews->getPreview($source, $size, $size, false, IPreview::MODE_FILL)->getContent();
@@ -54,15 +51,10 @@ final class WebJpegDerivativeService {
 		imagecopy($jpeg, $image, 0, 0, 0, 0, imagesx($image), imagesy($image));
 		imageinterlace($jpeg, true);
 		ob_start();
-		$encoded = imagejpeg($jpeg, null, $config['quality']);
+		$encoded = imagejpeg($jpeg, null, $quality);
 		$output = (string)ob_get_clean();
 		if (!$encoded || $output === '') throw new \RuntimeException('Web JPEG generation failed');
-		try {
-			return $folder->newFile($name, $output);
-		} catch (\OCP\Files\NotPermittedException) {
-			// A concurrent request may have populated the content-addressed entry.
-			return $folder->getFile($name);
-		}
+		return $output;
 	}
 
 	public function filename(string $sourceName): string {
@@ -80,13 +72,5 @@ final class WebJpegDerivativeService {
 			throw new \RuntimeException('Web JPEG resize failed');
 		}
 		return $target;
-	}
-
-	private function folder(): ISimpleFolder {
-		try {
-			return $this->appData->getFolder('web-jpeg-downloads');
-		} catch (\OCP\Files\NotFoundException) {
-			return $this->appData->newFolder('web-jpeg-downloads');
-		}
 	}
 }

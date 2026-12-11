@@ -14,7 +14,6 @@ use OCA\ProofingGallery\Db\RetentionRepository;
 
 use OCP\App\IAppManager;
 use OCP\DB\QueryBuilder\IQueryBuilder;
-use OCP\Files\IAppData;
 use OCP\IDBConnection;
 
 final class HealthService {
@@ -23,7 +22,7 @@ final class HealthService {
 
 	public function __construct(
 		private IDBConnection $db,
-		private IAppData $appData,
+		private DerivativeCache $derivatives,
 		private CleanupTelemetryService $cleanupTelemetry,
 		private IAppManager $apps,
 		private VideoDerivativeRepository $videoDerivatives,
@@ -89,13 +88,7 @@ final class HealthService {
 			$counts[(string)$row['status']] = (int)$row['count'];
 		}
 
-		$previewBytes = 0;
-		foreach (['watermarked-previews', 'web-jpeg-downloads'] as $folderName) {
-			try {
-				foreach ($this->appData->getFolder($folderName)->getDirectoryListing() as $file) $previewBytes += $file->getSize();
-			} catch (\OCP\Files\NotFoundException) {
-			}
-		}
+		$previewBytes = $this->derivatives->totalBytes();
 
 		$this->operationalStatus = [
 			'galleries' => $this->galleryCounts(),

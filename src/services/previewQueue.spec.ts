@@ -70,3 +70,57 @@ describe('PreviewQueue', () => {
 		])
 	})
 })
+
+describe('PreviewQueue rate limits', () => {
+	it('retries a rate-limited preview after Retry-After without holding a slot', async () => {
+		vi.useFakeTimers()
+		try {
+			const request = vi.fn()
+				.mockResolvedValueOnce(new Response('', { status: 429, headers: { 'Retry-After': '5' } }))
+				.mockImplementation(() => Promise.resolve(new Response(new Blob(['ok']))))
+			const queue = new PreviewQueue(() => 1, request, () => 'blob:preview')
+			const limited = queue.enqueue('/limited', new AbortController())
+			const other = queue.enqueue('/other', new AbortController())
+			await expect(other).resolves.toBe('blob:preview')
+			expect(request).toHaveBeenCalledTimes(2)
+			await vi.advanceTimersByTimeAsync(5000)
+			await expect(limited).resolves.toBe('blob:preview')
+			expect(request).toHaveBeenCalledTimes(3)
+		} finally {
+			vi.useRealTimers()
+		}
+	})
+
+	it('gives up after two rate-limited retries', async () => {
+		vi.useFakeTimers()
+		try {
+			const request = vi.fn().mockImplementation(() => Promise.resolve(new Response('', { status: 429, headers: { 'Retry-After': '1' } })))
+			const queue = new PreviewQueue(() => 1, request, () => 'blob:preview')
+			const limited = queue.enqueue('/limited', new AbortController())
+			const outcome = expect(limited).rejects.toThrow('Preview failed with 429')
+			await vi.advanceTimersByTimeAsync(3000)
+			await outcome
+			expect(request).toHaveBeenCalledTimes(3)
+		} finally {
+			vi.useRealTimers()
+		}
+	})
+
+	it('stops waiting when the preview is no longer needed', async () => {
+		vi.useFakeTimers()
+		try {
+			const request = vi.fn().mockImplementation(() => Promise.resolve(new Response('', { status: 429 })))
+			const queue = new PreviewQueue(() => 1, request, () => 'blob:preview')
+			const controller = new AbortController()
+			const limited = queue.enqueue('/limited', controller)
+			const outcome = expect(limited).rejects.toMatchObject({ name: 'AbortError' })
+			await vi.advanceTimersByTimeAsync(0)
+			controller.abort()
+			await outcome
+			await vi.advanceTimersByTimeAsync(30_000)
+			expect(request).toHaveBeenCalledTimes(1)
+		} finally {
+			vi.useRealTimers()
+		}
+	})
+})

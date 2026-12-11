@@ -13,6 +13,17 @@ Upgrade note: this version raises the app version to 0.14.1 so instances on
   revoked link (see `docs/OPERATIONS.md`)
 - stop reading and hashing the watermark image for every thumbnail
 - guard the public gallery page with an SQL budget test in CI
+- render an uncached preview once when several guests request it at the same
+  time; the others wait for it (24 MP photo, eight requests: eight renders in
+  3.6 s before, one in 2.0 s after)
+- keep watermarked previews and web JPEG downloads in 256 subfolders with an
+  index of size and last use; cleanup no longer lists the cache, removes what
+  was not used within the retention period, and drops the flat cache folders of
+  earlier versions on its first run
+- limit anonymous visitors per link and address to 3,000 gallery pages and
+  3,000 newly rendered previews an hour; cached previews are free, and guests
+  of different links behind one venue address do not share the limit. Refused
+  previews are retried, and a refused page asks the visitor to wait a minute
 
 ## 0.14.0 — 2026-12-11
 

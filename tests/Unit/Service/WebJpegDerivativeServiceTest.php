@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace OCA\ProofingGallery\Tests\Unit\Service;
 
+use OCA\ProofingGallery\Service\DerivativeCache;
 use OCA\ProofingGallery\Service\WatermarkPreviewService;
 use OCA\ProofingGallery\Service\WebJpegDerivativeService;
 use OCP\Files\File;
-use OCP\Files\IAppData;
 use OCP\IPreview;
 use PHPUnit\Framework\TestCase;
 
@@ -15,7 +15,7 @@ final class WebJpegDerivativeServiceTest extends TestCase {
 	private function service(): WebJpegDerivativeService {
 		return new WebJpegDerivativeService(
 			$this->createMock(IPreview::class),
-			$this->createMock(IAppData::class),
+			(new \ReflectionClass(DerivativeCache::class))->newInstanceWithoutConstructor(),
 			(new \ReflectionClass(WatermarkPreviewService::class))->newInstanceWithoutConstructor(),
 		);
 	}

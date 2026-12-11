@@ -1,7 +1,7 @@
 import { computed, onBeforeUnmount, ref, shallowRef } from 'vue'
 import type { Ref } from 'vue'
 import type { MediaItem, PublicGalleryPage } from '../publicTypes.ts'
-import { fetchPublicGalleryPage } from '../services/publicGalleryApi.ts'
+import { fetchPublicGalleryPage, PublicGalleryRequestError } from '../services/publicGalleryApi.ts'
 
 type PageUrl = (page: number, focusId: number | null) => string
 
@@ -12,7 +12,7 @@ export function usePublicGalleryPage(options: {
 	apply(page: PublicGalleryPage, focusId: number | null, current: () => boolean): Promise<void>
 }) {
 	const snapshot = shallowRef(options.initial)
-	const status = ref<'loading' | 'ready' | 'error'>(options.initial ? 'ready' : 'loading')
+	const status = ref<'loading' | 'ready' | 'error' | 'rate-limited'>(options.initial ? 'ready' : 'loading')
 	let controller: AbortController | undefined
 	let disposed = false
 	const { cancel, reset, ...batches } = usePublicGalleryBatches({
@@ -32,8 +32,8 @@ export function usePublicGalleryPage(options: {
 			if (!current()) return
 			await options.apply(payload, focusId, current)
 			if (current()) status.value = 'ready'
-		} catch {
-			if (current()) status.value = 'error'
+		} catch (error) {
+			if (current()) status.value = error instanceof PublicGalleryRequestError && error.rateLimited ? 'rate-limited' : 'error'
 		}
 	}
 
@@ -45,7 +45,7 @@ export function usePublicGalleryPage(options: {
 	}
 
 	onBeforeUnmount(() => { disposed = true; controller?.abort(); cancel() })
-	return { snapshot, replace, load, ...batches, loading: computed(() => status.value === 'loading'), error: computed(() => status.value === 'error') }
+	return { snapshot, replace, load, ...batches, loading: computed(() => status.value === 'loading'), error: computed(() => status.value === 'error' || status.value === 'rate-limited'), rateLimited: computed(() => status.value === 'rate-limited') }
 }
 
 function usePublicGalleryBatches(options: { snapshot: Ref<PublicGalleryPage | undefined>; url: PageUrl; isReady(): boolean }) {

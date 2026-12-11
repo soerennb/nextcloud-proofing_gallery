@@ -165,6 +165,34 @@ These logs belong to the web server, not to the app:
   `/apps/proofing_gallery/public/` paths to a separate file or sample them,
   rather than turning access logging off
 
+Watermarked previews and web JPEG downloads are cached in appdata under
+`derivatives/<kind>/<two hex digits>/`, so no folder holds more than about
+1/256 of the cache. A database index records each derivative's size and last
+use (updated at most once a day). The daily cleanup deletes derivatives unused
+for longer than the preview retention, in batches of 1,000, without listing
+folders; the status page sums sizes from the index. Version 0.14.1 drops the
+flat `watermarked-previews` and `web-jpeg-downloads` folders of earlier
+versions on its first cleanup run; their content is rendered again on demand.
+
+When several guests request the same uncached preview at once, only one request
+renders it; the others wait up to 20 seconds for the result. This needs a
+shared `memcache.distributed` (Redis); without it every request renders on its
+own. In a 2026-12-11 measurement with eight simultaneous requests for one
+24-megapixel JPEG (6000 × 4000, 13.5 MB) at 2400 px with a text watermark, the
+image was rendered eight times in 3.6 s before and once in 2.0 s after.
+
+Anonymous visitors are limited per share link and IP address, not per address
+alone: at most 3,000 gallery pages and 3,000 newly rendered previews an hour.
+Previews already in the cache are never counted, so a large gallery can be
+browsed freely once its previews exist, and guests of different links behind
+one venue or carrier address do not share a budget. Guests of one link behind
+one address do; the limits are sized for a few hundred of them. A refused
+request gets `429 Too Many Requests` with `Retry-After: 60`; the gallery retries
+refused previews twice and asks the visitor to wait a minute when a page is
+refused. The limits use Nextcloud's rate limiter (Redis when
+`memcache.distributed` is set, otherwise the database) and are switched off
+together with Nextcloud's own limits by `ratelimit.protection.enabled`.
+
 Preview and thumbnail responses are deliberately marked `private`: browsers
 cache them, shared caches and CDNs must not. Watermarked previews carry
 `private, max-age=86400, immutable`; previews without a watermark use

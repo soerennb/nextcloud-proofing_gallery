@@ -5,8 +5,11 @@ import { usePublicGalleryPage } from './usePublicGalleryPage.ts'
 import type { PublicGalleryPage } from '../publicTypes.ts'
 import { createDefaultGallerySettings } from '../domain/gallerySettings.ts'
 
-vi.mock('../services/publicGalleryApi.ts', () => ({ fetchPublicGalleryPage: vi.fn() }))
-import { fetchPublicGalleryPage } from '../services/publicGalleryApi.ts'
+vi.mock('../services/publicGalleryApi.ts', async importOriginal => ({ ...await importOriginal<PublicGalleryApi>(), fetchPublicGalleryPage: vi.fn() }))
+import { fetchPublicGalleryPage, PublicGalleryRequestError } from '../services/publicGalleryApi.ts'
+import type * as PublicGalleryApiModule from '../services/publicGalleryApi.ts'
+
+type PublicGalleryApi = typeof PublicGalleryApiModule
 
 function page(number: number, total = 169): PublicGalleryPage {
 	const offset = (number - 1) * 48
@@ -32,6 +35,18 @@ function harness(initial?: PublicGalleryPage, url = (page: number) => `/page/${p
 afterEach(() => vi.clearAllMocks())
 
 describe('public page request ownership', () => {
+	it('reports a rate-limited page separately from other failures', async () => {
+		vi.mocked(fetchPublicGalleryPage).mockRejectedValueOnce(new PublicGalleryRequestError(429)).mockRejectedValueOnce(new PublicGalleryRequestError(500))
+		const { state, wrapper } = harness()
+		await state.load(1)
+		expect(state.error.value).toBe(true)
+		expect(state.rateLimited.value).toBe(true)
+		await state.load(1)
+		expect(state.error.value).toBe(true)
+		expect(state.rateLimited.value).toBe(false)
+		wrapper.unmount()
+	})
+
 	it('clears a previous error after a successful retry', async () => {
 		vi.mocked(fetchPublicGalleryPage).mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(page(2))
 		const { state, wrapper } = harness()

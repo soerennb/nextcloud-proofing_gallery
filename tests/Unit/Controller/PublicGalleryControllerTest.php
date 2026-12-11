@@ -52,7 +52,8 @@ final class PublicGalleryControllerTest extends TestCase {
 		$previews = $this->createMock(IPreview::class);
 		$previews->expects(self::once())->method('getPreview')->with($file, 2400, 2400, false, IPreview::MODE_FILL)->willReturn($previewFile);
 		$folder = $this->createMock(ISimpleFolder::class);
-		$folder->method('fileExists')->willReturn(false);
+		$folder->method('getFolder')->willReturnSelf();
+		$folder->method('getFile')->willThrowException(new \OCP\Files\NotFoundException());
 		$folder->method('newFile')->willReturn($previewFile);
 		$appData = $this->createMock(IAppData::class);
 		$appData->method('getFolder')->willReturn($folder);
@@ -60,7 +61,14 @@ final class PublicGalleryControllerTest extends TestCase {
 		$controller = (new \ReflectionClass(PublicGalleryController::class))->newInstanceWithoutConstructor();
 		(new \ReflectionProperty(ResolvedPublicShareController::class, 'shareContext'))->setValue($controller, $context);
 		(new \ReflectionProperty($controller, 'publicMedia'))->setValue($controller, $media);
-		(new \ReflectionProperty($controller, 'watermarks'))->setValue($controller, new WatermarkPreviewService($previews, $appData, $assets));
+		$caches = $this->createMock(\OCP\ICacheFactory::class);
+		$caches->method('isAvailable')->willReturn(false);
+		$derivatives = new \OCA\ProofingGallery\Service\DerivativeCache($appData, new \OCA\ProofingGallery\Tests\Unit\Service\InMemoryDerivativeIndex(), $caches, $this->createMock(\OCP\AppFramework\Utility\ITimeFactory::class));
+		(new \ReflectionProperty($controller, 'watermarks'))->setValue($controller, new WatermarkPreviewService($previews, $derivatives, $assets));
+		$controller->setToken('share-token');
+		$limiter = $this->createMock(\OCP\Security\RateLimiting\ILimiter::class);
+		$limiter->expects(self::once())->method('registerAnonRequest');
+		(new \ReflectionProperty($controller, 'rateLimits'))->setValue($controller, new \OCA\ProofingGallery\Service\PublicRateLimiter($limiter, $this->createMock(\OCP\IRequest::class)));
 		$response = $controller->mediaStream(91);
 		self::assertSame(200, $response->getStatus());
 		self::assertNotSame($original, $response->getData());

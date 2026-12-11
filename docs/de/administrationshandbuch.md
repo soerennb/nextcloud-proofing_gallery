@@ -68,6 +68,12 @@ Aufbewahrung. Die Regeln werden serverseitig erzwungen und sperren kritische
 Funktionen bei Unsicherheit. Native Nextcloud-Regeln für Freigaben, Passwörter,
 Ablauf und Uploads bleiben maßgeblich und werden niemals gelockert.
 
+Öffentliche Galerien begrenzen anonyme Besucher je Link und IP-Adresse auf
+3.000 Galerieseiten und 3.000 neu gerenderte Vorschauen pro Stunde; Vorschauen
+aus dem Cache zählen nicht. Gäste verschiedener Links hinter einer gemeinsamen
+Adresse, etwa im WLAN einer Veranstaltung, teilen sich dieses Kontingent nicht.
+Nextclouds `ratelimit.protection.enabled` schaltet die Grenzen ab.
+
 Öffentliche Prüfer können Gastidentitäten oder angemeldete Nextcloud-Konten
 verwenden. Konto-UIDs bestimmen die Urheberschaft, nicht zusätzliche Rechte.
 Frühere Gastbeiträge werden nicht anhand von Namen oder E-Mail-Adressen

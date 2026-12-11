@@ -32,6 +32,7 @@ final class LifecycleService {
 		private RetentionHandoffService $retention,
 		private FolderService $folders,
 		private PrivateGuestInboxService $privateInbox,
+		private DerivativeCache $derivatives,
 	) {
 	}
 
@@ -64,8 +65,7 @@ final class LifecycleService {
 			$now - $this->policies->get('pendingUploadRetentionHours') * 3600,
 		);
 		$previewBefore = $now - $this->policies->get('previewRetentionDays') * 86400;
-		$previews = $this->cleanupPreviewCache('watermarked-previews', $previewBefore)
-			+ $this->cleanupPreviewCache('web-jpeg-downloads', $previewBefore);
+		$previews = $this->derivatives->cleanup($previewBefore, self::BATCH_SIZE) + $this->derivatives->removeLegacyFolders();
 		$video = $this->cleanupVideoDerivatives($now - $this->policies->get('videoDerivativeRetentionDays') * 86400);
 		$orphans = $this->cleanupOrphanMetadata();
 		$collectionAnchors = $this->collectionAnchors->reconcile(false)['deleted'];
@@ -183,25 +183,6 @@ final class LifecycleService {
 				$deleted++;
 			} catch (\OCP\Files\NotFoundException) {
 				$session->delete();
-				$deleted++;
-			}
-		}
-		return $deleted;
-	}
-
-	private function cleanupPreviewCache(string $folderName, int $before): int {
-		try {
-			$folder = $this->appData->getFolder($folderName);
-		} catch (\OCP\Files\NotFoundException) {
-			return 0;
-		}
-		$deleted = 0;
-		foreach ($folder->getDirectoryListing() as $file) {
-			if ($deleted >= self::BATCH_SIZE) {
-				break;
-			}
-			if ($file->getMTime() < $before) {
-				$file->delete();
 				$deleted++;
 			}
 		}
