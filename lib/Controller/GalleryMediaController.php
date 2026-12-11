@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\ProofingGallery\Controller;
 
 use InvalidArgumentException;
+use OCA\ProofingGallery\Http\ImageResponse;
 use OCA\ProofingGallery\AppInfo\Application;
 use OCA\ProofingGallery\Exception\FolderAccessException;
 use OCA\ProofingGallery\Exception\UploadBusyException;
@@ -368,11 +369,7 @@ final class GalleryMediaController extends Controller {
 				? $this->collections->resolveMedia($gallery, $presentation->logoFileId)
 				: $this->folders->resolveMedia($gallery->getOwnerUid(), $gallery->getFolderId(), $presentation->logoFileId);
 			$preview = $this->preview->getPreview($file, 480, 160, false, IPreview::MODE_FILL);
-			return new DataDisplayResponse($preview->getContent(), Http::STATUS_OK, [
-				'Content-Type' => $preview->getMimeType(),
-				'Cache-Control' => 'private, max-age=3600',
-				'ETag' => '"' . $file->getEtag() . '"',
-			]);
+			return ImageResponse::create($preview->getContent(), $preview->getMimeType(), 'private, max-age=3600', $file->getEtag());
 		} catch (DoesNotExistException|AuthorizationException|FolderAccessException|InvalidArgumentException|\OCP\Files\NotFoundException|\JsonException) {
 			return new DataDisplayResponse('', Http::STATUS_NOT_FOUND);
 		}
@@ -413,11 +410,7 @@ final class GalleryMediaController extends Controller {
 				$mode === 'cover',
 				$mode === 'cover' ? IPreview::MODE_COVER : IPreview::MODE_FILL,
 			);
-			return new DataDisplayResponse($preview->getContent(), Http::STATUS_OK, [
-				'Content-Type' => $preview->getMimeType(),
-				'Cache-Control' => 'private, max-age=3600',
-				'ETag' => '"' . $file->getEtag() . '"',
-			]);
+			return ImageResponse::create($preview->getContent(), $preview->getMimeType(), 'private, max-age=3600', $file->getEtag());
 		} catch (DoesNotExistException|FolderAccessException|AuthorizationException|\OCP\Files\NotFoundException) {
 			return new DataDisplayResponse('', Http::STATUS_NOT_FOUND);
 		}
@@ -452,10 +445,7 @@ final class GalleryMediaController extends Controller {
 				$gallery->getOwnerUid(),
 				$mode,
 			);
-			return new DataDisplayResponse($derivative['content'], Http::STATUS_OK, [
-				'Content-Type' => $derivative['mimeType'],
-				'Cache-Control' => 'private, max-age=3600',
-				'ETag' => '"' . $derivative['etag'] . '"',
+			return ImageResponse::create($derivative['content'], $derivative['mimeType'], 'private, max-age=3600', $derivative['etag'], [
 				'X-Proofing-Derivative-Cache' => $derivative['cached'] ? 'hit' : 'miss',
 			]);
 		} catch (DoesNotExistException|FolderAccessException|AuthorizationException|\OCP\Files\NotFoundException) {

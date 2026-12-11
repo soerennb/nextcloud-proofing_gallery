@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\ProofingGallery\Controller;
 
 use OCA\ProofingGallery\Db\Gallery;
+use OCA\ProofingGallery\Http\ImageResponse;
 use OCA\ProofingGallery\Db\PublicLink;
 use OCA\ProofingGallery\Dto\PublicGalleryQuery;
 use OCA\ProofingGallery\Http\RangedStreamResponse;
@@ -79,7 +80,7 @@ final class PublicGalleryController extends ResolvedPublicShareController {
 			// Continuous scrolling requests further batches of the same visit; record the visit once.
 			$continuation = $context->settings->navigation->browsingMode === 'scroll'
 				&& (($page ?? 1) > 1 || $offset > 0 || $cursor !== null);
-			if (!$continuation) $this->shareAudit->record($this->resolvedPublicLink(), 'view');
+			if (!$continuation) $this->shareAudit->recordView($this->resolvedPublicLink());
 			return new JSONResponse($result);
 		} catch (\InvalidArgumentException $exception) {
 			return new JSONResponse(['message' => $exception->getMessage()], Http::STATUS_UNPROCESSABLE_ENTITY);
@@ -94,9 +95,7 @@ final class PublicGalleryController extends ResolvedPublicShareController {
 		if (str_starts_with($file->getMimeType(), 'video/')) {
 			$this->videoTranscodes->request($this->resolvedGallery()->getOwnerUid(), $file);
 			$poster = $this->videoTranscodes->derivative($this->resolvedGallery()->getOwnerUid(), $file, true);
-			if ($poster !== null) return new DataDisplayResponse($poster->getContent(), Http::STATUS_OK, [
-				'Content-Type' => 'image/jpeg', 'Cache-Control' => 'private, max-age=86400, immutable', 'ETag' => '"' . $poster->getETag() . '"',
-			]);
+			if ($poster !== null) return ImageResponse::create($poster->getContent(), 'image/jpeg', 'private, max-age=86400, immutable', $poster->getETag());
 		}
 		return $this->previewResponse($file, $x, $y, true, $mode);
 	}
@@ -363,10 +362,7 @@ final class PublicGalleryController extends ResolvedPublicShareController {
 			$appearance = $this->publicContext()->settings->presentation;
 			if ($applyWatermark) {
 				$derivative = $this->watermarks->render($file, $x, $y, $appearance, $this->resolvedGallery()->getOwnerUid(), $mode);
-				return new DataDisplayResponse($derivative['content'], Http::STATUS_OK, [
-					'Content-Type' => $derivative['mimeType'],
-					'Cache-Control' => 'private, max-age=86400, immutable',
-					'ETag' => '"' . $derivative['etag'] . '"',
+				return ImageResponse::create($derivative['content'], $derivative['mimeType'], 'private, max-age=86400, immutable', $derivative['etag'], [
 					'X-Proofing-Derivative-Cache' => $derivative['cached'] ? 'hit' : 'miss',
 				]);
 			}
@@ -377,11 +373,7 @@ final class PublicGalleryController extends ResolvedPublicShareController {
 				$mode === 'cover',
 				$mode === 'cover' ? IPreview::MODE_COVER : IPreview::MODE_FILL,
 			);
-			return new DataDisplayResponse($preview->getContent(), Http::STATUS_OK, [
-				'Content-Type' => $preview->getMimeType(),
-				'Cache-Control' => 'private, no-cache',
-				'ETag' => '"' . hash('sha256', $file->getId() . ':' . $file->getEtag() . ':' . $x . ':' . $y . ':' . $mode) . '"',
-			]);
+			return ImageResponse::create($preview->getContent(), $preview->getMimeType(), 'private, no-cache', hash('sha256', $file->getId() . ':' . $file->getEtag() . ':' . $x . ':' . $y . ':' . $mode));
 		} catch (\OCP\Files\NotFoundException|\InvalidArgumentException) {
 			return new DataDisplayResponse('', Http::STATUS_NOT_FOUND);
 		}

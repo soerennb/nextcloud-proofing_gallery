@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OCA\ProofingGallery\Service;
 
+use OCA\ProofingGallery\Db\DesignAsset;
 use OCA\ProofingGallery\Dto\Settings\PresentationSettings;
 use OCP\Files\File;
 use OCP\Files\IAppData;
@@ -39,10 +40,10 @@ final class WatermarkPreviewService {
 				// A stale reference must not make every gallery preview fail.
 			}
 		}
-		$imageChecksum = $imageAsset === null ? '' : hash('sha256', $this->assets->content($imageAsset));
+		$imageIdentity = $imageAsset === null ? '' : self::imageIdentity($imageAsset);
 		$format = function_exists('imagewebp') ? 'webp' : 'png';
 		$cacheKey = hash('sha256', implode('|', [
-			'v3',
+			'v4',
 			(string)$file->getId(),
 			$file->getEtag(),
 			(string)$width,
@@ -51,7 +52,7 @@ final class WatermarkPreviewService {
 			(string)$opacity,
 			$settings->watermarkTextPosition,
 			(string)$settings->watermarkTextSize,
-			$imageChecksum,
+			$imageIdentity,
 			(string)$settings->watermarkImageOpacity,
 			$settings->watermarkImagePosition,
 			(string)$settings->watermarkImageScale,
@@ -99,6 +100,14 @@ final class WatermarkPreviewService {
 		$folder->newFile($filename, $content);
 
 		return ['content' => $content, 'mimeType' => 'image/' . $format, 'etag' => $cacheKey, 'cached' => false];
+	}
+
+	/**
+	 * Design assets are immutable: every upload gets a new public id and storage key. Their
+	 * identity therefore names the content, so a cache lookup never reads and hashes the image.
+	 */
+	private static function imageIdentity(DesignAsset $asset): string {
+		return $asset->getPublicId() . ':' . $asset->getStorageKey() . ':' . (string)$asset->getSize();
 	}
 
 	private function applyText(\GdImage $image, string $text, int $size, string $position, int $alpha): void {

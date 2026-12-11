@@ -262,6 +262,14 @@ own folder navigation. Changing the primary link freezes inherited settings of
 the previous primary link. Additional links retain their own permissions. Restrictions from the
 administrator and gallery still apply to every link.
 
+### Access audit
+
+**Share → Access audit** lists what happened on the gallery's links: logins,
+downloads, exports, uploads, feedback and revocations, each with its own entry.
+Gallery visits are counted per link and hour, so one entry can stand for
+several visits; it then shows how many. Passwords and link tokens are never
+recorded.
+
 ### Client link expiration
 
 Set an expiry date on the client link under **Share**. Once it expires, clients cannot use that URL. Other links keep their own expiration dates. Rules under **Automation** control link revocation and gallery archiving.

@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { BrowserContext, Page } from '@playwright/test'
 
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
@@ -7,7 +7,9 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { promisify } from 'node:util'
 
+import { withCleanup } from '../support/cleanup.ts'
 import { expectSuccessToast } from './dialogs.ts'
+import { decodeImages } from './images.ts'
 
 const execFileAsync = promisify(execFile)
 
@@ -16,7 +18,7 @@ async function state(): Promise<{ galleryId: number, token: string, folderId: nu
 }
 
 async function waitForGalleryImages(page: Page): Promise<void> {
-	await page.locator('.media-tile__open img').evaluateAll((images) => Promise.all(images.map((image) => (image as HTMLImageElement).decode())))
+	await decodeImages(page.locator('.media-tile__open img'))
 }
 
 async function settleVisualState(page: Page): Promise<void> {
@@ -571,7 +573,8 @@ test('guest sessions remain gallery-scoped and recover their mutation nonce', as
 	const apiHeaders = { Authorization: `Basic ${Buffer.from('admin:admin').toString('base64')}`, 'OCS-APIRequest': 'true' }
 	const galleries = `${baseURL}/ocs/v2.php/apps/proofing_gallery/api/v1/galleries`
 	const createdIds: number[] = []
-	try {
+	let context: BrowserContext | null = null
+	await withCleanup(async () => {
 		const createGallery = async (title: string) => {
 			const createdResponse = await request.post(`${galleries}?format=json`, {
 				headers: apiHeaders,
@@ -586,7 +589,7 @@ test('guest sessions remain gallery-scoped and recover their mutation nonce', as
 		}
 		const firstToken = await createGallery('E2E Scoped guest A')
 		const secondToken = await createGallery('E2E Scoped guest B')
-		const context = await browser.newContext()
+		context = await browser.newContext()
 		const page = await context.newPage()
 		const createSession = async (token: string, displayName: string) => {
 			await page.goto(`${baseURL}/s/${token}`)
@@ -618,18 +621,27 @@ test('guest sessions remain gallery-scoped and recover their mutation nonce', as
 		await page.evaluate(token => sessionStorage.removeItem(`proofing-gallery-nonce:${token}`), firstToken)
 		await page.reload()
 		await expect.poll(() => page.evaluate(token => sessionStorage.getItem(`proofing-gallery-nonce:${token}`), firstToken)).toBe(first.nonce)
-		let likeAttempts = 0
+		// Observe the like POSTs on the network rather than through a route-handler counter, and
+		// reject only the first one, so the assertion follows what the browser actually sent.
+		const isLikePost = (url: string, method: string) => method === 'POST' && /\/collaboration\/media\/\d+\/like(?:\?|$)/.test(url)
+		const likePosts: string[] = []
+		page.on('request', sent => { if (isLikePost(sent.url(), sent.method())) likePosts.push(sent.headers()['x-proofing-nonce'] ?? '') })
+		let rejected = false
 		await page.route('**/collaboration/media/*/like', async route => {
-			likeAttempts++
-			if (likeAttempts === 1) {
+			if (route.request().method() === 'POST' && !rejected) {
+				rejected = true
 				await route.fulfill({ status: 403, contentType: 'application/json', json: { code: 'invalid_nonce', message: 'Invalid request nonce' } })
 				return
 			}
-			await route.continue()
+			await route.fallback()
 		})
 		await page.getByRole('button', { name: 'Open proof.png' }).click()
+		const accepted = page.waitForResponse(response => isLikePost(response.url(), response.request().method()) && response.status() === 200)
 		await page.getByRole('button', { name: 'Like', exact: true }).first().click()
-		await expect.poll(() => likeAttempts).toBe(2)
+		await accepted
+		expect(rejected).toBe(true)
+		expect(likePosts).toHaveLength(2)
+		expect(likePosts[1]).toBe(first.nonce)
 		await page.unroute('**/collaboration/media/*/like')
 		const secondTab = await context.newPage()
 		await secondTab.goto(`${baseURL}/s/${firstToken}`)
@@ -637,10 +649,13 @@ test('guest sessions remain gallery-scoped and recover their mutation nonce', as
 
 		const cookieNames = (await context.cookies()).map(cookie => cookie.name)
 		expect(cookieNames.filter(name => name.startsWith('proofing_gallery_guest_'))).toHaveLength(2)
-		await context.close()
-	} finally {
-		for (const id of createdIds) await request.delete(`${galleries}/${id}?format=json`, { headers: apiHeaders })
-	}
+	}, () => [
+		async () => { await context?.close() },
+		...createdIds.map(id => async () => {
+			const response = await request.delete(`${galleries}/${id}?format=json`, { headers: apiHeaders })
+			if (![200, 404].includes(response.status())) throw new Error(`Gallery ${id} cleanup returned ${response.status()}`)
+		}),
+	])
 })
 
 test('owner selection deltas and collaboration event paging remain complete', async ({ browser, request, baseURL }) => {

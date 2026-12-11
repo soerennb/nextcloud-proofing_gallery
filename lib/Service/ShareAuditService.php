@@ -10,11 +10,47 @@ use OCA\ProofingGallery\Db\PublicLink;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
+use Psr\Log\LoggerInterface;
 
 final class ShareAuditService {
 	private const EVENTS = ['login', 'view', 'download', 'export', 'upload', 'feedback', 'revoke'];
 
-	public function __construct(private IDBConnection $db, private ITimeFactory $clock, private PolicyService $policies) {
+	public function __construct(
+		private IDBConnection $db,
+		private ITimeFactory $clock,
+		private PolicyService $policies,
+		private LoggerInterface $logger,
+	) {
+	}
+
+	/**
+	 * Counts an anonymous gallery visit in one row per link and hour. The first visit of the
+	 * hour inserts the row; later visits only increment it. Concurrent first visits may create
+	 * a second row for the same hour, which keeps the total exact. Audit storage problems are
+	 * logged and never stop the gallery from being delivered.
+	 */
+	public function recordView(PublicLink $link): void {
+		try {
+			$now = $this->clock->getTime();
+			$hourStart = intdiv($now, 3600) * 3600;
+			$update = $this->db->getQueryBuilder();
+			$update->update('proofing_share_audit')
+				->set('hits', $update->createFunction('hits + 1'))
+				->where($update->expr()->eq('public_link_id', $update->createNamedParameter($link->getId(), IQueryBuilder::PARAM_INT)))
+				->andWhere($update->expr()->gte('created_at', $update->createNamedParameter($hourStart, IQueryBuilder::PARAM_INT)))
+				->andWhere($update->expr()->lt('created_at', $update->createNamedParameter($hourStart + 3600, IQueryBuilder::PARAM_INT)))
+				->andWhere($update->expr()->eq('event_type', $update->createNamedParameter('view')))
+				->andWhere($update->expr()->eq('outcome', $update->createNamedParameter('success')))
+				->andWhere($update->expr()->isNull('guest_id'))
+				->andWhere($update->expr()->isNull('actor_uid'))
+				->andWhere($update->expr()->isNull('file_id'));
+			if ($update->executeStatement() > 0) return;
+			$this->record($link, 'view');
+		} catch (\Throwable $exception) {
+			$this->logger->warning('Public gallery view could not be written to the share audit', [
+				'app' => 'proofing_gallery', 'publicLinkId' => $link->getId(), 'exception' => $exception,
+			]);
+		}
 	}
 
 	public function record(PublicLink $link, string $event, ?int $guestId = null, ?string $actorUid = null, ?int $fileId = null, string $outcome = 'success', ?string $reasonCode = null): void {
@@ -33,6 +69,7 @@ final class ShareAuditService {
 			'outcome' => $qb->createNamedParameter($outcome),
 			'reason_code' => $qb->createNamedParameter($reasonCode),
 			'created_at' => $qb->createNamedParameter($this->clock->getTime(), IQueryBuilder::PARAM_INT),
+			'hits' => $qb->createNamedParameter(1, IQueryBuilder::PARAM_INT),
 		])->executeStatement();
 	}
 
@@ -47,7 +84,7 @@ final class ShareAuditService {
 	/** @return list<array<string, mixed>> */
 	public function forGallery(int $galleryId, int $limit = 100, int $offset = 0): array {
 		$qb = $this->db->getQueryBuilder();
-		$qb->select('public_link_id', 'guest_id', 'actor_uid', 'file_id', 'event_type', 'outcome', 'reason_code', 'created_at')
+		$qb->select('public_link_id', 'guest_id', 'actor_uid', 'file_id', 'event_type', 'outcome', 'reason_code', 'created_at', 'hits')
 			->from('proofing_share_audit')
 			->where($qb->expr()->eq('gallery_id', $qb->createNamedParameter($galleryId, IQueryBuilder::PARAM_INT)))
 			->orderBy('created_at', 'DESC')
@@ -62,6 +99,7 @@ final class ShareAuditService {
 			'outcome' => $row['outcome'],
 			'reasonCode' => $row['reason_code'],
 			'createdAt' => (int)$row['created_at'],
+			'count' => max(1, (int)($row['hits'] ?? 1)),
 		], QueryResult::rows($qb->executeQuery()));
 	}
 
@@ -71,7 +109,7 @@ final class ShareAuditService {
 		$scope = 'share-audit:' . $galleryId;
 		$beforeId = $cursors->decode($cursor, $scope);
 		$qb = $this->db->getQueryBuilder();
-		$qb->select('id', 'public_link_id', 'guest_id', 'actor_uid', 'file_id', 'event_type', 'outcome', 'reason_code', 'created_at')
+		$qb->select('id', 'public_link_id', 'guest_id', 'actor_uid', 'file_id', 'event_type', 'outcome', 'reason_code', 'created_at', 'hits')
 			->from('proofing_share_audit')
 			->where($qb->expr()->eq('gallery_id', $qb->createNamedParameter($galleryId, IQueryBuilder::PARAM_INT)))
 			->orderBy('id', 'DESC')->setMaxResults($limit + 1);
@@ -83,6 +121,7 @@ final class ShareAuditService {
 			'publicLinkId' => (int)$row['public_link_id'], 'guestId' => $row['guest_id'] === null ? null : (int)$row['guest_id'],
 			'actorUid' => $row['actor_uid'], 'fileId' => $row['file_id'] === null ? null : (int)$row['file_id'],
 			'event' => $row['event_type'], 'outcome' => $row['outcome'], 'reasonCode' => $row['reason_code'], 'createdAt' => (int)$row['created_at'],
+			'count' => max(1, (int)($row['hits'] ?? 1)),
 		], $rows);
 		$count = $this->db->getQueryBuilder();
 		$count->select($count->func()->count())->from('proofing_share_audit')

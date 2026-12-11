@@ -1,0 +1,102 @@
+import { execFile } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
+import { promisify } from 'node:util'
+
+import { expect, test } from '@playwright/test'
+
+/*
+ * Regression guard for the public gallery page (load-test finding pg-6f1y.15): one page of
+ * 48 photos must stay within a fixed SQL budget. Nextcloud's own query log tags every query
+ * with the request id, so concurrent cron or test traffic does not count against the budget.
+ */
+
+const PAGE_SIZE = 48
+// Measured 2026-12-11 on Nextcloud 35 with Redis: 222 queries for a warm page of 48 photos
+// (495 before the load-test fixes). The headroom absorbs Nextcloud-internal variation; one
+// additional query per photo (+48) exceeds it.
+const WARM_PAGE_BUDGET = 260
+
+const headers = { Authorization: `Basic ${Buffer.from('admin:admin').toString('base64')}`, 'OCS-APIRequest': 'true' }
+const galleries = '/ocs/v2.php/apps/proofing_gallery/api/v1/galleries'
+const logFile = '/tmp/proofing-query-budget.log'
+const run = promisify(execFile)
+
+async function nextcloud(...args: string[]): Promise<string> {
+	const { stdout } = await run('docker', ['compose', 'exec', '-T', '--user', 'www-data', 'nextcloud', ...args], { timeout: 60_000, maxBuffer: 64 * 1024 * 1024 })
+	return stdout
+}
+
+async function setQueryLog(enabled: boolean): Promise<void> {
+	if (enabled) {
+		await nextcloud('rm', '-f', logFile)
+		await nextcloud('php', 'occ', 'config:system:set', 'query_log_file_requestid', '--value=yes')
+		await nextcloud('php', 'occ', 'config:system:set', 'query_log_file_parameters', '--value=yes')
+		await nextcloud('php', 'occ', 'config:system:set', 'query_log_file', `--value=${logFile}`)
+		return
+	}
+	for (const key of ['query_log_file', 'query_log_file_parameters', 'query_log_file_requestid']) {
+		await nextcloud('php', 'occ', 'config:system:delete', key).catch(() => undefined)
+	}
+}
+
+/** Counts the queries of the one request whose statements mention the probe marker. */
+function queriesOfRequest(log: string, marker: string): number {
+	const byRequest = new Map<string, number>()
+	const matching = new Set<string>()
+	for (const line of log.split('\n')) {
+		const tab = line.indexOf('\t')
+		if (tab <= 0) continue
+		const requestId = line.slice(0, tab)
+		byRequest.set(requestId, (byRequest.get(requestId) ?? 0) + 1)
+		if (line.includes(marker)) matching.add(requestId)
+	}
+	expect(matching.size, 'exactly one logged request reads the probe link').toBe(1)
+	return byRequest.get([...matching][0]!)!
+}
+
+test('a public gallery page of 48 photos stays within its SQL budget', async ({ request, baseURL }) => {
+	test.skip(!['localhost', '127.0.0.1'].includes(new URL(baseURL!).hostname), 'Needs the local Docker stack to read the Nextcloud query log')
+	test.setTimeout(180_000)
+	const dav = `/remote.php/dav/files/admin/ProofingQueryBudget-${randomUUID()}`
+	let galleryId: number | null = null
+	try {
+		expect((await request.fetch(dav, { method: 'MKCOL', headers })).status()).toBe(201)
+		const image = await readFile('tests/e2e/fixtures/kiosk.jpg')
+		for (let offset = 0; offset < PAGE_SIZE; offset += 12) {
+			await Promise.all(Array.from({ length: 12 }, (_, index) => request.put(`${dav}/photo-${String(offset + index + 1).padStart(2, '0')}.jpg`, { headers, data: image })
+				.then(response => expect(response.status()).toBe(201))))
+		}
+		const xml = await request.fetch(dav, { method: 'PROPFIND', headers: { ...headers, Depth: '0' }, data: '<d:propfind xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns"><d:prop><oc:fileid/></d:prop></d:propfind>' }).then(response => response.text())
+		const folderId = Number(xml.match(/<(?:oc:)?fileid>(\d+)<\/(?:oc:)?fileid>/)?.[1])
+		expect(folderId).toBeGreaterThan(0)
+		const created = await request.post(`${galleries}?format=json`, { headers, data: { folderId, title: `Query budget ${Date.now()}`, settings: { publicLocale: 'en' } } })
+		expect(created.status()).toBe(201)
+		galleryId = (await created.json() as { id: number }).id
+		const published = await request.post(`${galleries}/${galleryId}/publish?format=json`, { headers, data: {} })
+		expect(published.ok()).toBe(true)
+		const token = (await published.json() as { gallery: { shareToken: string } }).gallery.shareToken
+		const endpoint = `/apps/proofing_gallery/public/${token}/gallery?limit=${PAGE_SIZE}`
+
+		// The first visit builds the folder order cache; the budget applies to every later visit.
+		const warmup = await request.get(endpoint)
+		expect(warmup.status()).toBe(200)
+		expect((await warmup.json() as { items: unknown[] }).items).toHaveLength(PAGE_SIZE)
+
+		await setQueryLog(true)
+		try {
+			const measured = await request.get(endpoint)
+			expect(measured.status()).toBe(200)
+			expect((await measured.json() as { items: unknown[] }).items).toHaveLength(PAGE_SIZE)
+		} finally {
+			await setQueryLog(false)
+		}
+		const queries = queriesOfRequest(await nextcloud('cat', logFile), token)
+		test.info().annotations.push({ type: 'queries', description: String(queries) })
+		expect(queries, `SQL queries for one public page of ${PAGE_SIZE} photos`).toBeLessThanOrEqual(WARM_PAGE_BUDGET)
+	} finally {
+		await nextcloud('rm', '-f', logFile).catch(() => undefined)
+		if (galleryId) await request.delete(`${galleries}/${galleryId}?format=json`, { headers })
+		await request.delete(dav, { headers })
+	}
+})
