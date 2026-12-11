@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { showError } from '@nextcloud/dialogs'
-import { t } from '@nextcloud/l10n'
+import { t } from '../l10n.ts'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import QRCode from 'qrcode'
 import { onBeforeUnmount, onMounted, ref } from 'vue'

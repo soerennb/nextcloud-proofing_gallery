@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { MediaFeedbackCounts } from '../composables/useOwnerMediaFeedback.ts'
-import { n, t } from '@nextcloud/l10n'
+import { n, t } from '../l10n.ts'
 import { useVirtualizer } from '@tanstack/vue-virtual'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 

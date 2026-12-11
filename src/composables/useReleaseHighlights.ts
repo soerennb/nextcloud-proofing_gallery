@@ -1,5 +1,5 @@
 import { loadState } from '@nextcloud/initial-state'
-import { t } from '@nextcloud/l10n'
+import { t } from '../l10n.ts'
 import { ref } from 'vue'
 
 import { decideReleaseHighlights } from '../domain/releaseHighlights.ts'

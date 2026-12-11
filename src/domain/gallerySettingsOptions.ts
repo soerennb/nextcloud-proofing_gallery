@@ -1,4 +1,4 @@
-import { t } from '@nextcloud/l10n'
+import { t } from '../l10n.ts'
 import type { Gallery, GalleryPurpose } from '../types.ts'
 import { galleryKindLabels } from './galleryKind.ts'
 

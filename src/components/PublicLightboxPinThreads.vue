@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { n, t } from '@nextcloud/l10n'
+import { n, t } from '../l10n.ts'
 import { computed, ref } from 'vue'
 import ChevronDownIcon from 'vue-material-design-icons/ChevronDown.vue'
 import ChevronRightIcon from 'vue-material-design-icons/ChevronRight.vue'

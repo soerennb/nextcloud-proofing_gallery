@@ -2,7 +2,7 @@
 import GalleryActionsMenu from './GalleryActionsMenu.vue'
 import GalleryHelpTopic from './GalleryHelpTopic.vue'
 import { showError, showSuccess } from '@nextcloud/dialogs'
-import { n, t } from '@nextcloud/l10n'
+import { n, t } from '../l10n.ts'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import NcButton from '@nextcloud/vue/components/NcButton'

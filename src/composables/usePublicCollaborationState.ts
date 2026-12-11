@@ -1,6 +1,6 @@
 import { onBeforeUnmount, onMounted, watch } from 'vue'
 import type { Ref } from 'vue'
-import { t } from '@nextcloud/l10n'
+import { t } from '../l10n.ts'
 import { mergeCollaborationState } from '../domain/collaboration.ts'
 import { serialTask } from '../domain/serialTask.ts'
 import type { GallerySettings } from '../domain/gallerySettings.ts'

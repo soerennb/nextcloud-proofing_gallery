@@ -14,7 +14,7 @@ final class DerivativeIndexRepository implements DerivativeIndex {
 	public function __construct(private IDBConnection $db) {
 	}
 
-	public function record(string $kind, string $key, string $path, int $size, int $now): void {
+	public function record(string $kind, string $key, string $path, int $size, int $now, ?int $fileId = null): void {
 		$qb = $this->db->getQueryBuilder();
 		try {
 			$qb->insert(self::TABLE)->values([
@@ -24,6 +24,7 @@ final class DerivativeIndexRepository implements DerivativeIndex {
 				'size' => $qb->createNamedParameter($size, IQueryBuilder::PARAM_INT),
 				'created_at' => $qb->createNamedParameter($now, IQueryBuilder::PARAM_INT),
 				'used_at' => $qb->createNamedParameter($now, IQueryBuilder::PARAM_INT),
+				'file_id' => $qb->createNamedParameter($fileId, $fileId === null ? IQueryBuilder::PARAM_NULL : IQueryBuilder::PARAM_INT),
 			])->executeStatement();
 		} catch (DbException $exception) {
 			// A concurrent request recorded the same content-addressed derivative.
@@ -50,6 +51,23 @@ final class DerivativeIndexRepository implements DerivativeIndex {
 		return array_map(static fn (array $row): array => [
 			'id' => (int)$row['id'], 'kind' => (string)$row['kind'], 'path' => (string)$row['path'],
 		], QueryResult::rows($qb->executeQuery()));
+	}
+
+	public function forFiles(array $fileIds, int $limit): array {
+		$fileIds = array_values(array_unique(array_map('intval', $fileIds)));
+		if ($fileIds === []) return [];
+		$rows = [];
+		foreach (array_chunk($fileIds, 500) as $chunk) {
+			$qb = $this->db->getQueryBuilder();
+			$qb->select('id', 'kind', 'path')->from(self::TABLE)
+				->where($qb->expr()->in('file_id', $qb->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)))
+				->orderBy('id', 'ASC')->setMaxResults(max(1, $limit - count($rows)));
+			foreach (QueryResult::rows($qb->executeQuery()) as $row) {
+				$rows[] = ['id' => (int)$row['id'], 'kind' => (string)$row['kind'], 'path' => (string)$row['path']];
+			}
+			if (count($rows) >= $limit) break;
+		}
+		return $rows;
 	}
 
 	public function delete(array $ids): int {

@@ -1,4 +1,4 @@
-import { n, t } from '@nextcloud/l10n'
+import { n, t } from '../l10n.ts'
 
 export interface SelectionRules { minimum: number; maximum: number }
 

@@ -434,17 +434,41 @@ Restore the gallery from **Archive**. If a source folder is missing, select a
 replacement owned folder; the existing link and review history are retained
 only after the server validates the new source.
 
+### Delete a gallery permanently
+
+Only the owner can delete an archived gallery permanently. In **Archive**, open
+the gallery's actions and select **Delete permanently…**; the same dialog opens
+from **Privacy** inside the gallery. Choose when the gallery is deleted:
+
+- **In 30 days** keeps the gallery in the archive until then. You can cancel
+  the deletion under **Privacy** at any time before it starts.
+- **Now** deletes it at once and cannot be cancelled. Large galleries finish in
+  the background within a few minutes.
+
+Deletion removes client feedback, selections, links, upload records and the
+cached previews of the gallery. The original photos and videos stay in
+Nextcloud unless you also select **Also move the folder … to the Nextcloud
+trash**. The folder then stays restorable from the Nextcloud trash until
+Nextcloud empties it. The option is offered only for a folder you own that no
+other gallery or collection uses, and only while the Nextcloud trash is enabled;
+the dialog explains why it is unavailable otherwise. Deleting now or deleting
+the folder asks you to type the gallery title first.
+
+To delete several galleries at once, select them in **Archive** and choose
+**Delete permanently…** in the selection bar. The same choices apply to all of
+them; folders move to the trash only where that is allowed, and you confirm by
+typing the number of galleries.
+
 ## Privacy and troubleshooting
 
 After identifying for collaboration, use **Export my data** to download your
 own review records or **Delete my data** to erase them and end the guest
-session. Owners can export complete app records. For archived galleries they
-can schedule app-data deletion with a 30-day cancellation period; the source
-folder and original Nextcloud files are not removed.
+session. Owners can export complete app records and delete archived galleries
+permanently, see [Delete a gallery permanently](#delete-a-gallery-permanently).
 
 ### Export gallery data
 
-Open an archived gallery and select **Export gallery data** under **Privacy**. The file is machine-readable (NDJSON). The download includes records such as client feedback, shares, deliveries, and uploads. Original photos and videos stay in Nextcloud. You can cancel scheduled deletion of the app data within the period shown.
+Open an archived gallery and select **Export gallery data** under **Privacy**. The file is machine-readable (NDJSON). The download includes records such as client feedback, shares, deliveries, and uploads. Original photos and videos stay in Nextcloud. You can cancel a scheduled deletion within the period shown.
 
 ### Troubleshoot access
 

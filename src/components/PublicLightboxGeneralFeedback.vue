@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { n, t } from '@nextcloud/l10n'
+import { n, t } from '../l10n.ts'
 import { computed } from 'vue'
 import CloseIcon from 'vue-material-design-icons/Close.vue'
 import SendIcon from 'vue-material-design-icons/Send.vue'

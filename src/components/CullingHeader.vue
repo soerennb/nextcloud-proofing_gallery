@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { t } from '@nextcloud/l10n'
+import { t } from '../l10n.ts'
 import ArrowLeftIcon from 'vue-material-design-icons/ArrowLeft.vue'
 
 defineProps<{ title: string; progress: { percent: number; reviewed: number }; count: number }>()

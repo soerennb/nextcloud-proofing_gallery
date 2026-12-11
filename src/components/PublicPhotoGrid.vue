@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { n, t } from '@nextcloud/l10n'
+import { n, t } from '../l10n.ts'
 import { defineAsyncComponent, reactive } from 'vue'
 import CheckIcon from 'vue-material-design-icons/Check.vue'
 

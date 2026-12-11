@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import axios from '@nextcloud/axios'
-import { t } from '@nextcloud/l10n'
+import { t } from '../l10n.ts'
 import { generateOcsUrl } from '@nextcloud/router'
 import NcSelect from '@nextcloud/vue/components/NcSelect'
 import { computed, onMounted, ref, useId } from 'vue'

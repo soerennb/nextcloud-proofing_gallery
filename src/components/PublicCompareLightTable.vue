@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { t } from '@nextcloud/l10n'
+import { t } from '../l10n.ts'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import CloseIcon from 'vue-material-design-icons/Close.vue'
 import MagnifyMinusIcon from 'vue-material-design-icons/MagnifyMinus.vue'

@@ -280,11 +280,38 @@ in a reverse proxy or CDN for `/apps/proofing_gallery/public/` paths.
 
 ### Controlled deletion and Nextcloud retention
 
-An owner can export app data for a gallery, archive it, and schedule permanent
-removal after a 30-day grace period. Cancellation is possible until processing
-starts. Processing is resumable and deletes at most 1,000 rows from one table
-per step. It removes Proofing Gallery database rows and private appdata chunks;
-the source folder and original Nextcloud files are outside its scope.
+An owner can export app data for a gallery, archive it, and delete it
+permanently, either after a 30-day grace period or immediately. A scheduled
+deletion can be cancelled until processing starts. Processing is resumable and
+deletes at most 1,000 rows from one table per step. It removes Proofing Gallery
+database rows, private appdata chunks and the cached derivatives (watermarked
+previews, web JPEGs) of the gallery's files. An immediate deletion works up to
+eight seconds within the owner's request and continues through the background
+job.
+
+Original files are removed only when the owner opts in, and then only by
+moving the source folder to the owner's Nextcloud trash (`files_trashbin` must
+be enabled for the owner). The option is refused for a folder the owner does not
+own, the home folder, a mount root, an undeletable folder, and a folder that
+another gallery uses itself, inside it or above it, or that contains files of a
+collection. The check is repeated when the deletion runs; if it fails then, the
+app data is deleted and the folder is kept. Trash retention follows the
+server's `trashbin_retention_obligation`.
+
+Administrators delete galleries of any owner with occ. Without `--force` the
+command only reports what would happen:
+
+```bash
+occ proofing_gallery:gallery:delete 12 13            # report only
+occ proofing_gallery:gallery:delete 12 13 --force    # delete after 30 days
+occ proofing_gallery:gallery:delete 12 --now --with-folder --archive --force
+```
+
+`--now` deletes immediately and runs to completion within the command.
+`--with-folder` moves each source folder to its owner's trash where the checks
+above allow it and keeps it otherwise. `--archive` archives galleries that are
+still published, which stops their public links. The exit code is non-zero when
+any gallery was not found, not archived or already scheduled.
 
 Identified guests can export their own review data or erase it immediately.
 User and group deletion events remove scoped assignments and personal app

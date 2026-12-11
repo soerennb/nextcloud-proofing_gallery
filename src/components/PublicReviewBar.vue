@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { t } from '@nextcloud/l10n'
+import { t } from '../l10n.ts'
 import { computed, ref, watch } from 'vue'
 
 import type { PublicReviewState } from '../publicTypes.ts'

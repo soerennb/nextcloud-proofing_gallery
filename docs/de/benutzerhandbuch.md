@@ -463,18 +463,44 @@ Archivieren stoppt die Auslieferung, löscht aber weder Quelle noch Feedback.
 Stelle die Galerie über **Archiv** wieder her. Fehlt ein Quellordner, wähle einen
 eigenen Ersatzordner; der Server prüft ihn, bevor Link und Historie weiterlaufen.
 
+### Galerie endgültig löschen
+
+Nur die Eigentümerin oder der Eigentümer kann eine archivierte Galerie endgültig
+löschen. Öffne im **Archiv** die Aktionen der Galerie und wähle **Endgültig
+löschen…**; derselbe Dialog öffnet sich auch unter **Datenschutz** in der
+Galerie. Wähle den Zeitpunkt:
+
+- **In 30 Tagen** behält die Galerie bis dahin im Archiv. Unter **Datenschutz**
+  kannst du die Löschung abbrechen, solange sie noch nicht begonnen hat.
+- **Jetzt** löscht sofort und lässt sich nicht abbrechen. Große Galerien werden
+  innerhalb weniger Minuten im Hintergrund fertig gelöscht.
+
+Gelöscht werden Kundenfeedback, Auswahlen, Links, Upload-Einträge und die
+zwischengespeicherten Vorschauen der Galerie. Die Originalfotos und -videos
+bleiben in Nextcloud, außer du wählst **Auch den Ordner … in den
+Nextcloud-Papierkorb verschieben**. Der Ordner lässt sich dann aus dem
+Papierkorb wiederherstellen, bis Nextcloud ihn leert. Die Option steht nur für
+einen eigenen Ordner bereit, den keine andere Galerie oder Sammlung nutzt, und
+nur bei aktiviertem Nextcloud-Papierkorb; andernfalls nennt der Dialog den
+Grund. Für sofortiges Löschen oder das Löschen des Ordners tippst du zur
+Bestätigung den Galerietitel ein.
+
+Um mehrere Galerien auf einmal zu löschen, wähle sie im **Archiv** aus und
+klicke in der Auswahlleiste auf **Endgültig löschen…**. Die Auswahl gilt für
+alle; Ordner wandern nur dort in den Papierkorb, wo das erlaubt ist, und zur
+Bestätigung tippst du die Anzahl der Galerien ein.
+
 ## Datenschutz und Fehlerbehebung
 
 Nach der Identifikation für die Zusammenarbeit können Gäste mit **Meine Daten
 exportieren** ihre eigenen Bewertungsdaten herunterladen oder sie mit **Meine
 Daten löschen** entfernen und die Gastsitzung beenden. Eigentümer können
-vollständige App-Datensätze exportieren. Bei archivierten Galerien lässt sich
-die Löschung der App-Daten mit 30 Tagen Widerrufsfrist planen; Quellordner und
-ursprüngliche Nextcloud-Dateien werden nicht entfernt.
+vollständige App-Datensätze exportieren und archivierte Galerien endgültig
+löschen, siehe [Galerie endgültig löschen](#galerie-endgültig-löschen).
 
 ### Galeriedaten exportieren
 
-Öffne eine archivierte Galerie und wähle unter **Datenschutz** **Galeriedaten exportieren**. Die Datei ist maschinenlesbar (NDJSON). Die Datei enthält etwa Kundenfeedback und Datensätze zu Freigaben, Auslieferungen und Uploads. Die Originalfotos und -videos bleiben in Nextcloud. Eine geplante Löschung der App-Daten kannst du innerhalb der angezeigten Frist abbrechen.
+Öffne eine archivierte Galerie und wähle unter **Datenschutz** **Galeriedaten exportieren**. Die Datei ist maschinenlesbar (NDJSON). Die Datei enthält etwa Kundenfeedback und Datensätze zu Freigaben, Auslieferungen und Uploads. Die Originalfotos und -videos bleiben in Nextcloud. Eine geplante Löschung kannst du innerhalb der angezeigten Frist abbrechen.
 
 ### Zugriffsprobleme beheben
 

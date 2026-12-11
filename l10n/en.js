@@ -67,9 +67,21 @@ OC.L10N.register("proofing_gallery", {
     "%n gallery could not be changed.",
     "%n galleries could not be changed."
   ],
+  "_%n gallery could not be deleted._::_%n galleries could not be deleted._": [
+    "%n gallery could not be deleted.",
+    "%n galleries could not be deleted."
+  ],
   "_%n gallery could not be restored._::_%n galleries could not be restored._": [
     "%n gallery could not be restored.",
     "%n galleries could not be restored."
+  ],
+  "_%n gallery deleted._::_%n galleries deleted._": [
+    "%n gallery deleted.",
+    "%n galleries deleted."
+  ],
+  "_%n gallery is skipped: its deletion is already scheduled or it could not be checked._::_%n galleries are skipped: their deletion is already scheduled or they could not be checked._": [
+    "%n gallery is skipped: its deletion is already scheduled or it could not be checked.",
+    "%n galleries are skipped: their deletion is already scheduled or they could not be checked."
   ],
   "_%n gallery needs attention_::_%n galleries need attention_": [
     "%n gallery needs attention",
@@ -175,6 +187,10 @@ OC.L10N.register("proofing_gallery", {
     "+%n more",
     "+%n more"
   ],
+  "_and %n more_::_and %n more_": [
+    "and %n more",
+    "and %n more"
+  ],
   "_Apply the new design to %n gallery?_::_Apply the new design to %n galleries?_": [
     "Apply the new design to %n gallery?",
     "Apply the new design to %n galleries?"
@@ -191,13 +207,25 @@ OC.L10N.register("proofing_gallery", {
     "Choose up to %n photo",
     "Choose up to %n photos"
   ],
-  "_Client feedback, selections and links are deleted permanently in %n day. Until then you can cancel. Nextcloud keeps the original files._::_Client feedback, selections and links are deleted permanently in %n days. Until then you can cancel. Nextcloud keeps the original files._": [
-    "Client feedback, selections and links are deleted permanently in %n day. Until then you can cancel. Nextcloud keeps the original files.",
-    "Client feedback, selections and links are deleted permanently in %n days. Until then you can cancel. Nextcloud keeps the original files."
+  "_Client feedback, selections, links, upload records and cached previews are removed: %n record in total. This cannot be undone._::_Client feedback, selections, links, upload records and cached previews are removed: %n records in total. This cannot be undone._": [
+    "Client feedback, selections, links, upload records and cached previews are removed: %n record in total. This cannot be undone.",
+    "Client feedback, selections, links, upload records and cached previews are removed: %n records in total. This cannot be undone."
+  ],
+  "_Client feedback, selections, links, upload records and cached previews of this gallery are removed: %n record in total. This cannot be undone._::_Client feedback, selections, links, upload records and cached previews of this gallery are removed: %n records in total. This cannot be undone._": [
+    "Client feedback, selections, links, upload records and cached previews of this gallery are removed: %n record in total. This cannot be undone.",
+    "Client feedback, selections, links, upload records and cached previews of this gallery are removed: %n records in total. This cannot be undone."
   ],
   "_Delete %n file from Nextcloud?_::_Delete %n files from Nextcloud?_": [
     "Delete %n file from Nextcloud?",
     "Delete %n files from Nextcloud?"
+  ],
+  "_Delete %n gallery permanently_::_Delete %n galleries permanently_": [
+    "Delete %n gallery permanently",
+    "Delete %n galleries permanently"
+  ],
+  "_Deletion of %n gallery scheduled._::_Deletion of %n galleries scheduled._": [
+    "Deletion of %n gallery scheduled.",
+    "Deletion of %n galleries scheduled."
   ],
   "_Download %n selected photo_::_Download %n selected photos_": [
     "Download %n selected photo",
@@ -206,6 +234,10 @@ OC.L10N.register("proofing_gallery", {
   "_in %n client selection_::_in %n client selections_": [
     "in %n client selection",
     "in %n client selections"
+  ],
+  "_In %n day – you can cancel until then_::_In %n days – you can cancel until then_": [
+    "In %n day – you can cancel until then",
+    "In %n days – you can cancel until then"
   ],
   "_In %n selection_::_In %n selections_": [
     "In %n selection",
@@ -267,6 +299,7 @@ OC.L10N.register("proofing_gallery", {
   "{label}, picked": "{label}, picked",
   "{label}, rejected": "{label}, rejected",
   "{minimum}–{maximum} photos": "{minimum}–{maximum} photos",
+  "{movable} of {total} folders can be moved; the others and every collection keep their files in Nextcloud.": "{movable} of {total} folders can be moved; the others and every collection keep their files in Nextcloud.",
   "{name} (owner)": "{name} (owner)",
   "{processed} of {total} processed": "{processed} of {total} processed",
   "{purges} purges due · {lifecycle} lifecycle actions · {guests} expired guests · {folders} scan folders": "{purges} purges due · {lifecycle} lifecycle actions · {guests} expired guests · {folders} scan folders",
@@ -369,12 +402,16 @@ OC.L10N.register("proofing_gallery", {
   "Allowed": "Allowed",
   "Already current": "Already current",
   "Already used in another section": "Already used in another section",
+  "Also move source folders to the Nextcloud trash where possible": "Also move source folders to the Nextcloud trash where possible",
+  "Also move the folder {path} ({size}) to the Nextcloud trash": "Also move the folder {path} ({size}) to the Nextcloud trash",
+  "Also move the source folder to the Nextcloud trash": "Also move the source folder to the Nextcloud trash",
   "Also send gallery updates by email": "Also send gallery updates by email",
   "Always visible": "Always visible",
   "An administrator must configure the retention system tag first.": "An administrator must configure the retention system tag first.",
   "An editorial client gallery": "An editorial client gallery",
   "An upload was accepted in {gallery}": "An upload was accepted in {gallery}",
   "An upload was rejected in {gallery}": "An upload was rejected in {gallery}",
+  "Another gallery or collection uses this folder, a folder inside it or a parent folder.": "Another gallery or collection uses this folder, a folder inside it or a parent folder.",
   "App": "App",
   "Appearance": "Appearance",
   "Appearance: {theme}": "Appearance: {theme}",
@@ -709,12 +746,16 @@ OC.L10N.register("proofing_gallery", {
   "Define shared, group, and private content.": "Define shared, group, and private content.",
   "Delete": "Delete",
   "Delete “{name}” from Nextcloud?": "Delete “{name}” from Nextcloud?",
+  "Delete “{title}” permanently": "Delete “{title}” permanently",
   "Delete all media search index data": "Delete all media search index data",
   "Delete file": "Delete file",
   "Delete files": "Delete files",
   "Delete folder": "Delete folder",
+  "Delete gallery permanently": "Delete gallery permanently",
   "Delete index": "Delete index",
   "Delete my data": "Delete my data",
+  "Delete now": "Delete now",
+  "Delete permanently…": "Delete permanently…",
   "Delete preset": "Delete preset",
   "Delete saved view": "Delete saved view",
   "Delete selection": "Delete selection",
@@ -722,11 +763,13 @@ OC.L10N.register("proofing_gallery", {
   "Delete template": "Delete template",
   "Delete template “{name}”?": "Delete template “{name}”?",
   "Delete the whole semantic search index?": "Delete the whole semantic search index?",
-  "Delete this gallery’s client data?": "Delete this gallery’s client data?",
   "Delete this preset?": "Delete this preset?",
   "Delete your review data from this gallery? This cannot be undone.": "Delete your review data from this gallery? This cannot be undone.",
   "Deleted {count} semantic index entries.": "Deleted {count} semantic index entries.",
+  "Deleting removes the Proofing Gallery records and cached previews. You choose whether the source folder goes to the Nextcloud trash as well; otherwise every original file stays in Nextcloud.": "Deleting removes the Proofing Gallery records and cached previews. You choose whether the source folder goes to the Nextcloud trash as well; otherwise every original file stays in Nextcloud.",
+  "Deletion is already scheduled for {date}. You can cancel it under Privacy.": "Deletion is already scheduled for {date}. You can cancel it under Privacy.",
   "Deletion scheduled": "Deletion scheduled",
+  "Deletion scheduled for {date}.": "Deletion scheduled for {date}.",
   "Deliver finished photos": "Deliver finished photos",
   "Delivery": "Delivery",
   "Delivery and upload records": "Delivery and upload records",
@@ -848,12 +891,12 @@ OC.L10N.register("proofing_gallery", {
   "Expires on (optional)": "Expires on (optional)",
   "Export": "Export",
   "Export composer": "Export composer",
+  "Export data": "Export data",
   "Export gallery data": "Export gallery data",
   "Export my data": "Export my data",
-  "Export or delete data": "Export or delete data",
   "Export or remove gallery data": "Export or remove gallery data",
-  "Export or remove gallery data without changing the original files.": "Export or remove gallery data without changing the original files.",
   "Export status": "Export status",
+  "Export the gallery data or delete the gallery permanently.": "Export the gallery data or delete the gallery permanently.",
   "Exposure": "Exposure",
   "Exposure settings": "Exposure settings",
   "Expressive": "Expressive",
@@ -944,9 +987,8 @@ OC.L10N.register("proofing_gallery", {
   "Gallery content": "Gallery content",
   "Gallery created.": "Gallery created.",
   "Gallery creation was disabled by the administrator.": "Gallery creation was disabled by the administrator.",
-  "Gallery data deletion could not be scheduled.": "Gallery data deletion could not be scheduled.",
-  "Gallery data deletion scheduled.": "Gallery data deletion scheduled.",
   "Gallery default": "Gallery default",
+  "Gallery deleted.": "Gallery deleted.",
   "Gallery details": "Gallery details",
   "Gallery details could not be loaded.": "Gallery details could not be loaded.",
   "Gallery drafts, design presets, invitation templates, and personal Proofing Gallery settings": "Gallery drafts, design presets, invitation templates, and personal Proofing Gallery settings",
@@ -955,6 +997,7 @@ OC.L10N.register("proofing_gallery", {
   "Gallery folders": "Gallery folders",
   "Gallery groups": "Gallery groups",
   "Gallery image": "Gallery image",
+  "Gallery is being deleted. Large galleries finish in the background.": "Gallery is being deleted. Large galleries finish in the background.",
   "Gallery language": "Gallery language",
   "Gallery layout": "Gallery layout",
   "Gallery link copied.": "Gallery link copied.",
@@ -1323,6 +1366,7 @@ OC.L10N.register("proofing_gallery", {
   "Notification subscription saved.": "Notification subscription saved.",
   "Notification subscriptions could not be loaded.": "Notification subscriptions could not be loaded.",
   "Notifications": "Notifications",
+  "Now – cannot be cancelled": "Now – cannot be cancelled",
   "Off": "Off",
   "Offline — changes are waiting": "Offline — changes are waiting",
   "OK": "OK",
@@ -1337,7 +1381,6 @@ OC.L10N.register("proofing_gallery", {
   "One upload inbox": "One upload inbox",
   "Only images inside this gallery can be selected.": "Only images inside this gallery can be selected.",
   "Only photos you rated at least": "Only photos you rated at least",
-  "Only Proofing Gallery records and app caches are removed. The source folder and every original Nextcloud file remain untouched.": "Only Proofing Gallery records and app caches are removed. The source folder and every original Nextcloud file remain untouched.",
   "Only the gallery owner can write sidecars.": "Only the gallery owner can write sidecars.",
   "Only the gallery owner currently has access.": "Only the gallery owner currently has access.",
   "Only uploads from this link": "Only uploads from this link",
@@ -1426,6 +1469,7 @@ OC.L10N.register("proofing_gallery", {
   "Photographer culling": "Photographer culling",
   "Photographers rate and sort their own photos before sharing.": "Photographers rate and sort their own photos before sharing.",
   "Photos": "Photos",
+  "Photos and videos": "Photos and videos",
   "photos available": "photos available",
   "Photos from the kiosk": "Photos from the kiosk",
   "Photos in this round": "Photos in this round",
@@ -1718,7 +1762,6 @@ OC.L10N.register("proofing_gallery", {
   "Scanning sidecars…": "Scanning sidecars…",
   "Scene": "Scene",
   "Schedule": "Schedule",
-  "Schedule data deletion": "Schedule data deletion",
   "Schedule deletion": "Schedule deletion",
   "Schedule delivery": "Schedule delivery",
   "Scheduled": "Scheduled",
@@ -1962,9 +2005,12 @@ OC.L10N.register("proofing_gallery", {
   "The first two selected photos are shown on small screens.": "The first two selected photos are shown on small screens.",
   "The folder and everything in it are removed from Nextcloud, together with their client feedback. Nextcloud may keep them in its trash bin for a while.": "The folder and everything in it are removed from Nextcloud, together with their client feedback. Nextcloud may keep them in its trash bin for a while.",
   "The folder could not be created.": "The folder could not be created.",
+  "The folder stays restorable from the trash until Nextcloud empties it.": "The folder stays restorable from the trash until Nextcloud empties it.",
   "The gallery could not be archived.": "The gallery could not be archived.",
+  "The gallery could not be checked before deleting it.": "The gallery could not be checked before deleting it.",
   "The gallery could not be completed. Try again in a moment.": "The gallery could not be completed. Try again in a moment.",
   "The gallery could not be created.": "The gallery could not be created.",
+  "The gallery could not be deleted. Reload and try again.": "The gallery could not be deleted. Reload and try again.",
   "The gallery could not be loaded": "The gallery could not be loaded",
   "The gallery could not be restored.": "The gallery could not be restored.",
   "The gallery download could not be prepared.": "The gallery download could not be prepared.",
@@ -1992,6 +2038,7 @@ OC.L10N.register("proofing_gallery", {
   "The live recipient link could not be updated.": "The live recipient link could not be updated.",
   "The new file version could not be uploaded.": "The new file version could not be uploaded.",
   "The new folder will be created here.": "The new folder will be created here.",
+  "The Nextcloud trash is disabled, so a deleted folder could not be restored.": "The Nextcloud trash is disabled, so a deleted folder could not be restored.",
   "The note could not be saved. Try again.": "The note could not be saved. Try again.",
   "The notification subscription could not be removed.": "The notification subscription could not be removed.",
   "The notification subscription could not be saved.": "The notification subscription could not be saved.",
@@ -2043,7 +2090,11 @@ OC.L10N.register("proofing_gallery", {
   "The setup was adjusted to match the selected gallery type.": "The setup was adjusted to match the selected gallery type.",
   "The sidecar changed or could not be saved. Reload metadata and try again.": "The sidecar changed or could not be saved. Reload metadata and try again.",
   "The source folder could not be updated.": "The source folder could not be updated.",
+  "The source folder goes to the Nextcloud trash.": "The source folder goes to the Nextcloud trash.",
   "The source folder is missing": "The source folder is missing",
+  "The source folder is your home folder, a mounted storage or cannot be deleted.": "The source folder is your home folder, a mounted storage or cannot be deleted.",
+  "The source folder no longer exists or cannot be opened.": "The source folder no longer exists or cannot be opened.",
+  "The source folder was shared with you; only its owner can delete it.": "The source folder was shared with you; only its owner can delete it.",
   "The studio logo could not be removed.": "The studio logo could not be removed.",
   "The studio logo could not be uploaded.": "The studio logo could not be uploaded.",
   "The Studio uses your instance colour, dark mode and high contrast.": "The Studio uses your instance colour, dark mode and high contrast.",
@@ -2076,6 +2127,7 @@ OC.L10N.register("proofing_gallery", {
   "This gallery is not available right now": "This gallery is not available right now",
   "This gallery is still being prepared. Try the download again later.": "This gallery is still being prepared. Try the download again later.",
   "This gallery link has expired or been closed. If you still need your photos, please ask the photographer for a new link.": "This gallery link has expired or been closed. If you still need your photos, please ask the photographer for a new link.",
+  "This gallery shows a collection, not a folder of its own.": "This gallery shows a collection, not a folder of its own.",
   "This help topic could not be loaded.": "This help topic could not be loaded.",
   "This image identifies the gallery in the studio overview.": "This image identifies the gallery in the studio overview.",
   "This invitation was sent from a self-hosted Nextcloud instance.": "This invitation was sent from a self-hosted Nextcloud instance.",
@@ -2096,7 +2148,7 @@ OC.L10N.register("proofing_gallery", {
   "Title and welcome": "Title and welcome",
   "Title display": "Title display",
   "Title typeface": "Title typeface",
-  "To delete client data, archive the gallery first. Its client links pause, so no new feedback arrives while the data is removed.": "To delete client data, archive the gallery first. Its client links pause, so no new feedback arrives while the data is removed.",
+  "To delete the gallery permanently, archive it first. Its client links pause, so no new feedback arrives while the data is removed.": "To delete the gallery permanently, archive it first. Its client links pause, so no new feedback arrives while the data is removed.",
   "Tools": "Tools",
   "Top left": "Top left",
   "Top right": "Top right",
@@ -2106,6 +2158,8 @@ OC.L10N.register("proofing_gallery", {
   "Turn an existing Nextcloud folder into a polished client gallery.": "Turn an existing Nextcloud folder into a polished client gallery.",
   "Turn this folder into a focused space for client selection and delivery.": "Turn this folder into a focused space for client selection and delivery.",
   "Turned off for this Nextcloud by your administrator: {features}.": "Turned off for this Nextcloud by your administrator: {features}.",
+  "Type the gallery title to confirm": "Type the gallery title to confirm",
+  "Type the number of galleries ({count}) to confirm": "Type the number of galleries ({count}) to confirm",
   "unavailable file": "unavailable file",
   "Unavailable file": "Unavailable file",
   "Unavailable photo #{id}": "Unavailable photo #{id}",
@@ -2209,6 +2263,7 @@ OC.L10N.register("proofing_gallery", {
   "What the gallery contains and where it comes from.": "What the gallery contains and where it comes from.",
   "What’s new": "What’s new",
   "What’s new in Proofing Gallery": "What’s new in Proofing Gallery",
+  "When": "When",
   "Where are the finished photos?": "Where are the finished photos?",
   "Where review rounds send deadlines and cards. Each round then offers them in its ⋯ menu.": "Where review rounds send deadlines and cards. Each round then offers them in its ⋯ menu.",
   "Where should incoming files be stored?": "Where should incoming files be stored?",
@@ -2229,6 +2284,7 @@ OC.L10N.register("proofing_gallery", {
   "Will change": "Will change",
   "With client": "With client",
   "With feedback": "With feedback",
+  "Without this option every original file stays in Nextcloud.": "Without this option every original file stays in Nextcloud.",
   "Workflow features": "Workflow features",
   "Works on XMP sidecar files; your images are never changed.": "Works on XMP sidecar files; your images are never changed.",
   "Write a comment…": "Write a comment…",

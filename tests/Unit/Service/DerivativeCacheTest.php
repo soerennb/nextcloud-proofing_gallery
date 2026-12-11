@@ -67,6 +67,23 @@ final class DerivativeCacheTest extends TestCase {
 		self::assertSame('rendered-here', $result['file']->getContent());
 	}
 
+	public function testForgetFilesRemovesOnlyDerivativesOfThoseFiles(): void {
+		$index = new InMemoryDerivativeIndex();
+		$cache = $this->cache($index);
+		$cache->remember('watermark', str_repeat('11', 32), 'webp', static fn (): string => 'grid-of-7', null, 7);
+		$cache->remember('web-jpeg', str_repeat('12', 32), 'jpg', static fn (): string => 'jpeg-of-7', null, 7);
+		$cache->remember('watermark', str_repeat('13', 32), 'webp', static fn (): string => 'grid-of-8', null, 8);
+		$cache->store('watermark', str_repeat('14', 32), 'webp', 'without-file');
+
+		self::assertSame(2, $cache->forgetFiles([7]));
+		self::assertSame(0, $cache->forgetFiles([7]));
+
+		self::assertSame([8, null], array_column($index->entries, 'fileId'));
+		self::assertNull($cache->find('watermark', str_repeat('11', 32), 'webp'));
+		self::assertNull($cache->find('web-jpeg', str_repeat('12', 32), 'jpg'));
+		self::assertSame('grid-of-8', $cache->find('watermark', str_repeat('13', 32), 'webp')?->getContent());
+	}
+
 	public function testCleanupDeletesOnlyUnusedDerivativesWithoutListingFolders(): void {
 		$index = new InMemoryDerivativeIndex();
 		$cache = $this->cache($index);

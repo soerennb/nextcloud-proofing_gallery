@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue'
-import { t } from '@nextcloud/l10n'
+import { t } from '../l10n.ts'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import type { GallerySettings } from '../domain/gallerySettings.ts'
 import type { EffectiveCapabilities } from '../types.ts'

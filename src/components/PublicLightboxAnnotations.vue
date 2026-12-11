@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { t } from '@nextcloud/l10n'
+import { t } from '../l10n.ts'
 import { computed, nextTick, ref, watch } from 'vue'
 
 import { ANNOTATION_COORDINATE_SCALE } from '../domain/collaboration.ts'

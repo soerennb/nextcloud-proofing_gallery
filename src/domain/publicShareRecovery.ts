@@ -1,4 +1,4 @@
-import { t } from '@nextcloud/l10n'
+import { t } from '../l10n.ts'
 
 export type PublicShareRecovery = 'restored' | 'replaced' | null
 export interface ShareRecoveryChoices { password: string; expiresAt: string; recoverMissingShare: true }

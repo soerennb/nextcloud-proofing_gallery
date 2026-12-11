@@ -66,6 +66,11 @@ authorship is not transferred on sign-in. Owner-originated selection events
 retain the owner's UID and a separate private account recipient where needed;
 neither identity field is added to the public event response.
 
+Owners delete archived galleries permanently, after a 30-day grace period or
+immediately. Deletion removes the gallery's app records and cached derivatives.
+The source folder is deleted only when the owner opts in, and then goes to the
+owner's Nextcloud trash, where the server's trash retention applies.
+
 Guest identities expire after 30 days unless renewed by product behavior.
 Scheduled cleanup removes expired identities, abandoned chunks, stale derived
 previews, and old internal activity in bounded batches. Owners can revoke the

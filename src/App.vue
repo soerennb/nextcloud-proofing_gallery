@@ -4,7 +4,7 @@ import ArchiveOutlineIcon from 'vue-material-design-icons/ArchiveOutline.vue'
 import HelpCircleOutlineIcon from 'vue-material-design-icons/HelpCircleOutline.vue'
 import ImageMultipleOutlineIcon from 'vue-material-design-icons/ImageMultipleOutline.vue'
 import { emit } from '@nextcloud/event-bus'
-import { n, t } from '@nextcloud/l10n'
+import { n, t } from './l10n.ts'
 import NcAppContent from '@nextcloud/vue/components/NcAppContent'
 import { generateUrl } from '@nextcloud/router'
 import NcAppNavigation from '@nextcloud/vue/components/NcAppNavigation'
@@ -35,6 +35,7 @@ const HelpView = defineAsyncComponent(() => import('./components/HelpView.vue'))
 const GalleryCoverDialog = defineAsyncComponent(() => import('./components/GalleryCoverDialog.vue'))
 const SharingModal = defineAsyncComponent(() => import('./components/SharingModal.vue'))
 const ReleaseHighlightsDialog = defineAsyncComponent(() => import('./components/ReleaseHighlightsDialog.vue'))
+const GalleryArchiveDeletion = defineAsyncComponent(() => import('./components/GalleryArchiveDeletion.vue'))
 useStudioTheme()
 
 const galleries = ref<GalleryListItem[]>([])
@@ -374,6 +375,21 @@ async function bulkArchiveOrRestore() {
 	}
 }
 
+const deleting = ref<GalleryListItem[]>([])
+const ownedSelection = computed(() => galleries.value.filter(item => selectedIds.value.includes(item.id) && item.permissions.role === 'owner'))
+
+function onDeletionClosed(removedIds: number[]) {
+	deleting.value = []
+	// Deleted now: gone from the archive. Scheduled: stays there until the deletion runs.
+	galleries.value = galleries.value.filter(item => !removedIds.includes(item.id))
+	selectedIds.value = selectedIds.value.filter(id => !removedIds.includes(id))
+}
+
+function onOpenGalleryDeleted() {
+	closeSettings()
+	void load()
+}
+
 async function restore(gallery: GalleryListItem) {
 	try {
 		await restoreGallery(gallery.id)
@@ -482,7 +498,8 @@ function onMobileViewportChange(event: MediaQueryListEvent) {
 				@workspace-mode="immersiveWorkspace = $event"
 				@updated="updateSelected"
 				@restored="updateRestoredGallery"
-				@archive="archiveOpenGallery" />
+				@archive="archiveOpenGallery"
+				@deleted="onOpenGalleryDeleted" />
 			<section v-else class="gallery-page" aria-labelledby="gallery-page-title">
 				<header class="gallery-page__header">
 					<div class="gallery-page__title">
@@ -607,6 +624,7 @@ function onMobileViewportChange(event: MediaQueryListEvent) {
 							@cover="openShare($event, true)"
 							@archive="archive"
 							@restore="restore"
+							@delete="deleting = [$event]"
 							@open="(gallery, workspace) => selectGallery(gallery, workspace)"
 							@toggle-select="toggleSelected"
 							@copy-link="copyLink" />
@@ -622,6 +640,12 @@ function onMobileViewportChange(event: MediaQueryListEvent) {
 						</NcButton>
 						<NcButton variant="tertiary" @click="selectedIds = []">
 							{{ t('proofing_gallery', 'Clear selection') }}
+						</NcButton>
+						<NcButton v-if="archived"
+							variant="error"
+							:disabled="!ownedSelection.length"
+							@click="deleting = ownedSelection">
+							{{ t('proofing_gallery', 'Delete permanently…') }}
 						</NcButton>
 						<NcButton :variant="archived ? 'primary' : 'secondary'" :disabled="bulkBusy" @click="bulkArchiveOrRestore">
 							{{ archived ? t('proofing_gallery', 'Restore selected') : t('proofing_gallery', 'Archive selected') }}
@@ -686,6 +710,11 @@ function onMobileViewportChange(event: MediaQueryListEvent) {
 			v-if="highlightRelease && !showCreate && !shareGallery && !coverGallery"
 			:release="highlightRelease.release"
 			@close="closeReleaseHighlights" />
+
+		<GalleryArchiveDeletion
+			v-if="deleting.length"
+			:galleries="deleting"
+			@close="onDeletionClosed" />
 	</NcContent>
 </template>
 

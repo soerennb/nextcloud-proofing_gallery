@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T extends string">
-import { t } from '@nextcloud/l10n'
+import { t } from '../l10n.ts'
 import SortVariantIcon from 'vue-material-design-icons/SortVariant.vue'
 
 defineProps<{

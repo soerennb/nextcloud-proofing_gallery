@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /* eslint-disable vue/no-deprecated-slot-attribute -- Ionic Vue maps Web Component slots through the slot attribute. */
 import { IonButton, IonButtons, IonFooter, IonIcon, IonToolbar } from '@ionic/vue'
-import { n, t } from '@nextcloud/l10n'
+import { n, t } from '../l10n.ts'
 import { cloudUploadOutline } from 'ionicons/icons'
 import { defineAsyncComponent, ref } from 'vue'
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { t } from '@nextcloud/l10n'
+import { t } from '../l10n.ts'
 
 withDefaults(defineProps<{ tiles?: number }>(), { tiles: 8 })
 </script>

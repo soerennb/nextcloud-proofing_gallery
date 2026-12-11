@@ -3,7 +3,7 @@ import { confirmAction } from '../services/confirmAction.ts'
 import { requestLifetime } from '../services/requestLifetime.ts'
 import { useGalleryDraft } from '../composables/useGalleryDraft.ts'
 import { FilePickerType, getFilePickerBuilder, showError, showSuccess } from '@nextcloud/dialogs'
-import { t } from '@nextcloud/l10n'
+import { t } from '../l10n.ts'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import SourceMissingNotice from './SourceMissingNotice.vue'
 import CompleteGalleryDialog from './CompleteGalleryDialog.vue'
@@ -44,7 +44,7 @@ const GalleryShareWorkspace = lazyWorkspace(() => import('./workspaces/GallerySh
 const GallerySettingsWorkspace = lazyWorkspace(() => import('./workspaces/GallerySettingsWorkspace.vue'))
 
 const props = defineProps<{ gallery: Gallery; backLabel?: string }>()
-const emit = defineEmits<{ back: []; updated: [gallery: Gallery]; restored: [gallery: Gallery]; archive: []; 'workspace-mode': [immersive: boolean] }>()
+const emit = defineEmits<{ back: []; updated: [gallery: Gallery]; restored: [gallery: Gallery]; archive: []; deleted: []; 'workspace-mode': [immersive: boolean] }>()
 const reduceMotion = useReducedMotion()
 
 const availableTabs = computed(() => availableGalleryWorkspaces(props.gallery))
@@ -646,6 +646,7 @@ onBeforeUnmount(() => {
 					:preset-saving="presetSaving"
 					@select="section => navigateToLink('settings', undefined, section)"
 					@archive="emit('archive')"
+					@deleted="emit('deleted')"
 					@select-preset="selectPreset"
 					@apply-preset="applySelectedPreset"
 					@save-preset="saveNewPreset"

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { downloadScopeLabels } from '../domain/downloadScopeLabels.ts'
-import { t } from '@nextcloud/l10n'
+import { t } from '../l10n.ts'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import { computed } from 'vue'
 

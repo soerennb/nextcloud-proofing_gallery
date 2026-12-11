@@ -316,9 +316,15 @@ the generated naming format. Recursive galleries use a bounded database index
 of file identity and sort metadata, never image bytes.
 
 Archived owners can inspect a categorized dry-run, export app records, and
-schedule their removal with a 30-day grace period. The staged worker removes
-only Proofing Gallery records and private appdata; originals remain in
-Nextcloud. System status exposes due purge, lifecycle, guest-session,
+delete the gallery permanently after a 30-day grace period or immediately. The
+staged worker removes Proofing Gallery records, private appdata and the
+gallery's cached derivatives. Originals remain in Nextcloud unless the owner
+also moves the source folder to their Nextcloud trash; that option requires the
+Deleted files app (`files_trashbin`) and is refused for shared, mounted or
+otherwise used folders. Administrators delete galleries of any owner with
+`occ proofing_gallery:gallery:delete <id>... [--now] [--with-folder] [--archive] --force`;
+without `--force` the command only reports what would happen. See
+[Controlled deletion](../OPERATIONS.md#controlled-deletion-and-nextcloud-retention). System status exposes due purge, lifecycle, guest-session,
 media-index, integration, and retention backlogs through indexed counters.
 
 Media counting has a separate persisted projection and is independent of the

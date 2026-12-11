@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { n, t } from '@nextcloud/l10n'
+import { n, t } from '../l10n.ts'
 import { checkmarkCircle, checkmarkCircleOutline, closeCircle, closeCircleOutline, heart, heartOutline } from 'ionicons/icons'
 import { IonIcon } from '@ionic/vue'
 import { computed, ref, watch } from 'vue'

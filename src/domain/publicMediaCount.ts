@@ -1,4 +1,4 @@
-import { n } from '@nextcloud/l10n'
+import { n } from '../l10n.ts'
 
 import type { MediaItem } from '../publicTypes.ts'
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { confirmAction } from '../services/confirmAction.ts'
 import { showError, showSuccess } from '@nextcloud/dialogs'
-import { t } from '@nextcloud/l10n'
+import { t } from '../l10n.ts'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import RefreshIcon from 'vue-material-design-icons/Refresh.vue'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'

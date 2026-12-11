@@ -1,7 +1,7 @@
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { showSuccess, showUndo } from '@nextcloud/dialogs'
 import type { ToastHandle } from '@nextcloud/dialogs'
-import { t } from '@nextcloud/l10n'
+import { t } from '../l10n.ts'
 import { canonicalGallerySettings } from '../domain/gallerySettings.ts'
 import { updateGallery } from '../services/galleryApi.ts'
 import type { Gallery } from '../types.ts'

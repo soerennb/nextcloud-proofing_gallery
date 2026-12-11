@@ -180,6 +180,9 @@ ein öffentlicher Link nur erlauben kann, was alle geltenden Regeln zulassen.
 			<step>OCA\ProofingGallery\RepairStep\ScheduleProjectionBackfills</step>
 		</post-migration>
 	</repair-steps>
+	<commands>
+		<command>OCA\ProofingGallery\Command\DeleteGallery</command>
+	</commands>
 	<settings>
 		<admin-section>OCA\ProofingGallery\Settings\AdminSection</admin-section>
 		<admin>OCA\ProofingGallery\Settings\Admin</admin>

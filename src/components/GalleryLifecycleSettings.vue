@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import GalleryHelpTopic from './GalleryHelpTopic.vue'
-import { t } from '@nextcloud/l10n'
+import { t } from '../l10n.ts'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 
 import type { GallerySettings } from '../domain/gallerySettings.ts'

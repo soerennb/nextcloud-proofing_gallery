@@ -2,7 +2,7 @@
 import { confirmAction } from '../services/confirmAction.ts'
 import { confirmEventDelivery } from '../services/eventDeliveryConfirm.ts'
 import { showError, showSuccess } from '@nextcloud/dialogs'
-import { n, t } from '@nextcloud/l10n'
+import { n, t } from '../l10n.ts'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'

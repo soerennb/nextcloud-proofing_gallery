@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { matchesInitialGalleryPage } from './composables/usePublicGallerySort.ts'
-import { n, t } from '@nextcloud/l10n'
+import { n, t } from './l10n.ts'
 import { generateUrl } from '@nextcloud/router'
 import { IonAlert, IonApp, IonLoading, IonPage, IonToast } from '@ionic/vue'
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'

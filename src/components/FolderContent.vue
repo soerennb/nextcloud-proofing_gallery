@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { mediaSortOptions } from '../domain/mediaSorting.ts'
 import { showError, showSuccess } from '@nextcloud/dialogs'
-import { n, t } from '@nextcloud/l10n'
+import { n, t } from '../l10n.ts'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'

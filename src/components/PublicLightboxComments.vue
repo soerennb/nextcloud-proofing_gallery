@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { t } from '@nextcloud/l10n'
+import { t } from '../l10n.ts'
 import { formatDateTime } from '../domain/dateFormat.ts'
 import { computed } from 'vue'
 import DeleteOutlineIcon from 'vue-material-design-icons/DeleteOutline.vue'

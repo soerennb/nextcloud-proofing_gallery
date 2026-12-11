@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { t } from '@nextcloud/l10n'
+import { t } from '../l10n.ts'
 import { nextTick, ref, watch } from 'vue'
 import type { SourceRebindReport } from '../types.ts'
 

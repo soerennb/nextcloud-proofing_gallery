@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { MediaFeedbackCounts } from '../composables/useOwnerMediaFeedback.ts'
-import { n, t } from '@nextcloud/l10n'
+import { n, t } from '../l10n.ts'
 import { ref, watch } from 'vue'
 
 import { classifyCullingGesture } from '../domain/cullingGesture.ts'

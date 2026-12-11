@@ -325,9 +325,17 @@ Anker mit dem erzeugten Namensformat. Rekursive Galerien indexieren begrenzte
 Datei- und Sortiermetadaten, niemals Bildinhalte.
 
 Eigentümer archivierter Galerien können eine kategorisierte Vorschau prüfen,
-App-Daten exportieren und deren Löschung mit 30 Tagen Schonfrist planen. Der
-gestufte Hintergrundjob entfernt ausschließlich Datensätze und privates Appdata
-von Proofing Gallery; Originale bleiben in Nextcloud. Der Systemstatus zeigt
+App-Daten exportieren und die Galerie endgültig löschen, nach 30 Tagen
+Schonfrist oder sofort. Der gestufte Hintergrundjob entfernt Datensätze,
+privates Appdata und die zwischengespeicherten Derivate der Galerie. Originale
+bleiben in Nextcloud, außer der Eigentümer verschiebt den Quellordner
+zusätzlich in seinen Nextcloud-Papierkorb. Diese Option setzt die App
+„Gelöschte Dateien“ (`files_trashbin`) voraus und wird für geteilte,
+eingebundene oder anderweitig genutzte Ordner verweigert. Administratoren
+löschen Galerien beliebiger Eigentümer mit
+`occ proofing_gallery:gallery:delete <id>... [--now] [--with-folder] [--archive] --force`;
+ohne `--force` meldet der Befehl nur, was passieren würde. Siehe
+[Kontrollierte Löschung](../OPERATIONS.md#controlled-deletion-and-nextcloud-retention). Der Systemstatus zeigt
 fällige Löschungen, Lebenszyklusaktionen, Gastsitzungen, Medienindex-,
 Integrations- und Retention-Rückstände über indizierte Zähler.
 

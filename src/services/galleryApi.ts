@@ -494,26 +494,6 @@ export function ownerDesignPreviewUrl(
 	return `${generateUrl(`/apps/proofing_gallery/media/${galleryId}/${fileId}/design-preview`)}?${query}`
 }
 
-export interface GalleryPrivacyPreview {
-	galleryId: number
-	title: string
-	categories: Record<'feedback' | 'access' | 'operations' | 'processing', number>
-	totalAppRows: number
-	graceDays: number
-	originalFilesAffected: false
-	activeRequest: { id: number; status: string; executeAfter: number; createdAt: number; stage: number } | null
-}
-
-export async function fetchGalleryPrivacy(id: number): Promise<GalleryPrivacyPreview> {
-	return (await axios.get<GalleryPrivacyPreview>(`${galleriesUrl}/${id}/privacy`)).data
-}
-
-export function galleryPrivacyExportUrl(id: number): string { return `${galleriesUrl}/${id}/privacy/export` }
-
-export async function scheduleGalleryPurge(id: number): Promise<void> { await axios.post(`${galleriesUrl}/${id}/privacy/purge`) }
-
-export async function cancelGalleryPurge(id: number, requestId: number): Promise<void> { await axios.delete(`${galleriesUrl}/${id}/privacy/purge/${requestId}`) }
-
 export async function assignGalleryRetention(id: number): Promise<Gallery['retention']> { return (await axios.post<Gallery['retention']>(`${galleriesUrl}/${id}/retention`)).data }
 
 export async function removeGalleryRetention(id: number): Promise<Gallery['retention']> { return (await axios.delete<Gallery['retention']>(`${galleriesUrl}/${id}/retention`)).data }
