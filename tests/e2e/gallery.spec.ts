@@ -177,11 +177,8 @@ test('owner can move through the focused gallery workspace', async ({ browser, b
 	await expect(page.getByRole('heading', { name: /^E2E Gallery/, level: 1 })).toBeVisible()
 	await expect(page.getByRole('navigation', { name: 'Gallery settings' })).toBeVisible()
 	await expect(page.getByRole('heading', { name: 'Gallery details' })).toBeVisible()
-	const readiness = page.locator('.readiness-popover')
-	await expect(readiness.locator('summary')).toBeVisible()
-	await readiness.locator('summary').click()
-	await expect(readiness.locator('.readiness-popover__panel')).toBeVisible()
-	await readiness.locator('summary').click()
+	// The fixture is published and ready, so the readiness chip stays out of the way.
+	await expect(page.locator('.readiness-popover')).toHaveCount(0)
 	await page.getByRole('navigation', { name: 'Gallery settings' }).getByRole('button', { name: 'Settings', exact: true }).click()
 	await expect(page).toHaveURL(/\/settings$/)
 	const originalTitle = await page.getByLabel('Gallery title').inputValue()
