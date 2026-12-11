@@ -20,7 +20,7 @@ use ReflectionMethod;
 
 /** Regression guards for the public page scaling work: single summary reads, search filtering and bounded preview sizes. */
 final class PublicPageScalingTest extends TestCase {
-	public function testPublicItemReadsTheFileSummaryOnceForMetadataAndGeometry(): void {
+	public function testPublicItemsWithoutSidecarReaderReadTheFileSummaryOnceForMetadataAndGeometry(): void {
 		$details = $this->createMock(IFilesMetadata::class);
 		$details->method('hasKey')->willReturn(true);
 		$details->method('getEtag')->willReturn('etag-1');
@@ -45,7 +45,7 @@ final class PublicPageScalingTest extends TestCase {
 			$this->createMock(IEventDispatcher::class),
 		);
 
-		$item = $service->publicItem($file, ['capturedAt', 'camera']);
+		$item = $service->publicItems([$file], ['capturedAt', 'camera'])[7];
 
 		self::assertSame(['state' => 'ready', 'capturedAt' => 1700000000, 'camera' => 'Test Camera'], $item['metadata']);
 		self::assertSame(['width' => 1600, 'height' => 1200], $item['geometry']);

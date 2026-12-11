@@ -28,17 +28,16 @@ that hardware, not a guarantee for yours:
 
 | Run | Requests/s | Errors | p95 |
 | --- | --- | --- | --- |
-| 300 guests, previews cached | 112 | 0 | entry page 590 ms, gallery data 380 ms, grid 240 ms, lightbox 230 ms |
-| 300 guests, gallery just shared, nothing cached (no background warming) | 82 | 0 | 14–18 s while previews render (CPU saturated for about 3.5 minutes) |
-| fixed rate 50/s, cached | 50 | 0 | below 750 ms on every endpoint, images below 50 ms |
-| fixed rate 70/s, cached | 70 | 0 | entry page 1.1 s, all others below 130 ms |
-| fixed rate 85/s, cached | 85 | 0 | entry page 1.3 s, gallery data 530 ms, images below 410 ms |
-| rising rate, cached | about 98 at most | 0 | saturated; requests queue for several seconds |
+| 300 guests, previews warmed in the background, metadata indexed | 114 | 0 | entry page 280 ms, gallery data 170 ms, grid 150 ms, lightbox 140 ms |
+| 300 guests, gallery just shared, nothing cached (before background warming) | 82 | 0 | 14–18 s while previews render (CPU saturated for about 3.5 minutes) |
+| fixed rate 100/s, cached | 100 | 0 | entry page 730 ms, all others below 450 ms |
+| fixed rate 130/s, cached | about 125 | 0 | saturated; requests queue for about 5 s |
 
 The guest profile opens the gallery, scrolls grid pages with eight thumbnails
 each, and steps through the lightbox with 4–16 seconds of think time; the fixed
 rates use a heavier mix (60 % grid, 20 % lightbox, 15 % gallery data, 5 % entry
-page). The median stayed near 100 ms in every run, including the cold one.
+page). One page of 48 photos costs 36 SQL queries; the median stayed below
+60 ms in every run with cached previews.
 
 Sizing:
 

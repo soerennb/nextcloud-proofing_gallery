@@ -55,7 +55,8 @@ final class FolderPublicPageReader {
 		$key = $this->orderKey($context, $query, $currentFolder, $groupDepth);
 		$cached = $this->orders->get($key);
 		if (is_array($cached)) {
-			$page = $this->page($context, $query, $this->visible($context, self::matching($cached, $query->search), fn (array $entry): ?Node => $this->childNode($currentFolder, $entry)), fn (array $entry): ?Node => $this->childNode($currentFolder, $entry), [], false, $rootDetails, $groupDepth);
+			$nodeFor = $this->childResolver($currentFolder, count($cached));
+			$page = $this->page($context, $query, $this->visible($context, self::matching($cached, $query->search), $nodeFor), $nodeFor, [], false, $rootDetails, $groupDepth);
 			if ($page !== null) return $page;
 		}
 
@@ -87,8 +88,10 @@ final class FolderPublicPageReader {
 			static fn (Node $node): bool => $foldersVisible || !($node instanceof Folder),
 		));
 		$captureById = [];
-		if ($sortBy === 'capturedAt') foreach ($nodes as $node) {
-			if ($node instanceof File) $captureById[$node->getId()] = $this->metadata->summary($node)['capturedAt'] ?? null;
+		if ($sortBy === 'capturedAt') {
+			foreach ($this->metadata->summaries(array_values(array_filter($nodes, static fn (Node $node): bool => $node instanceof File))) as $id => $summary) {
+				$captureById[$id] = $summary['capturedAt'] ?? null;
+			}
 		}
 		usort($nodes, static function (Node $left, Node $right) use ($sortBy, $sortDirection, $groupBy, $eventAlbums, $eventRoots, $captureById): int {
 			if ($eventAlbums) {
@@ -134,10 +137,11 @@ final class FolderPublicPageReader {
 			if ($node === null) return null;
 			$nodes[] = $node;
 		}
-		$items = array_map(function (Node $node) use ($context, $settings, $eventAlbums, $eventRoots): array {
+		// One metadata read for the whole page serves both the metadata and the geometry.
+		$publicById = $this->metadata->publicItems(array_values(array_filter($nodes, static fn (Node $node): bool => $node instanceof File)), $settings->metadata->publicFields);
+		$items = array_map(function (Node $node) use ($context, $eventAlbums, $eventRoots, $publicById): array {
 			$eventRoot = $eventRoots[$node->getId()] ?? null;
-			// One summary read per file serves both the metadata and the geometry.
-			$public = $node instanceof File ? $this->metadata->publicItem($node, $settings->metadata->publicFields) : null;
+			$public = $node instanceof File ? $publicById[$node->getId()] : null;
 			$item = [
 				'id' => $node->getId(),
 				'name' => $node->getName(),
@@ -250,6 +254,32 @@ final class FolderPublicPageReader {
 		$byId = [];
 		foreach ($nodes as $node) $byId[$node->getId()] = $node;
 		return static fn (array $entry): ?Node => $byId[$entry['id']] ?? null;
+	}
+
+	/**
+	 * Resolves entries of the cached order from one listing of the folder, read on first use,
+	 * instead of a filesystem lookup per entry (two queries each). Folders too large to hold in
+	 * memory keep the lookup per entry.
+	 *
+	 * @return callable(array{id: int, name: string, folder: bool, group: string}): ?Node
+	 */
+	private function childResolver(Folder $folder, int $entryCount): callable {
+		$listing = null;
+		return function (array $entry) use ($folder, $entryCount, &$listing): ?Node {
+			if ($entryCount <= FolderMediaReader::LISTING_LIMIT) {
+				if ($listing === null) {
+					$listing = [];
+					try {
+						foreach ($folder->getDirectoryListing() as $child) $listing[$child->getName()] = $child;
+					} catch (\Throwable) {
+					}
+				}
+				$node = $listing[$entry['name']] ?? null;
+				if ($node !== null) return $node->getId() === $entry['id'] && $node->isReadable() ? $node : null;
+			}
+			// A name missing from the listing was added after it was taken; resolve it directly.
+			return $this->childNode($folder, $entry);
+		};
 	}
 
 	/** @param array{id: int, name: string, folder: bool, group: string} $entry */
