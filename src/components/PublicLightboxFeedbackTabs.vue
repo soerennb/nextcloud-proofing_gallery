@@ -51,7 +51,10 @@ const canViewPins = computed(() => props.canAnnotate || (props.readOnly && props
 	</nav>
 	<slot v-if="selectedTab === 'comments' || !canViewPins" name="comments" />
 	<div v-else-if="canViewPins" class="pin-feedback">
-		<button v-if="canAnnotate && !readOnly" type="button" class="pin-feedback__add" @click="emit('start-annotation')">
+		<button v-if="canAnnotate && !readOnly"
+			type="button"
+			class="pin-feedback__add"
+			@click="emit('start-annotation')">
 			{{ t('proofing_gallery', 'Mark a spot') }}
 		</button>
 		<small v-if="canAnnotate && !readOnly">{{ t('proofing_gallery', 'Point to the spot in the photo you want to comment on.') }}</small>

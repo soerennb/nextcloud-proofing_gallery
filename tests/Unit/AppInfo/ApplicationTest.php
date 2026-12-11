@@ -9,6 +9,7 @@ use OCA\ProofingGallery\BackgroundJob\CleanupGalleryDataJob;
 use OCA\ProofingGallery\BackgroundJob\ContinueCleanupGalleryDataJob;
 use OCA\ProofingGallery\Service\CleanupTelemetryService;
 use OCA\ProofingGallery\Service\LifecycleService;
+use OCA\ProofingGallery\Service\GalleryChangePushService;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJobList;
@@ -21,7 +22,7 @@ final class ApplicationTest extends TestCase {
 		/** @var array<class-string, callable(ContainerInterface): object> $factories */
 		$factories = [];
 		$context = $this->createMock(IRegistrationContext::class);
-		$context->expects(self::exactly(3))
+		$context->expects(self::exactly(4))
 			->method('registerService')
 			->willReturnCallback(static function (string $name, callable $factory) use (&$factories): void {
 				$factories[$name] = $factory;
@@ -60,5 +61,13 @@ final class ApplicationTest extends TestCase {
 		self::assertArrayHasKey(ContinueCleanupGalleryDataJob::class, $factories);
 		self::assertInstanceOf(CleanupGalleryDataJob::class, $factories[CleanupGalleryDataJob::class]($container));
 		self::assertInstanceOf(ContinueCleanupGalleryDataJob::class, $factories[ContinueCleanupGalleryDataJob::class]($container));
+		self::assertArrayHasKey(GalleryChangePushService::class, $factories);
+		$pushContainer = $this->createMock(ContainerInterface::class);
+		$pushContainer->method('get')->willReturnMap([
+			[\OCP\App\IAppManager::class, $this->createMock(\OCP\App\IAppManager::class)],
+			[\OCP\IUserManager::class, $this->createMock(\OCP\IUserManager::class)],
+			[\Psr\Log\LoggerInterface::class, $this->createMock(\Psr\Log\LoggerInterface::class)],
+		]);
+		self::assertInstanceOf(GalleryChangePushService::class, $factories[GalleryChangePushService::class]($pushContainer));
 	}
 }
