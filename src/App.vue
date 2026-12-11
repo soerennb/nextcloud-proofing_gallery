@@ -27,6 +27,7 @@ import { galleryKindLabels } from './domain/galleryKind.ts'
 import { archiveGallery, fetchGallery, fetchGalleryPage, restoreGallery } from './services/galleryOverviewApi.ts'
 import { useReleaseHighlights } from './composables/useReleaseHighlights.ts'
 import type { Gallery, GalleryKind, GalleryListItem } from './types.ts'
+import type { GalleryPurgeRequest } from './services/galleryPrivacyApi.ts'
 
 const OwnerSortControl = defineAsyncComponent(() => import('./components/OwnerSortControl.vue'))
 const CreateGalleryModal = defineAsyncComponent(() => import('./components/CreateGalleryModal.vue'))
@@ -35,6 +36,7 @@ const HelpView = defineAsyncComponent(() => import('./components/HelpView.vue'))
 const GalleryCoverDialog = defineAsyncComponent(() => import('./components/GalleryCoverDialog.vue'))
 const SharingModal = defineAsyncComponent(() => import('./components/SharingModal.vue'))
 const ReleaseHighlightsDialog = defineAsyncComponent(() => import('./components/ReleaseHighlightsDialog.vue'))
+const GalleryDeleteDialog = defineAsyncComponent(() => import('./components/GalleryDeleteDialog.vue'))
 useStudioTheme()
 
 const galleries = ref<GalleryListItem[]>([])
@@ -374,6 +376,20 @@ async function bulkArchiveOrRestore() {
 	}
 }
 
+const deletingGallery = ref<GalleryListItem | null>(null)
+
+function onDeleteClosed(request: GalleryPurgeRequest | null) {
+	const gallery = deletingGallery.value
+	deletingGallery.value = null
+	// An immediate deletion removes the gallery; a scheduled one keeps it in the archive until then.
+	if (gallery && request?.immediate) galleries.value = galleries.value.filter(item => item.id !== gallery.id)
+}
+
+function onOpenGalleryDeleted() {
+	closeSettings()
+	void load()
+}
+
 async function restore(gallery: GalleryListItem) {
 	try {
 		await restoreGallery(gallery.id)
@@ -482,7 +498,8 @@ function onMobileViewportChange(event: MediaQueryListEvent) {
 				@workspace-mode="immersiveWorkspace = $event"
 				@updated="updateSelected"
 				@restored="updateRestoredGallery"
-				@archive="archiveOpenGallery" />
+				@archive="archiveOpenGallery"
+				@deleted="onOpenGalleryDeleted" />
 			<section v-else class="gallery-page" aria-labelledby="gallery-page-title">
 				<header class="gallery-page__header">
 					<div class="gallery-page__title">
@@ -607,6 +624,7 @@ function onMobileViewportChange(event: MediaQueryListEvent) {
 							@cover="openShare($event, true)"
 							@archive="archive"
 							@restore="restore"
+							@delete="deletingGallery = $event"
 							@open="(gallery, workspace) => selectGallery(gallery, workspace)"
 							@toggle-select="toggleSelected"
 							@copy-link="copyLink" />
@@ -686,6 +704,11 @@ function onMobileViewportChange(event: MediaQueryListEvent) {
 			v-if="highlightRelease && !showCreate && !shareGallery && !coverGallery"
 			:release="highlightRelease.release"
 			@close="closeReleaseHighlights" />
+
+		<GalleryDeleteDialog
+			v-if="deletingGallery"
+			:gallery-id="deletingGallery.id"
+			@close="onDeleteClosed" />
 	</NcContent>
 </template>
 

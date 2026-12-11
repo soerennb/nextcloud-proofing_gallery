@@ -20,6 +20,9 @@ use OCP\Talk\IBroker as TalkBroker;
 final class PrivacyService {
 	private const GRACE_SECONDS = 30 * 86400;
 	private const BATCH_SIZE = 1000;
+	private const DERIVATIVE_FILE_BATCH = 200;
+	/** An immediate deletion works this long in the request, then the background job continues. */
+	private const IMMEDIATE_SECONDS = 8;
 
 	public function __construct(
 		private PurgeRepository $repository,
@@ -33,6 +36,9 @@ final class PrivacyService {
 		private ExternalResourceRepository $externalResources,
 		private TalkBroker $talk,
 		private PrivateGuestInboxService $privateInbox,
+		private ?GallerySourceFolder $sourceFolder = null,
+		private ?DerivativeCache $derivatives = null,
+		private ?\Psr\Log\LoggerInterface $logger = null,
 	) {
 	}
 
@@ -72,19 +78,40 @@ final class PrivacyService {
 		return [
 			'galleryId' => (int)$gallery->getId(), 'title' => $gallery->getTitle(), 'categories' => $categories,
 			'totalAppRows' => array_sum($tables), 'graceDays' => 30, 'originalFilesAffected' => false,
+			'source' => $this->sourceFolder?->inspect($gallery) ?? ['available' => false, 'reason' => GallerySourceFolder::REASON_NOT_FOLDER, 'path' => null, 'bytes' => 0],
 			'activeRequest' => $this->presentRequest($this->repository->active((int)$gallery->getId())),
 		];
 	}
 
-	/** @return array<string, mixed> */
-	public function schedule(Gallery $gallery, string $requestedBy): array {
+	/**
+	 * Schedules permanent deletion of the gallery's app data: after the grace period, or now.
+	 * With $deleteSource the source folder goes to the owner's Nextcloud trash as well.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public function schedule(Gallery $gallery, string $requestedBy, bool $immediate = false, bool $deleteSource = false): array {
 		if ($gallery->getOwnerUid() !== $requestedBy) throw new \InvalidArgumentException('Only the gallery owner can schedule a purge');
 		if ($gallery->getStatus() !== 'archived') throw new \InvalidArgumentException('Archive the gallery before scheduling deletion');
 		if ($this->repository->active((int)$gallery->getId()) !== null) throw new \InvalidArgumentException('A purge is already scheduled');
+		if ($deleteSource && !($this->sourceFolder?->inspect($gallery)['available'] ?? false)) {
+			throw new \InvalidArgumentException('The source folder cannot be moved to the trash');
+		}
 		$now = $this->clock->getTime();
 		$snapshot = $this->preview($gallery);
-		$this->repository->create((int)$gallery->getId(), $gallery->getTitle(), $requestedBy, $snapshot, $now, $now + self::GRACE_SECONDS);
+		$snapshot['options'] = ['immediate' => $immediate, 'deleteSource' => $deleteSource];
+		$requestId = $this->repository->create((int)$gallery->getId(), $gallery->getTitle(), $requestedBy, $snapshot, $now, $immediate ? $now : $now + self::GRACE_SECONDS);
 		$this->jobs->add(ProcessPurgeRequestsJob::class);
+		if ($immediate) {
+			$deadline = microtime(true) + self::IMMEDIATE_SECONDS;
+			do {
+				$request = $this->repository->find($requestId);
+				if ($request === null || !in_array($request['status'], ['scheduled', 'running'], true)) break;
+				$this->processRequest($request, false);
+			} while (microtime(true) < $deadline);
+			$request = $this->repository->find($requestId);
+			if ($request !== null && in_array($request['status'], ['scheduled', 'running'], true)) $this->jobs->add(ContinuePurgeRequestsJob::class);
+			return $this->presentRequest($request) ?? [];
+		}
 		return $this->presentRequest($this->repository->active((int)$gallery->getId())) ?? [];
 	}
 
@@ -152,20 +179,43 @@ final class PrivacyService {
 	}
 
 	/** @param array<string, mixed> $request */
-	private function processRequest(array $request): void {
+	private function processRequest(array $request, bool $continueInBackground = true): void {
 		$galleryId = (int)$request['gallery_id'];
 		$stage = (int)$request['stage'];
 		$progress = json_decode((string)$request['progress'], true);
 		if (!is_array($progress)) $progress = [];
 		if ($stage === 0) {
-			$this->deleteTalkRooms($galleryId);
-			try {
-				$gallery = $this->galleries->find($galleryId);
-				$this->revokeAccess($gallery, (string)$request['requested_by']);
-			} catch (\Throwable) {
-				// Missing native shares are safe; local rows are removed in later stages.
+			if (!isset($progress['accessRevoked'])) {
+				$this->deleteTalkRooms($galleryId);
+				try {
+					$gallery = $this->galleries->find($galleryId);
+					$this->revokeAccess($gallery, (string)$request['requested_by']);
+				} catch (\Throwable) {
+					// Missing native shares are safe; local rows are removed in later stages.
+				}
+				$this->deleteUploadChunks($galleryId);
+				$progress['accessRevoked'] = 1;
 			}
-			$this->deleteUploadChunks($galleryId);
+			// Cached previews are found through the gallery's file index, so remove them before the index rows.
+			if ($this->derivatives !== null && !isset($progress['derivativesDone'])) {
+				$cursor = (int)($progress['derivativeCursor'] ?? 0);
+				$fileIds = $this->repository->galleryFileIds($galleryId, $cursor, self::DERIVATIVE_FILE_BATCH);
+				if ($fileIds !== []) {
+					$removed = 0;
+					while (($count = $this->derivatives->forgetFiles($fileIds)) > 0) $removed += $count;
+					$progress['derivatives'] = (int)($progress['derivatives'] ?? 0) + $removed;
+					$progress['derivativeCursor'] = max($fileIds);
+				}
+				if (count($fileIds) < self::DERIVATIVE_FILE_BATCH) $progress['derivativesDone'] = 1;
+				else {
+					$this->repository->advance((int)$request['id'], 0, $progress, $this->clock->getTime(), false);
+					if ($continueInBackground) $this->jobs->add(ContinuePurgeRequestsJob::class);
+					return;
+				}
+			}
+			if ($this->requestOptions($request)['deleteSource'] && !isset($progress['source'])) {
+				$progress['source'] = $this->trashSourceFolder($galleryId);
+			}
 			$stage = 1;
 		}
 		$tableIndex = $stage - 1;
@@ -179,7 +229,31 @@ final class PrivacyService {
 		if ($deleted < self::BATCH_SIZE) $stage++;
 		$complete = $stage - 1 >= count(PurgeRepository::TABLES);
 		$this->repository->advance((int)$request['id'], $stage, $progress, $this->clock->getTime(), $complete);
-		if (!$complete) $this->jobs->add(ContinuePurgeRequestsJob::class);
+		if (!$complete && $continueInBackground) $this->jobs->add(ContinuePurgeRequestsJob::class);
+	}
+
+	/** Moves the source folder to the owner's trash; a refusal is recorded and the app data is deleted anyway. */
+	private function trashSourceFolder(int $galleryId): string {
+		if ($this->sourceFolder === null) return 'skipped:' . GallerySourceFolder::REASON_NOT_FOLDER;
+		try {
+			$this->sourceFolder->moveToTrash($this->galleries->find($galleryId));
+			return 'trashed';
+		} catch (SourceFolderUnavailable $exception) {
+			return 'skipped:' . $exception->reason;
+		} catch (\Throwable $exception) {
+			$this->logger?->warning('Source folder of gallery {gallery} could not be moved to the trash', ['gallery' => $galleryId, 'exception' => $exception]);
+			return 'failed';
+		}
+	}
+
+	/**
+	 * @param array<string, mixed> $request
+	 * @return array{immediate: bool, deleteSource: bool}
+	 */
+	private function requestOptions(array $request): array {
+		$snapshot = json_decode((string)($request['snapshot'] ?? ''), true);
+		$options = is_array($snapshot) && is_array($snapshot['options'] ?? null) ? $snapshot['options'] : [];
+		return ['immediate' => ($options['immediate'] ?? false) === true, 'deleteSource' => ($options['deleteSource'] ?? false) === true];
 	}
 
 	private function deleteTalkRooms(int $galleryId): void {
@@ -221,6 +295,7 @@ final class PrivacyService {
 		return [
 			'id' => (int)$request['id'], 'status' => (string)$request['status'], 'executeAfter' => (int)$request['execute_after'],
 			'createdAt' => (int)$request['created_at'], 'stage' => (int)$request['stage'],
+			...$this->requestOptions($request),
 		];
 	}
 }

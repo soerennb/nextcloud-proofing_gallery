@@ -35,7 +35,7 @@ function mediaOrientation(width: number, height: number, translate: (source: str
 	return width > height ? translate('Landscape') : translate('Portrait')
 }
 
-function formatFileSize(bytes: number): string {
+export function formatFileSize(bytes: number): string {
 	if (!Number.isFinite(bytes) || bytes < 1024) return `${Math.max(0, bytes)} B`
 	const units = ['KB', 'MB', 'GB', 'TB']
 	let value = bytes / 1024

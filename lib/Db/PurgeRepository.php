@@ -61,6 +61,34 @@ final class PurgeRepository {
 		return $row === false ? null : $row;
 	}
 
+	/**
+	 * File ids the gallery shows (folder index and collection items) above $afterFileId, ascending.
+	 *
+	 * @return list<int>
+	 */
+	public function galleryFileIds(int $galleryId, int $afterFileId, int $limit): array {
+		$ids = [];
+		foreach ([['proofing_media_index', 'gallery_id'], ['proofing_collection_items', 'collection_id']] as [$table, $column]) {
+			$qb = $this->db->getQueryBuilder();
+			$qb->selectDistinct('file_id')->from($table)
+				->where($qb->expr()->eq($column, $qb->createNamedParameter($galleryId, IQueryBuilder::PARAM_INT)))
+				->andWhere($qb->expr()->gt('file_id', $qb->createNamedParameter($afterFileId, IQueryBuilder::PARAM_INT)))
+				->orderBy('file_id', 'ASC')->setMaxResults($limit);
+			foreach (QueryResult::column($qb->executeQuery()) as $id) $ids[(int)$id] = true;
+		}
+		$ids = array_keys($ids);
+		sort($ids);
+		return array_slice($ids, 0, $limit);
+	}
+
+	/** @return array<string, mixed>|null */
+	public function find(int $id): ?array {
+		$qb = $this->db->getQueryBuilder();
+		$row = QueryResult::firstRow($qb->select('*')->from('proofing_purge_requests')
+			->where($qb->expr()->eq('id', $qb->createNamedParameter($id, IQueryBuilder::PARAM_INT)))->executeQuery());
+		return $row === false ? null : $row;
+	}
+
 	/** @return list<array<string, mixed>> */
 	public function due(int $now, int $limit): array {
 		$qb = $this->db->getQueryBuilder();

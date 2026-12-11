@@ -38,7 +38,7 @@ final class WatermarkPreviewService {
 		// Concurrent misses for the same key render once (see DerivativeCache::remember).
 		$derivative = $this->derivatives->remember('watermark', $cacheKey, $format, function () use ($file, $width, $height, $mode, $imageAsset, $settings, $format, &$rendered): string {
 			return $rendered = $this->renderContent($file, $width, $height, $mode, $imageAsset, $settings, $format);
-		}, $beforeRender);
+		}, $beforeRender, $file->getId());
 		return [
 			'content' => $rendered ?? $derivative['file']->getContent(),
 			'mimeType' => 'image/' . $format,
@@ -53,7 +53,7 @@ final class WatermarkPreviewService {
 	 */
 	public function ensure(File $file, int $width, int $height, PresentationSettings $settings, string $ownerUid, string $mode = 'cover'): bool {
 		[$cacheKey, $format, $imageAsset] = $this->cacheKey($file, $width, $height, $settings, $ownerUid, $mode);
-		$derivative = $this->derivatives->remember('watermark', $cacheKey, $format, fn (): string => $this->renderContent($file, $width, $height, $mode, $imageAsset, $settings, $format));
+		$derivative = $this->derivatives->remember('watermark', $cacheKey, $format, fn (): string => $this->renderContent($file, $width, $height, $mode, $imageAsset, $settings, $format), null, $file->getId());
 		return !$derivative['cached'];
 	}
 

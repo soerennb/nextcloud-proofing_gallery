@@ -50,9 +50,10 @@ final class DerivativeCache {
 	 *
 	 * @param callable(): string $render
 	 * @param (\Closure(): void)|null $beforeRender runs only when this request renders; may throw to refuse
+	 * @param int|null $fileId the Nextcloud file the derivative is rendered from, so its deletion can remove it
 	 * @return array{file: ISimpleFile, cached: bool}
 	 */
-	public function remember(string $kind, string $key, string $extension, callable $render, ?\Closure $beforeRender = null): array {
+	public function remember(string $kind, string $key, string $extension, callable $render, ?\Closure $beforeRender = null, ?int $fileId = null): array {
 		$cached = $this->find($kind, $key, $extension);
 		if ($cached !== null) return ['file' => $cached, 'cached' => true];
 
@@ -72,7 +73,7 @@ final class DerivativeCache {
 		}
 		try {
 			if ($beforeRender !== null) $beforeRender();
-			return ['file' => $this->store($kind, $key, $extension, $render()), 'cached' => false];
+			return ['file' => $this->store($kind, $key, $extension, $render(), $fileId), 'cached' => false];
 		} finally {
 			if ($owner && $lock !== null) $lock->remove($lockKey);
 		}
@@ -84,12 +85,12 @@ final class DerivativeCache {
 		return $file;
 	}
 
-	public function store(string $kind, string $key, string $extension, string $content): ISimpleFile {
+	public function store(string $kind, string $key, string $extension, string $content, ?int $fileId = null): ISimpleFile {
 		[$shard, $name] = $this->location($kind, $key, $extension);
 		$folder = $this->folder($kind, $shard, true) ?? throw new \RuntimeException('Derivative cache folder unavailable');
 		// Index first: an entry whose file write fails is removed by cleanup, while a file
 		// without an entry could never be found by cleanup.
-		$this->index->record($kind, $key, $shard . '/' . $name, strlen($content), $this->clock->getTime());
+		$this->index->record($kind, $key, $shard . '/' . $name, strlen($content), $this->clock->getTime(), $fileId);
 		try {
 			return $folder->newFile($name, $content);
 		} catch (NotPermittedException) {
@@ -100,7 +101,20 @@ final class DerivativeCache {
 
 	/** Deletes up to $limit derivatives that were not used since $before. */
 	public function cleanup(int $before, int $limit): int {
-		$entries = $this->index->unusedSince($before, $limit);
+		return $this->deleteEntries($this->index->unusedSince($before, $limit));
+	}
+
+	/**
+	 * Deletes up to $limit derivatives rendered from these files; returns how many were removed.
+	 *
+	 * @param list<int> $fileIds
+	 */
+	public function forgetFiles(array $fileIds, int $limit = 1000): int {
+		return $this->deleteEntries($this->index->forFiles($fileIds, $limit));
+	}
+
+	/** @param list<array{id: int, kind: string, path: string}> $entries */
+	private function deleteEntries(array $entries): int {
 		foreach ($entries as $entry) {
 			$parts = explode('/', $entry['path'], 2);
 			if (count($parts) !== 2) continue;

@@ -15,6 +15,7 @@ final class MediaCleanupService {
 		private IDBConnection $db,
 		private GalleryMediaCountInvalidator $counts,
 		private IAppData $appData,
+		private ?DerivativeCache $derivatives = null,
 	) {
 	}
 
@@ -71,6 +72,8 @@ final class MediaCleanupService {
 			$this->deleteAppDataFile('video-derivatives', $row['poster_key'] ?? null);
 		}
 
+		// Watermarked previews and web JPEGs of a deleted file must not outlive it in the cache.
+		if ($this->derivatives !== null) while ($this->derivatives->forgetFiles($fileIds) > 0);
 		foreach ($galleryIds as $galleryId) $this->counts->invalidate($galleryId);
 		return $galleryIds;
 	}

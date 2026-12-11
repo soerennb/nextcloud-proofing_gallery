@@ -20,6 +20,7 @@ const emit = defineEmits<{
 	share: [gallery: GalleryListItem]
 	archive: [gallery: GalleryListItem]
 	restore: [gallery: GalleryListItem]
+	delete: [gallery: GalleryListItem]
 	cover: [gallery: GalleryListItem]
 	open: [gallery: GalleryListItem, workspace: string]
 	'toggle-select': [gallery: GalleryListItem, selected: boolean]
@@ -164,7 +165,15 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 					role="menuitem"
 					type="button"
 					@click="emit('open', gallery, 'privacy')">
-					{{ t('proofing_gallery', 'Export or delete data') }}
+					{{ t('proofing_gallery', 'Export data') }}
+				</button>
+				<button
+					v-if="archived && gallery.permissions.role === 'owner'"
+					data-tone="danger"
+					role="menuitem"
+					type="button"
+					@click="emit('delete', gallery)">
+					{{ t('proofing_gallery', 'Delete permanently…') }}
 				</button>
 				<button
 					v-else-if="gallery.permissions.canArchive"

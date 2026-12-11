@@ -5,6 +5,12 @@
 Upgrade note: this version raises the app version to 0.14.1 so instances on
 0.14.0 apply the share-audit migration.
 
+- delete an archived gallery permanently from **Archive → Delete
+  permanently…** or under **Privacy**: after 30 days (cancellable) or now, and
+  optionally move its source folder to the Nextcloud trash. The folder option is
+  offered only for an owned folder no other gallery or collection uses and only
+  with the trash enabled. Deletion also removes the gallery's cached previews,
+  and deleting a file in Nextcloud removes its cached previews
 - count public gallery visits per link and hour in the access audit instead of
   writing one row per visit; an entry shows how many visits it stands for, and
   an audit write error no longer stops the gallery from loading

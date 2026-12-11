@@ -39,8 +39,8 @@ final class PrivacyController extends Controller {
 
 	#[NoAdminRequired]
 	#[ApiRoute(verb: 'POST', url: '/api/v1/galleries/{id}/privacy/purge')]
-	public function schedule(int $id): DataResponse {
-		try { return new DataResponse($this->privacy->schedule($this->galleries->get($this->userId(), $id), $this->userId()), Http::STATUS_CREATED); }
+	public function schedule(int $id, bool $immediate = false, bool $deleteSource = false): DataResponse {
+		try { return new DataResponse($this->privacy->schedule($this->galleries->get($this->userId(), $id), $this->userId(), $immediate, $deleteSource), Http::STATUS_CREATED); }
 		catch (DoesNotExistException|AuthorizationException) { return new DataResponse(['message' => 'Gallery not found'], Http::STATUS_NOT_FOUND); }
 		catch (\InvalidArgumentException $exception) { return new DataResponse(['message' => $exception->getMessage()], Http::STATUS_UNPROCESSABLE_ENTITY); }
 	}

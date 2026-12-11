@@ -25,6 +25,7 @@ const props = defineProps<{
 const emit = defineEmits<{
 	select: [section: GallerySettingsSection]
 	archive: []
+	deleted: []
 	'select-preset': []
 	'apply-preset': []
 	'save-preset': []
@@ -73,7 +74,10 @@ const active = computed(() => normalizeGallerySettingsSection(props.gallery, pro
 				<ReviewIntegrationSettings v-if="gallery.settings.mode === 'collaboration'" :gallery-id="gallery.id" />
 				<LivePushPanel v-if="gallery.sourceType === 'folder'" :gallery-id="gallery.id" />
 			</template>
-			<GalleryPrivacyWorkspace v-else-if="active === 'privacy'" :gallery="gallery" @archive="emit('archive')" />
+			<GalleryPrivacyWorkspace v-else-if="active === 'privacy'"
+				:gallery="gallery"
+				@archive="emit('archive')"
+				@deleted="emit('deleted')" />
 			<section v-else class="settings-section danger-zone">
 				<div class="section-heading">
 					<h2>{{ t('proofing_gallery', 'Danger zone') }}</h2><p>{{ t('proofing_gallery', 'Changes here affect every client link of this gallery.') }}</p>
