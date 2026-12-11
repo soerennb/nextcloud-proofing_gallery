@@ -1,18 +1,18 @@
-# Fotobox kiosk integration
+# Photo booth kiosk integration
 
-Proofing Gallery provides an authenticated provisioning and JPEG upload API. The existing kiosk software is not changed by this feature; this document defines its future communication contract. The [OpenAPI specification](../api/kiosk-v1.yaml) describes the wire format.
+Proofing Gallery provides an authenticated provisioning and JPEG upload API. The kiosk software calls this API; this document defines the communication contract, which is stable within version 1 (see [API stability](api-stability.md)). The [OpenAPI specification](../api/kiosk-v1.yaml) describes the wire format.
 
 ## Create a gallery from the owner interface
 
-Choose **New gallery → Fotobox**, enter an event title, select a writable parent folder and a starting design, then choose **Create and publish**. Optional access settings specify a gallery password and expiration date. Nextcloud can require either setting. The new empty gallery is immediately public and shows a waiting state. Copy its public link or copy/download the connection JSON for the kiosk integration. Account credentials and gallery passwords are not included in that JSON.
+Choose **New gallery → Photo booth**, enter an event title, select a writable parent folder and a starting design, then choose **Create and publish**. Optional access settings specify a gallery password and expiration date. Nextcloud can require either setting. The new empty gallery is immediately public and shows a waiting state. Copy its public link or copy/download the connection JSON for the kiosk integration. Account credentials and gallery passwords are not included in that JSON.
 
-The API and this dialog run the same provisioning workflow. User preferences supply a default parent folder and design. Saved designs contribute presentation settings; the Fotobox workflow explicitly sets a shared standard delivery, direct folder listing, newest photos first, individual downloads where permitted, and disables guest uploads and collaboration. This is separate from the existing Event Delivery feature that distributes private recipient albums.
+The API and this dialog run the same provisioning workflow. User preferences supply a default parent folder and design. Saved designs contribute presentation settings; the photo booth workflow explicitly sets a shared standard delivery, direct folder listing, newest photos first, individual downloads where permitted, and disables guest uploads and collaboration. This is separate from the existing Event Delivery feature that distributes private recipient albums.
 
 ## Communication and architecture
 
 ```mermaid
 sequenceDiagram
-    participant K as Existing kiosk (future integration)
+    participant K as Kiosk software
     participant A as Proofing Gallery OCS API
     participant N as Nextcloud files and shares
     K->>A: GET kiosk/setup (account + app password)
@@ -73,7 +73,7 @@ OCS wraps JSON responses; read **`ocs.data`**, not top-level `photoUrl`:
 
 The URL opens the gallery lightbox for that **Nextcloud file ID**. It is not a direct JPEG or download URL. Use `photoUrl` unchanged as the QR payload. A password-protected share still prompts guests for its password; the URL contains no password. All guests with access can browse the same gallery. A photo QR does not provide private per-photo access.
 
-Visible Fotobox galleries refresh every five seconds without changing the active photo. Hidden tabs pause updates and refresh when visible again. Direct folder listing avoids waiting for the recursive index cron job. Under normal load, new photos should appear within ten seconds; background processing and network conditions can increase this time.
+Visible photo booth galleries refresh every five seconds without changing the active photo. Hidden tabs pause updates and refresh when visible again. Direct folder listing avoids waiting for the recursive index cron job. Under normal load, new photos should appear within ten seconds; background processing and network conditions can increase this time.
 
 ### Failures, retries and offline queue
 

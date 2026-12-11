@@ -43,8 +43,8 @@ final class CollectionPublicPageReader {
 			foreach ($entries as $entry) $filesById[$entry['item']['id']] = $entry['file'];
 			$nodes = array_map(static fn (array $entry): array => $entry['item'], $entries);
 			$captureById = [];
-			foreach ($filesById as $id => $file) {
-				$captureById[$id] = $this->metadata->summary($file)['capturedAt'] ?? null;
+			foreach ($this->metadata->summaries(array_values($filesById)) as $id => $summary) {
+				$captureById[$id] = $summary['capturedAt'] ?? null;
 			}
 		} else {
 			$nodes = array_values(array_filter($this->listing($gallery), $matches));
@@ -58,17 +58,23 @@ final class CollectionPublicPageReader {
 		$focusIndex = $focusId === null ? null : PublicPagePagination::itemPosition($nodes, $focusId);
 		if ($focusId !== null && $focusIndex === null) throw new NotFoundException('Gallery media not found');
 		$offset = PublicPagePagination::offset(count($nodes), $limit, $offset, $focusIndex);
-		$pageItems = array_map(function (array $item) use ($gallery, $filesById, $settings): array {
+		$pageFiles = [];
+		foreach (array_slice($nodes, $offset, $limit) as $item) {
 			try {
-				$file = $filesById[$item['id']] ?? $this->collections->resolveMedia($gallery, (int)$item['id']);
-				$public = $this->metadata->publicItem($file, $settings->metadata->publicFields);
-				$item['metadata'] = $public['metadata'];
-				return [...$item, ...$public['geometry']];
+				$pageFiles[(int)$item['id']] = $filesById[$item['id']] ?? $this->collections->resolveMedia($gallery, (int)$item['id']);
 			} catch (NotFoundException|FolderAccessException|DoesNotExistException) {
 				// A file removed after the listing was cached stays unavailable instead of failing the page.
+			}
+		}
+		$publicById = $this->metadata->publicItems(array_values($pageFiles), $settings->metadata->publicFields);
+		$pageItems = array_map(static function (array $item) use ($publicById): array {
+			$public = $publicById[(int)$item['id']] ?? null;
+			if ($public === null) {
 				$item['metadata'] = ['state' => 'unavailable'];
 				return $item;
 			}
+			$item['metadata'] = $public['metadata'];
+			return [...$item, ...$public['geometry']];
 		}, array_slice($nodes, $offset, $limit));
 		return new PublicGalleryPage($pageItems, count($nodes), $query, $offset,
 		nextCursor: null, previousCursor: null, groups: [],

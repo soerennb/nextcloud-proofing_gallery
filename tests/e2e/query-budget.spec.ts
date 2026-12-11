@@ -12,10 +12,14 @@ import { expect, test } from '@playwright/test'
  */
 
 const PAGE_SIZE = 48
-// Measured 2026-12-11 on Nextcloud 35 with Redis: 222 queries for a warm page of 48 photos
-// (495 before the load-test fixes). The headroom absorbs Nextcloud-internal variation; one
-// additional query per photo (+48) exceeds it.
-const WARM_PAGE_BUDGET = 260
+// Measured 2026-12-11 on Nextcloud 35 with Redis: 36 queries for a warm page of 48 photos with
+// indexed metadata (495 before the load-test fixes; 222 before pg-btjd, which read the metadata
+// and checked the XMP sidecar per photo and resolved every photo by path). The headroom absorbs
+// Nextcloud-internal variation; one additional query per photo (+48) exceeds it.
+const WARM_PAGE_BUDGET = 60
+// The media index job queues the metadata job when its scan completes; both run here instead of
+// waiting for the stack's five-minute cron.
+const indexJobs = ['RebuildMediaIndexJob', 'IndexGalleryMetadataJob'].map(job => `OCA\\ProofingGallery\\BackgroundJob\\${job}`)
 
 const headers = { Authorization: `Basic ${Buffer.from('admin:admin').toString('base64')}`, 'OCS-APIRequest': 'true' }
 const galleries = '/ocs/v2.php/apps/proofing_gallery/api/v1/galleries'
@@ -78,10 +82,16 @@ test('a public gallery page of 48 photos stays within its SQL budget', async ({ 
 		const token = (await published.json() as { gallery: { shareToken: string } }).gallery.shareToken
 		const endpoint = `/apps/proofing_gallery/public/${token}/gallery?limit=${PAGE_SIZE}`
 
-		// The first visit builds the folder order cache; the budget applies to every later visit.
-		const warmup = await request.get(endpoint)
-		expect(warmup.status()).toBe(200)
-		expect((await warmup.json() as { items: unknown[] }).items).toHaveLength(PAGE_SIZE)
+		// Index the metadata as cron would, so the page takes its slower, fully indexed path. The
+		// first visit also builds the folder order cache; the budget applies to every later visit.
+		await expect.poll(async () => {
+			await nextcloud('php', 'occ', 'background-job:worker', '--once', ...indexJobs)
+			const page = await request.get(endpoint)
+			expect(page.status()).toBe(200)
+			const items = (await page.json() as { items: { metadata: { state: string } }[] }).items
+			expect(items).toHaveLength(PAGE_SIZE)
+			return items.filter(item => item.metadata.state === 'ready').length
+		}, { timeout: 120_000, intervals: [500] }).toBe(PAGE_SIZE)
 
 		await setQueryLog(true)
 		try {

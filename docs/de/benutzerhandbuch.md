@@ -64,7 +64,7 @@ und klicke **Erstellen und veröffentlichen**. Die gemeinsame Galerie ist sofort
 öffentlich, auch vor dem ersten Foto. Kopiere den Galerie-Link und kopiere oder
 lade die Verbindungskonfiguration herunter. Später zeigt **Kiosk & Live Push**
 dieselbe Konfiguration mit QR-Code und dem Upload-Status des Kiosks. Konto und
-App-Passwort werden separat am Kiosk eingerichtet. Die Referenz zur Fotobox-Anbindung beschreibt die spätere API-Kommunikation und den QR-Ablauf.
+App-Passwort werden separat am Kiosk eingerichtet. Die [Referenz zur Fotobox-Anbindung](fotobox-integration.md) beschreibt die Kiosk-Schnittstelle und den QR-Ablauf.
 
 ## Bilder sortieren
 
@@ -260,6 +260,10 @@ auch für bestehende öffentliche Links der Galerie.
 Im Scrollmodus zeigt die Fotoansicht die Gesamtzahl für den aktuellen Ordner
 und die aktiven Filter an. Beim Weiterblättern lädt sie zusätzliche Fotos.
 **Seiten** bleibt die Voreinstellung für Galerien ohne gespeicherte Auswahl.
+
+In beiden Modi scrollt die Kundengalerie wie eine normale Webseite: Auf dem
+Handy blendet der Browser beim Herunterscrollen seine Adressleiste aus, der
+Galeriekopf bleibt oben stehen.
 
 Der Standard-Hauptlink übernimmt zunächst die Feedbackrechte der Galerie.
 Wähle im Linkeditor **Diesen Link separat konfigurieren**, um eigene Rechte

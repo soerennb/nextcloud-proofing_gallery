@@ -38,18 +38,23 @@ final class IndexedPublicPageReader {
 		}
 		$page = $this->mediaIndex->page($gallery, $limit, $cursor, $indexPath, $search, $sortBy, $sortDirection, $minOwnerRating, $offset, excludeRejected: $withoutRejected);
 		$this->publicMedia->prime($context, array_map(static fn (array $item): int => (int)$item['id'], $page['items']));
-		$items = [];
+		$files = [];
 		foreach ($page['items'] as $item) {
 			try {
-				$file = $this->publicMedia->resolve($context, (int)$item['id']);
-				$item['folder'] = false;
-				$item['group'] = $this->indexedGroup((string)$item['relativePath'], (string)$item['mimeType'], $indexPath, $groupBy, $groupDepth);
-				$item['metadata'] = $this->metadata->publicSummary($file, $settings->metadata->publicFields);
-				$item = [...$item, ...$this->metadata->publicGeometry($file)];
-				$items[] = $item;
+				$files[(int)$item['id']] = $this->publicMedia->resolve($context, (int)$item['id']);
 			} catch (\Throwable) {
 				// Stale index entries never become public through a missing node.
 			}
+		}
+		$publicById = $this->metadata->publicItems(array_values($files), $settings->metadata->publicFields);
+		$items = [];
+		foreach ($page['items'] as $item) {
+			$public = $publicById[(int)$item['id']] ?? null;
+			if ($public === null) continue;
+			$item['folder'] = false;
+			$item['group'] = $this->indexedGroup((string)$item['relativePath'], (string)$item['mimeType'], $indexPath, $groupBy, $groupDepth);
+			$item['metadata'] = $public['metadata'];
+			$items[] = [...$item, ...$public['geometry']];
 		}
 		$summary = $this->mediaIndex->summary($gallery, $indexPath, $search, $groupBy, $groupDepth, $minOwnerRating, $withoutRejected);
 		$page['total'] = array_sum($summary['groups']);

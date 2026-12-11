@@ -102,20 +102,26 @@ final class PublicGalleryPresenter {
 			static fn (array $section): array => $section['mediaIds'] ?? [],
 			$settings['presentation']['story']['sections'] ?? [],
 		))));
-		$items = [];
+		$files = [];
 		foreach ($storyIds as $fileId) {
 			if (isset($pageIds[$fileId])) continue;
 			try {
-				$file = $this->publicMedia->resolve($context, $fileId);
-				$items[] = [
-					'id' => $fileId, 'name' => $file->getName(), 'mimeType' => $file->getMimeType(),
-					'size' => (int)$file->getSize(), 'modifiedAt' => $file->getMTime(), 'etag' => $file->getEtag(), 'folder' => false,
-					'metadata' => $this->metadata->publicSummary($file, $settings['metadata']['publicFields']),
-					...$this->metadata->publicGeometry($file),
-				];
+				$files[$fileId] = $this->publicMedia->resolve($context, $fileId);
 			} catch (\Throwable) {
 				// Removed, unreadable or out-of-scope story media stays private.
 			}
+		}
+		$publicById = $this->metadata->publicItems(array_values($files), $settings['metadata']['publicFields']);
+		$items = [];
+		foreach ($files as $fileId => $file) {
+			$public = $publicById[$fileId] ?? null;
+			if ($public === null) continue;
+			$items[] = [
+				'id' => $fileId, 'name' => $file->getName(), 'mimeType' => $file->getMimeType(),
+				'size' => (int)$file->getSize(), 'modifiedAt' => $file->getMTime(), 'etag' => $file->getEtag(), 'folder' => false,
+				'metadata' => $public['metadata'],
+				...$public['geometry'],
+			];
 		}
 		return $items;
 	}

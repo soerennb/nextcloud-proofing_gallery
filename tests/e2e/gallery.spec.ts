@@ -1249,7 +1249,8 @@ test('large mobile masonry stays reachable and responds to a touch swipe', async
 	await expect(page).toHaveURL((url) => !url.searchParams.has('photo'))
 	await swipeInput.detach()
 
-	await page.locator('.public-gallery-app > .ion-page > ion-content').evaluate(async (content: HTMLElement & { scrollToBottom(duration?: number): Promise<void> }) => content.scrollToBottom(0))
+	// The public gallery scrolls the document, so mobile browsers can hide their address bar.
+	await page.evaluate(() => window.scrollTo(0, document.scrollingElement!.scrollHeight))
 	const lastMedia = page.getByRole('button', { name: `Open ${lastName}` })
 	await expect(lastMedia).toBeVisible()
 	const lastBox = await lastMedia.boundingBox()

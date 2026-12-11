@@ -30,6 +30,18 @@ Upgrade note: this version raises the app version to 0.14.1 so instances on
 - run at most three ZIP downloads (selections and whole galleries) at once per
   gallery, because each keeps a PHP worker busy; the gallery checks first and
   asks visitors to try again in a minute instead of starting a fourth
+- render the grid previews of every photo in the background after publishing,
+  then the lightbox and filmstrip sizes, so guests of a freshly shared gallery
+  no longer wait for previews; new photos in a published gallery are rendered
+  the same way
+- read the metadata of a public gallery page in one query and look up its XMP
+  sidecars together, and resolve the page's photos from one folder listing
+  instead of one lookup each: a page of 48 photos needs 36 SQL queries instead
+  of 412 once its metadata is indexed, and 300 guests see a 95th-percentile
+  response time below 300 ms instead of up to 2.3 s on the entry page
+- scroll the public gallery as a normal web page, so phone browsers hide their
+  address bar while guests scroll; the header stays at the top and the
+  selection bar at the bottom
 
 ## 0.14.0 — 2026-12-11
 

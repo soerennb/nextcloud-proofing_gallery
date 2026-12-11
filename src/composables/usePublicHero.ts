@@ -20,8 +20,8 @@ export function usePublicHero(options: {
 		return presentation.openerStyle === 'cinematic' && presentation.titleMode === 'large' && heroUrl.value !== null
 	})
 	const scrolledPastHero = ref(false)
-	function trackScroll(event: CustomEvent<{ scrollTop: number }>) {
-		scrolledPastHero.value = event.detail.scrollTop > window.innerHeight * 0.55
+	function trackScroll(scrollTop: number) {
+		scrolledPastHero.value = scrollTop > window.innerHeight * 0.55
 	}
 	const headerOverHero = computed(() => overlay.value && !scrolledPastHero.value)
 	// Search and selection toolbars always stay solid.

@@ -28,17 +28,16 @@ that hardware, not a guarantee for yours:
 
 | Run | Requests/s | Errors | p95 |
 | --- | --- | --- | --- |
-| 300 guests, previews cached | 112 | 0 | entry page 590 ms, gallery data 380 ms, grid 240 ms, lightbox 230 ms |
-| 300 guests, gallery just shared, nothing cached | 82 | 0 | 14–18 s while previews render (CPU saturated for about 3.5 minutes) |
-| fixed rate 50/s, cached | 50 | 0 | below 750 ms on every endpoint, images below 50 ms |
-| fixed rate 70/s, cached | 70 | 0 | entry page 1.1 s, all others below 130 ms |
-| fixed rate 85/s, cached | 85 | 0 | entry page 1.3 s, gallery data 530 ms, images below 410 ms |
-| rising rate, cached | about 98 at most | 0 | saturated; requests queue for several seconds |
+| 300 guests, previews warmed in the background, metadata indexed | 114 | 0 | entry page 280 ms, gallery data 170 ms, grid 150 ms, lightbox 140 ms |
+| 300 guests, gallery just shared, nothing cached (before background warming) | 82 | 0 | 14–18 s while previews render (CPU saturated for about 3.5 minutes) |
+| fixed rate 100/s, cached | 100 | 0 | entry page 730 ms, all others below 450 ms |
+| fixed rate 130/s, cached | about 125 | 0 | saturated; requests queue for about 5 s |
 
 The guest profile opens the gallery, scrolls grid pages with eight thumbnails
 each, and steps through the lightbox with 4–16 seconds of think time; the fixed
 rates use a heavier mix (60 % grid, 20 % lightbox, 15 % gallery data, 5 % entry
-page). The median stayed near 100 ms in every run, including the cold one.
+page). One page of 48 photos costs 36 SQL queries; the median stayed below
+60 ms in every run with cached previews.
 
 Sizing:
 
@@ -51,10 +50,15 @@ Sizing:
 - **Memory:** the workers peaked at 3.9 GB while rendering 24-megapixel
   previews and stayed below 1.9 GB once cached. Plan 8 GB for 4 vCPU with the
   database on the same host; raise `memory_limit` to at least 512 MB.
-- **The first minutes after sharing are the expensive part.** Each photo needs
-  one full render for its previews (about two seconds of CPU at 24 megapixels).
-  Publish a large gallery some time before you send the link, and scroll
-  through it once, so guests find the previews ready.
+- **Previews are rendered in the background after publishing.** Each photo
+  needs one full render for its previews (about two seconds of CPU at 24
+  megapixels). After publishing, the background-job runner renders the grid
+  preview of every photo, then the lightbox and filmstrip sizes; photos added
+  to a published gallery follow the same way. On the measurement stack one
+  cron process finished 300 photos of 24 megapixels in 8.5 minutes (the grid
+  after 5.5), and the following 300-guest run rendered nothing. Use system
+  cron (`*/5 * * * *` or a background-job worker), not AJAX cron, and publish
+  a large gallery about ten minutes before you send the link.
 - **Preview storage:** about 40 % of the originals' size for grid and lightbox
   previews.
 - **More guests:** add vCPUs and workers in proportion, or put several PHP

@@ -16,5 +16,5 @@ For the current settings hierarchy, event release waves, privacy boundaries,
 and operational queues, see the repository's architecture, operations, privacy,
 and App Store publishing documents.
 
-- [Fotobox integration](kiosk-integration.md): Provision galleries, upload JPEGs and return photo URLs for kiosk QR codes.
+- [Photo booth integration](kiosk-integration.md): Provision galleries, upload JPEGs and return photo URLs for kiosk QR codes.
 - [API stability](api-stability.md): Which interfaces stay compatible from 1.0 and how deprecations are announced.

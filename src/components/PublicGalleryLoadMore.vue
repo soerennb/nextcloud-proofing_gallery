@@ -12,9 +12,16 @@ const emit = defineEmits<{ load: [] }>()
 const button = ref<HTMLButtonElement | null>(null)
 const viewportHeight = ref(0)
 
+// Without a scroll element the document scrolls, and the viewport is the observer root.
 watchEffect(onCleanup => {
 	const root = props.scrollElement
-	if (!root) return
+	if (!root) {
+		const measure = () => { viewportHeight.value = window.innerHeight }
+		measure()
+		window.addEventListener('resize', measure, { passive: true })
+		onCleanup(() => window.removeEventListener('resize', measure))
+		return
+	}
 	const measure = () => { viewportHeight.value = root.clientHeight }
 	measure()
 	if (typeof ResizeObserver === 'undefined') return
@@ -26,7 +33,7 @@ watchEffect(onCleanup => {
 watchEffect(onCleanup => {
 	const target = button.value
 	const root = props.scrollElement
-	if (!target || !root || !props.enabled || props.loading || props.failed || typeof IntersectionObserver === 'undefined') return
+	if (!target || !props.enabled || props.loading || props.failed || typeof IntersectionObserver === 'undefined') return
 	// Only file records are fetched ahead. Image requests still follow the virtual grid.
 	const lookahead = Math.max(1200, Math.min(5200, viewportHeight.value * 6))
 	const observer = new IntersectionObserver(entries => {

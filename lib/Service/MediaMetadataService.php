@@ -17,23 +17,6 @@ final class MediaMetadataService {
 	private const PUBLIC_FIELDS = ['capturedAt', 'camera', 'lens', 'exposure', 'title', 'description', 'creator', 'copyright'];
 	private const CULL_COLORS = ['none' => null, 'red' => 'Red', 'yellow' => 'Yellow', 'green' => 'Green', 'blue' => 'Blue', 'purple' => 'Purple'];
 
-	/** @return array{width?: int, height?: int} */
-	public function publicGeometry(File $file): array {
-		return self::geometryFromSummary($this->summary($file));
-	}
-
-	/**
-	 * Public metadata and geometry for one file from a single summary read.
-	 * Grid pages call this once per item instead of reading the summary twice.
-	 *
-	 * @param list<string> $fields
-	 * @return array{metadata: array<string, mixed>, geometry: array{width?: int, height?: int}}
-	 */
-	public function publicItem(File $file, array $fields): array {
-		$summary = $this->summary($file);
-		return ['metadata' => self::publicFromSummary($summary, $fields), 'geometry' => self::geometryFromSummary($summary)];
-	}
-
 	/** @param array<string, mixed> $summary
 	 * @return array{width?: int, height?: int}
 	 */
@@ -49,7 +32,77 @@ final class MediaMetadataService {
 		private EmbeddedMetadataExtractor $extractor,
 		private \OCP\EventDispatcher\IEventDispatcher $events,
 		private XmpDocument $xmp = new XmpDocument(),
+		private ?\OCA\ProofingGallery\Db\SidecarEtagReader $sidecars = null,
 	) {
+	}
+
+	/**
+	 * Summaries of a page of files from one metadata read and one sidecar lookup per storage.
+	 * Equivalent to calling summary() for each file, without resolving every parent folder.
+	 *
+	 * @param list<File> $files
+	 * @return array<int, array<string, mixed>> by file id
+	 */
+	public function summaries(array $files): array {
+		if ($files === []) return [];
+		if ($this->sidecars === null) {
+			$summaries = [];
+			foreach ($files as $file) $summaries[$file->getId()] = $this->summary($file);
+			return $summaries;
+		}
+		$summaries = [];
+		try {
+			$stored = $this->metadataManager->getMetadataForFiles(array_map(static fn (File $file): int => $file->getId(), $files));
+		} catch (\Throwable) {
+			$stored = [];
+		}
+		$candidates = [];
+		foreach ($files as $file) {
+			$id = $file->getId();
+			$summaries[$id] = ['state' => 'pending'];
+			$metadata = $stored[$id] ?? null;
+			try {
+				if ($metadata === null || !$metadata->hasKey(self::DETAILS_KEY) || $metadata->getEtag(self::DETAILS_KEY) !== $file->getEtag()) continue;
+				$candidates[$id] = [
+					'details' => $metadata->getArray(self::DETAILS_KEY),
+					'storage' => (int)$file->getStorage()->getCache()->getNumericStorageId(),
+					'parent' => $file->getParentId(),
+					'sidecar' => pathinfo($file->getName(), PATHINFO_FILENAME) . '.xmp',
+				];
+			} catch (\Throwable) {
+			}
+		}
+		$byStorage = [];
+		foreach ($candidates as $candidate) {
+			$byStorage[$candidate['storage']]['parents'][] = $candidate['parent'];
+			$byStorage[$candidate['storage']]['names'][] = $candidate['sidecar'];
+		}
+		$etags = [];
+		try {
+			foreach ($byStorage as $storage => $lookup) $etags[$storage] = $this->sidecars->etags($storage, $lookup['parents'], $lookup['names']);
+		} catch (\Throwable) {
+			return $summaries;
+		}
+		foreach ($candidates as $id => $candidate) {
+			$current = $etags[$candidate['storage']][$candidate['parent'] . '/' . $candidate['sidecar']] ?? null;
+			if (($candidate['details']['sidecar']['etag'] ?? null) !== $current) continue;
+			$summaries[$id] = ['state' => 'ready', ...$candidate['details']];
+		}
+		return $summaries;
+	}
+
+	/**
+	 * Public metadata and geometry for a page of files; see summaries().
+	 *
+	 * @param list<File> $files
+	 * @param list<string> $fields
+	 * @return array<int, array{metadata: array<string, mixed>, geometry: array{width?: int, height?: int}}> by file id
+	 */
+	public function publicItems(array $files, array $fields): array {
+		return array_map(static fn (array $summary): array => [
+			'metadata' => self::publicFromSummary($summary, $fields),
+			'geometry' => self::geometryFromSummary($summary),
+		], $this->summaries($files));
 	}
 
 	/** @return array<string, mixed> */

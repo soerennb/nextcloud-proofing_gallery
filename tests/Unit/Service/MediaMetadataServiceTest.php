@@ -128,6 +128,58 @@ final class MediaMetadataServiceTest extends TestCase {
 		);
 	}
 
+	public function testPageSummariesReadMetadataOnceAndCheckSidecarsInOneLookup(): void {
+		$ready = $this->pageFile(1, 'ready.jpg', 'etag-1');
+		$changedSidecar = $this->pageFile(2, 'changed.jpg', 'etag-2');
+		$staleSource = $this->pageFile(3, 'stale.jpg', 'etag-3');
+		$unindexed = $this->pageFile(4, 'new.jpg', 'etag-4');
+		$manager = $this->createMock(IFilesMetadataManager::class);
+		$manager->expects(self::once())->method('getMetadataForFiles')->with([1, 2, 3, 4])->willReturn([
+			1 => $this->storedDetails('etag-1', ['capturedAt' => 100, 'width' => 6000, 'height' => 4000, 'sidecar' => ['etag' => 'xmp-1']]),
+			2 => $this->storedDetails('etag-2', ['capturedAt' => 200, 'sidecar' => ['etag' => 'xmp-old']]),
+			3 => $this->storedDetails('etag-before-edit', ['capturedAt' => 300]),
+		]);
+		$manager->expects(self::never())->method('getMetadata');
+		$sidecars = $this->createMock(\OCA\ProofingGallery\Db\SidecarEtagReader::class);
+		$sidecars->expects(self::once())->method('etags')->with(7, [10, 10], ['ready.xmp', 'changed.xmp'])
+			->willReturn(['10/ready.xmp' => 'xmp-1', '10/changed.xmp' => 'xmp-new']);
+		$policies = new PolicyService($this->createMock(IConfig::class));
+		$service = new MediaMetadataService($manager, $policies, new EmbeddedMetadataExtractor($policies), $this->createMock(\OCP\EventDispatcher\IEventDispatcher::class), new \OCA\ProofingGallery\Service\XmpDocument(), $sidecars);
+
+		$items = $service->publicItems([$ready, $changedSidecar, $staleSource, $unindexed], ['capturedAt']);
+
+		self::assertSame([1, 2, 3, 4], array_keys($items));
+		self::assertSame(['metadata' => ['state' => 'ready', 'capturedAt' => 100], 'geometry' => ['width' => 6000, 'height' => 4000]], $items[1]);
+		// A changed sidecar or a changed photo waits for re-indexing, exactly like summary().
+		self::assertSame(['state' => 'pending'], $items[2]['metadata']);
+		self::assertSame(['state' => 'pending'], $items[3]['metadata']);
+		self::assertSame(['state' => 'pending'], $items[4]['metadata']);
+	}
+
+	private function pageFile(int $id, string $name, string $etag): File {
+		$cache = $this->createMock(\OCP\Files\Cache\ICache::class);
+		$cache->method('getNumericStorageId')->willReturn(7);
+		$storage = $this->createMock(\OCP\Files\Storage\IStorage::class);
+		$storage->method('getCache')->willReturn($cache);
+		$file = $this->createMock(File::class);
+		$file->method('getId')->willReturn($id);
+		$file->method('getName')->willReturn($name);
+		$file->method('getEtag')->willReturn($etag);
+		$file->method('getParentId')->willReturn(10);
+		$file->method('getStorage')->willReturn($storage);
+		$file->expects(self::never())->method('getParent');
+		return $file;
+	}
+
+	/** @param array<string, mixed> $details */
+	private function storedDetails(string $etag, array $details): IFilesMetadata {
+		$stored = $this->createMock(IFilesMetadata::class);
+		$stored->method('hasKey')->willReturn(true);
+		$stored->method('getEtag')->willReturn($etag);
+		$stored->method('getArray')->willReturn($details);
+		return $stored;
+	}
+
 	public function testGpsCoordinatesAreNormalizedFromExifFractions(): void {
 		$extractor = new EmbeddedMetadataExtractor(new PolicyService($this->createMock(IConfig::class)));
 		$method = new \ReflectionMethod($extractor, 'gps');

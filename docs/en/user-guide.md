@@ -49,8 +49,8 @@ folder and design, then choose **Create and publish**. This shared gallery is
 public immediately, even before the first upload. Copy its gallery link and
 copy or download the kiosk connection configuration. Later, **Kiosk & Live
 Push** shows the same configuration with a QR code and the kiosk's upload status.
-Account and app password are configured separately in the kiosk. The photo booth integration reference describes the future kiosk API contract
-and QR workflow.
+Account and app password are configured separately in the kiosk. The photo booth integration reference in the documentation describes the kiosk API
+and the QR workflow.
 
 A folder gallery references one existing folder. A collection combines files
 from several folder galleries without copying them. Collection sources must
@@ -236,6 +236,10 @@ below the loaded files. The setting also applies to existing public links.
 In scroll mode the photo viewer counts the media matching the current folder
 and filters and loads more when guests browse past a batch. **Pages** remains
 the default for galleries without a saved browsing preference.
+
+In both modes the public gallery scrolls like a normal web page: on phones the
+browser hides its address bar while guests scroll down, and the gallery header
+stays at the top.
 
 Open **Share**, create a public link, and configure its audience. Each link
 can have its own start folder, folder depth, language, presentation, password,
