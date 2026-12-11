@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.14.0 — 2026-12-10
+## 0.14.0 — 2026-12-11
 
 Operations note: instances that serve public galleries need a distributed
 memory cache (`memcache.distributed`, Redis recommended); see
