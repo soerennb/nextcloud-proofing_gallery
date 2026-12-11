@@ -23,6 +23,7 @@ interface PersonalPreferences {
 	parentFolder: { id: number; name: string } | null
 	notifications: { nextcloud: NotificationChannel; email: NotificationChannel & { frequency: string } }
 	lifecycle: { enabled: boolean; trigger: string; revokeAfterDays: number; archiveAfterDays: number }
+	releaseHighlights: { enabled: boolean; seenVersion: string | null }
 }
 interface PersonalState {
 	preferences: PersonalPreferences
@@ -130,6 +131,12 @@ async function save() {
 						min="1"
 						max="3650"></label>
 			</div>
+		</NcSettingsSection>
+
+		<NcSettingsSection :name="t('proofing_gallery', 'Updates')" :description="t('proofing_gallery', 'A short overview of the most noticeable changes, once after each release that has some.')">
+			<NcCheckboxRadioSwitch v-model="draft.releaseHighlights.enabled" type="switch">
+				{{ t('proofing_gallery', 'Show what’s new after updates') }}
+			</NcCheckboxRadioSwitch>
 		</NcSettingsSection>
 
 		<SettingsSaveBar :visible="dirty"

@@ -75,6 +75,43 @@ final class UserPreferenceServiceTest extends TestCase {
 		self::assertSame(176, $service->save('photographer', ['cullingFilmstripSize' => 176])['cullingFilmstripSize']);
 	}
 
+	public function testReleaseHighlightsRememberTheSeenVersionAndTheSwitch(): void {
+		$stored = '';
+		$config = $this->createMock(IConfig::class);
+		$config->method('getUserValue')->willReturnCallback(
+			static function (string $user, string $app, string $key, string $default) use (&$stored): string {
+				return $stored === '' ? $default : $stored;
+			},
+		);
+		$config->method('setUserValue')->willReturnCallback(
+			static function (string $user, string $app, string $key, string $value) use (&$stored): void { $stored = $value; },
+		);
+		$service = new UserPreferenceService($config);
+
+		self::assertSame(['enabled' => true, 'seenVersion' => null], $service->get('photographer')['releaseHighlights']);
+		$service->save('photographer', ['releaseHighlights' => ['seenVersion' => '0.14']]);
+		self::assertSame(['enabled' => true, 'seenVersion' => '0.14'], $service->get('photographer')['releaseHighlights']);
+		$service->save('photographer', ['releaseHighlights' => ['enabled' => false]]);
+		self::assertSame(['enabled' => false, 'seenVersion' => '0.14'], $service->get('photographer')['releaseHighlights']);
+	}
+
+	/** @return list<array{array<string, mixed>}> */
+	public static function invalidReleaseHighlights(): array {
+		return [
+			[['enabled' => 'yes']],
+			[['seenVersion' => '1.0.0-beta']],
+			[['seenVersion' => 14]],
+			[['lastShownAt' => 1]],
+		];
+	}
+
+	/** @param array<string, mixed> $patch */
+	#[\PHPUnit\Framework\Attributes\DataProvider('invalidReleaseHighlights')]
+	public function testInvalidReleaseHighlightsAreRejected(array $patch): void {
+		$this->expectException(\InvalidArgumentException::class);
+		(new UserPreferenceService($this->createMock(IConfig::class)))->save('user', ['releaseHighlights' => $patch]);
+	}
+
 	public function testUnknownNotificationChannelPreferenceIsRejected(): void {
 		$this->expectException(\InvalidArgumentException::class);
 		(new UserPreferenceService($this->createMock(IConfig::class)))->save('user', [

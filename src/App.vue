@@ -4,6 +4,7 @@ import ArchiveOutlineIcon from 'vue-material-design-icons/ArchiveOutline.vue'
 import HelpCircleOutlineIcon from 'vue-material-design-icons/HelpCircleOutline.vue'
 import ImageMultipleOutlineIcon from 'vue-material-design-icons/ImageMultipleOutline.vue'
 import { emit } from '@nextcloud/event-bus'
+import { loadState } from '@nextcloud/initial-state'
 import { n, t } from '@nextcloud/l10n'
 import NcAppContent from '@nextcloud/vue/components/NcAppContent'
 import { generateUrl } from '@nextcloud/router'
@@ -25,6 +26,9 @@ import { attentionGroups } from './domain/attentionGroups.ts'
 import { galleryTaskFromHash, galleryWorkspacePath, normalizeGalleryWorkspace } from './domain/gallerySettingsOptions.ts'
 import { galleryKindLabels } from './domain/galleryKind.ts'
 import { archiveGallery, fetchGallery, fetchGalleryPage, restoreGallery } from './services/galleryOverviewApi.ts'
+import { decideReleaseHighlights } from './domain/releaseHighlights.ts'
+import type {ReleaseHighlights} from './domain/releaseHighlights.ts'
+import { fetchUserPreferences, updateUserPreferences } from './services/projectApi.ts'
 import type { Gallery, GalleryKind, GalleryListItem } from './types.ts'
 
 const OwnerSortControl = defineAsyncComponent(() => import('./components/OwnerSortControl.vue'))
@@ -33,6 +37,7 @@ const GallerySettings = defineAsyncComponent(() => import('./components/GalleryS
 const HelpView = defineAsyncComponent(() => import('./components/HelpView.vue'))
 const GalleryCoverDialog = defineAsyncComponent(() => import('./components/GalleryCoverDialog.vue'))
 const SharingModal = defineAsyncComponent(() => import('./components/SharingModal.vue'))
+const ReleaseHighlightsDialog = defineAsyncComponent(() => import('./components/ReleaseHighlightsDialog.vue'))
 useStudioTheme()
 
 const galleries = ref<GalleryListItem[]>([])
@@ -42,7 +47,11 @@ const loadingMore = ref(false)
 const galleryTotal = ref(0)
 const nextCursor = ref<string | null>(null)
 const archived = ref(false)
-const helpOpen = ref(window.location.hash === '#help')
+const helpRoutes = new Set(['#help', '#whats-new'])
+const helpOpen = ref(helpRoutes.has(window.location.hash))
+const helpDocument = ref<'user' | 'news'>(window.location.hash === '#whats-new' ? 'news' : 'user')
+const highlightRelease = ref<{ version: string; release: ReleaseHighlights } | null>(null)
+let highlightsChecked = false
 const search = ref('')
 const kindFilter = ref<'all' | GalleryKind>('all')
 const sourceFilter = ref<'all' | 'folder' | 'collection'>('all')
@@ -126,7 +135,7 @@ async function load(reset = true) {
 		galleries.value = reset ? page.items : [...galleries.value, ...page.items]
 		galleryTotal.value = page.total
 		nextCursor.value = page.nextCursor
-		if (reset) refreshAttentionTotal()
+		if (reset) afterFirstPage()
 		await syncRouteFromHash()
 	} catch {
 		if (!request.current()) return
@@ -208,9 +217,10 @@ function requestedGalleryRoute(): { galleryId: number | null; route: string } {
 
 function showDashboard(route: string) {
 	// Client results and edits change list rows and the attention count while a gallery is open.
-	const refreshList = selectedGallery.value !== null && route !== '#help' && archived.value === (route === '#archive')
+	const refreshList = selectedGallery.value !== null && !helpRoutes.has(route) && archived.value === (route === '#archive')
 	selectedGallery.value = null
-	helpOpen.value = route === '#help'
+	helpOpen.value = helpRoutes.has(route)
+	if (helpOpen.value) helpDocument.value = route === '#whats-new' ? 'news' : 'user'
 	archived.value = route === '#archive'
 	if (route === '#attention') statusFilter.value = 'attention'
 	immersiveWorkspace.value = false
@@ -263,6 +273,41 @@ async function openShare(gallery: GalleryListItem, cover = false) {
 
 // Notifications, emails and defaults live in the personal settings Nextcloud lists under its additional section.
 const studioSettingsUrl = generateUrl('/settings/user/proofing_gallery')
+
+function afterFirstPage() {
+	refreshAttentionTotal()
+	void checkReleaseHighlights()
+}
+
+/** Once per visit, after the first gallery page tells whether this person has used the Studio before. */
+async function checkReleaseHighlights() {
+	if (highlightsChecked) return
+	highlightsChecked = true
+	const filtered = archived.value || search.value !== '' || kindFilter.value !== 'all' || sourceFilter.value !== 'all' || statusFilter.value !== 'all'
+	try {
+		const { preferences } = await fetchUserPreferences()
+		const decision = decideReleaseHighlights(preferences.releaseHighlights, loadState<string>('proofing_gallery', 'appVersion', ''), filtered || galleryTotal.value > 0)
+		if (decision.action === 'show') highlightRelease.value = { version: decision.version, release: decision.release }
+		else if (decision.action === 'record') await updateUserPreferences({ releaseHighlights: { ...preferences.releaseHighlights, seenVersion: decision.version } })
+	} catch {
+		// Highlights are a courtesy; a failed request must not disturb the Studio.
+	}
+}
+
+async function closeReleaseHighlights(result: { keepShowing: boolean; readMore: boolean }) {
+	const version = highlightRelease.value?.version
+	highlightRelease.value = null
+	if (result.readMore) {
+		window.location.hash = 'whats-new'
+		void syncRouteFromHash()
+	}
+	if (version === undefined) return
+	try {
+		await updateUserPreferences({ releaseHighlights: { enabled: result.keepShowing, seenVersion: version } })
+	} catch {
+		notify('error', t('proofing_gallery', 'Your choice could not be saved. The highlights may appear again.')).catch(() => {})
+	}
+}
 
 function showHelp() {
 	window.location.hash = 'help'
@@ -455,7 +500,7 @@ function onMobileViewportChange(event: MediaQueryListEvent) {
 		</NcAppNavigation>
 
 		<NcAppContent>
-			<HelpView v-if="helpOpen" />
+			<HelpView v-if="helpOpen" :document="helpDocument" />
 			<GallerySettings
 				v-else-if="selectedGallery"
 				:key="selectedGallery.id"
@@ -665,6 +710,11 @@ function onMobileViewportChange(event: MediaQueryListEvent) {
 			:gallery="shareGallery"
 			@close="shareGallery = null"
 			@updated="updateSelected" />
+
+		<ReleaseHighlightsDialog
+			v-if="highlightRelease && !showCreate && !shareGallery && !coverGallery"
+			:release="highlightRelease.release"
+			@close="closeReleaseHighlights" />
 	</NcContent>
 </template>
 

@@ -12,12 +12,14 @@ const pages = [
 	{ source: 'index.md', route: '', language: 'en', label: 'Documentation' },
 	{ source: 'en/index.md', route: 'en/', language: 'en', label: 'Overview' },
 	{ source: 'en/user-guide.md', route: 'en/user-guide/', language: 'en', label: 'User guide' },
+	{ source: 'en/whats-new.md', route: 'en/whats-new/', language: 'en', label: "What's new" },
 	{ source: 'en/admin-guide.md', route: 'en/admin-guide/', language: 'en', label: 'Administrator guide' },
 	{ source: 'en/kiosk-integration.md', route: 'en/kiosk-integration/', language: 'en', label: 'Fotobox integration' },
 	{ source: 'en/api-stability.md', route: 'en/api-stability/', language: 'en', label: 'API stability' },
 	{ source: 'en/development.md', route: 'en/development/', language: 'en', label: 'Development' },
 	{ source: 'de/index.md', route: 'de/', language: 'de', label: 'Übersicht' },
 	{ source: 'de/benutzerhandbuch.md', route: 'de/benutzerhandbuch/', language: 'de', label: 'Benutzerhandbuch' },
+	{ source: 'de/neuigkeiten.md', route: 'de/neuigkeiten/', language: 'de', label: 'Neuigkeiten' },
 	{ source: 'de/fotobox-integration.md', route: 'de/fotobox-integration/', language: 'de', label: 'Fotobox-Anbindung' },
 	{ source: 'de/api-stabilitaet.md', route: 'de/api-stabilitaet/', language: 'de', label: 'API-Stabilität' },
 	{ source: 'de/administrationshandbuch.md', route: 'de/administrationshandbuch/', language: 'de', label: 'Administrationshandbuch' },
@@ -30,8 +32,8 @@ function escapeHtml(value) {
 
 function template(page, content) {
 	const navigation = page.language === 'de'
-		? [['Übersicht', 'de/'], ['Benutzerhandbuch', 'de/benutzerhandbuch/'], ['Administration', 'de/administrationshandbuch/'], ['Fotobox', 'de/fotobox-integration/']]
-		: [['Overview', 'en/'], ['User guide', 'en/user-guide/'], ['Administration', 'en/admin-guide/'], ['Development', 'en/development/'], ['Fotobox', 'en/kiosk-integration/']]
+		? [['Übersicht', 'de/'], ['Benutzerhandbuch', 'de/benutzerhandbuch/'], ['Neuigkeiten', 'de/neuigkeiten/'], ['Administration', 'de/administrationshandbuch/'], ['Fotobox', 'de/fotobox-integration/']]
+		: [['Overview', 'en/'], ['User guide', 'en/user-guide/'], ["What's new", 'en/whats-new/'], ['Administration', 'en/admin-guide/'], ['Development', 'en/development/'], ['Fotobox', 'en/kiosk-integration/']]
 	return `<!doctype html>
 <html lang="${page.language}">
 <head>

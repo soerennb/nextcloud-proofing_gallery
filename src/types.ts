@@ -441,6 +441,8 @@ export interface UserPreferences {
 		filters: { sortBy: 'name' | 'modified' | 'size' | 'capturedAt'; sortDirection: 'asc' | 'desc'; rating: number; pick: 'all' | CullPick; color: 'all' | CullColor }
 		updatedAt: number
 	}>
+	/** Whether the Studio shows release highlights after an update, and the last major.minor version shown. */
+	releaseHighlights: { enabled: boolean; seenVersion: string | null }
 }
 
 export interface NotificationSubscription {

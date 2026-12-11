@@ -14,10 +14,12 @@ const documentationFiles = {
 	en: {
 		user: resolve('docs/en/user-guide.md'),
 		admin: resolve('docs/en/admin-guide.md'),
+		news: resolve('docs/en/whats-new.md'),
 	},
 	de: {
 		user: resolve('docs/de/benutzerhandbuch.md'),
 		admin: resolve('docs/de/administrationshandbuch.md'),
+		news: resolve('docs/de/neuigkeiten.md'),
 	},
 } as const
 
