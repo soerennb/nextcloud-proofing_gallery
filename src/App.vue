@@ -4,7 +4,6 @@ import ArchiveOutlineIcon from 'vue-material-design-icons/ArchiveOutline.vue'
 import HelpCircleOutlineIcon from 'vue-material-design-icons/HelpCircleOutline.vue'
 import ImageMultipleOutlineIcon from 'vue-material-design-icons/ImageMultipleOutline.vue'
 import { emit } from '@nextcloud/event-bus'
-import { loadState } from '@nextcloud/initial-state'
 import { n, t } from '@nextcloud/l10n'
 import NcAppContent from '@nextcloud/vue/components/NcAppContent'
 import { generateUrl } from '@nextcloud/router'
@@ -26,9 +25,7 @@ import { attentionGroups } from './domain/attentionGroups.ts'
 import { galleryTaskFromHash, galleryWorkspacePath, normalizeGalleryWorkspace } from './domain/gallerySettingsOptions.ts'
 import { galleryKindLabels } from './domain/galleryKind.ts'
 import { archiveGallery, fetchGallery, fetchGalleryPage, restoreGallery } from './services/galleryOverviewApi.ts'
-import { decideReleaseHighlights } from './domain/releaseHighlights.ts'
-import type {ReleaseHighlights} from './domain/releaseHighlights.ts'
-import { fetchUserPreferences, updateUserPreferences } from './services/projectApi.ts'
+import { useReleaseHighlights } from './composables/useReleaseHighlights.ts'
 import type { Gallery, GalleryKind, GalleryListItem } from './types.ts'
 
 const OwnerSortControl = defineAsyncComponent(() => import('./components/OwnerSortControl.vue'))
@@ -50,8 +47,6 @@ const archived = ref(false)
 const helpRoutes = new Set(['#help', '#whats-new'])
 const helpOpen = ref(helpRoutes.has(window.location.hash))
 const helpDocument = ref<'user' | 'news'>(window.location.hash === '#whats-new' ? 'news' : 'user')
-const highlightRelease = ref<{ version: string; release: ReleaseHighlights } | null>(null)
-let highlightsChecked = false
 const search = ref('')
 const kindFilter = ref<'all' | GalleryKind>('all')
 const sourceFilter = ref<'all' | 'folder' | 'collection'>('all')
@@ -274,39 +269,15 @@ async function openShare(gallery: GalleryListItem, cover = false) {
 // Notifications, emails and defaults live in the personal settings Nextcloud lists under its additional section.
 const studioSettingsUrl = generateUrl('/settings/user/proofing_gallery')
 
+const { highlightRelease, checkReleaseHighlights, closeReleaseHighlights } = useReleaseHighlights({
+	openNews: () => { window.location.hash = 'whats-new'; void syncRouteFromHash() },
+	notifyError: message => { notify('error', message).catch(() => {}) },
+})
+
 function afterFirstPage() {
 	refreshAttentionTotal()
-	void checkReleaseHighlights()
-}
-
-/** Once per visit, after the first gallery page tells whether this person has used the Studio before. */
-async function checkReleaseHighlights() {
-	if (highlightsChecked) return
-	highlightsChecked = true
 	const filtered = archived.value || search.value !== '' || kindFilter.value !== 'all' || sourceFilter.value !== 'all' || statusFilter.value !== 'all'
-	try {
-		const { preferences } = await fetchUserPreferences()
-		const decision = decideReleaseHighlights(preferences.releaseHighlights, loadState<string>('proofing_gallery', 'appVersion', ''), filtered || galleryTotal.value > 0)
-		if (decision.action === 'show') highlightRelease.value = { version: decision.version, release: decision.release }
-		else if (decision.action === 'record') await updateUserPreferences({ releaseHighlights: { ...preferences.releaseHighlights, seenVersion: decision.version } })
-	} catch {
-		// Highlights are a courtesy; a failed request must not disturb the Studio.
-	}
-}
-
-async function closeReleaseHighlights(result: { keepShowing: boolean; readMore: boolean }) {
-	const version = highlightRelease.value?.version
-	highlightRelease.value = null
-	if (result.readMore) {
-		window.location.hash = 'whats-new'
-		void syncRouteFromHash()
-	}
-	if (version === undefined) return
-	try {
-		await updateUserPreferences({ releaseHighlights: { enabled: result.keepShowing, seenVersion: version } })
-	} catch {
-		notify('error', t('proofing_gallery', 'Your choice could not be saved. The highlights may appear again.')).catch(() => {})
-	}
+	void checkReleaseHighlights(filtered || galleryTotal.value > 0)
 }
 
 function showHelp() {
