@@ -146,7 +146,7 @@ export function createDefaultGallerySettings(): GallerySettings {
 		heroSource: 'cover',
 		openerStyle: 'minimal',
 		heroFocusX: 50,
-		heroFocusY: 50,
+		heroFocusY: 35,
 		fontPreset: 'modern',
 		watermarkText: '',
 		watermarkOpacity: 24,

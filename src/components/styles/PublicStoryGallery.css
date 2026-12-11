@@ -2,7 +2,10 @@
 
 .story-gallery__section { display: grid; gap: clamp(20px, 4vw, 56px); }
 
-.story-gallery__copy { max-width: 680px; }
+/* Text lines up with the cover title; photographs keep the wider content edge. */
+.story-gallery__copy { max-width: 680px; padding-inline: clamp(8px, 2.4vw, 34px); }
+
+.story-gallery__all > header { padding-inline: clamp(8px, 2.4vw, 34px); }
 
 .story-gallery__copy p, .story-gallery__all > header p { margin: 0 0 14px; color: var(--gallery-text); font-family: "Newsreader Variable", Georgia, serif; font-size: clamp(32px, 5vw, 74px); font-weight: 400; letter-spacing: -.035em; line-height: .96; }
 
@@ -41,6 +44,8 @@
 .story-gallery__all :deep(img) { aspect-ratio: 4 / 3; object-fit: contain; }
 @media (max-width: 700px) {
 	.story-gallery { gap: 72px; padding-top: 28px; }
+
+	.story-gallery__copy, .story-gallery__all > header { padding-inline: 19px; }
 	.story-gallery__section--split { grid-template-columns: 1fr; }
 	.story-gallery__section--split .story-gallery__copy { position: static; }
 	.story-gallery__section--sequence .story-gallery__frames, .story-gallery__all > div { grid-template-columns: 1fr; }

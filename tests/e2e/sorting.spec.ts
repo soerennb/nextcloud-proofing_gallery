@@ -25,6 +25,8 @@ test('public folder views keep folders first across sorting, pagination and navi
 				if (name !== 'z') expect((await request.put(`${prefix}.xmp`, { headers: { ...headers, 'Content-Type': 'application/xml' }, data: `<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description xmlns:exif="http://ns.adobe.com/exif/1.0/" exif:DateTimeOriginal="2024-01-0${3 - index}T12:00:00Z"/></rdf:RDF>` })).ok()).toBe(true)
 			}
 		}
+		// Public pages hide folders without visible photos, so every leaf folder gets one.
+		for (const leaf of ['album10', 'album2/album2', 'album2/album10']) expect((await request.put(`${dav}/${leaf}/inside.png`, { headers: { ...headers, 'Content-Type': 'image/png' }, data: png })).ok()).toBe(true)
 		const properties = await request.fetch(dav, { method: 'PROPFIND', headers: { ...headers, Depth: '0', 'Content-Type': 'application/xml' }, data: '<?xml version="1.0"?><d:propfind xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns"><d:prop><oc:fileid/></d:prop></d:propfind>' }).then(response => response.text())
 		const folderId = Number(properties.match(/<(?:oc:)?fileid>(\d+)<\/(?:oc:)?fileid>/)?.[1])
 		expect(folderId).toBeGreaterThan(0)
