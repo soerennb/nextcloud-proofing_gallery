@@ -13,12 +13,25 @@ export function toDate(value: DateInput): Date | null {
 	return Number.isNaN(date.getTime()) ? null : date
 }
 
-function locale(): string | undefined {
+/**
+ * Nextcloud's locale, refined by the browser's region when Nextcloud only knows the language:
+ * public pages get a bare "en" from the browser language, which Intl would format the US way.
+ *
+ * @param browser The browser's preferred languages, most preferred first.
+ */
+export function dateLocale(browser: readonly string[] = typeof navigator === 'undefined' ? [] : navigator.languages ?? [navigator.language]): string | undefined {
+	let canonical: string | undefined
 	try {
-		return getCanonicalLocale() || undefined
+		canonical = getCanonicalLocale() || undefined
 	} catch {
-		return undefined
+		canonical = undefined
 	}
+	if (!canonical || canonical.includes('-')) return canonical
+	return browser.find(tag => tag.toLowerCase().startsWith(`${canonical.toLowerCase()}-`)) ?? canonical
+}
+
+function locale(): string | undefined {
+	return dateLocale()
 }
 
 // One locale-aware date style for every owner and guest surface.

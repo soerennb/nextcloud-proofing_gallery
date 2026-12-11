@@ -36,6 +36,13 @@ enter the token shown once in the camera or gateway.
   client links are a flat list instead of a card within the card, one line
   separates them from Downloads, and a link named "Primary link" shows only
   the pin
+- on a verified custom domain, show the gallery's own "no longer available"
+  page for unknown links instead of Nextcloud's "Share not found"
+- follow the Studio's Completed phase on the public page: without downloads it
+  says the gallery is complete instead of inviting clients to choose photos
+- show event guests only their own hearts instead of other guests' counts
+- format comment dates like every other date, with the browser's region when
+  Nextcloud only knows the language (no more US dates for British guests)
 - give the personal Proofing Gallery settings their own page in Nextcloud's
   settings navigation, which the Studio links to directly
 - Studio polish: the readiness chip appears only for drafts or when something
@@ -125,6 +132,8 @@ enter the token shown once in the camera or gateway.
   autosave, search the help, and group Needs attention by task
 - keep focus in the new-gallery dialog when you click or type before its second
   step has faded in; the title was selected and overwritten before
+- document which interfaces stay compatible from 1.0 and how deprecations are
+  announced, in English and German
 
 ## 0.13.2 — 2026-11-27
 

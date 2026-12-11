@@ -155,6 +155,10 @@ approve, submitted or overdue review rounds, and links that expire within a
 week. **Needs attention** in the navigation lists exactly these galleries; its
 badge counts them. Completed and archived galleries never appear there.
 
+Clients see the same phase: a completed gallery shows **Your photos are
+ready** with a download button when downloads are allowed, otherwise **This
+gallery is complete**, and it no longer invites them to choose photos.
+
 Gallery cards and **Overview → Gallery content** show separate image and video
 counts across all subfolders. Only supported, readable media counts; folders,
 hidden files, and unavailable collection entries do not. Counting runs in the
