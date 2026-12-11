@@ -7,6 +7,10 @@ OC.L10N.register("proofing_gallery", {
     "{count} Thema gefunden",
     "{count} Themen gefunden"
   ],
+  "_{count} visit in this hour_::_{count} visits in this hour_": [
+    "{count} Besuch in dieser Stunde",
+    "{count} Besuche in dieser Stunde"
+  ],
   "_%n album_::_%n albums_": [
     "%n Album",
     "%n Alben"

@@ -298,6 +298,14 @@ Ein leeres vorhandenes Passwortfeld behält das Passwort; entferne es nur über
 die ausdrückliche Aktion. Das Widerrufen eines Links sperrt sofort genau diese
 Zielgruppe, ohne andere Links oder Quelldateien anzutasten.
 
+### Zugriffsprotokoll
+
+**Teilen → Zugriffsprotokoll** zeigt, was über die Links der Galerie geschah:
+Anmeldungen, Downloads, Exporte, Uploads, Feedback und Widerrufe, jeweils als
+eigener Eintrag. Galeriebesuche werden je Link und Stunde gezählt; ein Eintrag
+kann also für mehrere Besuche stehen und nennt dann ihre Anzahl. Passwörter und
+Link-Tokens werden nie gespeichert.
+
 ### Ablauf eines Kundenlinks
 
 Setze unter **Teilen** beim Kundenlink ein Ablaufdatum. Nach dem Ablauf können Kund:innen diesen Link nicht mehr verwenden. Andere Links behalten ihr jeweiliges Ablaufdatum. Die Regeln unter **Automatisierung** steuern den Entzug von Links und das Archivieren der Galerie.

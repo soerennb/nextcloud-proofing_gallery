@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+Upgrade note: this version raises the app version to 0.14.1 so instances on
+0.14.0 apply the share-audit migration.
+
+- count public gallery visits per link and hour in the access audit instead of
+  writing one row per visit; an entry shows how many visits it stands for, and
+  an audit write error no longer stops the gallery from loading
+- answer a repeated preview request with `304 Not Modified` when the browser
+  still has the image; previews stay `private` so CDNs never serve images of a
+  revoked link (see `docs/OPERATIONS.md`)
+- stop reading and hashing the watermark image for every thumbnail
+- guard the public gallery page with an SQL budget test in CI
+
 ## 0.14.0 — 2026-12-11
 
 Operations note: instances that serve public galleries need a distributed

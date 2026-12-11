@@ -80,6 +80,12 @@ test('owner design preview renders and caches the exact watermark settings', asy
 	expect(second.status()).toBe(200)
 	expect(second.headers()['x-proofing-derivative-cache']).toBe('hit')
 	expect(await second.body()).toEqual(await first.body())
+	// Nextcloud answers a matching If-None-Match with 304 only when the ETag is set on the response object.
+	const etag = second.headers()['etag']
+	expect(etag).toMatch(/^"[0-9a-f]{64}"$/)
+	const revalidated = await request.get(endpoint, { headers: { ...apiHeaders, 'If-None-Match': etag! } })
+	expect(revalidated.status()).toBe(304)
+	expect((await revalidated.body()).length).toBe(0)
 })
 
 test('story media remains available beyond the current page without escaping the share scope', async ({ request, baseURL }) => {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\ProofingGallery\Controller;
 
 use OCA\ProofingGallery\AppInfo\Application;
+use OCA\ProofingGallery\Http\ImageResponse;
 use OCA\ProofingGallery\Service\GalleryService;
 use OCA\ProofingGallery\Service\GalleryArtworkService;
 use OCP\AppFramework\Controller;
@@ -68,10 +69,7 @@ final class GalleryArtworkController extends Controller {
 			$file = $this->artwork->cover($gallery);
 			if ($file === null || !$this->previews->isAvailable($file)) throw new \OCP\Files\NotFoundException('Preview unavailable');
 			$preview = $this->previews->getPreview($file, max(64, min(2400, $x)), max(64, min(2400, $y)), true, IPreview::MODE_COVER);
-			return new DataDisplayResponse($preview->getContent(), 200, [
-				'Content-Type' => $preview->getMimeType(), 'Cache-Control' => 'private, no-cache',
-				'ETag' => '"' . hash('sha256', $file->getId() . ':' . $file->getEtag() . ':' . $x . ':' . $y) . '"',
-			]);
+			return ImageResponse::create($preview->getContent(), $preview->getMimeType(), 'private, no-cache', hash('sha256', $file->getId() . ':' . $file->getEtag() . ':' . $x . ':' . $y));
 		} catch (\OCP\Files\NotFoundException|\OCA\ProofingGallery\Exception\FolderAccessException|\OCA\ProofingGallery\Exception\AuthorizationException|\OCP\AppFramework\Db\DoesNotExistException) {
 			return new DataDisplayResponse('', 404, ['Cache-Control' => 'private, no-store']);
 		}

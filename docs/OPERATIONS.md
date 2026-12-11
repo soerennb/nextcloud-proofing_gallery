@@ -165,6 +165,16 @@ These logs belong to the web server, not to the app:
   `/apps/proofing_gallery/public/` paths to a separate file or sample them,
   rather than turning access logging off
 
+Preview and thumbnail responses are deliberately marked `private`: browsers
+cache them, shared caches and CDNs must not. Watermarked previews carry
+`private, max-age=86400, immutable`; previews without a watermark use
+`private, no-cache`. Both carry an ETag, and a request with a matching
+`If-None-Match` is answered with `304 Not Modified` and no body. A `public`
+policy was rejected because a CDN would keep serving a gallery's images after
+its link is revoked, expired, or protected with a password, until the CDN entry
+expires; access checks must run on every request. Do not override these headers
+in a reverse proxy or CDN for `/apps/proofing_gallery/public/` paths.
+
 ### Controlled deletion and Nextcloud retention
 
 An owner can export app data for a gallery, archive it, and schedule permanent

@@ -3,6 +3,8 @@ import type { Locator } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 
+import { decodeImages } from './images.ts'
+
 async function expectFocusRing(control: Locator) {
 	await expect(control).toBeFocused()
 	expect(await control.evaluate(element => {
@@ -34,7 +36,7 @@ for (const { width, layout } of [
 		await page.locator(`.media-grid--${layout}`).waitFor()
 		await page.locator('.media-tile').first().waitFor()
 		await page.locator('.media-tile__open img').first().waitFor()
-		await page.locator('.media-tile__open img').evaluateAll(images => Promise.all(images.map(image => (image as HTMLImageElement).decode())))
+		await decodeImages(page.locator('.media-tile__open img'))
 		// Make the fixture image uniformly dark or light while preserving its geometry.
 		await page.addStyleTag({ content: `.media-grid .media-tile__open img { filter: brightness(0)${mobile ? '' : ' invert(1)'} !important; }` })
 		await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))

@@ -185,8 +185,28 @@ export default async function globalSetup(config: FullConfig) {
 			method: 'PUT',
 			headers: { ...headers, 'Content-Type': useLocalFixtures ? 'image/webp' : 'image/png' },
 			body,
+		}).then((response) => {
+			if (!response.ok) throw new Error(`Large E2E fixture upload ${offset + index + 1} returned HTTP ${response.status}`)
 		})))
 	}
+	// Guard against partially written fixtures on long-lived stacks (pg-a5hy): every image must
+	// exist with exactly the uploaded size before tests decode their previews.
+	const uploadedListing = await e2eFetch(largeDav, {
+		method: 'PROPFIND',
+		headers: { ...headers, Depth: '1', 'Content-Type': 'application/xml' },
+		body: '<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop><d:getcontentlength/></d:prop></d:propfind>',
+	}).then(result => result.text())
+	const uploadedSizes = new Map(uploadedListing.split(/<\/(?:d:)?response>/).flatMap((entry) => {
+		const href = entry.match(/<(?:d:)?href>([^<]+)<\/(?:d:)?href>/)?.[1]
+		const size = entry.match(/<(?:d:)?getcontentlength>(\d+)<\/(?:d:)?getcontentlength>/)?.[1]
+		return href && size ? [[decodeURIComponent(href.split('/').pop()!), Number(size)] as const] : []
+	}))
+	const fixtureMismatches = largeImages.flatMap((body, index) => {
+		const name = `mobile-${String(index + 1).padStart(largeNameWidth, '0')}.${largeExtension}`
+		const size = uploadedSizes.get(name)
+		return size === body!.byteLength ? [] : [`${name}: expected ${body!.byteLength} bytes, found ${size ?? 'none'}`]
+	})
+	if (fixtureMismatches.length > 0) throw new Error(`Large E2E fixture is incomplete:\n${fixtureMismatches.join('\n')}`)
 	const largePropfind = await e2eFetch(largeDav, {
 		method: 'PROPFIND',
 		headers: { ...headers, Depth: '0', 'Content-Type': 'application/xml' },

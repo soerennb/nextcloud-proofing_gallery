@@ -354,6 +354,8 @@ export interface ShareAuditItem {
 	outcome: 'success' | 'denied' | 'failed'
 	reasonCode: string | null
 	createdAt: number
+	/** Number of events this entry stands for; gallery views are counted per link and hour. */
+	count?: number
 }
 
 export interface GalleryPage {

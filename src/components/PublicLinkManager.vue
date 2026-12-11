@@ -446,7 +446,7 @@ onMounted(load)
 				{{ t('proofing_gallery', 'No audited link activity yet.') }}
 			</p><ol v-else>
 				<li v-for="(item, index) in audit" :key="`${item.createdAt}-${index}`">
-					<strong>{{ item.event }}</strong><span>{{ item.outcome }} · {{ formatDateTime(item.createdAt) }}</span><small>{{ t('proofing_gallery', 'Link #{id}', { id: item.publicLinkId }) }}<template v-if="item.fileId"> · {{ t('proofing_gallery', 'File #{id}', { id: item.fileId }) }}</template></small>
+					<strong>{{ item.event }}</strong><span>{{ item.outcome }} · {{ formatDateTime(item.createdAt) }}<template v-if="item.event === 'view' && (item.count ?? 1) > 1"> · {{ n('proofing_gallery', '{count} visit in this hour', '{count} visits in this hour', item.count ?? 1, { count: item.count ?? 1 }) }}</template></span><small>{{ t('proofing_gallery', 'Link #{id}', { id: item.publicLinkId }) }}<template v-if="item.fileId"> · {{ t('proofing_gallery', 'File #{id}', { id: item.fileId }) }}</template></small>
 				</li>
 			</ol>
 			<NcButton v-if="auditCursor"
