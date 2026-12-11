@@ -37,17 +37,29 @@ describe('usePublicSelection', () => {
 		expect(reloaded.selectionMode.value).toBe(true)
 	})
 
-	it('offers to undo a cancelled selection', async () => {
+	it('keeps the chosen photos when the client is done selecting', async () => {
 		const selection = setup()
 		selection.startSelectionMode()
 		selection.toggleSelection(item(4))
 		selection.finishSelectionMode()
 		await flushPromises()
+		expect(selection.selectionMode.value).toBe(false)
+		expect(selection.selectedIds.value).toEqual([4])
+		expect(JSON.parse(localStorage.getItem(key) ?? '[]')).toEqual([4])
+		expect(selection.discardedIds.value).toEqual([])
+	})
+
+	it('offers to undo a cleared selection', async () => {
+		const selection = setup()
+		selection.startSelectionMode()
+		selection.toggleSelection(item(4))
+		selection.discardSelection()
+		await flushPromises()
 		expect(selection.selectedIds.value).toEqual([])
 		expect(selection.discardedIds.value).toEqual([4])
 		expect(localStorage.getItem(key)).toBeNull()
 
-		selection.undoFinishSelection()
+		selection.undoDiscardSelection()
 		expect(selection.selectedIds.value).toEqual([4])
 		expect(selection.selectionMode.value).toBe(true)
 		expect(selection.discardedIds.value).toEqual([])

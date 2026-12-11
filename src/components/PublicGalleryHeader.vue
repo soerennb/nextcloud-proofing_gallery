@@ -19,6 +19,7 @@ import {
 	ellipsisHorizontal,
 	gitCompareOutline,
 	searchOutline,
+	trashOutline,
 } from 'ionicons/icons'
 import { useTemplateRef } from 'vue'
 import type { PublicAppearancePreference, PublicEffectiveTheme } from '../composables/usePublicAppearance.ts'
@@ -57,7 +58,8 @@ const emit = defineEmits<{
 	navigate: [page: number]
 	pages: []
 	collaboration: []
-	'cancel-selection': []
+	'finish-selection': []
+	'clear-selection': []
 }>()
 
 const appearanceMenu = useTemplateRef<InstanceType<typeof PublicAppearanceMenu>>('appearanceMenu')
@@ -78,12 +80,16 @@ defineExpose({ openAppearance })
 	<IonHeader class="gallery-app-header" translucent>
 		<IonToolbar v-if="selectionMode" class="gallery-app-header__selection">
 			<IonButtons slot="start">
-				<IonButton :aria-label="t('proofing_gallery', 'Cancel selection')" @click="emit('cancel-selection')">
+				<!-- Done keeps the chosen photos; clearing them is a separate action with Undo. -->
+				<IonButton :aria-label="t('proofing_gallery', 'Done selecting')" :title="t('proofing_gallery', 'Done selecting')" @click="emit('finish-selection')">
 					<IonIcon slot="icon-only" aria-hidden="true" :icon="closeOutline" />
 				</IonButton>
 			</IonButtons>
 			<IonTitle>{{ n('proofing_gallery', '%n selected', '%n selected', selectedCount) }}</IonTitle>
 			<IonButtons slot="end">
+				<IonButton v-if="selectedCount > 0" :aria-label="t('proofing_gallery', 'Clear selection')" @click="emit('clear-selection')">
+					<IonIcon slot="icon-only" aria-hidden="true" :icon="trashOutline" />
+				</IonButton>
 				<IonButton v-if="canCompare" :aria-label="t('proofing_gallery', 'Compare')" @click="emit('compare')">
 					<IonIcon slot="icon-only" aria-hidden="true" :icon="gitCompareOutline" />
 				</IonButton>

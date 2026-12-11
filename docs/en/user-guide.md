@@ -143,7 +143,9 @@ The gallery workspace separates the common tasks:
   the connection configuration, the kiosk's live upload status, and camera
   uploads.
 - **Review** contains feedback, client selections, client comments (by photo,
-  newest first), exports, and upload moderation. It appears for galleries that collect decisions (choose photos,
+  newest first), exports, and upload moderation. Selections are filtered by
+  **Submitted** (sent by the client and waiting for you; shown first),
+  **Open**, **Completed** and **All**. It appears for galleries that collect decisions (choose photos,
   review together, collect uploads, custom) and for any gallery whose clients
   are waiting for an answer.
 - **Settings** is divided into **General** (title, client interaction, client
@@ -200,9 +202,15 @@ data; use **Upload new version** when comments and selections must stay attached
 ## Cull and organize photographs
 
 The culling view is keyboard friendly. Arrow keys move between images, number
-keys 0–5 set ratings, **P** toggles pick, **X** toggles reject, Space selects,
-and Ctrl/Command+Z undoes the most recent batch. Named views store filters and
-sort order in your Nextcloud account. The virtualized filmstrip remains in the
+keys 0–5 set ratings, **P** toggles pick, **X** toggles reject, **U** clears the
+decision, 6–9 toggle the red, yellow, green and blue labels, Space selects,
+and Ctrl/Command+Z undoes the most recent batch. **?** or **Shortcuts** lists
+every key, buttons name their key in their tooltip, and Escape closes the
+topmost panel. The header counts how many loaded photos are reviewed.
+
+**Tools** groups **Filter**, **View** and **Sync**. While a filter is active,
+the Tools button shows how many, and **Clear** beside it shows everything
+again. Named views store filters and sort order in your Nextcloud account. The virtualized filmstrip remains in the
 workspace viewport and can be placed automatically, on the right, or below;
 the choice follows your Nextcloud account across devices.
 
@@ -300,8 +308,11 @@ new state. Colour labels are a photographer tool and do not appear in the
 client view. **Feedback** names the photo by its position, such as
 **Photo 3 of 8**, unless the gallery shows file names.
 
-A started selection survives a reload in the same browser. **Cancel selection**
-offers **Undo** for a few seconds before the photos are discarded. The send
+A started selection survives a reload in the same browser. **Done selecting**
+(the X) leaves selection mode and keeps the chosen photos; the bar then offers
+**Continue choosing**. **Clear selection** (the bin) empties it and offers
+**Undo** for a few seconds. Keyboard users reach the bar with **Skip to
+selection**, the first link on the page. The send
 dialog shows the chosen photos before they go out.
 
 The guest view lists only the guest's own sent selections that contain the open

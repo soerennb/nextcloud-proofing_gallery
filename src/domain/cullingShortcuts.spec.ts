@@ -16,7 +16,7 @@ describe('cullingShortcut', () => {
 	})
 
 	it('leaves browser shortcuts with Ctrl, Cmd or Alt alone', () => {
-		for (const value of ['p', 'x', '0', '1', '5', 'ArrowRight', ' ']) {
+		for (const value of ['p', 'x', 'u', '0', '1', '5', '6', '9', 'ArrowRight', ' ']) {
 			expect(cullingShortcut(key(value, { ctrlKey: true })), `Ctrl+${value}`).toBeNull()
 			expect(cullingShortcut(key(value, { metaKey: true })), `Cmd+${value}`).toBeNull()
 			expect(cullingShortcut(key(value, { altKey: true })), `Alt+${value}`).toBeNull()
@@ -30,5 +30,14 @@ describe('cullingShortcut', () => {
 		expect(cullingShortcut(key('ArrowLeft'))).toEqual({ type: 'move', delta: -1 })
 		expect(cullingShortcut(key(' '))).toEqual({ type: 'toggle-selection' })
 		expect(cullingShortcut(key('z'))).toBeNull()
+	})
+
+	it('toggles colour labels with 6 to 9, clears the decision with U and lists shortcuts with ?', () => {
+		expect(cullingShortcut(key('6'))).toEqual({ type: 'toggle-color', color: 'red' })
+		expect(cullingShortcut(key('7'))).toEqual({ type: 'toggle-color', color: 'yellow' })
+		expect(cullingShortcut(key('8'))).toEqual({ type: 'toggle-color', color: 'green' })
+		expect(cullingShortcut(key('9'))).toEqual({ type: 'toggle-color', color: 'blue' })
+		expect(cullingShortcut(key('U'))).toEqual({ type: 'clear-decision' })
+		expect(cullingShortcut(key('?', { shiftKey: true }))).toEqual({ type: 'show-shortcuts' })
 	})
 })

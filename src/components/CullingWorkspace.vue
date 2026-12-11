@@ -1,27 +1,25 @@
 <script setup lang="ts">
-import { confirmGuestSignalApply, confirmXmpApply, promptViewName } from '../services/cullingDialogs.ts'
+import { confirmXmpApply, promptViewName } from '../services/cullingDialogs.ts'
 import GalleryHelpTopic from './GalleryHelpTopic.vue'
 import { cancelledRequest, fetchCullingPage } from '../services/cullingPage.ts'
 import { mediaSortOptions } from '../domain/mediaSorting.ts'
 import { showError, showSuccess } from '@nextcloud/dialogs'
-import { t } from '@nextcloud/l10n'
+import { n, t } from '@nextcloud/l10n'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import CullingHeader from './CullingHeader.vue'
-import ArrowRightIcon from 'vue-material-design-icons/ArrowRight.vue'
 import OwnerSortControl from './OwnerSortControl.vue'
-import CheckIcon from 'vue-material-design-icons/Check.vue'
 import CloseIcon from 'vue-material-design-icons/Close.vue'
-import StarIcon from 'vue-material-design-icons/Star.vue'
 
-import { cullingShortcut, hasCommandModifier } from '../domain/cullingShortcuts.ts'
+import { COLOR_SHORTCUTS, cullingShortcut, hasCommandModifier } from '../domain/cullingShortcuts.ts'
 import { CULLING_COLORS, defaultCullState, effectiveCullingFilmstripPlacement } from '../domain/cullingWorkspace.ts'
 import { useOwnerMediaFeedback } from '../composables/useOwnerMediaFeedback.ts'
-import { fetchGuestRatings, fetchIndexedMedia, fetchMediaCulling, fetchSemanticStatus, fetchUserPreferences, ownerPreviewUrl, previewGuestRatingPromotion, promoteGuestRatings, rebuildGalleryMediaIndex, rebuildSemanticIndex, searchSemanticMedia, synchronizeCullingXmp, updateMediaCulling, updateUserPreferences } from '../services/galleryApi.ts'
-import type { CullColor, CullingXmpReport, CullPick, Gallery, GuestRatingAggregate, GuestRatingPromotion, IndexedMediaItem, MediaCull, UserPreferences } from '../types.ts'
+import { fetchIndexedMedia, fetchMediaCulling, fetchSemanticStatus, fetchUserPreferences, ownerPreviewUrl, rebuildGalleryMediaIndex, rebuildSemanticIndex, searchSemanticMedia, synchronizeCullingXmp, updateMediaCulling, updateUserPreferences } from '../services/galleryApi.ts'
+import type { CullColor, CullingXmpReport, CullPick, Gallery, IndexedMediaItem, MediaCull, UserPreferences } from '../types.ts'
 import CullingFilmstrip from './CullingFilmstrip.vue'
 import CullingLoupe from './CullingLoupe.vue'
+import CullingClientSignal from './CullingClientSignal.vue'
 
 const props = defineProps<{ gallery: Gallery }>()
 const emit = defineEmits<{ exit: [] }>()
@@ -48,17 +46,20 @@ const savedViews = ref<UserPreferences['savedViews']>([])
 const { feedback: clientFeedback, loadFeedback } = useOwnerMediaFeedback(() => props.gallery.id)
 const activeViewId = ref('')
 const viewWorking = ref(false)
-const showShortcuts = ref(false)
-const xmpOpen = ref(false)
+// Shortcuts, XMP sync and client signal share one layer: opening one closes the other and the Tools panel.
+const openPanel = ref<'shortcuts' | 'xmp' | 'guest' | null>(null)
+function panelFlag(panel: 'shortcuts' | 'xmp' | 'guest') {
+	return computed({
+		get: () => openPanel.value === panel,
+		set: open => { if (open) openPanel.value = panel; else if (openPanel.value === panel) openPanel.value = null },
+	})
+}
+const showShortcuts = panelFlag('shortcuts')
+const xmpOpen = panelFlag('xmp')
 const xmpWorking = ref(false)
 const xmpReport = ref<CullingXmpReport | null>(null)
 const xmpChoices = ref<Record<'rating' | 'color' | 'pick', 'app' | 'xmp'>>({ rating: 'app', color: 'app', pick: 'app' })
-const guestOpen = ref(false)
-const guestWorking = ref(false)
-const guestRatings = ref<GuestRatingAggregate[]>([])
-const guestRatingsTotal = ref(0)
-const guestRatingsCursor = ref<string | null>(null)
-const guestPlan = ref<GuestRatingPromotion[]>([])
+const guestOpen = panelFlag('guest')
 const undoStack = ref<Array<Record<number, MediaCull>>>([])
 const semanticQuery = ref('')
 const semanticMatches = ref<number[] | null>(null)
@@ -88,6 +89,29 @@ const effectiveFilmstripPlacement = computed(() => effectiveCullingFilmstripPlac
 const targetIds = computed(() => selectedIds.value.length ? selectedIds.value : activeId.value === null ? [] : [activeId.value])
 const reviewedCount = computed(() => items.value.filter(item => isReviewed(stateFor(item.id))).length)
 const progress = computed(() => ({ reviewed: reviewedCount.value, percent: items.value.length ? Math.round(reviewedCount.value / items.value.length * 100) : 0 }))
+const activeFilterCount = computed(() => Object.values(filters.value).filter(value => value !== undefined).length)
+
+watch(openPanel, panel => { if (panel) secondaryToolsOpen.value = false })
+watch(secondaryToolsOpen, open => { if (open) openPanel.value = null })
+
+function clearFilters() {
+	ratingFilter.value = -1
+	pickFilter.value = 'all'
+	colorFilter.value = 'all'
+	clientFilter.value = 'all'
+	semanticMatches.value = null
+	semanticQuery.value = ''
+	activeViewId.value = ''
+}
+
+// Escape closes the topmost layer: an open panel, then the Tools panel, then focus mode.
+function closeTopLayer(): boolean {
+	if (openPanel.value) openPanel.value = null
+	else if (secondaryToolsOpen.value) secondaryToolsOpen.value = false
+	else if (focusMode.value) focusMode.value = false
+	else return false
+	return true
+}
 
 watch(filters, () => { void loadPage(true) })
 
@@ -339,57 +363,6 @@ async function runXmp(mode: 'report' | 'app' | 'xmp' | 'merge', dryRun: boolean)
 	}
 }
 
-async function openGuestSignals(force = false) {
-	guestOpen.value = force ? true : !guestOpen.value
-	if (!guestOpen.value || (guestRatings.value.length && !force)) return
-	guestWorking.value = true
-	try {
-		const page = await fetchGuestRatings(props.gallery.id)
-		guestRatings.value = page.items
-		guestRatingsTotal.value = page.total
-		guestRatingsCursor.value = page.nextCursor
-		guestPlan.value = []
-		await nextTick()
-		document.getElementById('guest-signal-title')?.closest('section')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-	} catch { showError(t('proofing_gallery', 'Client ratings could not be loaded.')) } finally { guestWorking.value = false }
-}
-
-async function loadMoreGuestSignals() {
-	if (!guestRatingsCursor.value || guestWorking.value) return
-	guestWorking.value = true
-	try {
-		const page = await fetchGuestRatings(props.gallery.id, guestRatingsCursor.value)
-		guestRatings.value.push(...page.items)
-		guestRatingsTotal.value = page.total
-		guestRatingsCursor.value = page.nextCursor
-	} catch { showError(t('proofing_gallery', 'Client ratings could not be loaded.')) } finally { guestWorking.value = false }
-}
-
-async function buildGuestPlan() {
-	const ids = selectedIds.value.length ? selectedIds.value : guestRatings.value.map(item => item.fileId)
-	if (!ids.length || guestWorking.value) return
-	guestWorking.value = true
-	try {
-		guestPlan.value = await previewGuestRatingPromotion(props.gallery.id, ids.slice(0, 200))
-	} catch {
-		showError(t('proofing_gallery', 'The promotion preview could not be created.'))
-	} finally { guestWorking.value = false }
-}
-
-async function applyGuestPlan() {
-	if (!guestPlan.value.length || guestWorking.value) return
-	if (!await confirmGuestSignalApply()) return
-	guestWorking.value = true
-	try {
-		const updated = await promoteGuestRatings(props.gallery.id, guestPlan.value)
-		states.value = { ...states.value, ...Object.fromEntries(updated.map(state => [state.fileId, state])) }
-		guestPlan.value = []
-		showSuccess(t('proofing_gallery', 'Client signal applied to owner culling. XMP remains unchanged.'))
-	} catch {
-		showError(t('proofing_gallery', 'Client feedback or owner culling changed. Create a fresh preview.'))
-	} finally { guestWorking.value = false }
-}
-
 function moveActive(delta: number) {
 	if (!filteredItems.value.length) return
 	const next = Math.min(filteredItems.value.length - 1, Math.max(0, (activeIndex.value < 0 ? 0 : activeIndex.value) + delta))
@@ -406,8 +379,9 @@ async function toggleBrowserFullscreen() {
 function updateFullscreenState() { browserFullscreen.value = document.fullscreenElement !== null }
 
 function onKeydown(event: KeyboardEvent) {
-	if (event.key === 'Escape' && focusMode.value) { event.preventDefault(); focusMode.value = false; return }
 	const target = event.target as HTMLElement
+	// Dialogs opened from the workspace handle their own Escape.
+	if (event.key === 'Escape' && !target.closest('.modal-container, [role="dialog"]') && closeTopLayer()) { event.preventDefault(); return }
 	if (target.matches('input, textarea, select, button, [contenteditable="true"]')) return
 	if (event.key.toLowerCase() === 'f' && !hasCommandModifier(event)) { event.preventDefault(); focusMode.value = !focusMode.value; return }
 	const action = cullingShortcut(event)
@@ -422,10 +396,20 @@ function applyShortcut(action: NonNullable<ReturnType<typeof cullingShortcut>>) 
 	switch (action.type) {
 		case 'move': moveActive(action.delta); break
 		case 'rating': mutate({ rating: action.rating }); break
-		case 'toggle-pick': mutate({ pick: stateFor(activeId.value ?? 0).pick === 'pick' ? 'none' : 'pick' }); break
-		case 'toggle-reject': mutate({ pick: stateFor(activeId.value ?? 0).pick === 'reject' ? 'none' : 'reject' }); break
 		case 'undo': undo(); break
 		case 'toggle-selection': if (activeId.value !== null) toggleSelected(activeId.value); break
+		case 'show-shortcuts': showShortcuts.value = !showShortcuts.value; break
+		default: applyLabelShortcut(action)
+	}
+}
+
+function applyLabelShortcut(action: Extract<NonNullable<ReturnType<typeof cullingShortcut>>, { type: 'toggle-pick' | 'toggle-reject' | 'clear-decision' | 'toggle-color' }>) {
+	const current = stateFor(activeId.value ?? 0)
+	switch (action.type) {
+		case 'toggle-pick': mutate({ pick: current.pick === 'pick' ? 'none' : 'pick' }); break
+		case 'toggle-reject': mutate({ pick: current.pick === 'reject' ? 'none' : 'reject' }); break
+		case 'clear-decision': mutate({ pick: 'none' }); break
+		case 'toggle-color': mutate({ color: current.color === action.color ? 'none' : action.color }); break
 	}
 }
 
@@ -455,7 +439,11 @@ onBeforeUnmount(() => {
 
 		<div class="culling-toolbar" :aria-label="t('proofing_gallery', 'Culling tools')">
 			<div class="culling-toolbar__primary">
-				<NcButton variant="tertiary" :disabled="!undoStack.length || saving" @click="undo">
+				<NcButton variant="tertiary"
+					:disabled="!undoStack.length || saving"
+					:title="t('proofing_gallery', 'Undo (Ctrl/⌘ Z)')"
+					aria-keyshortcuts="Control+Z Meta+Z"
+					@click="undo">
 					{{ t('proofing_gallery', 'Undo') }}
 				</NcButton>
 				<OwnerSortControl v-model="sortBy"
@@ -464,12 +452,31 @@ onBeforeUnmount(() => {
 					:label="t('proofing_gallery', 'Sort files')"
 					name="cullingSort"
 					@change="loadPage(true)" />
-				<NcButton variant="tertiary" :aria-expanded="secondaryToolsOpen" @click="secondaryToolsOpen = !secondaryToolsOpen">
+				<NcButton variant="tertiary"
+					class="culling-tools-toggle"
+					:aria-expanded="secondaryToolsOpen"
+					aria-controls="culling-tools"
+					@click="secondaryToolsOpen = !secondaryToolsOpen">
 					{{ t('proofing_gallery', 'Tools') }}
+					<span v-if="activeFilterCount" class="culling-filter-badge" :aria-label="n('proofing_gallery', '%n filter active', '%n filters active', activeFilterCount)">{{ activeFilterCount }}</span>
+				</NcButton>
+				<span v-if="activeFilterCount && !secondaryToolsOpen" class="culling-active-filter">
+					{{ n('proofing_gallery', '%n filter active', '%n filters active', activeFilterCount) }}
+					<button type="button" @click="clearFilters">{{ t('proofing_gallery', 'Clear') }}</button>
+				</span>
+				<NcButton variant="tertiary"
+					class="culling-shortcuts-toggle"
+					:aria-expanded="showShortcuts"
+					:title="t('proofing_gallery', 'Keyboard shortcuts (?)')"
+					aria-keyshortcuts="Shift+?"
+					@click="showShortcuts = !showShortcuts">
+					{{ t('proofing_gallery', 'Shortcuts') }}
 				</NcButton>
 				<NcButton ref="focusButton"
 					variant="tertiary"
 					:aria-pressed="focusMode"
+					:title="focusMode ? t('proofing_gallery', 'Exit focus (F)') : t('proofing_gallery', 'Focus (F)')"
+					aria-keyshortcuts="F"
 					@click="focusMode = !focusMode">
 					{{ focusMode ? t('proofing_gallery', 'Exit focus') : t('proofing_gallery', 'Focus') }}
 				</NcButton>
@@ -478,66 +485,84 @@ onBeforeUnmount(() => {
 				</NcButton>
 				<span class="culling-save" role="status">{{ saving ? t('proofing_gallery', 'Saving…') : failure ? t('proofing_gallery', 'Needs attention') : t('proofing_gallery', 'Saved') }}</span>
 			</div>
-			<div v-show="secondaryToolsOpen" class="culling-toolbar__secondary">
-				<form v-if="semanticEnabled"
-					class="semantic-search"
-					role="search"
-					@submit.prevent="runSemanticSearch">
-					<label><span>{{ semanticProvider === 'https' ? t('proofing_gallery', 'Describe a scene') : t('proofing_gallery', 'Search filenames and metadata') }}</span><input v-model="semanticQuery" type="search" :placeholder="semanticProvider === 'https' ? t('proofing_gallery', 'e.g. family at sunset') : t('proofing_gallery', 'e.g. ceremony or IMG_2048')"></label>
-					<NcButton type="submit" variant="tertiary" :disabled="semanticQuery.trim().length < 2 || semanticWorking">
-						{{ t('proofing_gallery', 'Find') }}
-					</NcButton>
-					<NcButton v-if="semanticMatches !== null"
-						type="button"
-						variant="tertiary"
-						@click="semanticMatches = null; semanticQuery = ''">
-						{{ t('proofing_gallery', 'Clear') }}
-					</NcButton>
-					<NcButton type="button"
-						variant="tertiary"
-						:disabled="semanticWorking"
-						@click="queueSemanticIndex">
-						{{ t('proofing_gallery', 'Build search index') }}
-					</NcButton>
-				</form>
-				<label><span>{{ t('proofing_gallery', 'Rating') }}</span><select v-model.number="ratingFilter" name="cullingRating"><option :value="-1">{{ t('proofing_gallery', 'All') }}</option><option v-for="rating in 6" :key="rating - 1" :value="rating - 1">{{ rating - 1 }} ★</option></select></label>
-				<label><span>{{ t('proofing_gallery', 'Decision') }}</span><select v-model="pickFilter" name="cullingDecision"><option value="all">{{ t('proofing_gallery', 'All') }}</option><option value="pick">{{ t('proofing_gallery', 'Picks') }}</option><option value="reject">{{ t('proofing_gallery', 'Rejects') }}</option><option value="none">{{ t('proofing_gallery', 'Undecided') }}</option></select></label>
-				<label><span>{{ t('proofing_gallery', 'Client') }}</span><select v-model="clientFilter" name="cullingClient"><option value="all">{{ t('proofing_gallery', 'All') }}</option><option value="chosen">{{ t('proofing_gallery', 'Chosen or liked') }}</option><option value="commented">{{ t('proofing_gallery', 'Commented') }}</option></select></label>
-				<label><span>{{ t('proofing_gallery', 'Color') }}</span><select v-model="colorFilter" name="cullingColor"><option value="all">{{ t('proofing_gallery', 'All') }}</option><option v-for="color in CULLING_COLORS" :key="color.value" :value="color.value">{{ color.label }}</option></select></label>
+			<div v-show="secondaryToolsOpen" id="culling-tools" class="culling-toolbar__secondary">
+				<div class="culling-tools__group culling-tools__group--filter" role="group" aria-labelledby="culling-tools-filter">
+					<h3 id="culling-tools-filter" class="culling-tools__heading">
+						{{ t('proofing_gallery', 'Filter') }}
+						<button v-if="activeFilterCount" type="button" @click="clearFilters">
+							{{ t('proofing_gallery', 'Clear filters') }}
+						</button>
+					</h3>
+					<form v-if="semanticEnabled"
+						class="semantic-search"
+						role="search"
+						@submit.prevent="runSemanticSearch">
+						<label><span>{{ semanticProvider === 'https' ? t('proofing_gallery', 'Describe a scene') : t('proofing_gallery', 'Search filenames and metadata') }}</span><input v-model="semanticQuery" type="search" :placeholder="semanticProvider === 'https' ? t('proofing_gallery', 'e.g. family at sunset') : t('proofing_gallery', 'e.g. ceremony or IMG_2048')"></label>
+						<NcButton type="submit" variant="tertiary" :disabled="semanticQuery.trim().length < 2 || semanticWorking">
+							{{ t('proofing_gallery', 'Find') }}
+						</NcButton>
+						<NcButton v-if="semanticMatches !== null"
+							type="button"
+							variant="tertiary"
+							@click="semanticMatches = null; semanticQuery = ''">
+							{{ t('proofing_gallery', 'Clear') }}
+						</NcButton>
+						<NcButton type="button"
+							variant="tertiary"
+							:disabled="semanticWorking"
+							@click="queueSemanticIndex">
+							{{ t('proofing_gallery', 'Build search index') }}
+						</NcButton>
+					</form>
+					<label><span>{{ t('proofing_gallery', 'Rating') }}</span><select v-model.number="ratingFilter" name="cullingRating"><option :value="-1">{{ t('proofing_gallery', 'All') }}</option><option v-for="rating in 6" :key="rating - 1" :value="rating - 1">{{ rating - 1 }} ★</option></select></label>
+					<label><span>{{ t('proofing_gallery', 'Decision') }}</span><select v-model="pickFilter" name="cullingDecision"><option value="all">{{ t('proofing_gallery', 'All') }}</option><option value="pick">{{ t('proofing_gallery', 'Picks') }}</option><option value="reject">{{ t('proofing_gallery', 'Rejects') }}</option><option value="none">{{ t('proofing_gallery', 'Undecided') }}</option></select></label>
+					<label><span>{{ t('proofing_gallery', 'Client') }}</span><select v-model="clientFilter" name="cullingClient"><option value="all">{{ t('proofing_gallery', 'All') }}</option><option value="chosen">{{ t('proofing_gallery', 'Chosen or liked') }}</option><option value="commented">{{ t('proofing_gallery', 'Commented') }}</option></select></label>
+					<label><span>{{ t('proofing_gallery', 'Color') }}</span><select v-model="colorFilter" name="cullingColor"><option value="all">{{ t('proofing_gallery', 'All') }}</option><option v-for="color in CULLING_COLORS" :key="color.value" :value="color.value">{{ color.label }}</option></select></label>
 
-				<label class="saved-view"><span>{{ t('proofing_gallery', 'Saved view') }}</span><select v-model="activeViewId" name="savedView" @change="applySavedView"><option value="">{{ t('proofing_gallery', 'Choose…') }}</option><option v-for="view in savedViews" :key="view.id" :value="view.id">{{ view.name }}</option></select></label>
-				<NcButton variant="tertiary" :disabled="viewWorking" @click="saveCurrentView">
-					{{ t('proofing_gallery', 'Save view') }}
-				</NcButton>
-				<NcButton v-if="activeViewId"
-					variant="tertiary"
-					:disabled="viewWorking"
-					:aria-label="t('proofing_gallery', 'Delete saved view')"
-					@click="deleteSavedView">
-					<CloseIcon :size="18" />
-				</NcButton>
-				<NcButton variant="tertiary" :aria-expanded="showShortcuts" @click="showShortcuts = !showShortcuts">
-					{{ t('proofing_gallery', 'Shortcuts') }}
-				</NcButton>
-				<NcButton variant="tertiary" :aria-expanded="xmpOpen" @click="openXmp">
-					{{ t('proofing_gallery', 'XMP sync') }}
-				</NcButton>
-				<NcButton variant="tertiary" :aria-expanded="guestOpen" @click="openGuestSignals()">
-					{{ t('proofing_gallery', 'Client signal') }}
-				</NcButton>
-				<label class="filmstrip-layout"><span>{{ t('proofing_gallery', 'Filmstrip') }}</span><select v-model="filmstripPlacement" name="filmstripPlacement" @change="saveFilmstripPlacement"><option value="auto">{{ t('proofing_gallery', 'Automatic') }}</option><option value="side">{{ t('proofing_gallery', 'Right side') }}</option><option value="bottom">{{ t('proofing_gallery', 'Below') }}</option></select></label>
-				<label class="filmstrip-size"><span>{{ t('proofing_gallery', 'Filmstrip size') }}</span><input v-model.number="filmstripSize"
-					name="filmstripSize"
-					type="range"
-					min="88"
-					max="220"
-					step="8"
-					@change="saveFilmstripPlacement"></label>
+					<label class="saved-view"><span>{{ t('proofing_gallery', 'Saved view') }}</span><select v-model="activeViewId" name="savedView" @change="applySavedView"><option value="">{{ t('proofing_gallery', 'Choose…') }}</option><option v-for="view in savedViews" :key="view.id" :value="view.id">{{ view.name }}</option></select></label>
+					<NcButton variant="tertiary" :disabled="viewWorking" @click="saveCurrentView">
+						{{ t('proofing_gallery', 'Save view') }}
+					</NcButton>
+					<NcButton v-if="activeViewId"
+						variant="tertiary"
+						:disabled="viewWorking"
+						:aria-label="t('proofing_gallery', 'Delete saved view')"
+						@click="deleteSavedView">
+						<CloseIcon :size="18" />
+					</NcButton>
+				</div>
+				<div class="culling-tools__group" role="group" aria-labelledby="culling-tools-view">
+					<h3 id="culling-tools-view" class="culling-tools__heading">
+						{{ t('proofing_gallery', 'View') }}
+					</h3>
+					<label class="filmstrip-layout"><span>{{ t('proofing_gallery', 'Filmstrip') }}</span><select v-model="filmstripPlacement" name="filmstripPlacement" @change="saveFilmstripPlacement"><option value="auto">{{ t('proofing_gallery', 'Automatic') }}</option><option value="side">{{ t('proofing_gallery', 'Right side') }}</option><option value="bottom">{{ t('proofing_gallery', 'Below') }}</option></select></label>
+					<label class="filmstrip-size"><span>{{ t('proofing_gallery', 'Filmstrip size') }}</span><input v-model.number="filmstripSize"
+						name="filmstripSize"
+						type="range"
+						min="88"
+						max="220"
+						step="8"
+						@change="saveFilmstripPlacement"></label>
+				</div>
+				<div class="culling-tools__group" role="group" aria-labelledby="culling-tools-sync">
+					<h3 id="culling-tools-sync" class="culling-tools__heading">
+						{{ t('proofing_gallery', 'Sync') }}
+					</h3>
+					<NcButton variant="tertiary" :aria-expanded="xmpOpen" @click="openXmp">
+						{{ t('proofing_gallery', 'XMP sync') }}
+					</NcButton>
+					<NcButton variant="tertiary" :aria-expanded="guestOpen" @click="guestOpen = !guestOpen">
+						{{ t('proofing_gallery', 'Client signal') }}
+					</NcButton>
+				</div>
 			</div>
 		</div>
-		<div v-if="showShortcuts" class="shortcut-sheet">
-			<span><kbd>←</kbd><kbd>→</kbd> {{ t('proofing_gallery', 'Navigate') }}</span><span><kbd>0–5</kbd> {{ t('proofing_gallery', 'Rate') }}</span><span><kbd>P</kbd> {{ t('proofing_gallery', 'Pick') }}</span><span><kbd>X</kbd> {{ t('proofing_gallery', 'Reject') }}</span><span><kbd>F</kbd> {{ t('proofing_gallery', 'Focus') }}</span><span><kbd>{{ t('proofing_gallery', 'Space') }}</kbd> {{ t('proofing_gallery', 'Select') }}</span><span><kbd>{{ t('proofing_gallery', 'Ctrl/⌘ Z') }}</kbd> {{ t('proofing_gallery', 'Undo') }}</span>
-		</div>
+		<section v-if="showShortcuts" class="shortcut-sheet" aria-labelledby="shortcut-sheet-title">
+			<h3 id="shortcut-sheet-title">
+				{{ t('proofing_gallery', 'Keyboard shortcuts') }}
+			</h3>
+			<span><kbd>←</kbd><kbd>→</kbd> {{ t('proofing_gallery', 'Navigate') }}</span><span><kbd>0–5</kbd> {{ t('proofing_gallery', 'Rate') }}</span><span><kbd>P</kbd> {{ t('proofing_gallery', 'Pick') }}</span><span><kbd>X</kbd> {{ t('proofing_gallery', 'Reject') }}</span><span><kbd>U</kbd> {{ t('proofing_gallery', 'Clear decision') }}</span><span><kbd>6–9</kbd> {{ t('proofing_gallery', 'Red, yellow, green, blue label') }}</span><span><kbd>F</kbd> {{ t('proofing_gallery', 'Focus') }}</span><span><kbd>{{ t('proofing_gallery', 'Space') }}</kbd> {{ t('proofing_gallery', 'Select') }}</span><span><kbd>{{ t('proofing_gallery', 'Ctrl/⌘ Z') }}</kbd> {{ t('proofing_gallery', 'Undo') }}</span><span><kbd>?</kbd> {{ t('proofing_gallery', 'Show or hide shortcuts') }}</span><span><kbd>{{ t('proofing_gallery', 'Esc') }}</kbd> {{ t('proofing_gallery', 'Close panel') }}</span>
+		</section>
 		<section v-if="xmpOpen" class="xmp-sync" aria-labelledby="xmp-sync-title">
 			<header>
 				<div>
@@ -579,63 +604,12 @@ onBeforeUnmount(() => {
 				</p>
 			</template>
 		</section>
-		<section v-if="guestOpen" class="guest-signal" aria-labelledby="guest-signal-title">
-			<header>
-				<div>
-					<h3 id="guest-signal-title">
-						{{ t('proofing_gallery', 'Client signal') }}
-					</h3><p>{{ t('proofing_gallery', 'Private feedback from your clients; guests never see each other’s ratings.') }}</p>
-				</div>
-				<NcButton variant="tertiary" :disabled="guestWorking" @click="openGuestSignals(true)">
-					{{ t('proofing_gallery', 'Refresh') }}
-				</NcButton>
-			</header>
-			<div v-if="guestWorking && !guestRatings.length" class="xmp-sync__loading">
-				<NcLoadingIcon :size="24" /> {{ t('proofing_gallery', 'Loading private ratings…') }}
-			</div>
-			<div v-else-if="!guestRatings.length" class="guest-signal__empty">
-				{{ t('proofing_gallery', 'No client ratings have been submitted yet.') }}
-			</div>
-			<template v-else>
-				<div class="guest-signal__summary">
-					<strong>{{ guestRatingsTotal }}</strong><span>{{ t('proofing_gallery', 'rated photographs') }}</span><strong>{{ guestRatings.reduce((sum, item) => sum + item.count, 0) }}</strong><span>{{ t('proofing_gallery', 'private ratings on this page') }}</span>
-				</div>
-				<ul class="guest-signal__items">
-					<li v-for="aggregate in guestRatings" :key="aggregate.fileId" :class="{ selected: selectedIds.includes(aggregate.fileId) }">
-						<button type="button" :aria-pressed="selectedIds.includes(aggregate.fileId)" @click="toggleSelected(aggregate.fileId)">
-							<span><strong>{{ items.find(item => item.id === aggregate.fileId)?.name || `#${aggregate.fileId}` }}</strong><small>{{ aggregate.count }} · Ø {{ aggregate.average.toFixed(1) }} <StarIcon :size="11" class="inline-star" /> · {{ aggregate.picks.pick }} <CheckIcon :size="11" class="inline-pick" /> · {{ aggregate.picks.reject }} <CloseIcon :size="11" class="inline-reject" /></small></span><b>{{ Math.round(aggregate.average) }}<StarIcon :size="11" class="inline-star" /></b>
-						</button>
-						<details class="studio-disclosure studio-disclosure--inline">
-							<summary>{{ t('proofing_gallery', 'Show individual ratings') }}</summary><span v-for="individual in aggregate.individuals" :key="`${individual.actorKind}:${individual.actorUid ?? individual.guestId ?? 'unknown'}`">{{ individual.name }} · {{ individual.rating }} <StarIcon :size="10" class="inline-star" /> · {{ individual.pick }}</span>
-						</details>
-					</li>
-				</ul>
-				<NcButton v-if="guestRatingsCursor"
-					variant="tertiary"
-					:disabled="guestWorking"
-					@click="loadMoreGuestSignals">
-					{{ t('proofing_gallery', 'Load more ratings') }}
-				</NcButton>
-				<div class="guest-signal__actions">
-					<NcButton :disabled="guestWorking" @click="buildGuestPlan">
-						{{ selectedIds.length ? t('proofing_gallery', 'Preview selected') : t('proofing_gallery', 'Preview all') }}
-					</NcButton>
-					<span>{{ t('proofing_gallery', 'A preview is required before owner culling changes.') }}</span>
-				</div>
-				<div v-if="guestPlan.length" class="guest-signal__plan">
-					<h4>{{ t('proofing_gallery', 'Promotion preview') }}</h4>
-					<div v-for="plan in guestPlan" :key="plan.fileId">
-						<strong>{{ items.find(item => item.id === plan.fileId)?.name || `#${plan.fileId}` }}</strong><span>{{ plan.owner.rating }}<StarIcon :size="11" class="inline-star" /> / {{ plan.owner.pick }} <ArrowRightIcon :size="11" /> {{ plan.target.rating }}<StarIcon :size="11" class="inline-star" /> / {{ plan.target.pick }}</span>
-					</div>
-					<NcButton variant="primary" :disabled="guestWorking" @click="applyGuestPlan">
-						{{ t('proofing_gallery', 'Apply to owner culling') }}
-					</NcButton>
-				</div>
-				<p class="xmp-sync__notice">
-					{{ t('proofing_gallery', 'This action updates owner culling only. XMP changes still require the separate XMP sync.') }}
-				</p>
-			</template>
-		</section>
+		<CullingClientSignal v-if="guestOpen"
+			:gallery-id="gallery.id"
+			:items="items"
+			:selected-ids="selectedIds"
+			@toggle-select="toggleSelected"
+			@applied="updated => { states = { ...states, ...Object.fromEntries(updated.map(state => [state.fileId, state])) } }" />
 
 		<div v-if="loading" class="culling-status">
 			<NcLoadingIcon :size="30" /> {{ indexing ? t('proofing_gallery', 'Preparing the media index…') : t('proofing_gallery', 'Loading review workspace…') }}
@@ -663,6 +637,7 @@ onBeforeUnmount(() => {
 					:count="filteredItems.length"
 					:preview-url="ownerPreviewUrl(gallery.id, activeItem.id, 1600, 1200, 'fit')"
 					:colors="CULLING_COLORS"
+					:color-keys="COLOR_SHORTCUTS"
 					:client="clientFeedback[activeItem.id]"
 					:gallery-id="gallery.id"
 					@navigate="moveActive"

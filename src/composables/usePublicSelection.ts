@@ -17,7 +17,7 @@ export function usePublicSelection(options: {
 	// A started selection survives a reload: clients often pause and come back to the link later.
 	const selectedIds = ref<number[]>(persistDraft ? loadPublicSelectionDraft(options.token) : [])
 	const selectionMode = ref(selectedIds.value.length > 0)
-	/** Photos the client just discarded with Cancel; kept briefly so the discard can be undone. */
+	/** Photos the client just cleared; kept briefly so the discard can be undone. */
 	const discardedIds = ref<number[]>([])
 	if (persistDraft) {
 		watch(selectedIds, ids => safelyStore(() => ids.length
@@ -68,13 +68,19 @@ export function usePublicSelection(options: {
 		options.closePanel()
 	}
 
+	/** Done leaves selection mode and keeps the chosen photos, so the client can continue later. */
 	function finishSelectionMode() {
+		selectionMode.value = false
+	}
+
+	function discardSelection() {
+		if (selectedIds.value.length === 0) return
 		discardedIds.value = selectedIds.value
 		selectionMode.value = false
 		selectedIds.value = []
 	}
 
-	function undoFinishSelection() {
+	function undoDiscardSelection() {
 		if (discardedIds.value.length === 0) return
 		selectedIds.value = discardedIds.value
 		selectionMode.value = true
@@ -100,5 +106,5 @@ export function usePublicSelection(options: {
 			: compareIds.value.length < 4 ? [...compareIds.value, item.id] : compareIds.value
 		if (!options.preview) safelyStore(() => localStorage.setItem(`proofing-gallery-compare:${options.token}`, JSON.stringify(compareIds.value)))
 	}
-	return { sentMoment, selectedIds, selectionMode, discardedIds, undoFinishSelection, forgetDiscardedSelection, compareIds, compareOpen, compareItems, selectionName, selectionMessage, savingSelection, saveSelection, prepareSave, toggleSelection, startSelectionMode, finishSelectionMode, openSelectionCompare, toggleCompare }
+	return { sentMoment, selectedIds, selectionMode, discardedIds, undoDiscardSelection, discardSelection, forgetDiscardedSelection, compareIds, compareOpen, compareItems, selectionName, selectionMessage, savingSelection, saveSelection, prepareSave, toggleSelection, startSelectionMode, finishSelectionMode, openSelectionCompare, toggleCompare }
 }

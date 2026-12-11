@@ -262,7 +262,7 @@ export interface OwnerSelection {
 	publicLinkId?: number | null
 	name: string
 	message: string
-	status: 'open' | 'completed'
+	status: 'open' | 'submitted' | 'completed'
 	fileIds: number[]
 	updatedAt: number
 	author: string

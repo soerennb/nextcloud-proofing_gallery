@@ -158,7 +158,9 @@ Der Arbeitsbereich ist nach Aufgaben gegliedert:
   mit QR-Code, Verbindungskonfiguration, Live-Status der Kiosk-Uploads und
   Kamera-Uploads.
 - **Prüfung** enthält Feedback, Kundenauswahlen, Kundenkommentare (je Foto,
-  neuestes zuerst), Exporte und Upload-Prüfung.
+  neuestes zuerst), Exporte und Upload-Prüfung. Auswahlen lassen sich nach
+  **Eingereicht** (vom Kunden abgeschickt und wartet auf dich; steht zuerst),
+  **Offen**, **Abgeschlossen** und **Alle** filtern.
   Der Bereich erscheint bei Galerien, die Entscheidungen sammeln (Fotos
   auswählen, gemeinsam abstimmen, Uploads sammeln, eigene Einrichtung), und bei
   jeder Galerie, deren Kunden auf eine Antwort warten.
@@ -220,9 +222,17 @@ Kommentare und Auswahlen.
 ## Fotos sichten
 
 Die Sichtung ist per Tastatur bedienbar. Pfeiltasten wechseln das Bild, 0–5
-setzt die Bewertung, **P** schaltet Pick, **X** Ablehnung, Leertaste die Auswahl
-und Strg/Befehl+Z nimmt den letzten Stapel zurück. Benannte Ansichten speichern
-Filter und Sortierung im Nextcloud-Konto. Der virtualisierte Filmstreifen bleibt
+setzt die Bewertung, **P** schaltet Pick, **X** Ablehnung, **U** entfernt die
+Entscheidung, 6–9 schalten die rote, gelbe, grüne und blaue Markierung,
+Leertaste die Auswahl und Strg/Befehl+Z nimmt den letzten Stapel zurück. **?**
+oder **Tastenkürzel** listet alle Tasten, Schaltflächen nennen ihre Taste im
+Tooltip, und Escape schließt den obersten Bereich. Die Kopfzeile zählt, wie
+viele geladene Fotos gesichtet sind.
+
+**Werkzeuge** gliedert sich in **Filter**, **Ansicht** und **Abgleich**. Ist ein
+Filter aktiv, zeigt die Werkzeuge-Schaltfläche ihre Anzahl, und **Leeren**
+daneben zeigt wieder alles. Benannte Ansichten speichern Filter und Sortierung
+im Nextcloud-Konto. Der virtualisierte Filmstreifen bleibt
 im Arbeitsbereich sichtbar und kann automatisch, rechts oder unten angeordnet
 werden; die Wahl folgt dem Nextcloud-Konto über Geräte hinweg.
 
@@ -327,8 +337,10 @@ das Foto nach seiner Position, etwa **Foto 3 von 8**, sofern die Galerie keine
 Dateinamen zeigt.
 
 Eine begonnene Auswahl übersteht ein Neuladen im selben Browser. **Auswahl
-abbrechen** bietet einige Sekunden lang **Rückgängig**, bevor die Fotos
-verworfen werden. Der Sendedialog zeigt die gewählten Fotos vor dem Absenden.
+fertig** (das X) beendet den Auswahlmodus und behält die gewählten Fotos; die
+Leiste bietet dann **Weiter auswählen**. **Auswahl aufheben** (der Papierkorb)
+leert sie und bietet einige Sekunden lang **Rückgängig**. Per Tastatur führt
+**Zur Auswahl springen**, der erste Link der Seite, direkt zur Leiste. Der Sendedialog zeigt die gewählten Fotos vor dem Absenden.
 
 Die Kundenansicht zeigt nur die eigenen abgeschickten Auswahlen, die das
 geöffnete Foto enthalten. Auswahlen anderer Gäste sowie CSV-, Listen- und
