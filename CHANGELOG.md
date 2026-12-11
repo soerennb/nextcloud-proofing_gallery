@@ -26,6 +26,16 @@ enter the token shown once in the camera or gateway.
 - show the previous and next arrows in the culling loupe on phones again
 - keep a client's unsent selection after a reload, and offer Undo when they
   cancel a selection instead of discarding it silently
+- open the client cover from the whole photograph: portrait photos are no
+  longer cropped to landscape on the server and cropped again on phones, so
+  the focus point decides what a tall screen shows, at up to 2400 pixels
+- say "Your photos are ready" and offer the download on the cover of a
+  completed gallery instead of below it
+- show Feedback in the client lightbox only when the gallery collects
+  comments, ratings or picks, instead of opening an empty sheet
+- tell event guests on the main link when personal links were emailed and by
+  which studio, and stop promising an email when links are shared directly
+- keep the guest name dialog intact when it closes while its purpose changes
 - give clients one gesture per gallery: galleries that collect a selection
   offer only Choose, all others only the heart; colour labels and file names no
   longer appear in the client view, and point comments are called notes on a

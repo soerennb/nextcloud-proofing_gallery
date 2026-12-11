@@ -202,7 +202,7 @@ const { selectionBar, lightboxSelection, guestUploadBar, guestDialogPurpose, ide
 // An event's main link only lists shared albums; an empty one means guests need their personal link.
 const galleryEmpty = computed(() => total.value === 0 && currentPath.value === '' && search.value.trim() === '')
 const liveUpdates = computed(() => !!props.gallery.initialPage?.gallery.liveUpdates)
-const emptyState = computed(() => publicEmptyState({ event: deliveryMode.value === 'event', eventDelivery: props.gallery.initialPage?.gallery.eventDelivery, live: liveUpdates.value, folder: currentPath.value !== '' }))
+const emptyState = computed(() => publicEmptyState({ event: deliveryMode.value === 'event', eventDelivery: props.gallery.initialPage?.gallery.eventDelivery, live: liveUpdates.value, folder: currentPath.value !== '', studio: settings.value.presentation.instanceStudioName }))
 // The name prompt before sending asks about the selection, not about feedback in general.
 function sendSelection() {
 	if (!guest.value) guestDialogPurpose.value = 'selection'
@@ -327,7 +327,8 @@ const tilePreviewUrl = (item: MediaItem) => previewUrl(item, 900, 900, 'fit')
 const streamUrl = (item: MediaItem) => publicEndpoint(`media/${item.id}/stream`)
 
 function assetUrl(kind: 'logo' | 'hero'): string {
-	return publicEndpoint(`asset/${kind}${kind === 'hero' ? `?v=${settings.value.presentation.heroFileId}` : ''}`)
+	// The hero arrives uncropped and large enough for tall phone screens; the focus point crops it on screen.
+	return publicEndpoint(`asset/${kind}${kind === 'hero' ? `?v=${settings.value.presentation.heroFileId}&x=2400&y=2400&mode=fit` : ''}`)
 }
 
 function openItem(item: MediaItem, event?: MouseEvent) {

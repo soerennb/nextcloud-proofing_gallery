@@ -6,7 +6,7 @@ export type MediaItem = Omit<OwnerMediaItem, 'metadata'> & { metadata?: PublicMe
 
 export interface PublicGalleryPage {
 	view?: { sortBy: GallerySettings['navigation']['sortBy']; sortDirection: 'asc' | 'desc'; groupBy: 'none' | 'type' | 'folder'; search: string }
-	gallery: { id: number; title: string; deliveryMode: 'standard' | 'event'; liveUpdates?: boolean; delivered?: boolean; eventDelivery?: { state: 'waiting' | 'scheduled' | 'released'; releaseAt: number | null } | null; settings: GallerySettings }
+	gallery: { id: number; title: string; deliveryMode: 'standard' | 'event'; liveUpdates?: boolean; delivered?: boolean; eventDelivery?: { state: 'waiting' | 'scheduled' | 'released'; releaseAt: number | null; sentAt?: number; emailed?: boolean } | null; settings: GallerySettings }
 	items: MediaItem[]
 	s: MediaItem[]
 	total: number

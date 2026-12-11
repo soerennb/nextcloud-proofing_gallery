@@ -27,6 +27,8 @@ const longTitle = computed(() => props.title.length > 28)
 const titleMode = computed(() => galleryTitleMode(props.settings.presentation))
 const countLabel = computed(() => props.totalLabel ?? n('proofing_gallery', '%n photo', '%n photos', props.total))
 const showCount = computed(() => props.settings.presentation.showMediaCount && props.total > 0)
+const deliveryStatus = computed(() => props.status?.tone === 'delivery' || props.status?.tone === 'complete' ? props.status : null)
+const heroShown = computed(() => props.overlay && !!props.heroUrl)
 const focus = computed(() => props.heroFocus ?? { x: props.settings.presentation.heroFocusX, y: props.settings.presentation.heroFocusY })
 </script>
 
@@ -54,6 +56,19 @@ const focus = computed(() => props.heroFocus ?? { x: props.settings.presentation
 					<span v-if="live" class="gallery-opener__live">{{ t('proofing_gallery', 'Live') }}</span>
 					<span>{{ countLabel }}</span>
 				</p>
+				<!-- A finished gallery says so on the cover itself, so the download is in the first view. -->
+				<div v-if="deliveryStatus" class="gallery-hero__delivery">
+					<p class="gallery-hero__status">
+						{{ deliveryStatus.title }}
+					</p>
+					<button v-if="deliveryStatus.tone === 'delivery'"
+						type="button"
+						class="gallery-delivery__download gallery-hero__download"
+						@click="emit('download')">
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14" /></svg>
+						{{ t('proofing_gallery', 'Download all photos') }}
+					</button>
+				</div>
 			</div>
 			<button type="button"
 				class="gallery-hero__cue"
@@ -96,7 +111,7 @@ const focus = computed(() => props.heroFocus ?? { x: props.settings.presentation
 				</h2>
 				<p>{{ status.text }}</p>
 			</div>
-			<button v-if="status.tone === 'delivery'"
+			<button v-if="status.tone === 'delivery' && !heroShown"
 				type="button"
 				class="gallery-delivery__download"
 				@click="emit('download')">
@@ -190,6 +205,14 @@ const focus = computed(() => props.heroFocus ?? { x: props.settings.presentation
 .gallery-hero__count { display: flex; align-items: center; margin: 0; font: 500 14px/1.4 "Geist Variable", sans-serif; opacity: .9; }
 
 .gallery-hero .gallery-opener__live { color: #fff; }
+
+.gallery-hero__delivery { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-top: 8px; }
+
+.gallery-opener--align-center .gallery-hero__delivery { justify-content: center; }
+
+.gallery-hero__status { margin: 0; font: 600 16px/1.35 "Geist Variable", sans-serif; text-shadow: 0 1px 18px rgb(0 0 0 / 40%); }
+
+.gallery-hero__download { box-shadow: 0 6px 24px rgb(0 0 0 / 28%); }
 
 .gallery-hero__cue { position: absolute; bottom: 20px; inset-inline-start: 50%; z-index: 1; display: grid; width: 44px; height: 44px; padding: 0; place-items: center; border: 1px solid rgb(255 255 255 / 55%); border-radius: 50%; background: rgb(0 0 0 / 18%); color: #fff; cursor: pointer; transform: translateX(-50%); animation: gallery-hero-cue 2.6s ease-in-out infinite; }
 
