@@ -2,8 +2,16 @@
 
 ## Unreleased
 
-Upgrade note: this version raises the app version to 0.14.1 so instances on
-0.14.0 apply the share-audit migration.
+- resolve and restore image pin conversations in Proofing galleries without
+  deleting their history or changing review decisions; resolved pins stay in a
+  collapsed Resolved section, and owners can manage them from Client comments
+
+- show comment counts and individual unread indicators on images and folders;
+  folders count descendant images with active comments, resolved conversations
+  do not count, and owners can read comments from image thumbnails
+
+Upgrade note: this version raises the app version to 0.14.2 so instances on
+0.14.0 or 0.14.1 apply the pending migrations, including pin resolution and individual comment read state.
 
 - delete an archived gallery permanently from **Archive → Delete
   permanently…** or under **Privacy**: after 30 days (cancellable) or now, and

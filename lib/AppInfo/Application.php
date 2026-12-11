@@ -58,6 +58,7 @@ final class Application extends App implements IBootstrap {
 	}
 
 	public function register(IRegistrationContext $context): void {
+		$context->registerService(\OCA\ProofingGallery\Service\GalleryChangePushService::class, static fn (ContainerInterface $container): \OCA\ProofingGallery\Service\GalleryChangePushService => new \OCA\ProofingGallery\Service\GalleryChangePushService($container->get(\OCP\App\IAppManager::class), $container->get(\OCP\IUserManager::class), $container, $container->get(\Psr\Log\LoggerInterface::class)));
 		$context->registerService(\OCA\ProofingGallery\Db\AgentRequestStore::class, static fn (ContainerInterface $container): \OCA\ProofingGallery\Db\AgentRequestStore => $container->get(\OCA\ProofingGallery\Db\AgentRequestRepository::class));
 		$context->registerEventListener(\OCP\AppFramework\Http\Events\BeforeTemplateRenderedEvent::class, \OCA\ProofingGallery\Listener\GalleryFaviconListener::class);
 		$context->registerService(CleanupGalleryDataJob::class, static function (ContainerInterface $container): CleanupGalleryDataJob {

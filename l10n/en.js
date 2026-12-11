@@ -99,6 +99,10 @@ OC.L10N.register("proofing_gallery", {
     "%n gallery",
     "%n galleries"
   ],
+  "_%n image with comments_::_%n images with comments_": [
+    "%n image with comments",
+    "%n images with comments"
+  ],
   "_%n image_::_%n images_": [
     "%n image",
     "%n images"
@@ -640,6 +644,7 @@ OC.L10N.register("proofing_gallery", {
   "Commented": "Commented",
   "Comments": "Comments",
   "Comments could not be loaded.": "Comments could not be loaded.",
+  "Comments could not be marked as read.": "Comments could not be marked as read.",
   "Compact": "Compact",
   "Compare": "Compare",
   "Compare photos": "Compare photos",
@@ -666,6 +671,8 @@ OC.L10N.register("proofing_gallery", {
   "Continuous scrolling": "Continuous scrolling",
   "Control what happens to links and the gallery after delivery.": "Control what happens to links and the gallery after delivery.",
   "Controls the public gallery language.": "Controls the public gallery language.",
+  "Conversation resolved": "Conversation resolved",
+  "Conversation restored": "Conversation restored",
   "Copied to clipboard": "Copied to clipboard",
   "Copy": "Copy",
   "Copy camera setup": "Copy camera setup",
@@ -1668,10 +1675,14 @@ OC.L10N.register("proofing_gallery", {
   "Required when invitations are enabled.": "Required when invitations are enabled.",
   "Reset": "Reset",
   "Reset filters": "Reset filters",
+  "Resolve": "Resolve",
   "Resolve App and XMP": "Resolve App and XMP",
   "Resolve the highlighted checks before creating links.": "Resolve the highlighted checks before creating links.",
+  "Resolved": "Resolved",
+  "Resolved — restore this conversation to continue.": "Resolved — restore this conversation to continue.",
   "Restore": "Restore",
   "Restore selected": "Restore selected",
+  "Restore this conversation before changing its messages.": "Restore this conversation before changing its messages.",
   "Restore this version?": "Restore this version?",
   "Restore version": "Restore version",
   "Restoring this gallery reactivates its suspended links.": "Restoring this gallery reactivates its suspended links.",
@@ -1977,6 +1988,7 @@ OC.L10N.register("proofing_gallery", {
   "The camera connection could not be created.": "The camera connection could not be created.",
   "The change could not be undone because the files changed elsewhere.": "The change could not be undone because the files changed elsewhere.",
   "The collection changed elsewhere. Reload it before saving.": "The collection changed elsewhere. Reload it before saving.",
+  "The conversation could not be updated. Try again.": "The conversation could not be updated. Try again.",
   "The culling workspace could not be loaded.": "The culling workspace could not be loaded.",
   "The current access token stops working immediately. Enter the new one in the camera before the next upload.": "The current access token stops working immediately. Enter the new one in the camera before the next upload.",
   "The current file is kept as an older version, so you can switch back later.": "The current file is kept as an older version, so you can switch back later.",

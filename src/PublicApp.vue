@@ -24,6 +24,7 @@ import { usePublicGalleryControls } from './composables/usePublicGalleryControls
 import { usePublicGalleryNavigation } from './composables/usePublicGalleryNavigation.ts'
 import { usePublicGalleryPage } from './composables/usePublicGalleryPage.ts'
 import { usePublicGalleryScroll } from './composables/usePublicGalleryScroll.ts'
+import { usePublicCommentReview } from './composables/usePublicCommentReview.ts'
 import { usePublicCollaboration } from './composables/usePublicCollaboration.ts'
 import { usePublicLiveUpdates } from './composables/usePublicLiveUpdates.ts'
 import PublicKioskPhotoNotice from './components/PublicKioskPhotoNotice.vue'
@@ -138,6 +139,12 @@ const lightboxMediaItems = computed(() => {
 	const byId = new Map(allMedia.map(item => [item.id, item]))
 	const curated = storyPhotoIds.value.map(id => byId.get(id)).filter(item => item !== undefined)
 	return curated.concat(settings.value.presentation.story.showAllMedia ? gridItems.value : [])
+})
+const commentBadges = usePublicCommentReview({
+	items: computed(() => continuousScroll.value && renderedMedia.value.length ? renderedMedia.value : items.value.slice(0, 200)),
+	active: computed(() => activeIndex.value === null ? null : lightboxMediaItems.value[activeIndex.value] ?? null),
+	state: collaboration, nonce, request: requestAsGuest, load: loadCollaboration,
+	enabled: () => !isStaticPreview && settings.value.mode === 'collaboration' && settings.value.review.comments,
 })
 const { updateAvailable } = usePublicLiveUpdates({
 	snapshot: pageState.snapshot,
@@ -549,6 +556,7 @@ function closeLightbox() {
 
 						<PublicEventAlbumGrid v-else-if="eventAlbumRoot"
 							:items="items"
+							:comment-badges="commentBadges"
 							:preview-url="previewUrl"
 							@open="openItem" />
 
@@ -584,6 +592,7 @@ function closeLightbox() {
 									:show-filenames="settings.presentation.showFilenames"
 									:grouped="groupBy !== 'none'"
 									:likes="gridLikes"
+									:comment-badges="commentBadges"
 									:selected-ids="selectedIds"
 									:selecting="selectionMode"
 									:preview-url="tilePreviewUrl"

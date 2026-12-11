@@ -40,6 +40,7 @@ final class NotificationService {
 		private IFactory $l10nFactory,
 		private NativeNotificationService $native,
 		private ActivityManager $activity,
+		private GalleryChangePushService $changes,
 	) {
 	}
 
@@ -148,6 +149,7 @@ final class NotificationService {
 	/** @param list<string> $recipients
 	 * @param list<int> $nativeStateIds */
 	public function publishActivity(Gallery $gallery, string $eventType, int $createdAt, array $recipients, array $nativeStateIds = []): void {
+		if (str_starts_with($eventType, 'comment.')) $this->changes->publish((int)$gallery->getId(), $gallery->getOwnerUid(), 'comments');
 		foreach ($nativeStateIds as $stateId) $this->native->publish($stateId);
 		foreach ($recipients as $recipient) {
 			try {

@@ -7,6 +7,9 @@ import { groupLabel } from '../domain/publicGalleryMedia.ts'
 import type { CollaborationState, MediaItem } from '../publicTypes.ts'
 import ProgressiveImage from './ProgressiveImage.vue'
 import VirtualMediaGrid from './VirtualMediaGrid.vue'
+import CommentBadge from './CommentBadge.vue'
+import { commentBadgeLabel } from '../domain/commentBadges.ts'
+import type { CommentBadges } from '../domain/commentBadges.ts'
 
 const PublicMediaListDetails = defineAsyncComponent(() => import('./PublicMediaListDetails.vue'))
 
@@ -24,6 +27,7 @@ const props = defineProps<{
 	showFilenames: boolean
 	grouped: boolean
 	likes?: CollaborationState['likes']
+	commentBadges?: CommentBadges
 	selectedIds: number[]
 	selecting: boolean
 	previewUrl: (item: MediaItem) => string
@@ -43,7 +47,9 @@ function mediaAccessibleName(item: MediaItem): string {
 		? t('proofing_gallery', 'Open folder {name}', { name: item.name })
 		: t('proofing_gallery', 'Open {name}', { name: item.name })
 	const count = props.likes?.[item.id]?.count ?? 0
-	return count ? `${action}. ${n('proofing_gallery', '%n like', '%n likes', count)}` : action
+	const likes = count ? `${action}. ${n('proofing_gallery', '%n like', '%n likes', count)}` : action
+	const comments = props.commentBadges?.[item.id]
+	return comments?.count ? `${likes}. ${commentBadgeLabel(comments, item.folder)}` : likes
 }
 
 function startsGroup(item: MediaItem, index: number): boolean {
@@ -69,7 +75,7 @@ function startsGroup(item: MediaItem, index: number): boolean {
 		<template #default="{ item, index }">
 			<article
 				class="media-tile"
-				:class="{ 'media-tile--folder': item.folder, 'media-tile--selected': selectedIds.includes(item.id), 'media-tile--lead': item.id === leadPhotoId }">
+				:class="{ 'media-tile--folder': item.folder, 'media-tile--selected': selectedIds.includes(item.id), 'media-tile--lead': item.id === leadPhotoId, 'media-tile--comments': (commentBadges?.[item.id]?.count ?? 0) > 0 }">
 				<span v-if="startsGroup(item, index)" class="media-tile__group">{{ groupLabel(item.group) }}</span>
 				<button
 					class="media-tile__open"
@@ -108,6 +114,7 @@ function startsGroup(item: MediaItem, index: number): boolean {
 						aria-hidden="true">
 						♥ {{ likes[item.id].count }}
 					</span>
+					<CommentBadge :summary="commentBadges?.[item.id]" :folder="item.folder" />
 				</button>
 				<button
 					v-if="selecting && !item.folder"

@@ -6,9 +6,12 @@ import { ref } from 'vue'
 
 import type { MediaItem } from '../types.ts'
 import PublicAlbumCover from './PublicAlbumCover.vue'
+import CommentBadge from './CommentBadge.vue'
+import type { CommentBadges } from '../domain/commentBadges.ts'
 
 defineProps<{
 	items: MediaItem[]
+	commentBadges?: CommentBadges
 	previewUrl: (item: Pick<MediaItem, 'id'>, width: number, height: number) => string
 }>()
 defineEmits<{ open: [item: MediaItem, event: MouseEvent] }>()
@@ -53,6 +56,7 @@ function accessibleName(item: MediaItem): string {
 					<strong>{{ item.name }}</strong>
 					<small>{{ mediaSummary(item) }}</small>
 				</span>
+				<CommentBadge :summary="commentBadges?.[item.id]" folder />
 			</button>
 		</article>
 	</div>
@@ -61,7 +65,7 @@ function accessibleName(item: MediaItem): string {
 <style scoped>
 .event-albums { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr)); gap: clamp(14px, 2vw, 24px); padding: 2px 4px 28px; }
 
-.event-album { min-width: 0; overflow: hidden; border: 1px solid var(--gallery-border); border-radius: 14px; background: var(--gallery-surface); box-shadow: 0 12px 34px rgb(0 0 0 / 9%); transition: border-color 160ms ease, box-shadow 220ms ease, transform 220ms ease; }
+.event-album { position: relative; min-width: 0; overflow: hidden; border: 1px solid var(--gallery-border); border-radius: 14px; background: var(--gallery-surface); box-shadow: 0 12px 34px rgb(0 0 0 / 9%); transition: border-color 160ms ease, box-shadow 220ms ease, transform 220ms ease; }
 
 .event-album--shared { grid-column: span 2; }
 

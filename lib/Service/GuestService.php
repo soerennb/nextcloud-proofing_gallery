@@ -88,6 +88,7 @@ final class GuestService {
 	}
 
 	public function delete(Guest $guest): void {
+		$this->guests->deleteCommentReads((int)$guest->getId());
 		$this->guests->delete($guest);
 	}
 

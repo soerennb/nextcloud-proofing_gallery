@@ -35,6 +35,8 @@ final class GuestMapper extends QBMapper {
 			->orderBy('expires_at', 'ASC')->addOrderBy('id', 'ASC')
 			->setMaxResults(max(1, min(5000, $limit)))->executeQuery()));
 		if ($ids === []) return 0;
+		$reads = $this->db->getQueryBuilder();
+		$reads->delete('proofing_comment_reads')->where($reads->expr()->in('guest_id', $reads->createNamedParameter($ids, IQueryBuilder::PARAM_INT_ARRAY)))->executeStatement();
 		$delete = $this->db->getQueryBuilder();
 		return $delete->delete($this->tableName)
 			->where($delete->expr()->in('id', $delete->createNamedParameter($ids, IQueryBuilder::PARAM_INT_ARRAY)))
@@ -47,5 +49,10 @@ final class GuestMapper extends QBMapper {
 			->where($qb->expr()->eq('gallery_id', $qb->createNamedParameter($galleryId, IQueryBuilder::PARAM_INT)))
 			->andWhere($qb->expr()->gt('expires_at', $qb->createNamedParameter($now, IQueryBuilder::PARAM_INT)));
 		return (int)QueryResult::value($qb->executeQuery());
+	}
+
+	public function deleteCommentReads(int $guestId): void {
+		$qb = $this->db->getQueryBuilder();
+		$qb->delete('proofing_comment_reads')->where($qb->expr()->eq('guest_id', $qb->createNamedParameter($guestId, IQueryBuilder::PARAM_INT)))->executeStatement();
 	}
 }

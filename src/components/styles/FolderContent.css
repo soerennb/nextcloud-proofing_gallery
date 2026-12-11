@@ -74,6 +74,12 @@
 
 .file-card__preview { display: flex; width: 100%; min-height: 0; flex: none; overflow: hidden; aspect-ratio: 4 / 3; align-items: center; justify-content: center; border: 0; background: var(--color-background-dark); object-fit: cover; }
 
+.file-card__thumbnail { position: relative; }
+
+.file-card__open { padding: 0; cursor: pointer; }
+
+.file-card__image { width: 100%; height: 100%; }
+
 .file-card__folder { flex-direction: column; gap: 8px; color: var(--color-text-maxcontrast); cursor: pointer; }
 
 .file-card__folder > span:first-child { color: var(--studio-accent); font-size: 40px; }

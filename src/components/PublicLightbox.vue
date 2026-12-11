@@ -8,6 +8,7 @@ import { useReducedMotion } from 'motion-v'
 import type PhotoSwipe from 'photoswipe'
 import type { SlideData } from 'photoswipe'
 import 'photoswipe/style.css'
+import { useLightboxPinThreadResolution } from '../composables/usePinThreadResolution.ts'
 import { usePublicLightboxComments } from '../composables/usePublicLightboxComments.ts'
 import { useLightboxFeedbackModal } from '../composables/useLightboxFeedbackModal.ts'
 import { publicLightboxSlide } from '../domain/publicLightboxSlide.ts'
@@ -40,6 +41,8 @@ import type { PublicLightboxSelection } from '../composables/usePublicLightboxDe
 import type { PublicLightboxPaging } from '../composables/usePublicLightboxNavigation.ts'
 
 const props = defineProps<{
+	readOnly?: boolean
+	setThreadResolved?(fileId: number, threadId: number, resolved: boolean): Promise<boolean>
 	mediaItems: MediaItem[]
 	paging?: PublicLightboxPaging
 	initialIndex: number
@@ -177,6 +180,7 @@ const {
 
 const annotationNumbers = computed(() => annotationNumbersByComment(activeComments.value))
 const selectedAnnotationComment = computed(() => findSelectedAnnotationComment(activeComments.value, selectedCommentId.value))
+const threadResolution = useLightboxPinThreadResolution(activeItem, selectedAnnotationComment, props)
 const { commentBody, annotationReplyBody, editingCommentId, editingCommentBody, addComment, addAnnotationReply, editComment, saveEditedComment } = usePublicLightboxComments({ item: activeItem, annotation: selectedAnnotationComment, mutate: props.mutate })
 const visibleComments = computed(() => commentsForAnnotationThread(activeComments.value, selectedCommentId.value))
 /** Feedback opens only when it holds something: comments, or the guest's own rating, pick or selections. */
@@ -192,7 +196,7 @@ const canFeedback = computed(() => {
 const generalComments = computed(() => activeComments.value.filter(comment => comment.annotations.length === 0))
 const selectedAnnotationPoint = computed(() => {
 	const annotation = selectedAnnotationComment.value?.annotations[0]
-	return feedbackOpen.value && annotation && annotationImageBounds.value
+	return feedbackOpen.value && !threadResolution.resolved.value && annotation && annotationImageBounds.value
 		? annotationScreenPoint(annotation, annotationImageBounds.value)
 		: null
 })
@@ -203,7 +207,7 @@ const feedbackPanelLayout = computed(() => annotationThreadPanelLayout({
 	filmstripSide: filmstripPlacement.value === 'side',
 	filmstripBottom: filmstripPlacement.value === 'bottom',
 }))
-const feedbackPanelClass = computed(() => `proofing-public-overlay lightbox-sheet lightbox-feedback-sheet lightbox-feedback-sheet--${feedbackPanelLayout.value.placement}`)
+const feedbackPanelClass = computed(() => `proofing-public-overlay lightbox-sheet lightbox-feedback-sheet lightbox-feedback-sheet--${feedbackPanelLayout.value.placement}${props.readOnly ? ' owner-comment-overlay' : ''}`)
 const feedbackPanelStyle = computed(() => ({
 	'--feedback-panel-left': `${feedbackPanelLayout.value.modalLeft}px`,
 	'--feedback-panel-top': `${feedbackPanelLayout.value.modalTop + viewportTop.value}px`,
@@ -417,7 +421,7 @@ function onKeydown(event: KeyboardEvent) {
 			:position="displayPosition"
 			:count="displayCount"
 			:is-image="activeItem.mimeType.startsWith('image/')"
-			:comment-count="activeComments.length"
+			:comment-count="activeComments.filter(comment => typeof comment.resolvedAt !== 'number').length"
 			:can-feedback="canFeedback"
 			:can-download="canDownloadIndividual"
 			:has-metadata="hasPublicMetadata"
@@ -519,6 +523,7 @@ function onKeydown(event: KeyboardEvent) {
 			:docked="panelDocked"
 			@close="metadataOpen = false" />
 		<IonModal :is-open="canFeedback && feedbackOpen"
+			:aria-label="t('proofing_gallery', 'Feedback')"
 			:data-presented="feedbackModal.presented.value"
 			:animated="false"
 			:show-backdrop="false"
@@ -536,6 +541,9 @@ function onKeydown(event: KeyboardEvent) {
 							: t('proofing_gallery', 'Feedback') }}
 					</IonTitle>
 					<IonButtons slot="end">
+						<IonButton v-if="threadResolution.canResolve.value" :disabled="threadResolution.pending.value" @click="threadResolution.toggle">
+							{{ threadResolution.resolved.value ? t('proofing_gallery', 'Restore') : t('proofing_gallery', 'Resolve') }}
+						</IonButton>
 						<IonButton v-if="!selectedAnnotationComment && decisionBindings.canLike"
 							:aria-label="t('proofing_gallery', 'Like')"
 							:aria-pressed="collaboration?.likes[activeItem.id]?.mine ?? false"
@@ -558,6 +566,7 @@ function onKeydown(event: KeyboardEvent) {
 					<PublicLightboxFeedbackTabs v-if="!selectedAnnotationComment"
 						v-model="feedbackTab"
 						:can-annotate="canAnnotate"
+						:read-only="readOnly"
 						:comments="activeComments"
 						:annotation-numbers="annotationNumbers"
 						:editing-comment-id="editingCommentId"
@@ -576,6 +585,7 @@ function onKeydown(event: KeyboardEvent) {
 								:settings="settings"
 								:collaboration="collaboration"
 								:active-guest-rating="activeGuestRating"
+								:read-only="readOnly"
 								:comments="generalComments"
 								:annotation-numbers="annotationNumbers"
 								:editing-comment-id="editingCommentId"
@@ -594,6 +604,7 @@ function onKeydown(event: KeyboardEvent) {
 						:comments="visibleComments"
 						:annotation-numbers="annotationNumbers"
 						:selected-comment-id="selectedCommentId"
+						:read-only="readOnly || threadResolution.resolved.value"
 						:editing-comment-id="editingCommentId"
 						@edit="editComment"
 						@save="saveEditedComment"
@@ -602,7 +613,13 @@ function onKeydown(event: KeyboardEvent) {
 						@delete="mutate(`comments/${$event}`, 'DELETE')" />
 				</div>
 			</IonContent>
-			<form v-if="selectedAnnotationComment && settings.review?.comments !== false" class="annotation-reply-form" @submit.prevent="addAnnotationReply">
+			<p v-if="selectedAnnotationComment && threadResolution.resolved.value" class="conversation-status" role="status">
+				{{ t('proofing_gallery', 'Resolved — restore this conversation to continue.') }}
+			</p>
+			<p v-if="threadResolution.error.value" class="conversation-status" role="alert">
+				{{ threadResolution.error.value }}
+			</p>
+			<form v-if="!readOnly && selectedAnnotationComment && !threadResolution.resolved.value && settings.review?.comments !== false" class="annotation-reply-form" @submit.prevent="addAnnotationReply">
 				<textarea v-model="annotationReplyBody"
 					name="annotationReply"
 					required

@@ -341,6 +341,24 @@ The **On a spot** tab groups notes on a spot into expandable rows. Expand a row
 to read its replies, or use its separate open button to show the conversation
 beside the pin. These panels do not dim the image.
 Each pin has its own conversation, even when two pins share the same position.
+
+Use **Resolve** to finish a pin conversation without deleting its messages or
+changing an approval, rejection, rating, or review decision. The marker is hidden
+and its conversation moves into the collapsed **Resolved** section below active
+pins. Opening it keeps the marker hidden; **Restore** brings the original pin and
+number back. Restore before replying, editing, or deleting messages. Gallery
+owners, Editor managers, and the original pin author can resolve or restore when
+annotations and their existing visibility permissions allow it. Owners can also
+use these actions in **Review → Client comments** in the Studio.
+
+Image badges show the number of active comments. Folder badges count distinct
+descendant images with active comments, including images in nested folders.
+Resolved conversations do not contribute to either count; restoring one brings
+its comments back into the counts. The unread indicator is specific to the
+viewer. Opening a photo acknowledges its existing comments; later messages are
+acknowledged when viewed. Owners can open image comments from folder and
+collection thumbnails without gaining guest comment-writing controls.
+
 Replies remain available when the original comment is deleted; its text is
 replaced with a deletion notice.
 
