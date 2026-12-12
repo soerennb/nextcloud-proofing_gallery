@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T extends string | number">
-import { useTemplateRef } from 'vue'
+import { useId, useTemplateRef } from 'vue'
 
 // One field style for every public dialog and sheet: the label sits above a bordered control with
 // the same corners, height and focus ring, whether it is a text field, a message or a choice.
@@ -16,9 +16,11 @@ withDefaults(defineProps<{
 	min?: number
 	max?: number
 	required?: boolean
-}>(), { type: 'text', rows: 3, options: undefined, name: undefined, autocomplete: undefined, inputmode: undefined, maxlength: undefined, min: undefined, max: undefined })
+	error?: string
+}>(), { type: 'text', rows: 3, options: undefined, name: undefined, autocomplete: undefined, inputmode: undefined, maxlength: undefined, min: undefined, max: undefined, error: undefined })
 const model = defineModel<T>({ required: true })
 const emit = defineEmits<{ change: [] }>()
+const errorId = useId()
 const control = useTemplateRef<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('control')
 
 defineExpose({ focus: () => control.value?.focus() })
@@ -42,7 +44,9 @@ defineExpose({ focus: () => control.value?.focus() })
 			:name="name"
 			:rows="rows"
 			:maxlength="maxlength"
-			:required="required" />
+			:required="required"
+			:aria-invalid="error ? 'true' : undefined"
+			:aria-describedby="error ? errorId : undefined" />
 		<input v-else
 			ref="control"
 			v-model="model"
@@ -54,7 +58,10 @@ defineExpose({ focus: () => control.value?.focus() })
 			:maxlength="maxlength"
 			:min="min"
 			:max="max"
-			:required="required">
+			:required="required"
+			:aria-invalid="error ? 'true' : undefined"
+			:aria-describedby="error ? errorId : undefined">
+		<span v-if="error" :id="errorId" class="public-field__error">{{ error }}</span>
 	</label>
 </template>
 
@@ -70,6 +77,10 @@ select.public-field__control { padding-inline-end: 40px; background-image: linea
 .public-field__control:hover { border-color: color-mix(in srgb, var(--proofing-overlay-text, currentcolor) 38%, var(--proofing-overlay-field-border, transparent)); }
 
 .public-field__control:focus { border-color: var(--proofing-public-accent, var(--gallery-accent)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--proofing-public-accent, var(--gallery-accent)) 28%, transparent); }
+
+.public-field__control[aria-invalid='true'] { border-color: var(--ion-color-danger, #d93025); }
+
+.public-field__error { color: var(--ion-color-danger, #d93025); font-size: 13px; font-weight: 600; }
 
 @media (prefers-reduced-motion: reduce) { .public-field__control { transition: none; } }
 </style>

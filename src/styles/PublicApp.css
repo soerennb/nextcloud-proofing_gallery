@@ -60,7 +60,8 @@
 .public-gallery-app > :deep(.ion-page) {
 	position: relative !important;
 	inset: auto !important;
-	display: block !important;
+	display: flex !important;
+	flex-direction: column;
 	min-height: 100dvh;
 	height: auto !important;
 	contain: none !important;
@@ -80,9 +81,10 @@
 	inset: 0 0 auto;
 }
 
+/* The content fills what the sticky header leaves, so a short gallery does not scroll by the header's height. */
 .public-gallery-content {
 	display: block;
-	min-height: 100dvh;
+	flex: 1 0 auto;
 	background: var(--gallery-bg, #000);
 }
 
@@ -530,45 +532,17 @@
 	text-align: center;
 }
 
-.public-gallery__message :deep(.public-gallery__live),
-.public-gallery__live {
-	display: inline-flex;
-	align-items: center;
-	gap: 6px;
-	margin-bottom: 12px;
-	padding: 3px 10px;
-	border: 1px solid var(--gallery-line, rgb(128 128 128 / 30%));
-	border-radius: 999px;
-	color: var(--gallery-text);
-	font-size: 12px;
-	font-weight: 600;
-	letter-spacing: 0.06em;
-	text-transform: uppercase;
-}
+.public-gallery__message :deep(.proofing-live-badge) { margin-bottom: 12px; }
 
-.public-gallery__message :deep(.public-gallery__live)::before,
-.public-gallery__live::before {
-	width: 7px;
-	height: 7px;
-	border-radius: 50%;
-	background: #d93025;
-	content: '';
-	animation: public-gallery-live 2s ease-in-out infinite;
-}
-
-@keyframes public-gallery-live {
-	50% { opacity: 0.35; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.public-gallery__live::before,
-	.public-gallery__message :deep(.public-gallery__live)::before { animation: none; }
-}
-
+/* State titles share the editorial serif of the thank-you page, the delivery card and the unavailable page. */
 .public-gallery__message :deep(h2) {
 	margin: 0 0 8px;
 	color: var(--gallery-text);
-	font-size: 24px;
+	font-family: "Newsreader Variable", Georgia, serif;
+	font-size: clamp(26px, 3.4vw, 32px);
+	font-weight: 400;
+	letter-spacing: -.01em;
+	line-height: 1.15;
 	text-wrap: balance;
 }
 

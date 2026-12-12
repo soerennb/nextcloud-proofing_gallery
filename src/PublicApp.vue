@@ -156,7 +156,7 @@ const { updateAvailable } = usePublicLiveUpdates({
 		if (photoId !== null) activeIndex.value = index < 0 ? null : index
 	},
 })
-const activePanel = ref<'menu' | 'search' | 'view' | 'pages' | 'download' | 'selection' | null>(null)
+const activePanel = ref<'menu' | 'view' | 'pages' | 'download' | 'selection' | null>(null)
 const searchOpen = ref(false)
 const collaborationSheetOpen = ref(false)
 const collaborationSheetLoaded = ref(false)
@@ -490,7 +490,6 @@ function closeLightbox() {
 						</p>
 						<PublicGalleryControls
 							key="gallery-chrome"
-							v-model:search="search"
 							v-model:sort-by="sortBy"
 							v-model:sort-direction="sortDirection"
 							v-model:group-by="groupBy"
@@ -506,7 +505,6 @@ function closeLightbox() {
 							@apply="applyView"
 							@sort-change="changeSort"
 							@reset-sort="resetSort"
-							@search="queueSearch"
 							@navigate="navigateToPage"
 							@update:panel="setPanel"
 							@start-selection="startSelectionMode"

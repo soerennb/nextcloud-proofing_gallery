@@ -53,7 +53,7 @@ const focus = computed(() => props.heroFocus ?? { x: props.settings.presentation
 					{{ title }}
 				</h1>
 				<p v-if="showCount" class="gallery-hero__count">
-					<span v-if="live" class="gallery-opener__live">{{ t('proofing_gallery', 'Live') }}</span>
+					<span v-if="live" class="proofing-live-badge gallery-opener__live">{{ t('proofing_gallery', 'Live') }}</span>
 					<span>{{ countLabel }}</span>
 				</p>
 				<!-- A finished gallery says so on the cover itself, so the download is in the first view. -->
@@ -97,7 +97,7 @@ const focus = computed(() => props.heroFocus ?? { x: props.settings.presentation
 		</template>
 		<div v-if="(!overlay && showCount) || settings.presentation.welcomeMessage" class="gallery-opener__meta ion-padding-horizontal">
 			<IonNote v-if="!overlay && showCount">
-				<span v-if="live" class="gallery-opener__live">{{ t('proofing_gallery', 'Live') }}</span>
+				<span v-if="live" class="proofing-live-badge gallery-opener__live">{{ t('proofing_gallery', 'Live') }}</span>
 				<span>{{ countLabel }}</span>
 			</IonNote>
 			<p v-if="settings.presentation.welcomeMessage">
@@ -150,12 +150,7 @@ const focus = computed(() => props.heroFocus ?? { x: props.settings.presentation
 /* Ionic's note step colour is unset in the dark palette and fell to #666 on black. */
 .gallery-opener__meta ion-note { --color: var(--gallery-muted, var(--ion-color-medium)); }
 
-/* Live is a status, not a footnote: a pill with a pulsing dot that reads at a glance. */
-.gallery-opener__live { display: inline-flex; align-items: center; gap: 6px; margin-inline-end: 10px; padding: 3px 10px; border: 1px solid color-mix(in srgb, #d93025 45%, transparent); border-radius: 999px; background: color-mix(in srgb, #d93025 10%, transparent); color: var(--gallery-text, var(--ion-text-color)); font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
-
-.gallery-opener__live::before { width: 7px; height: 7px; border-radius: 50%; background: #d93025; content: ''; animation: gallery-live-pulse 2s ease-in-out infinite; }
-@keyframes gallery-live-pulse { 50% { opacity: 0.35; } }
-@media (prefers-reduced-motion: reduce) { .gallery-opener__live::before { animation: none; } }
+.gallery-opener__live { margin-inline-end: 10px; }
 
 .gallery-opener__meta p { max-width: 70ch; margin: 0; color: var(--ion-text-color); font-size: 15px; line-height: 1.45; white-space: pre-line; }
 

@@ -319,3 +319,12 @@ body.proofing-gallery-public-page ion-toast.public-selection-undo::part(button) 
 	letter-spacing: normal;
 	text-transform: none;
 }
+
+/* One Live badge for the opener and the empty state: a status pill with a pulsing dot. */
+body.proofing-gallery-public-page .proofing-live-badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border: 1px solid color-mix(in srgb, #d93025 45%, transparent); border-radius: 999px; background: color-mix(in srgb, #d93025 10%, transparent); color: var(--gallery-text, var(--ion-text-color)); font-size: 12px; font-weight: 700; letter-spacing: .06em; line-height: 1.4; text-transform: uppercase; }
+
+body.proofing-gallery-public-page .proofing-live-badge::before { width: 7px; height: 7px; border-radius: 50%; background: #d93025; content: ''; animation: proofing-live-pulse 2s ease-in-out infinite; }
+
+@keyframes proofing-live-pulse { 50% { opacity: .35; } }
+
+@media (prefers-reduced-motion: reduce) { body.proofing-gallery-public-page .proofing-live-badge::before { animation: none; } }

@@ -41,7 +41,7 @@ for (const [name, engine] of Object.entries(engines)) {
 			const marker = page.locator('.annotation-marker--selected')
 			// Select through Pins as well: coincident pins must remain individually reachable.
 			await page.getByRole('button', { name: /^Feedback(?:, \d+)?$/ }).click()
-			await page.getByRole('tab', { name: 'On a spot' }).click()
+			await page.getByRole('tab', { name: 'Marked spots' }).click()
 			const thread = page.locator('.pin-thread').filter({ has: page.locator(`[aria-controls="pin-thread-${root}"]`) })
 			await thread.locator('.pin-thread__open').click()
 			const modal = page.locator('ion-modal.lightbox-feedback-sheet')
@@ -63,7 +63,7 @@ for (const [name, engine] of Object.entries(engines)) {
 			await page.screenshot({ path: `test-results/review-${name}.png` })
 			await page.setViewportSize({ width: 390, height: 560 })
 			await page.getByRole('button', { name: /^Feedback(?:, \d+)?$/ }).click()
-			await page.getByRole('tab', { name: 'On a spot' }).click()
+			await page.getByRole('tab', { name: 'Marked spots' }).click()
 			await thread.locator('.pin-thread__open').click()
 			await expect(modal.locator('.annotation-reply-form textarea')).toBeVisible()
 			const mobileBounds = await modal.evaluate(element => element.shadowRoot!.querySelector('[part="content"]')!.getBoundingClientRect().toJSON())

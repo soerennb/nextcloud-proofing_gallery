@@ -88,7 +88,7 @@ onMounted(() => load())
 								<strong>{{ comment.author }}</strong>
 								<span>{{ formatDateTime(comment.createdAt) }}</span>
 								<span v-if="comment.annotated" class="client-comments__spot">
-									<MapMarkerOutlineIcon :size="14" aria-hidden="true" />{{ t('proofing_gallery', 'On a spot') }}
+									<MapMarkerOutlineIcon :size="14" aria-hidden="true" />{{ t('proofing_gallery', 'Marked spot') }}
 								</span>
 							</p>
 							<p class="client-comments__body">

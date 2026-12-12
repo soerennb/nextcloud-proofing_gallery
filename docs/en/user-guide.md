@@ -332,7 +332,7 @@ Guests see customer wording instead of photographer vocabulary:
 | Like | **Like** (heart) – a personal reaction, only in galleries without a selection |
 | Selection | **Select photos** and **Send selection** – photos for the album |
 | Pick / Reject | **Keep** / **Set aside** in **Your private rating** |
-| Pins | **On a spot**, with numbered **Notes** |
+| Pins | **Marked spots**, with numbered **Notes** |
 | Review round | **Review round**, **Send feedback**, **Your feedback** |
 
 In the viewer, a bar at the bottom offers the choices the gallery allows for the
@@ -362,8 +362,8 @@ in does not claim them. Account identity does not bypass gallery or link rules.
 Uploads still require a guest session; signed-in reviewers can open the link
 in a private browser window when they need to upload files.
 
-**Feedback** opens **About the photo**, newest first beneath the input.
-The **On a spot** tab groups notes on a spot into expandable rows. Expand a row
+**Feedback** opens **Whole photo**, newest first beneath the input.
+The **Marked spots** tab groups notes on a spot into expandable rows. Expand a row
 to read its replies, or use its separate open button to show the conversation
 beside the pin. These panels do not dim the image.
 Each pin has its own conversation, even when two pins share the same position.
