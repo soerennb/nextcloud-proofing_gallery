@@ -134,7 +134,7 @@ onBeforeUnmount(invalidate)
 				</button>
 			</div>
 			<p v-if="loading" role="status">
-				{{ t('proofing_gallery', 'Loading images…') }}
+				{{ t('proofing_gallery', 'Loading photos…') }}
 			</p>
 			<p v-else-if="!error && results.length === 0" role="status">
 				{{ t('proofing_gallery', 'No matching gallery images.') }}

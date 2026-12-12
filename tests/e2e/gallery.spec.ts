@@ -937,7 +937,11 @@ test('public gallery remains usable on a narrow viewport', async ({ page, reques
 	// One download entry; its sheet starts with the whole gallery.
 	await page.locator('ion-action-sheet.gallery-action-sheet').last().getByRole('button', { name: 'Download', exact: true }).click()
 	await expect(page.getByText('File size', { exact: true })).toBeVisible()
+	// The whole gallery says how much the visitor is about to fetch, without archive jargon.
 	await expect(page.getByRole('button', { name: /Download entire gallery/ })).toBeVisible()
+	await expect(page.getByText(/^\d+ files? · [\d.,]+ (B|KB|MB|GB) · original files$/)).toBeVisible()
+	// Phones start with a size made for screens.
+	await expect(page.locator('select').filter({ hasText: 'Original file' })).toHaveValue('web-2048')
 	expect(await publicRoot.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1)
 	await page.getByRole('button', { name: 'Close', exact: true }).click()
 	await page.getByRole('button', { name: 'More options', exact: true }).click()

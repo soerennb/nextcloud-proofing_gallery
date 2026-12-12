@@ -68,3 +68,7 @@
 .gallery-sheet__submit { min-height: 48px; --border-radius: 11px; font-size: 15px; font-weight: 700; text-transform: none; letter-spacing: normal; }
 
 .gallery-sheet__fields { display: grid; gap: 14px; padding: 4px 16px 12px; }
+
+.gallery-sheet__check { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+
+.gallery-sheet__check input { width: 20px; height: 20px; margin: 0; }

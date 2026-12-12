@@ -47,7 +47,7 @@ function filterLabel(filter: StatusFilter) {
 	return { open: t('proofing_gallery', 'Open'), completed: t('proofing_gallery', 'Completed'), all: t('proofing_gallery', 'All') }[filter]
 }
 function statusLabel(status: OwnerSelection['status']) {
-	return { submitted: t('proofing_gallery', 'Submitted for review'), open: t('proofing_gallery', 'Open'), completed: t('proofing_gallery', 'Completed') }[status]
+	return { submitted: t('proofing_gallery', 'Submitted for decision'), open: t('proofing_gallery', 'Open'), completed: t('proofing_gallery', 'Completed') }[status]
 }
 const THUMBNAILS = 8
 const exportFields = ref(['filename', 'path', 'ownerRating', 'ownerPick', 'guestAverage', 'guestCount'])

@@ -147,6 +147,10 @@ Der Arbeitsbereich ist nach Aufgaben gegliedert:
 - **Übersicht** ist das Cockpit der Galerie: Galeriephase, Kundenlink, offene
   Kundenergebnisse, Quelle und Medienübersicht sowie der Aktivitätsverlauf.
 - **Fotos** verwaltet Ordnerinhalt, Uploads, Metadaten und Sammlungen.
+  Ein Klick auf ein Foto zeigt es groß; mit den Pfeiltasten blätterst du durch
+  den Ordner. Bleiben aussortierte Fotos für Kunden verborgen, bietet das
+  ⋯-Menü eines Fotos **Für Kunden ausblenden** und **Für Kunden einblenden**;
+  das ist dasselbe Aussortieren wie beim Sichten.
   **Fotos sichten**, rechts in der Bereichsleiste (auf dem Handy im
   Bereichsmenü), wechselt in den Sichtungsmodus mit Bewertungen, Picks,
   Ablehnungen, Farblabeln, gespeicherten Ansichten und einer ausdrücklich
@@ -171,7 +175,7 @@ Der Arbeitsbereich ist nach Aufgaben gegliedert:
 - **Prüfung** enthält Feedback, Kundenauswahlen, Kundenkommentare (je Foto,
   neuestes zuerst), Exporte und Upload-Prüfung. Auswahlen lassen sich nach
   **Offen** (vom Kunden geschickt und von dir noch nicht abgeschlossen;
-  Auswahlen aus einer Prüfrunde tragen **Zur Prüfung eingereicht** und stehen
+  Auswahlen aus einer Prüfrunde tragen **Zur Entscheidung eingereicht** und stehen
   zuerst), **Abgeschlossen** und **Alle** filtern.
   Der Bereich erscheint bei Galerien, die Entscheidungen sammeln (Fotos
   auswählen, gemeinsam abstimmen, Uploads sammeln, eigene Einrichtung), und bei
@@ -187,7 +191,8 @@ Der Arbeitsbereich ist nach Aufgaben gegliedert:
 Galeriekarten zeigen die Galeriephase (Entwurf, In Vorbereitung, Beim Kunden,
 Kunde hat geantwortet, Abgeschlossen) und was auf dich wartet: offene
 Auswahlen, zu prüfende Uploads, eingereichte oder überfällige Prüfrunden und
-Links, die innerhalb einer Woche ablaufen. **Braucht Aufmerksamkeit** in der
+Links, die innerhalb einer Woche ablaufen. Der Filter **Status** der
+Galerieliste verwendet dieselben Phasen. **Braucht Aufmerksamkeit** in der
 Navigation listet genau diese Galerien; das Badge zählt sie. Abgeschlossene und
 archivierte Galerien erscheinen dort nie.
 
@@ -441,7 +446,8 @@ erneut öffnen. Dies ist eine
 Workflow-Entscheidung, keine elektronische Signatur oder rechtlich fixierte
 Momentaufnahme.
 
-Unter **Prüfung** zeigt jede Runde Kunde, Status und Frist, nach dem
+Unter **Prüfung** zeigt jede Runde Kunde, Status, Frist und die eingereichten
+Fotos (ein Klick zeigt sie groß), nach dem
 Einreichen mit **Freigeben** und **Änderungen anfordern**. Weitere Schritte
 liegen im ⋯-Menü der Runde: Sind die jeweiligen Apps verfügbar, lässt sich die
 Frist in einen beschreibbaren Nextcloud-Kalender übernehmen, die Prüfung als
@@ -462,8 +468,11 @@ Abhängig von der Linkregel gibt es **keine Downloads**, einzelne Dateien, ein
 ZIP gespeicherter Auswahlen oder die komplette Galerie. Die komplette Galerie
 schließt Einzel- und Auswahl-Downloads ein. Für einzelne Dateien und
 Auswahl-ZIPs stehen das Original oder metadatenfreie JPEGs mit 2048 px oder
-1600 px bereit, optional mit dem Galerie-Wasserzeichen; kleinere Bilder werden
-nie hochskaliert. Ein Kontaktbogen enthält Vorschauen, keine Originale.
+1600 px bereit (**Für Bildschirme**), optional mit dem Galerie-Wasserzeichen;
+kleinere Bilder werden nie hochskaliert. Auf dem Handy beginnt das
+Download-Fenster mit der großen Bildschirmgröße; die komplette Galerie kommt
+immer als Originaldateien und zeigt vor dem Download Dateianzahl und Größe. Ein
+Kontaktbogen enthält Vorschauen, keine Originale.
 Administrationslimits begrenzen Dateianzahl und Auslieferungsgröße.
 
 Bei Event-Auslieferungen gilt die Regel für die gesamte Welle. Jeder Empfänger

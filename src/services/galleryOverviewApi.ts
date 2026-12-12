@@ -11,7 +11,7 @@ export interface GalleryCursorQuery {
 	limit?: number
 	cursor?: string | null
 	sourceType?: 'folder' | 'collection'
-	status?: 'draft' | 'published' | 'archived' | 'attention'
+	status?: 'draft' | 'published' | 'archived' | 'attention' | 'preparing' | 'shared' | 'responded' | 'completed'
 	mode?: 'presentation' | 'collaboration'
 	purpose?: GalleryKind
 	ownedOnly?: boolean

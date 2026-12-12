@@ -168,6 +168,7 @@ final class GalleryMapper extends QBMapper implements CollectionAnchorReferences
 		$archiveStatus = $qb->createNamedParameter('archived');
 		$qb->andWhere($archived ? $qb->expr()->eq('g.status', $archiveStatus) : $qb->expr()->neq('g.status', $archiveStatus));
 		if ($status === 'attention') $qb->andWhere($this->attentionCondition($qb));
+		elseif ($status !== null && in_array($status, ['draft', 'preparing', 'shared', 'responded', 'completed'], true)) $qb->andWhere($this->phaseCondition($qb, $status));
 		elseif ($status !== null) $qb->andWhere($qb->expr()->eq('g.status', $qb->createNamedParameter($status)));
 		if ($sourceType !== null) $qb->andWhere($qb->expr()->eq('g.source_type', $qb->createNamedParameter($sourceType)));
 		if ($mode !== null) $qb->andWhere($qb->expr()->eq('g.mode', $qb->createNamedParameter($mode)));
@@ -199,6 +200,22 @@ final class GalleryMapper extends QBMapper implements CollectionAnchorReferences
 	 * Mirrors GalleryAttentionService: open client results, missed deadlines and
 	 * links that expire within a week, for projects that are not completed yet.
 	 */
+	/**
+	 * The list filter speaks the phases of the status chips (src/domain/galleryPhase.ts): completion wins
+	 * over publication, and a published gallery is preparing until the client sees or answers it.
+	 */
+	private function phaseCondition(IQueryBuilder $qb, string $phase): string|\OCP\DB\QueryBuilder\ICompositeExpression {
+		$state = static fn (string $value) => $qb->createNamedParameter($value);
+		$published = $qb->expr()->eq('g.status', $state('published'));
+		return match ($phase) {
+			'completed' => $qb->expr()->eq('g.workflow_state', $state('completed')),
+			'draft' => $qb->expr()->andX($qb->expr()->eq('g.status', $state('draft')), $qb->expr()->neq('g.workflow_state', $state('completed'))),
+			'shared' => $qb->expr()->andX($published, $qb->expr()->eq('g.workflow_state', $state('live'))),
+			'responded' => $qb->expr()->andX($published, $qb->expr()->eq('g.workflow_state', $state('response_received'))),
+			default => $qb->expr()->andX($published, $qb->expr()->notIn('g.workflow_state', $qb->createNamedParameter(['completed', 'live', 'response_received'], IQueryBuilder::PARAM_STR_ARRAY))),
+		};
+	}
+
 	private function attentionCondition(IQueryBuilder $qb): \OCP\DB\QueryBuilder\ICompositeExpression {
 		$exists = function (string $table, callable $filter) use ($qb): \OCP\DB\QueryBuilder\IQueryFunction {
 			$sub = $this->db->getQueryBuilder();

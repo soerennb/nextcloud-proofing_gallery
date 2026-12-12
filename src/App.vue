@@ -20,6 +20,7 @@ import { useStudioTheme } from './composables/useStudioTheme.ts'
 import { useGalleryMediaCounts } from './composables/useGalleryMediaCounts.ts'
 import { requestLifetime } from './services/requestLifetime.ts'
 import type { AttentionItem } from './domain/galleryPhase.ts'
+import { galleryPhaseLabel } from './domain/galleryPhase.ts'
 import { toGalleryListItem } from './domain/galleryListItem.ts'
 import { attentionGroups } from './domain/attentionGroups.ts'
 import { galleryTaskFromHash, galleryWorkspacePath, normalizeGalleryWorkspace } from './domain/gallerySettingsOptions.ts'
@@ -53,7 +54,8 @@ const helpDocument = ref(helpDocumentFor(window.location.hash) ?? 'user')
 const search = ref('')
 const kindFilter = ref<'all' | GalleryKind>('all')
 const sourceFilter = ref<'all' | 'folder' | 'collection'>('all')
-const statusFilter = ref<'all' | 'draft' | 'published' | 'attention'>(window.location.hash === '#attention' ? 'attention' : 'all')
+const listPhases = ['draft', 'preparing', 'shared', 'responded', 'completed'] as const
+const statusFilter = ref<'all' | 'draft' | 'preparing' | 'shared' | 'responded' | 'completed' | 'attention'>(window.location.hash === '#attention' ? 'attention' : 'all')
 const attentionTotal = ref(0)
 const gallerySort = ref<'updated' | 'title' | 'created'>('updated')
 const savedDashboardView = localStorage.getItem('proofing-gallery-dashboard-view')
@@ -571,8 +573,8 @@ function onMobileViewportChange(event: MediaQueryListEvent) {
 							<span>{{ t('proofing_gallery', 'Status') }}</span>
 							<select v-model="statusFilter">
 								<option value="all">{{ t('proofing_gallery', 'All') }}</option>
-								<option value="draft">{{ t('proofing_gallery', 'Draft') }}</option>
-								<option value="published">{{ t('proofing_gallery', 'Published') }}</option>
+								<!-- The same words as the status chips on the cards. -->
+								<option v-for="phase in listPhases" :key="phase" :value="phase">{{ galleryPhaseLabel(phase) }}</option>
 								<option value="attention">{{ t('proofing_gallery', 'Needs attention') }}</option>
 							</select>
 						</label>

@@ -632,7 +632,7 @@ onBeforeUnmount(() => {
 			@applied="updated => { states = { ...states, ...Object.fromEntries(updated.map(state => [state.fileId, state])) } }" />
 
 		<div v-if="loading" class="culling-status">
-			<NcLoadingIcon :size="30" /> {{ indexing ? t('proofing_gallery', 'Preparing the media index…') : t('proofing_gallery', 'Loading review workspace…') }}
+			<NcLoadingIcon :size="30" /> {{ indexing ? t('proofing_gallery', 'Preparing the media index…') : t('proofing_gallery', 'Loading photos…') }}
 		</div>
 		<div v-else-if="failure && !items.length" class="culling-status">
 			<p>{{ t('proofing_gallery', 'The workspace needs another try.') }}</p><NcButton @click="loadPage(true)">
@@ -682,7 +682,7 @@ onBeforeUnmount(() => {
 				<span>{{ t('proofing_gallery', '{visible} visible · {loaded} of {total} loaded', { visible: filteredItems.length, loaded: items.length, total }) }}</span><span v-if="selectedIds.length">{{ t('proofing_gallery', '{count} selected', { count: selectedIds.length }) }} <button type="button" @click="selectedIds = []">{{ t('proofing_gallery', 'Clear') }}</button></span>
 			</div>
 			<div v-if="loadingMore" class="culling-status culling-status--more">
-				<NcLoadingIcon :size="20" /> {{ t('proofing_gallery', 'Loading more photographs…') }}
+				<NcLoadingIcon :size="20" /> {{ t('proofing_gallery', 'Loading more photos…') }}
 			</div>
 		</template>
 	</section>

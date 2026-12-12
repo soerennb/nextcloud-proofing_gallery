@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import OwnerPhotoViewer from './OwnerPhotoViewer.vue'
+import type { ViewerPhoto } from './OwnerPhotoViewer.vue'
 import GalleryActionsMenu from './GalleryActionsMenu.vue'
 import GalleryHelpTopic from './GalleryHelpTopic.vue'
 import { showError, showSuccess } from '@nextcloud/dialogs'
@@ -15,6 +17,12 @@ import type { ReviewLinkOverview, ReviewOverview } from '../types.ts'
 import { formatDate, isOverdue } from '../domain/dateFormat.ts'
 
 const props = defineProps<{ galleryId: number; canManageAccess?: boolean; focusedLinkId?: number | null; taskFilter?: 'reviews' | 'overdue' }>()
+const viewerPhotos = ref<ViewerPhoto[]>([])
+const viewerIndex = ref<number | null>(null)
+function openRound(fileIds: number[], position: number) {
+	viewerPhotos.value = fileIds.map((id, number) => ({ id, name: t('proofing_gallery', 'Photo {number}', { number: number + 1 }) }))
+	viewerIndex.value = position
+}
 const emit = defineEmits<{ 'open-link-settings': [linkId?: number] }>()
 const overview = ref<ReviewOverview | null>(null)
 const loading = ref(true)
@@ -203,8 +211,13 @@ onMounted(load)
 					{{ t('proofing_gallery', 'Still waiting for the client.') }}
 				</p>
 				<ul v-if="link.progress?.fileIds?.length" class="review-round__photos" :aria-label="t('proofing_gallery', 'Photos in this round')">
-					<li v-for="fileId in link.progress.fileIds" :key="fileId">
-						<img :src="ownerPreviewUrl(galleryId, fileId, 160, 160)" alt="" loading="lazy">
+					<li v-for="(fileId, position) in link.progress.fileIds" :key="fileId">
+						<!-- Before approving, every photo of the round opens large. -->
+						<button type="button"
+							:aria-label="t('proofing_gallery', 'Open photo {number}', { number: position + 1 })"
+							@click="openRound(link.progress.fileIds, position)">
+							<img :src="ownerPreviewUrl(galleryId, fileId, 160, 160)" alt="" loading="lazy">
+						</button>
 					</li>
 					<li v-if="(link.progress.count ?? 0) > link.progress.fileIds.length" class="review-round__photos-more">
 						+{{ link.progress.count - link.progress.fileIds.length }}
@@ -275,6 +288,7 @@ onMounted(load)
 				</details>
 			</article>
 		</div>
+		<OwnerPhotoViewer v-model:index="viewerIndex" :gallery-id="galleryId" :photos="viewerPhotos" />
 	</section>
 </template>
 
