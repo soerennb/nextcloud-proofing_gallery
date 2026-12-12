@@ -7,7 +7,6 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import CheckIcon from 'vue-material-design-icons/Check.vue'
 import FlagIcon from 'vue-material-design-icons/Flag.vue'
 import PlayIcon from 'vue-material-design-icons/Play.vue'
-import PlusIcon from 'vue-material-design-icons/Plus.vue'
 import StarIcon from 'vue-material-design-icons/Star.vue'
 import HeartIcon from 'vue-material-design-icons/Heart.vue'
 import CommentIcon from 'vue-material-design-icons/CommentText.vue'
@@ -144,8 +143,8 @@ onMounted(() => virtualizer.value.measure())
 					:aria-pressed="selectedIds.includes(items[virtualItem.index].id)"
 					:aria-label="t('proofing_gallery', 'Select {name}', { name: items[virtualItem.index].name })"
 					@click="emit('select', items[virtualItem.index].id)">
+					<!-- An empty box, not a plus: selecting marks photos, it adds nothing. -->
 					<CheckIcon v-if="selectedIds.includes(items[virtualItem.index].id)" :size="14" />
-					<PlusIcon v-else :size="14" />
 				</button>
 			</article>
 		</div>

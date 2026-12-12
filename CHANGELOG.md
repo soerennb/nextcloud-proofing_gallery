@@ -5,6 +5,15 @@
 Upgrade note: this version raises the app version to 0.14.1 so instances on
 0.14.0 apply the share-audit migration.
 
+- Studio: sorting in Photos and Cull photos is marked **Only your view** and
+  uses the same direction words as the client order; **Saved** appears only
+  briefly after a real save, and a failed culling change offers **Not saved ·
+  Try again**; culling progress counts the whole gallery while a filter is
+  active; the filmstrip selects with an empty box instead of a plus, and the
+  cull back button stays dark; gallery list dates say **Changed** or
+  **Created**; the admin page explains which settings save with the bar.
+- Public gallery: a scheduled event names the time zone of the release and the
+  studio that sends the links.
 - Public gallery: the download sheet shows the whole gallery's file count and
   size first, names sizes **For screens** instead of "Web JPEG", starts with
   the large screen size on phones and drops the word ZIP.

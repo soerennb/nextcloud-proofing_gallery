@@ -73,11 +73,15 @@ moderated upload inbox and do not support collections or event delivery.
 
 ## Image sorting
 
-New galleries copy the studio default sort. In **Design → Order for guests**, choose
+New galleries copy the studio default sort. In **Photos → What clients see →
+Order for guests**, choose
 filename, capture date, last modified date or file size and the direction. **Use
 the studio default** copies the current administrator setting; later changes
 to that setting do not change existing galleries. Collections can also use their
 original stored membership order. Existing collections retain that order on upgrade.
+Sorting in **Photos** and **Cull photos** changes only your own view, marked
+**Only your view**, and uses the same direction words (A to Z, Oldest first,
+Smallest first).
 
 Visitors choose an order under **More options → Display**, saved in their browser
 for that link. **Use gallery default** clears only their sort override. Explicit
@@ -237,7 +241,10 @@ decision, 6–9 toggle the red, yellow, green and blue labels (purple has no
 key; click its swatch), Space selects, and Ctrl/Command+Z undoes the most
 recent batch. **?** or **Shortcuts** lists every key; Pick, Reject and the
 color swatches show their key, the other buttons name it in their tooltip, and
-Escape closes the topmost panel. The header counts how many loaded photos are reviewed.
+Escape closes the topmost panel. The header counts how many photos of the whole
+gallery are reviewed, also while a filter shows only some of them. **Saved**
+appears briefly after each change; a change that could not be saved offers **Not
+saved · Try again**.
 
 **Tools** groups **Filter**, **View** and **Sync**. While a filter is active,
 the Tools button shows how many, and **Clear** beside it shows everything

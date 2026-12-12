@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { mediaSortOptions } from '../domain/mediaSorting.ts'
+import { mediaSortOptions, sortDirectionLabel } from '../domain/mediaSorting.ts'
 import { fileNameParts } from '../domain/fileNameParts.ts'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { n, t } from '../l10n.ts'
@@ -387,7 +387,9 @@ onBeforeUnmount(() => {
 				<OwnerSortControl v-model="sortBy"
 					v-model:direction="sortDirection"
 					:options="mediaSortOptions(gallery.sourceType === 'collection')"
-					:label="t('proofing_gallery', 'Sort files')" />
+					:label="t('proofing_gallery', 'Sort files')"
+					:direction-labels="{ asc: sortDirectionLabel(sortBy, 'asc'), desc: sortDirectionLabel(sortBy, 'desc') }"
+					:hint="t('proofing_gallery', 'Only your view')" />
 				<NcButton variant="tertiary" :aria-expanded="metadataFiltersOpen" @click="metadataFiltersOpen = !metadataFiltersOpen">
 					{{ t('proofing_gallery', 'Metadata filters') }}
 				</NcButton>

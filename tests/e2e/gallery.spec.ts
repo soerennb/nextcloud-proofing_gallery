@@ -192,6 +192,8 @@ test('owner can move through the focused gallery workspace', async ({ browser, b
 	await expect(page.locator('.save-indicator[data-state="saved"]')).toBeVisible()
 	await page.getByLabel('Gallery title').fill(originalTitle)
 	await expect(page.locator('.save-indicator[data-state="saved"]')).toBeVisible()
+	// "Saved" is a short confirmation, not a permanent label.
+	await expect(page.locator('.save-indicator__label')).toHaveCount(0)
 	await expect(page.getByLabel('Gallery title')).toHaveValue(originalTitle)
 
 	await page.getByRole('button', { name: 'Photos', exact: true }).click()
@@ -249,8 +251,8 @@ test('owner can move through the focused gallery workspace', async ({ browser, b
 		return responsePromise
 	}
 	let cullingResponse = await saveRating()
-	await expect(cullingSave).toHaveText(/^(Saved|Needs attention)$/)
-	if (await cullingSave.textContent() === 'Needs attention') {
+	await expect(cullingSave).toHaveText(/^(Saved|Not saved · Try again)$/)
+	if (await cullingSave.textContent() === 'Not saved · Try again') {
 		// A concurrent index refresh can invalidate the optimistic revision once.
 		// The workspace reloads the authoritative state before exposing this retry.
 		cullingResponse = await saveRating()

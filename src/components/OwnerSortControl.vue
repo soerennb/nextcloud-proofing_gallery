@@ -8,6 +8,7 @@ defineProps<{
 	name?: string
 	directionName?: string
 	directionLabels?: { asc: string; desc: string }
+	hint?: string
 }>()
 const value = defineModel<T>({ required: true })
 const direction = defineModel<'asc' | 'desc'>('direction')
@@ -39,6 +40,7 @@ const emit = defineEmits<{ change: [] }>()
 				{{ directionLabels?.desc ?? t('proofing_gallery', 'Descending') }}
 			</option>
 		</select>
+		<small v-if="hint" class="owner-sort__hint">{{ hint }}</small>
 	</div>
 </template>
 
@@ -48,6 +50,8 @@ const emit = defineEmits<{ change: [] }>()
 .owner-sort__choice { display: flex; min-width: 0; min-height: 44px; align-items: center; flex: none; gap: 8px; padding-inline: 12px 4px; border: 1px solid var(--studio-line-strong, var(--color-border-maxcontrast)); border-radius: 8px; background: var(--studio-surface, var(--color-main-background)); color: var(--studio-ink, var(--color-main-text)); }
 
 .owner-sort__choice > span { font-size: 13px; font-weight: 650; }
+
+.owner-sort__hint { color: var(--studio-muted, var(--color-text-maxcontrast)); font-size: 12px; }
 
 .owner-sort__choice :deep(.material-design-icon) { flex: none; color: var(--studio-accent); }
 

@@ -78,12 +78,15 @@ Kiosk-Schnittstelle und den QR-Ablauf.
 
 ## Bilder sortieren
 
-Neue Galerien übernehmen eine Kopie des Studiostandards. Unter **Design →
-Reihenfolge für Gäste** stehen Dateiname, Aufnahmedatum, letztes Änderungsdatum und
+Neue Galerien übernehmen eine Kopie des Studiostandards. Unter **Fotos → Was
+Kunden sehen → Reihenfolge für Gäste** stehen Dateiname, Aufnahmedatum, letztes Änderungsdatum und
 Dateigröße mit auf- oder absteigender Richtung zur Verfügung. **Studiostandard
 übernehmen** kopiert die aktuelle Einstellung der Administration.
 Spätere Änderungen des Studiostandards verändern vorhandene Galerien nicht.
 Sammlungen bieten außerdem ihre ursprüngliche gespeicherte Reihenfolge an.
+Das Sortieren unter **Fotos** und **Fotos sichten** ändert nur deine eigene
+Ansicht, gekennzeichnet mit **Nur deine Ansicht**, und verwendet dieselben
+Richtungswörter (A bis Z, Älteste zuerst, Kleinste zuerst).
 Vorhandene Sammlungen behalten diese Reihenfolge beim Upgrade.
 
 Besucher wählen unter **Weitere Optionen → Anzeige** ihre Reihenfolge. Der Browser
@@ -260,8 +263,10 @@ hat keine Taste; klick auf das Farbfeld), Leertaste die Auswahl und
 Strg/Befehl+Z nimmt den letzten Stapel zurück. **?** oder **Tastenkürzel**
 listet alle Tasten; Pick, Ablehnen und die Farbfelder zeigen ihre Taste, die
 übrigen Schaltflächen nennen sie im Tooltip, und Escape schließt den obersten
-Bereich. Die Kopfzeile zählt, wie
-viele geladene Fotos gesichtet sind.
+Bereich. Die Kopfzeile zählt, wie viele Fotos der ganzen Galerie gesichtet
+sind, auch wenn ein Filter nur einen Teil zeigt. **Gespeichert** erscheint kurz
+nach jeder Änderung; eine Änderung, die nicht gespeichert werden konnte, bietet
+**Nicht gespeichert · Erneut versuchen** an.
 
 **Werkzeuge** gliedert sich in **Filter**, **Ansicht** und **Abgleich**. Ist ein
 Filter aktiv, zeigt die Werkzeuge-Schaltfläche ihre Anzahl, und **Leeren**

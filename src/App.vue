@@ -620,6 +620,7 @@ function onMobileViewportChange(event: MediaQueryListEvent) {
 							:archived="archived"
 							:view="dashboardView"
 							:selected="selectedIds"
+							:sort="gallerySort"
 							@select="selectGallery"
 							@task="openGalleryTask"
 							@share="openShare"
