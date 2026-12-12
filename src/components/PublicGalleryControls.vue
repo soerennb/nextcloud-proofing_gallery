@@ -5,7 +5,6 @@ import {
 	IonButton,
 	IonButtons,
 	IonIcon,
-	IonInput,
 	IonItem,
 	IonLabel,
 	IonList,
@@ -13,9 +12,6 @@ import {
 	IonSearchbar,
 	IonSegment,
 	IonSegmentButton,
-	IonSelect,
-	IonSelectOption,
-	IonTextarea,
 	IonToolbar,
 } from '@ionic/vue'
 import {
@@ -38,6 +34,7 @@ import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 
 import { mediaSortOptions, sortDirectionLabel } from '../domain/mediaSorting.ts'
 import PublicActionMenu from './PublicActionMenu.vue'
+import PublicField from './PublicField.vue'
 import type { MediaSortBy } from '../domain/mediaSorting.ts'
 
 type Panel = 'menu' | 'search' | 'view' | 'pages' | 'download' | 'selection' | null
@@ -100,7 +97,16 @@ const emit = defineEmits<{
 const searchInput = useTemplateRef<InstanceType<typeof IonSearchbar>>('searchInput')
 const canDownloadSelection = computed(() => ['selection', 'all'].includes(props.downloadScope))
 const actionSheetClass = computed(() => ['proofing-public-overlay', 'gallery-action-sheet', `proofing-action-sheet--${props.theme}`])
-const publicPopoverOptions = { cssClass: 'proofing-public-overlay public-select-popover' }
+const groupOptions = computed(() => [
+	{ value: 'none', label: t('proofing_gallery', 'None') },
+	{ value: 'type', label: t('proofing_gallery', 'File type') },
+	...(props.canFolderGroup ? [{ value: 'folder', label: t('proofing_gallery', 'Folder') }] : []),
+])
+const downloadPresetOptions = [
+	{ value: 'original', label: t('proofing_gallery', 'Original file') },
+	{ value: 'web-2048', label: t('proofing_gallery', 'Web JPEG · 2048 px') },
+	{ value: 'web-1600', label: t('proofing_gallery', 'Web JPEG · 1600 px') },
+]
 const jumpPage = ref(props.page)
 const pageNumbers = computed(() => {
 	if (props.pageCount <= 7) return Array.from({ length: props.pageCount }, (_, index) => index + 1)
@@ -134,7 +140,7 @@ watch(() => props.panel, async panel => {
 watch(() => props.page, page => { jumpPage.value = page })
 
 function navigateToInputPage() {
-	emit('navigate', Math.max(1, Math.min(props.pageCount, Math.round(jumpPage.value))))
+	emit('navigate', Math.max(1, Math.min(props.pageCount, Math.round(Number(jumpPage.value)))))
 }
 
 // Ionic copies aria-label (not aria-labelledby) into the dialog inside its shadow root, and only when the
@@ -205,37 +211,19 @@ function dismissMenu() {
 						<IonLabel>{{ t('proofing_gallery', 'Story') }}</IonLabel>
 					</IonSegmentButton>
 				</IonSegment>
+				<div class="gallery-sheet__fields">
+					<PublicField v-model="sortBy"
+						:label="t('proofing_gallery', 'Sort')"
+						:options="mediaSortOptions(collection)"
+						@change="emit('sort-change')" />
+					<PublicField v-model="groupBy"
+						:label="t('proofing_gallery', 'Group')"
+						:options="groupOptions"
+						@change="emit('apply')" />
+				</div>
 				<IonList inset>
-					<IonItem>
-						<IonSelect v-model="sortBy"
-							:label="t('proofing_gallery', 'Sort')"
-							label-placement="stacked"
-							interface="popover"
-							:interface-options="publicPopoverOptions"
-							@ion-change="emit('sort-change')">
-							<IonSelectOption v-for="option in mediaSortOptions(collection)" :key="option.value" :value="option.value">
-								{{ option.label }}
-							</IonSelectOption>
-						</IonSelect>
-					</IonItem>
 					<IonItem v-if="sortBy !== 'collection'" button @click="sortDirection = sortDirection === 'asc' ? 'desc' : 'asc'; emit('sort-change')">
 						<IonIcon slot="start" aria-hidden="true" :icon="swapVerticalOutline" /><IonLabel>{{ sortDirectionLabel(sortBy, sortDirection) }}</IonLabel>
-					</IonItem>
-					<IonItem>
-						<IonSelect v-model="groupBy"
-							:label="t('proofing_gallery', 'Group')"
-							label-placement="stacked"
-							interface="popover"
-							:interface-options="publicPopoverOptions"
-							@ion-change="emit('apply')">
-							<IonSelectOption value="none">
-								{{ t('proofing_gallery', 'None') }}
-							</IonSelectOption><IonSelectOption value="type">
-								{{ t('proofing_gallery', 'File type') }}
-							</IonSelectOption><IonSelectOption v-if="canFolderGroup" value="folder">
-								{{ t('proofing_gallery', 'Folder') }}
-							</IonSelectOption>
-						</IonSelect>
 					</IonItem>
 					<IonItem v-if="sortOverride" button @click="emit('reset-sort')">
 						<IonLabel>{{ t('proofing_gallery', 'Use gallery default') }}</IonLabel>
@@ -257,11 +245,10 @@ function dismissMenu() {
 					</IonButton>
 				</div>
 				<form @submit.prevent="navigateToInputPage">
-					<IonInput v-model.number="jumpPage"
+					<PublicField v-model="jumpPage"
 						type="number"
 						inputmode="numeric"
 						:label="t('proofing_gallery', 'Go to page')"
-						label-placement="stacked"
 						:min="1"
 						:max="pageCount" /><IonButton type="submit">
 							{{ t('proofing_gallery', 'Go') }}
@@ -279,21 +266,14 @@ function dismissMenu() {
 					</li>
 				</ul>
 				<p>{{ n('proofing_gallery', 'Your photographer receives %n photo and your message.', 'Your photographer receives %n photos and your message.', selectedCount) }}</p>
-				<IonInput v-model="selectionName"
-					class="gallery-sheet__field"
+				<PublicField v-model="selectionName"
 					:label="t('proofing_gallery', 'Selection name')"
-					label-placement="stacked"
-					fill="outline"
 					required
 					:maxlength="120" />
-				<IonTextarea v-model="selectionMessage"
-					class="gallery-sheet__field"
+				<PublicField v-model="selectionMessage"
 					:label="t('proofing_gallery', 'Message (optional)')"
-					label-placement="stacked"
-					fill="outline"
-					:maxlength="2000"
-					:rows="3"
-					auto-grow />
+					multiline
+					:maxlength="2000" />
 				<IonButton expand="block"
 					type="submit"
 					class="gallery-sheet__submit"
@@ -303,23 +283,9 @@ function dismissMenu() {
 			</form>
 
 			<IonList v-else inset class="gallery-sheet__downloads">
-				<IonItem lines="full">
-					<IonSelect v-model="downloadPreset"
-						:label="t('proofing_gallery', 'File size')"
-						label-placement="stacked"
-						interface="popover"
-						:interface-options="publicPopoverOptions">
-						<IonSelectOption value="original">
-							{{ t('proofing_gallery', 'Original file') }}
-						</IonSelectOption>
-						<IonSelectOption value="web-2048">
-							{{ t('proofing_gallery', 'Web JPEG · 2048 px') }}
-						</IonSelectOption>
-						<IonSelectOption value="web-1600">
-							{{ t('proofing_gallery', 'Web JPEG · 1600 px') }}
-						</IonSelectOption>
-					</IonSelect>
-				</IonItem>
+				<div class="gallery-sheet__fields">
+					<PublicField v-model="downloadPreset" :label="t('proofing_gallery', 'File size')" :options="downloadPresetOptions" />
+				</div>
 				<IonItem v-if="downloadPreset !== 'original'" lines="full">
 					<label><input v-model="downloadWatermark" type="checkbox"> {{ t('proofing_gallery', 'Apply gallery watermark') }}</label>
 				</IonItem>
