@@ -221,13 +221,29 @@
 .media-tile__video {
 	position: absolute;
 	inset: 50% auto auto 50%;
+	z-index: 1;
+	display: grid;
 	width: 46px;
 	height: 46px;
-	border: 1px solid #777;
+	place-items: center;
+	border: 1px solid rgb(255 255 255 / 70%);
 	border-radius: 50%;
-	font-size: 17px;
-	line-height: 46px;
+	background: rgb(0 0 0 / 45%);
+	color: #fff;
 	transform: translate(-50%, -50%);
+}
+
+.media-tile__video-fallback {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: flex-end;
+	padding: 10px 12px;
+	background: color-mix(in srgb, var(--gallery-text) 82%, var(--gallery-bg));
+	color: var(--gallery-bg);
+	font-size: 12px;
+	font-weight: 600;
+	letter-spacing: .02em;
 }
 
 .media-tile__video--poster {

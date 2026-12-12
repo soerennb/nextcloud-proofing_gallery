@@ -82,7 +82,7 @@ const saveStateLabel = computed(() => ({
 	conflict: t('proofing_gallery', 'Changed in another session'),
 	invalid: t('proofing_gallery', 'Enter a gallery title'),
 })[saveState.value])
-// "Saved" appears briefly after a save; the rest of the time the header stays quiet.
+// "Saved" only briefly after a save; otherwise the header stays quiet.
 const recentlySaved = useRecentlySaved(computed(() => saveState.value === 'saving'), computed(() => saveState.value !== 'saved' && saveState.value !== 'saving'))
 const storyMedia = computed(() => media.value.filter(item => !item.folder)); const previewMedia = computed(() => storyMedia.value.filter(item => item.mimeType.startsWith('image/')).slice(0, 8))
 const readinessLabels = computed<Record<GalleryReadiness['checks'][number]['code'], string>>(() => ({
@@ -91,19 +91,21 @@ const readinessLabels = computed<Record<GalleryReadiness['checks'][number]['code
 	publishing_allowed: t('proofing_gallery', 'Publishing is allowed'),
 	collection_complete: t('proofing_gallery', 'All collection files are available'),
 	artwork_scoped: t('proofing_gallery', 'Cover and logo come from this gallery’s photos'),
+	brand_visible: t('proofing_gallery', 'Clients see your studio name or logo'),
 }))
 const blockedReadinessLabels: Partial<Record<GalleryReadiness['checks'][number]['code'], string>> = {
 	source_readable: t('proofing_gallery', 'The photo source is unavailable.'),
 	media_available: t('proofing_gallery', 'Add at least one photo or video before publishing.'),
 	publishing_allowed: t('proofing_gallery', 'Publishing is disabled.'),
 	artwork_scoped: t('proofing_gallery', 'Choose artwork that is available to this gallery.'),
+	brand_visible: t('proofing_gallery', 'Add a studio name or logo so clients know who made the gallery.'),
 }
 // Where each blocker is solved; publishing permission is an administrator setting with no place here.
 const readinessFixes: Partial<Record<GalleryReadiness['checks'][number]['code'], () => void>> = {
 	source_readable: () => props.gallery.permissions.role === 'owner' ? void chooseSource() : undefined,
 	media_available: () => navigateToLink('photos'),
 	collection_complete: () => navigateToLink('photos'),
-	artwork_scoped: () => navigateToLink('design'),
+	artwork_scoped: () => navigateToLink('design'), brand_visible: () => navigateToLink('design'),
 }
 const eventReadinessLabels: Record<string, string> = {
 	folders_classified: t('proofing_gallery', 'Folder visibility is assigned'),
@@ -119,7 +121,7 @@ const readiness = computed(() => {
 				fix: () => navigateToLink('share'),
 			}))
 		: (serverReadiness.value?.checks ?? []).map(check => ({
-				label: check.state === 'blocked' ? blockedReadinessLabels[check.code] ?? readinessLabels.value[check.code] : readinessLabels.value[check.code],
+				label: check.state !== 'ready' ? blockedReadinessLabels[check.code] ?? readinessLabels.value[check.code] : readinessLabels.value[check.code],
 				state: check.state,
 				fix: readinessFixes[check.code],
 			}))

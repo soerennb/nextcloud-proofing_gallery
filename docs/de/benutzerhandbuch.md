@@ -293,6 +293,16 @@ Sidecar stoppen den Schreibvorgang und werden als Konflikt gemeldet.
 
 ## Veröffentlichen und teilen
 
+Die Bereitschaftsliste neben dem Status eines Entwurfs zeigt, was die
+Veröffentlichung noch verhindert. Sie warnt außerdem, ohne zu blockieren, wenn
+Kunden weder einen Studionamen noch ein Logo sehen würden; der Pfeil öffnet
+**Design**.
+
+Kleine Galerien mit bis zu zwölf Fotos zeigen auf breiten Bildschirmen größere
+Reihen. Story-Abschnitte zeigen jedes Foto in seiner eigenen Form, ohne graue
+Fläche neben Hochformaten. Ein Video ohne Vorschaubild erscheint als dunkle
+Kachel mit der Beschriftung **Video**.
+
 Unter **Design → Galerielayout → Galerienavigation** wählst du für jede
 Galerie zwischen **Seiten** und **Fortlaufend scrollen**. Im Scrollmodus lädt
 die Galerie beim Scrollen weitere Dateien. Schlägt das Nachladen fehl, wähle

@@ -2,6 +2,7 @@
 import { n, t } from '../l10n.ts'
 import { computed, defineAsyncComponent, reactive } from 'vue'
 import CheckIcon from 'vue-material-design-icons/Check.vue'
+import PlayIcon from 'vue-material-design-icons/Play.vue'
 
 import { groupLabel } from '../domain/publicGalleryMedia.ts'
 import type { CollaborationState, MediaItem } from '../publicTypes.ts'
@@ -102,7 +103,9 @@ function startsGroup(item: MediaItem, index: number): boolean {
 							direct
 							fetch-priority="low"
 							@error="missingPosters.add(item.id)" />
-						<span class="media-tile__video" :class="{ 'media-tile__video--poster': !missingPosters.has(item.id) }" aria-hidden="true">▶</span>
+						<!-- Without a poster the tile still reads as a video, not as an empty frame. -->
+						<span v-if="missingPosters.has(item.id)" class="media-tile__video-fallback" aria-hidden="true">{{ t('proofing_gallery', 'Video') }}</span>
+						<span class="media-tile__video" :class="{ 'media-tile__video--poster': !missingPosters.has(item.id) }" aria-hidden="true"><PlayIcon :size="22" /></span>
 					</template>
 					<span v-if="layout === 'list'" class="media-tile__details" aria-hidden="true">
 						<strong v-if="item.folder || showFilenames">{{ item.name }}</strong>

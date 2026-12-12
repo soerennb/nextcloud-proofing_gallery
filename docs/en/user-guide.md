@@ -269,6 +269,14 @@ the write and are reported for review.
 
 ## Publish and share
 
+The readiness list next to a draft's status shows what still blocks publishing.
+It also warns, without blocking, when clients would see neither a studio name
+nor a logo; the arrow opens **Design**.
+
+Small galleries of up to twelve photos show larger rows on wide screens. Story
+sections show each photograph in its own shape without a grey panel beside
+portraits. A video without a poster appears as a dark tile labelled **Video**.
+
 Under **Design → Gallery layout → Gallery browsing**, choose **Pages** or
 **Continuous scrolling** for each gallery. In scroll mode the gallery loads
 more files as visitors scroll. If a batch fails to load, use **Try again**
