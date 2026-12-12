@@ -72,7 +72,6 @@ final class PublicGalleryControllerTest extends TestCase {
 		$response = $controller->mediaStream(91);
 		self::assertSame(200, $response->getStatus());
 		self::assertSame('private, no-cache', $response->getHeaders()['Cache-Control']);
-		self::assertNotEmpty($response->getETag());
 		self::assertNotSame($original, $response->getData());
 		self::assertIsArray(getimagesizefromstring($response->getData()));
 	}

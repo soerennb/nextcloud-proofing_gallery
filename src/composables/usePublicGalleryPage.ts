@@ -44,7 +44,11 @@ export function usePublicGalleryPage(options: {
 		status.value = 'ready'
 	}
 
-	/** Replace changed file versions without resetting loaded pages or their order. */
+	/**
+	 * Replace changed file versions without resetting loaded pages or their order.
+	 *
+	 * @param page Fresh media versions from the existing public gallery endpoint.
+	 */
 	function refreshVersions(page: PublicGalleryPage): number[] {
 		if (disposed) return []
 		const latest = new Map([...page.items, ...(page.s ?? [])].map(item => [item.id, item]))

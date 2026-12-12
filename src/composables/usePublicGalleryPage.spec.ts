@@ -177,6 +177,9 @@ describe('progressive gallery loading', () => {
 		expect(state.appendedItems.value).toEqual(next.items)
 		wrapper.unmount()
 	})
+})
+
+describe('replacement version merging', () => {
 	it('updates replaced images across the loaded window and story without losing ordering or batches', async () => {
 		const base = page(2)
 		base.s = [{ ...base.items[0], id: 500, etag: 'story-old' }]

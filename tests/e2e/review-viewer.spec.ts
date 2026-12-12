@@ -173,6 +173,9 @@ for (const viewMode of ['folder', 'recursive'] as const) test(`${viewMode}: retu
 		expect(firstUrl).toContain('v=')
 		const original = await request.get(new URL(firstUrl!, baseURL).href)
 		expect(original.headers()['cache-control']).toContain('no-cache')
+		expect(original.headers().etag).toBeTruthy()
+		const unchanged = await request.get(new URL(firstUrl!, baseURL).href, { headers: { 'If-None-Match': original.headers().etag! } })
+		expect(unchanged.status()).toBe(304)
 
 		// Keep this browser context and its HTTP cache across a normal revisit.
 		expect((await request.put(`${imageDav}/048_02.png`, { headers, data: blue })).status()).toBe(204)

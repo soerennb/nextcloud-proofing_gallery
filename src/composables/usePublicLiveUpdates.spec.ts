@@ -16,12 +16,13 @@ function harness(preserveWindow = false, versionsOnly = false, mediaIds?: number
 	} }))
 	return { state, apply, applyVersions, wrapper, snapshot, live }
 }
+beforeEach(() => {
+	vi.useFakeTimers()
+	Object.defineProperty(document, 'hidden', { configurable: true, value: false })
+})
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
+
 describe('visible public kiosk updates', () => {
-	beforeEach(() => {
-		vi.useFakeTimers()
-		Object.defineProperty(document, 'hidden', { configurable: true, value: false })
-	})
-	afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
 	it('focuses the selected photo and skips hidden/busy pages', async () => {
 		const fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => page })
 		vi.stubGlobal('fetch', fetch)
@@ -81,6 +82,9 @@ describe('visible public kiosk updates', () => {
 		await vi.advanceTimersByTimeAsync(10_000)
 		expect(fetch).toHaveBeenCalledOnce()
 	})
+})
+
+describe('public gallery version updates', () => {
 	it('refreshes visible file versions through one deduplicated request per page without replacing the gallery', async () => {
 		const first = { ...page, items: [{ id: 1, etag: 'new' }, { id: 2, etag: 'same' }], s: [] }
 		const second = { ...page, items: [{ id: 201, etag: 'next' }], s: [] }
@@ -102,6 +106,9 @@ describe('visible public kiosk updates', () => {
 		} finally { wrapper.unmount() }
 	})
 
+})
+
+describe('live-gallery version windows and recovery', () => {
 	it('refreshes visible live-gallery batches while comparing the original page for structural changes', async () => {
 		const first = { ...page, total: 2, items: [{ id: 1, etag: 'same' }], s: [] } as unknown as PublicGalleryPage
 		const visible = { ...page, items: [{ id: 201, etag: 'new' }], s: [] }
