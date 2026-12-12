@@ -9,15 +9,16 @@ import { computed, onMounted, ref } from 'vue'
 import GalleryDeleteDialog from './GalleryDeleteDialog.vue'
 import { n, t } from '../l10n.ts'
 import { fetchGalleryPrivacy, scheduleGalleryPurge } from '../services/galleryPrivacyApi.ts'
-import type { GalleryPrivacyPreview, GalleryPurgeRequest } from '../services/galleryPrivacyApi.ts'
+import type { GalleryPrivacyPreview, GalleryPurgeRequest, ScheduledDeletion } from '../services/galleryPrivacyApi.ts'
 
 /**
  * Permanent deletion from the archive: one gallery gets the full dialog, several share one
  * decision on timing and folders. Folders go to the trash only where the server allows it.
- * Emits the ids that are gone from the archive (deleted now), so the list can drop them.
+ * Emits the ids that are gone from the archive (deleted now), so the list can drop them, and
+ * the deletions it scheduled, so the archive can show their date.
  */
 const props = defineProps<{ galleries: Array<{ id: number; title: string }> }>()
-const emit = defineEmits<{ close: [removedIds: number[]] }>()
+const emit = defineEmits<{ close: [removedIds: number[], scheduled: ScheduledDeletion[]] }>()
 
 const previews = ref<Map<number, GalleryPrivacyPreview>>(new Map())
 const loading = ref(props.galleries.length > 1)
@@ -38,7 +39,10 @@ const needsCount = computed(() => timing.value === 'now' || deleteSources.value)
 const canConfirm = computed(() => !busy.value && deletable.value.length > 0 && (!needsCount.value || typedCount.value.trim() === String(deletable.value.length)))
 
 function onSingleClosed(request: GalleryPurgeRequest | null) {
-	emit('close', request?.immediate ? [props.galleries[0].id] : [])
+	const galleryId = props.galleries[0].id
+	if (request === null) emit('close', [], [])
+	else if (request.immediate) emit('close', [galleryId], [])
+	else emit('close', [], [{ galleryId, request }])
 }
 
 async function load() {
@@ -55,14 +59,16 @@ async function confirm() {
 	const immediate = timing.value === 'now'
 	const queue = [...deletable.value]
 	const removed: number[] = []
+	const scheduled: ScheduledDeletion[] = []
 	let failed = 0
 	// Two at a time: an immediate deletion works up to a few seconds in its request.
 	await Promise.all([0, 1].map(async () => {
 		for (let gallery = queue.shift(); gallery; gallery = queue.shift()) {
 			const deleteSource = deleteSources.value && previews.value.get(gallery.id)?.source.available === true
 			try {
-				await scheduleGalleryPurge(gallery.id, { immediate, deleteSource })
+				const request = await scheduleGalleryPurge(gallery.id, { immediate, deleteSource })
 				if (immediate) removed.push(gallery.id)
+				else scheduled.push({ galleryId: gallery.id, request })
 			} catch {
 				failed++
 			}
@@ -75,7 +81,7 @@ async function confirm() {
 			: n('proofing_gallery', 'Deletion of %n gallery scheduled.', 'Deletion of %n galleries scheduled.', done))
 	}
 	if (failed > 0) showError(n('proofing_gallery', '%n gallery could not be deleted.', '%n galleries could not be deleted.', failed))
-	emit('close', removed)
+	emit('close', removed, scheduled)
 }
 
 onMounted(() => { if (props.galleries.length > 1) void load() })
@@ -90,8 +96,8 @@ onMounted(() => { if (props.galleries.length > 1) void load() })
 		is-form
 		:no-close="busy"
 		@submit="confirm"
-		@update:open="open => { if (!open && !busy) emit('close', []) }">
-		<div class="bulk-delete" @keydown.esc.prevent="!busy && emit('close', [])">
+		@update:open="open => { if (!open && !busy) emit('close', [], []) }">
+		<div class="bulk-delete" @keydown.esc.prevent="!busy && emit('close', [], [])">
 			<p v-if="loading" role="status">
 				{{ t('proofing_gallery', 'Loading…') }}
 			</p>
@@ -145,7 +151,7 @@ onMounted(() => { if (props.galleries.length > 1) void load() })
 			</template>
 		</div>
 		<template #actions>
-			<NcButton variant="tertiary" :disabled="busy" @click="emit('close', [])">
+			<NcButton variant="tertiary" :disabled="busy" @click="emit('close', [], [])">
 				{{ t('proofing_gallery', 'Cancel') }}
 			</NcButton>
 			<NcButton variant="error" type="submit" :disabled="!canConfirm">

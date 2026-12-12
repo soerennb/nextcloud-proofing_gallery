@@ -13,3 +13,12 @@ describe('gallery kind', () => {
 		expect(galleryKindLabels.showcase).toBe('Present photos')
 	})
 })
+
+describe('purpose lists', () => {
+	it('offers the same starting purposes in the wizard and in both default settings, never Custom setup', async () => {
+		const { creatablePurposes } = await import('./projectCreation.ts')
+		expect(creatablePurposes).toEqual(['delivery', 'showcase', 'selection', 'proofing', 'uploads'])
+		// The list filter adds the kinds a gallery can turn into: event deliveries, photo booths and custom setups.
+		expect(Object.keys(galleryKindLabels)).toEqual([...creatablePurposes, 'event', 'photobooth', 'custom'])
+	})
+})

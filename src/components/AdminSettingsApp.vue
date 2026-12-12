@@ -16,6 +16,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, toRaw, watch } fro
 import { adminSettingsCategoryPath, normalizeAdminSettingsCategory } from '../domain/adminSettingsNavigation.ts'
 import type { AdminSettingsCategory as Category } from '../domain/adminSettingsNavigation.ts'
 import { galleryPurposeLabels } from '../domain/gallerySettingsOptions.ts'
+import { creatablePurposes } from '../domain/projectCreation.ts'
 import type { AdminDomain, AdminDomainPage, AdminSettingsState } from '../types/adminSettings.ts'
 import AdminDocumentation from './AdminDocumentation.vue'
 import AdminGalleryRollout from './AdminGalleryRollout.vue'
@@ -338,7 +339,7 @@ onBeforeUnmount(() => {
 			<template v-else-if="category === 'defaults'">
 				<NcSettingsSection :name="t('proofing_gallery', 'Defaults for new galleries')" :description="t('proofing_gallery', 'Existing galleries keep their current configuration.')">
 					<div class="admin-field-grid">
-						<label>{{ t('proofing_gallery', 'Purpose') }}<select v-model="settings.workflow.defaultPurpose"><option v-for="(label, purpose) in galleryPurposeLabels" :key="purpose" :value="purpose">{{ label }}</option></select></label>
+						<label>{{ t('proofing_gallery', 'Purpose') }}<select v-model="settings.workflow.defaultPurpose"><option v-for="purpose in creatablePurposes" :key="purpose" :value="purpose">{{ galleryPurposeLabels[purpose] }}</option><option v-if="settings.workflow.defaultPurpose === 'custom'" value="custom">{{ galleryPurposeLabels.custom }}</option></select></label>
 						<label>{{ t('proofing_gallery', 'Client language') }}<select v-model="defaults.publicLocale"><option value="auto">{{ t('proofing_gallery', 'Follow device') }}</option><option value="de">{{ t('proofing_gallery', 'German') }}</option><option value="en">{{ t('proofing_gallery', 'English') }}</option></select></label>
 						<label>{{ t('proofing_gallery', 'Theme') }}<select v-model="defaults.presentation.theme"><option value="auto">{{ t('proofing_gallery', 'Follow device') }}</option><option value="light">{{ t('proofing_gallery', 'Light') }}</option><option value="dark">{{ t('proofing_gallery', 'Dark') }}</option></select></label>
 						<label>{{ t('proofing_gallery', 'Layout') }}<select v-model="defaults.presentation.layout"><option value="grid">{{ t('proofing_gallery', 'Grid') }}</option><option value="masonry">{{ t('proofing_gallery', 'Masonry') }}</option><option value="list">{{ t('proofing_gallery', 'List') }}</option><option value="story">{{ t('proofing_gallery', 'Story') }}</option></select></label>

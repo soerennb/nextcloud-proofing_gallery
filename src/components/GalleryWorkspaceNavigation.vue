@@ -3,12 +3,15 @@ import { t } from '../l10n.ts'
 import GalleryActionsMenu from './GalleryActionsMenu.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import ChevronDownIcon from 'vue-material-design-icons/ChevronDown.vue'
+import CullIcon from 'vue-material-design-icons/ImageFilterCenterFocus.vue'
 import type { GalleryWorkspace, GalleryWorkspaceItem } from '../domain/gallerySettingsOptions.ts'
 
 const props = defineProps<{ tabs: GalleryWorkspaceItem[]; active: GalleryWorkspace }>()
 const emit = defineEmits<{ select: [workspace: GalleryWorkspace] }>()
 const strip = ref<HTMLElement | null>(null)
 const primary = computed(() => props.tabs.filter(tab => tab.group === 'primary'))
+// Culling opens a full-screen mode, so it sits apart from the tabs as one clear entry point.
+const modes = computed(() => props.tabs.filter(tab => tab.group === 'mode'))
 const activeLabel = computed(() => props.tabs.find(tab => tab.id === props.active)?.label ?? '')
 async function revealActive() {
 	await nextTick()
@@ -30,14 +33,14 @@ onBeforeUnmount(() => window.removeEventListener('resize', revealActive))
 				<template #trigger>
 					<span>{{ activeLabel }}</span><ChevronDownIcon aria-hidden="true" :size="16" />
 				</template>
-				<button v-for="tab in tabs.filter(item => item.group !== 'mode')"
+				<button v-for="tab in [...primary, ...modes]"
 					:key="tab.id"
 					class="workspace-menu-item"
 					type="button"
 					role="menuitem"
 					:aria-current="active === tab.id ? 'page' : undefined"
 					@click="emit('select', tab.id)">
-					{{ tab.label }}
+					{{ tab.id === 'cull' ? t('proofing_gallery', 'Cull photos') : tab.label }}
 				</button>
 			</GalleryActionsMenu>
 		</div>
@@ -50,6 +53,15 @@ onBeforeUnmount(() => window.removeEventListener('resize', revealActive))
 				{{ tab.label }}
 			</button>
 		</div>
+		<button v-for="tab in modes"
+			:key="tab.id"
+			class="workspace-navigation__mode"
+			type="button"
+			:aria-current="active === tab.id ? 'page' : undefined"
+			@click="emit('select', tab.id)">
+			<CullIcon v-if="tab.id === 'cull'" :size="18" aria-hidden="true" />
+			{{ tab.id === 'cull' ? t('proofing_gallery', 'Cull photos') : tab.label }}
+		</button>
 	</nav>
 </template>
 
@@ -64,6 +76,13 @@ onBeforeUnmount(() => window.removeEventListener('resize', revealActive))
 
 .workspace-navigation__tabs button[aria-current='page'] { box-shadow: inset 0 -2px 0 var(--studio-accent); color: var(--studio-ink); }
 
+.workspace-navigation__mode { display: inline-flex; flex: none; min-height: 36px; align-items: center; gap: 6px; padding: 0 14px; border: 1px solid var(--studio-line-strong); border-radius: 999px; background: var(--studio-surface); color: var(--studio-ink); font: inherit; font-weight: 650; cursor: pointer; }
+
+.workspace-navigation__mode:hover { border-color: var(--studio-accent); color: var(--studio-accent); }
+
+.workspace-navigation__mode:focus-visible,
+.workspace-navigation__tabs button:focus-visible { outline: 2px solid var(--studio-accent); outline-offset: -2px; }
+
 .workspace-navigation__mobile { display: none; }
 
 .workspace-menu-item { font: inherit; }
@@ -71,7 +90,8 @@ onBeforeUnmount(() => window.removeEventListener('resize', revealActive))
 @media (max-width: 700px) {
 	/* Nextcloud's navigation toggle stays in the top-left corner while this bar sticks. */
 	.workspace-navigation { padding-inline-start: 36px; }
-	.workspace-navigation__tabs { display: none; }
+	.workspace-navigation__tabs,
+	.workspace-navigation__mode { display: none; }
 	.workspace-navigation__mobile { display: block; min-width: 0; }
 	.workspace-navigation__mobile :deep(.gallery-actions__trigger) { min-height: 44px; }
 }

@@ -3,9 +3,17 @@
 import { IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonModal, IonTitle, IonToolbar } from '@ionic/vue'
 import { t } from '../l10n.ts'
 import { closeOutline } from 'ionicons/icons'
+import { computed } from 'vue'
 
-defineProps<{ open: boolean; decisions: boolean; interval: number }>()
+const props = defineProps<{ open: boolean; offers: { canLike: boolean; canSelect: boolean; canDecide: boolean }; interval: number }>()
 const emit = defineEmits<{ close: [] }>()
+
+// The help lists only the keys this gallery answers, in the words of the decision bar.
+const decisionKeys = computed(() => [
+	...(props.offers.canLike ? [{ key: 'L', label: t('proofing_gallery', 'Like') }] : []),
+	...(props.offers.canSelect ? [{ key: 'P', label: t('proofing_gallery', 'Choose') }] : props.offers.canDecide ? [{ key: 'P', label: t('proofing_gallery', 'Keep') }] : []),
+	...(props.offers.canDecide ? [{ key: 'X', label: t('proofing_gallery', 'Set aside') }] : []),
+])
 </script>
 
 <template>
@@ -28,8 +36,8 @@ const emit = defineEmits<{ close: [] }>()
 				<div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>{{ t('proofing_gallery', 'Previous or next photograph') }}</dd></div>
 				<div><dt><kbd>{{ t('proofing_gallery', 'Space') }}</kbd></dt><dd>{{ t('proofing_gallery', 'Start or pause slideshow') }}</dd></div>
 				<div><dt><kbd>{{ t('proofing_gallery', 'Esc') }}</kbd></dt><dd>{{ t('proofing_gallery', 'Close panel or lightbox') }}</dd></div>
-				<div v-if="decisions">
-					<dt><kbd>L</kbd> <kbd>P</kbd> <kbd>X</kbd></dt><dd>{{ t('proofing_gallery', 'Like, select or keep, set aside') }}</dd>
+				<div v-for="item in decisionKeys" :key="item.key">
+					<dt><kbd>{{ item.key }}</kbd></dt><dd>{{ item.label }}</dd>
 				</div>
 				<div><dt><kbd>?</kbd></dt><dd>{{ t('proofing_gallery', 'Show this help') }}</dd></div>
 			</dl>

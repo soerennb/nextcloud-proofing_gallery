@@ -71,7 +71,8 @@
 .gallery-app-header--over-hero .gallery-app-header__identity { visibility: hidden; }
 
 /* The one main action carries its label on wider screens and shrinks to its icon on phones. */
-.gallery-app-header__main-action { --padding-start: 10px; --padding-end: 12px; font-size: 14px; font-weight: 600; }
+/* The one labelled action in the header is a full touch target, like the dialog buttons it opens. */
+.gallery-app-header__main-action { height: 44px; min-width: 44px; --padding-start: 10px; --padding-end: 12px; font-size: 14px; font-weight: 600; }
 
 .gallery-app-header__main-action ion-icon { margin-inline-end: 6px; }
 

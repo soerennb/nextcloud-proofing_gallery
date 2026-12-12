@@ -386,6 +386,8 @@ export interface GalleryListItem {
 	mediaSummary: Gallery['mediaSummary']
 	permissions: Gallery['permissions']
 	attention?: GalleryAttention | null
+	/** The open permanent deletion of an archived gallery; only its owner sees it. */
+	deletion?: { id: number; status: 'scheduled' | 'running'; executeAfter: number } | null
 }
 
 export interface GalleryCursorPage {

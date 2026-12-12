@@ -5,7 +5,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import QRCode from 'qrcode'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { formatRelative } from '../domain/dateFormat.ts'
-import { fetchKioskGallery, kioskConfiguration } from '../services/kioskApi.ts'
+import { fetchKioskGallery, kioskConfiguration, photoBoothGuideUrl } from '../services/kioskApi.ts'
 import type { KioskConnection, KioskStatus } from '../services/kioskApi.ts'
 
 const props = defineProps<{ galleryId: number }>()
@@ -44,7 +44,7 @@ onBeforeUnmount(() => window.clearInterval(timer))
 		<div class="section-heading">
 			<h2 id="kiosk-status-title">
 				{{ t('proofing_gallery', 'Kiosk') }}
-			</h2><p>{{ t('proofing_gallery', 'Connect the photo booth and follow its uploads.') }}</p>
+			</h2><p>{{ t('proofing_gallery', 'Connect the photo booth and follow its uploads.') }} <a :href="photoBoothGuideUrl" target="_blank" rel="noopener">{{ t('proofing_gallery', 'Step-by-step guide for the event') }}</a></p>
 		</div>
 		<p v-if="failed && !connection" role="alert">
 			{{ t('proofing_gallery', 'The kiosk status could not be loaded.') }}

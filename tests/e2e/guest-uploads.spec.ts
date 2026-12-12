@@ -28,6 +28,8 @@ for (const viewport of [{ name: 'desktop', width: 1440, height: 900 }, { name: '
 
 			const chooser = bar.getByLabel('Choose photos')
 			await expect(chooser).toBeAttached()
+			// The focus moves on to the button that replaced "Send photos", not back to the start of the page.
+			await expect(chooser).toBeFocused()
 			await chooser.setInputFiles({ name: 'guest-upload.jpg', mimeType: 'image/jpeg', buffer: await readFile('tests/e2e/fixtures/kiosk.jpg') })
 			await expect(bar.getByText('1 photo sent for review', { exact: true })).toBeVisible()
 

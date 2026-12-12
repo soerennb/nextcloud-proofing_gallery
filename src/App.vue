@@ -24,7 +24,9 @@ import { toGalleryListItem } from './domain/galleryListItem.ts'
 import { attentionGroups } from './domain/attentionGroups.ts'
 import { galleryTaskFromHash, galleryWorkspacePath, normalizeGalleryWorkspace } from './domain/gallerySettingsOptions.ts'
 import { galleryKindLabels } from './domain/galleryKind.ts'
+import { helpDocumentFor, helpDocuments } from './domain/helpDocuments.ts'
 import { archiveGallery, fetchGallery, fetchGalleryPage, restoreGallery } from './services/galleryOverviewApi.ts'
+import { useArchiveDeletion } from './composables/useArchiveDeletion.ts'
 import { useReleaseHighlights } from './composables/useReleaseHighlights.ts'
 import type { Gallery, GalleryKind, GalleryListItem } from './types.ts'
 
@@ -45,9 +47,9 @@ const loadingMore = ref(false)
 const galleryTotal = ref(0)
 const nextCursor = ref<string | null>(null)
 const archived = ref(false)
-const helpRoutes = new Set(['#help', '#whats-new'])
+const helpRoutes = new Set(Object.keys(helpDocuments))
 const helpOpen = ref(helpRoutes.has(window.location.hash))
-const helpDocument = ref<'user' | 'news'>(window.location.hash === '#whats-new' ? 'news' : 'user')
+const helpDocument = ref(helpDocumentFor(window.location.hash) ?? 'user')
 const search = ref('')
 const kindFilter = ref<'all' | GalleryKind>('all')
 const sourceFilter = ref<'all' | 'folder' | 'collection'>('all')
@@ -216,7 +218,7 @@ function showDashboard(route: string) {
 	const refreshList = selectedGallery.value !== null && !helpRoutes.has(route) && archived.value === (route === '#archive')
 	selectedGallery.value = null
 	helpOpen.value = helpRoutes.has(route)
-	if (helpOpen.value) helpDocument.value = route === '#whats-new' ? 'news' : 'user'
+	if (helpOpen.value) helpDocument.value = helpDocumentFor(route) ?? 'user'
 	archived.value = route === '#archive'
 	if (route === '#attention') statusFilter.value = 'attention'
 	immersiveWorkspace.value = false
@@ -375,15 +377,7 @@ async function bulkArchiveOrRestore() {
 	}
 }
 
-const deleting = ref<GalleryListItem[]>([])
-const ownedSelection = computed(() => galleries.value.filter(item => selectedIds.value.includes(item.id) && item.permissions.role === 'owner'))
-
-function onDeletionClosed(removedIds: number[]) {
-	deleting.value = []
-	// Deleted now: gone from the archive. Scheduled: stays there until the deletion runs.
-	galleries.value = galleries.value.filter(item => !removedIds.includes(item.id))
-	selectedIds.value = selectedIds.value.filter(id => !removedIds.includes(id))
-}
+const { deleting, ownedSelection, onDeletionClosed, cancelDeletion } = useArchiveDeletion(galleries, selectedIds, notify)
 
 function onOpenGalleryDeleted() {
 	closeSettings()
@@ -401,6 +395,12 @@ async function restore(gallery: GalleryListItem) {
 }
 
 watch(archived, () => { selectedIds.value = []; load() })
+// A bulk action only ever touches galleries the list shows: filters, search and the
+// attention view drop selected galleries they hide.
+watch(galleries, list => {
+	const shown = new Set(list.map(gallery => gallery.id))
+	if (selectedIds.value.some(id => !shown.has(id))) selectedIds.value = selectedIds.value.filter(id => shown.has(id))
+})
 watch(search, () => {
 	clearTimeout(searchTimer)
 	searchTimer = setTimeout(load, 250)
@@ -578,7 +578,8 @@ function onMobileViewportChange(event: MediaQueryListEvent) {
 							</select>
 						</label>
 
-						<p>{{ n('proofing_gallery', '%n gallery', '%n galleries', galleryTotal) }}</p>
+						<!-- The count waits for the answer; a spinner next to "0 galleries" reads as an empty studio. -->
+						<p>{{ loading ? t('proofing_gallery', 'Loading…') : n('proofing_gallery', '%n gallery', '%n galleries', galleryTotal) }}</p>
 						<button v-if="activeFilterCount"
 							class="gallery-toolbar__reset"
 							type="button"
@@ -625,6 +626,7 @@ function onMobileViewportChange(event: MediaQueryListEvent) {
 							@archive="archive"
 							@restore="restore"
 							@delete="deleting = [$event]"
+							@cancel-deletion="cancelDeletion"
 							@open="(gallery, workspace) => selectGallery(gallery, workspace)"
 							@toggle-select="toggleSelected"
 							@copy-link="copyLink" />

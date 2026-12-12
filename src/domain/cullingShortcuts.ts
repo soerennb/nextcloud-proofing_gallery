@@ -36,3 +36,16 @@ export function cullingShortcut(event: ShortcutKey): CullingShortcut | null {
 	if (event.key === ' ') return { type: 'toggle-selection' }
 	return null
 }
+
+// Culling alternates between mouse and keyboard: a click on a filmstrip photo, a rating or a
+// colour leaves that button focused, and the shortcuts must keep working. Only typing, the
+// button's own Space and Enter, arrow keys inside composite widgets and modal dialogs keep the key.
+export function cullingShortcutApplies(event: Pick<KeyboardEvent, 'key'>, target: Element): boolean {
+	if (target.matches('input, textarea, select, [contenteditable="true"]')) return false
+	if (target.closest('.modal-container, [aria-modal="true"]')) return false
+	const onControl = target.closest('button, a[href], [role="button"], summary') !== null
+	if (onControl && (event.key === ' ' || event.key === 'Enter')) return false
+	const composite = target.closest('[role="menu"], [role="listbox"], [role="radiogroup"], [role="tablist"], [role="slider"]') !== null
+	if (composite && event.key.startsWith('Arrow')) return false
+	return true
+}

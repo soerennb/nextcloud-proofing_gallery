@@ -105,9 +105,12 @@ function formatBytes(bytes: number): string {
 				{{ t('proofing_gallery', 'Ask an administrator to turn on secure camera uploads before creating camera credentials.') }}
 			</p>
 			<template v-else>
-				<div class="live-push__connection">
-					<span><small>{{ t('proofing_gallery', 'Ingress') }}</small><strong>{{ overview.connection.endpointPath }}</strong></span><span><small>{{ t('proofing_gallery', 'Protocol') }}</small><strong>{{ t('proofing_gallery', 'HTTPS PUT') }}</strong></span><span><small>{{ t('proofing_gallery', 'Sign-in') }}</small><strong>{{ t('proofing_gallery', 'Bearer token') }}</strong></span><span><small>{{ t('proofing_gallery', 'Access') }}</small><strong>{{ t('proofing_gallery', 'Upload only') }}</strong></span>
-				</div>
+				<!-- The task comes first; the protocol is for whoever configures the camera or its app. -->
+				<ol class="live-push__steps">
+					<li>{{ t('proofing_gallery', 'Name the camera, for example “Second shooter”.') }}</li>
+					<li>{{ t('proofing_gallery', 'Create its access and copy the camera setup. The access only uploads into this gallery.') }}</li>
+					<li>{{ t('proofing_gallery', 'Enter the setup in the camera or its upload app. New photos appear in the gallery as they arrive.') }}</li>
+				</ol>
 				<div v-if="revealed?.token" class="live-push__secret" role="status">
 					<div><strong>{{ t('proofing_gallery', 'Save this access token now') }}</strong><span>{{ t('proofing_gallery', 'It is shown once and cannot be recovered.') }}</span></div>
 					<code>{{ revealed.token }}</code>
@@ -125,7 +128,7 @@ function formatBytes(bytes: number): string {
 						:helper-text="t('proofing_gallery', 'For example Live. Leave empty to upload into the gallery folder.')"
 						maxlength="500" />
 					<NcButton type="submit" variant="primary" :disabled="working || !label.trim()">
-						{{ t('proofing_gallery', 'Create camera credential') }}
+						{{ t('proofing_gallery', 'Create camera access') }}
 					</NcButton>
 				</form>
 				<ul v-if="activeItems.length" class="live-push__list">
@@ -143,8 +146,14 @@ function formatBytes(bytes: number): string {
 					</li>
 				</ul>
 				<p v-else class="live-push__notice">
-					{{ t('proofing_gallery', 'No active camera credentials.') }}
+					{{ t('proofing_gallery', 'No camera connected yet.') }}
 				</p>
+				<details class="live-push__technical studio-disclosure">
+					<summary>{{ t('proofing_gallery', 'Technical details') }}</summary>
+					<div class="live-push__connection">
+						<span><small>{{ t('proofing_gallery', 'Ingress') }}</small><strong>{{ overview.connection.endpointPath }}</strong></span><span><small>{{ t('proofing_gallery', 'Protocol') }}</small><strong>{{ t('proofing_gallery', 'HTTPS PUT') }}</strong></span><span><small>{{ t('proofing_gallery', 'Sign-in') }}</small><strong>{{ t('proofing_gallery', 'Bearer token') }}</strong></span><span><small>{{ t('proofing_gallery', 'Access') }}</small><strong>{{ t('proofing_gallery', 'Upload only') }}</strong></span>
+					</div>
+				</details>
 			</template>
 		</template>
 	</section>
@@ -165,7 +174,15 @@ function formatBytes(bytes: number): string {
 
 .live-push__state[data-enabled="true"] { background: color-mix(in srgb, #20a66a 14%, var(--color-main-background)); color: var(--color-main-text); box-shadow: inset 0 0 0 1px color-mix(in srgb, #20a66a 55%, transparent); }
 
-.live-push__connection { flex-wrap: wrap; }
+.live-push__connection { flex-wrap: wrap; padding-top: 10px; }
+
+.live-push .live-push__create { align-items: flex-start; }
+
+.live-push__steps { display: grid; gap: 6px; margin: 0; padding-inline-start: 22px; color: var(--studio-muted, var(--color-text-maxcontrast)); line-height: 1.5; }
+
+.live-push__steps li { list-style: decimal; }
+
+.live-push__technical summary { padding: 6px 0; font-weight: 600; cursor: pointer; }
 
 .live-push__connection span { display: grid; min-width: 140px; gap: 2px; }
 

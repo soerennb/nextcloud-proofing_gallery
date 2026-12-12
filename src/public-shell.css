@@ -90,6 +90,15 @@ body.proofing-gallery-public-page[data-proofing-public-theme='dark'] .proofing-p
 	--ion-background-color-rgb: 28, 26, 23;
 }
 
+/* The public page scrolls as a document, so ion-app is as tall as the gallery. Ionic places
+   modals, alerts and toasts absolutely inside it; pin them to the viewport like the other
+   overlays, or they open in the middle of the document, out of sight. */
+body.proofing-gallery-public-page ion-modal,
+body.proofing-gallery-public-page ion-alert,
+body.proofing-gallery-public-page ion-toast {
+	position: fixed;
+}
+
 body.proofing-gallery-public-page ion-modal.proofing-public-overlay::part(content),
 body.proofing-gallery-public-page ion-popover.proofing-public-overlay::part(content) {
 	border: 1px solid var(--proofing-overlay-border);

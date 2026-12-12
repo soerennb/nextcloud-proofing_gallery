@@ -60,7 +60,10 @@ const emit = defineEmits<{
 				:request="request"
 				@deleted="emit('deleted')"
 				@error="emit('error', $event)" />
-			<IonButton v-else expand="block" @click="emit('identify')">
+			<IonButton v-else
+				expand="block"
+				class="collaboration-sheet__identify"
+				@click="emit('identify')">
 				{{ t('proofing_gallery', 'Give feedback') }}
 			</IonButton>
 			<PublicReviewBar v-if="review.enabled"
@@ -81,6 +84,8 @@ const emit = defineEmits<{
 
 .collaboration-sheet :deep(.guest-identity),
 .collaboration-sheet :deep(.public-review-bar) { position: static; width: 100%; margin: 0 0 16px; box-shadow: none; }
+
+.collaboration-sheet__identify { min-height: 48px; --border-radius: 11px; font-size: 15px; font-weight: 700; text-transform: none; letter-spacing: normal; }
 
 @media (max-width: 520px) {
 	.collaboration-sheet { --width: 100%; --height: min(76dvh, 680px); --border-radius: 18px 18px 0 0; }

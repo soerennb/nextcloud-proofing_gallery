@@ -2,6 +2,13 @@ import type PhotoSwipe from 'photoswipe'
 import { onBeforeUnmount, ref } from 'vue'
 import type { Ref } from 'vue'
 
+// An ion-button host does not take focus itself; its native button in the shadow root does.
+function focusControl(element: HTMLElement | undefined) {
+	if (!element) return
+	const inner = element.tagName === 'ION-BUTTON' ? element.shadowRoot?.querySelector<HTMLElement>('button, a') : null
+	;(inner ?? element).focus()
+}
+
 export function usePublicLightboxLayout(shell: Ref<HTMLElement | null>, onViewportChange: () => void, onPaddingChange: () => void) {
 	const controls = ref<HTMLElement | null>(null)
 	const viewportWidth = ref(window.innerWidth)
@@ -91,14 +98,13 @@ export function usePublicLightboxLayout(shell: Ref<HTMLElement | null>, onViewpo
 		const focused = document.activeElement
 		if (focused === shell.value) {
 			event.preventDefault()
-			const target = event.shiftKey ? last : first
-			target?.focus()
+			focusControl(event.shiftKey ? last : first)
 		} else if (event.shiftKey && focused === first) {
 			event.preventDefault()
-			last?.focus()
+			focusControl(last)
 		} else if (!event.shiftKey && focused === last) {
 			event.preventDefault()
-			first?.focus()
+			focusControl(first)
 		}
 	}
 

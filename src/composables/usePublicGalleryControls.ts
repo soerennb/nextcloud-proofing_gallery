@@ -21,11 +21,13 @@ export function usePublicGalleryControls(state: {
 	savingSelection: Ref<boolean>
 	effectiveTheme: Ref<PublicEffectiveTheme>
 	eventAlbumRoot: Ref<boolean>
+	/** A delivered (completed) gallery no longer takes selections; choosing remains only for downloads. */
+	delivered: Ref<boolean>
 }) {
 	return computed(() => {
 		const settings = state.settings.value
 		const collaboration = settings.mode === 'collaboration'
-		const canSaveSelection = collaboration && settings.review?.selections !== false
+		const canSaveSelection = collaboration && settings.review?.selections !== false && !state.delivered.value
 		return {
 			total: state.total.value,
 			page: state.currentPage.value,

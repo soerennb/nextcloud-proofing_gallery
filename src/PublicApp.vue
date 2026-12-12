@@ -20,6 +20,7 @@ import { publicMediaCountLabel } from './domain/publicMediaCount.ts'
 import { publicEmptyState } from './domain/publicEmptyState.ts'
 import { publicGalleryStatus } from './domain/publicGalleryStatus.ts'
 import { usePublicHero } from './composables/usePublicHero.ts'
+import { usePublicFocusReturn } from './composables/usePublicFocusReturn.ts'
 import { usePublicGalleryControls } from './composables/usePublicGalleryControls.ts'
 import { usePublicGalleryNavigation } from './composables/usePublicGalleryNavigation.ts'
 import { usePublicGalleryPage } from './composables/usePublicGalleryPage.ts'
@@ -196,7 +197,15 @@ const gridLikes = computed(() => {
 	if (!likes || deliveryMode.value !== 'event') return likes
 	return Object.fromEntries(Object.entries(likes).filter(([, like]) => like.mine).map(([id]) => [id, { count: 1, mine: true }]))
 })
-const galleryStatus = computed(() => publicGalleryStatus({ delivered: !!(pageState.snapshot.value?.gallery ?? props.gallery.initialPage?.gallery)?.delivered, canDownload: downloadScope.value !== 'none', review: review.value, sentAt: lastSentSelection.value?.sentAt ?? null }))
+const delivered = computed(() => !!(pageState.snapshot.value?.gallery ?? props.gallery.initialPage?.gallery)?.delivered)
+const galleryStatus = computed(() => publicGalleryStatus({ delivered: delivered.value, canDownload: downloadScope.value !== 'none', review: review.value, sentAt: lastSentSelection.value?.sentAt ?? null }))
+usePublicFocusReturn(searchOpen, activePanel)
+
+function clearSearch() {
+	search.value = ''
+	queueSearch()
+}
+
 function focusSelectionBar() {
 	document.getElementById('public-selection-bar')?.focus()
 }
@@ -207,13 +216,13 @@ const { selectionBar, lightboxSelection, guestUploadBar, guestDialogPurpose, ide
 // An event's main link only lists shared albums; an empty one means guests need their personal link.
 const galleryEmpty = computed(() => total.value === 0 && currentPath.value === '' && search.value.trim() === '')
 const liveUpdates = computed(() => !!props.gallery.initialPage?.gallery.liveUpdates)
-const emptyState = computed(() => publicEmptyState({ event: deliveryMode.value === 'event', eventDelivery: props.gallery.initialPage?.gallery.eventDelivery, live: liveUpdates.value, folder: currentPath.value !== '', studio: settings.value.presentation.instanceStudioName }))
+const emptyState = computed(() => publicEmptyState({ event: deliveryMode.value === 'event', eventDelivery: props.gallery.initialPage?.gallery.eventDelivery, live: liveUpdates.value, folder: currentPath.value !== '', studio: settings.value.presentation.instanceStudioName, search: search.value }))
 // The name prompt before sending asks about the selection, not about feedback in general.
 function sendSelection() {
 	if (!guest.value) guestDialogPurpose.value = 'selection'
 	openSendSelection()
 }
-const galleryControls = usePublicGalleryControls({ total, currentPage, visiblePageCount, mobileViewport, activePanel, scope, sortOverride, settings, galleryEmpty, downloadScope, selectedIds, savingSelection, effectiveTheme, eventAlbumRoot })
+const galleryControls = usePublicGalleryControls({ total, currentPage, visiblePageCount, mobileViewport, activePanel, scope, sortOverride, settings, galleryEmpty, downloadScope, selectedIds, savingSelection, effectiveTheme, eventAlbumRoot, delivered })
 const { tileGap, tileMinWidth, targetRowHeight, gridPlaceholderStyle } = usePublicGridGeometry({ settings, mobile: mobileViewport, width: viewportWidth, items: gridItems, layout: gridLayout, resolved: virtualGridResolved, ratio: itemRatio })
 const leadPhotoId = computed(() => mediaItems.value[0]?.id)
 const galleryHeader = useTemplateRef<{ openAppearance(): void }>('galleryHeader'), menuEvent = shallowRef<Event | null>(null)
@@ -545,6 +554,9 @@ function closeLightbox() {
 							<span v-if="liveUpdates" class="public-gallery__live">{{ t('proofing_gallery', 'Live') }}</span>
 							<h2>{{ emptyState.title }}</h2>
 							<p>{{ emptyState.text }}</p>
+							<button v-if="search.trim()" type="button" @click="clearSearch">
+								{{ t('proofing_gallery', 'Clear search') }}
+							</button>
 						</div>
 
 						<PublicEventAlbumGrid v-else-if="eventAlbumRoot"

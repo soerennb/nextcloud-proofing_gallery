@@ -21,12 +21,12 @@ import {
 	searchOutline,
 	trashOutline,
 } from 'ionicons/icons'
-import { useTemplateRef } from 'vue'
+import { nextTick, useTemplateRef, watch } from 'vue'
 import type { PublicAppearancePreference, PublicEffectiveTheme } from '../composables/usePublicAppearance.ts'
 import type { GalleryTitleMode } from '../domain/galleryTitlePresentation.ts'
 import PublicAppearanceMenu from './PublicAppearanceMenu.vue'
 
-defineProps<{
+const props = defineProps<{
 	title: string
 	titleMode: GalleryTitleMode
 	studioName: string
@@ -73,6 +73,28 @@ function openAppearance() {
 	appearanceMenu.value?.show(source)
 }
 
+// The search field takes the focus when it opens (PublicApp returns it to the search button).
+const searchbar = useTemplateRef<InstanceType<typeof IonSearchbar>>('searchbar')
+watch(() => props.searching, async open => {
+	await nextTick()
+	if (open) {
+		const element = searchbar.value?.$el as HTMLIonSearchbarElement | undefined
+		// Ionic names its input "search text"; give it the visible placeholder as its name instead.
+		const input = await element?.getInputElement()
+		input?.setAttribute('aria-label', props.searchTarget === 'albums' ? t('proofing_gallery', 'Search albums') : t('proofing_gallery', 'Search photos'))
+		await element?.setFocus()
+	}
+})
+
+// Escape works like the Cancel button: it clears the query and closes the field.
+function closeSearch() {
+	if (search.value !== '') {
+		search.value = ''
+		emit('search')
+	}
+	emit('toggle-search')
+}
+
 defineExpose({ openAppearance })
 </script>
 
@@ -99,7 +121,7 @@ defineExpose({ openAppearance })
 					@click="emit('download')">
 					<IonIcon slot="icon-only" aria-hidden="true" :icon="downloadOutline" />
 				</IonButton>
-				<IonButton :aria-label="t('proofing_gallery', 'More options')" @click="emit('more', $event)">
+				<IonButton class="gallery-app-header__more" :aria-label="t('proofing_gallery', 'More options')" @click="emit('more', $event)">
 					<IonIcon slot="icon-only" aria-hidden="true" :icon="ellipsisHorizontal" />
 				</IonButton>
 			</IonButtons>
@@ -107,10 +129,13 @@ defineExpose({ openAppearance })
 
 		<template v-else>
 			<IonToolbar v-if="searching" class="gallery-app-header__search">
-				<IonSearchbar v-model="search"
+				<IonSearchbar ref="searchbar"
+					v-model="search"
 					:placeholder="searchTarget === 'albums' ? t('proofing_gallery', 'Search albums') : t('proofing_gallery', 'Search photos')"
+					:cancel-button-text="t('proofing_gallery', 'Cancel')"
 					show-cancel-button="always"
 					@ion-input="emit('search')"
+					@keydown.esc.prevent="closeSearch"
 					@ion-cancel="emit('toggle-search')" />
 			</IonToolbar>
 			<IonToolbar v-else :class="{ 'gallery-app-header__toolbar--branded': logoUrl }">
@@ -127,7 +152,10 @@ defineExpose({ openAppearance })
 					<span v-else-if="condensedTitle" class="gallery-app-header__title">{{ title }}</span>
 				</IonTitle>
 				<IonButtons slot="end">
-					<IonButton v-if="canSearch !== false" :aria-label="searchTarget === 'albums' ? t('proofing_gallery', 'Search albums') : t('proofing_gallery', 'Search photos')" @click="emit('toggle-search')">
+					<IonButton v-if="canSearch !== false"
+						class="gallery-app-header__search-toggle"
+						:aria-label="searchTarget === 'albums' ? t('proofing_gallery', 'Search albums') : t('proofing_gallery', 'Search photos')"
+						@click="emit('toggle-search')">
 						<IonIcon slot="icon-only" aria-hidden="true" :icon="searchOutline" />
 					</IonButton>
 					<!-- One labelled main action; share, appearance and the rest live in the options menu. -->
@@ -150,7 +178,10 @@ defineExpose({ openAppearance })
 						headless
 						:configured-theme="configuredTheme"
 						:effective-theme="effectiveTheme" />
-					<IonButton ref="moreButton" :aria-label="t('proofing_gallery', 'More options')" @click="emit('more', $event)">
+					<IonButton ref="moreButton"
+						class="gallery-app-header__more"
+						:aria-label="t('proofing_gallery', 'More options')"
+						@click="emit('more', $event)">
 						<IonIcon slot="icon-only" aria-hidden="true" :icon="ellipsisHorizontal" />
 					</IonButton>
 				</IonButtons>

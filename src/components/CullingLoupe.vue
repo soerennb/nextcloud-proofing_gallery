@@ -15,6 +15,7 @@ import HeartIcon from 'vue-material-design-icons/Heart.vue'
 import CommentIcon from 'vue-material-design-icons/CommentText.vue'
 import CheckIcon from 'vue-material-design-icons/CheckCircle.vue'
 import StarOutlineIcon from 'vue-material-design-icons/StarOutline.vue'
+import StarOffOutlineIcon from 'vue-material-design-icons/StarOffOutline.vue'
 import ProgressiveImage from './ProgressiveImage.vue'
 import { formatDateTime } from '../domain/dateFormat.ts'
 import { fetchOwnerComments } from '../services/galleryApi.ts'
@@ -148,11 +149,11 @@ function togglePick(pick: Exclude<CullPick, 'none'>) {
 				<button type="button"
 					:class="{ active: state.rating === 0 }"
 					:aria-pressed="state.rating === 0"
-					:aria-label="t('proofing_gallery', 'No rating')"
-					:title="`${t('proofing_gallery', 'No rating')} (0)`"
+					:aria-label="t('proofing_gallery', 'No stars')"
+					:title="`${t('proofing_gallery', 'No stars')} (0)`"
 					aria-keyshortcuts="0"
 					@click="emit('mutate', { rating: 0 })">
-					–
+					<StarOffOutlineIcon :size="18" />
 				</button>
 				<button v-for="rating in 5"
 					:key="rating"
@@ -171,20 +172,18 @@ function togglePick(pick: Exclude<CullPick, 'none'>) {
 				<button type="button"
 					:class="{ active: state.pick === 'pick' }"
 					:aria-pressed="state.pick === 'pick'"
-					:aria-label="t('proofing_gallery', 'Pick')"
 					:title="`${t('proofing_gallery', 'Pick')} (P)`"
 					aria-keyshortcuts="P"
 					@click="togglePick('pick')">
-					<FlagIcon :size="16" /> {{ t('proofing_gallery', 'Pick') }}
+					<FlagIcon :size="16" /> {{ t('proofing_gallery', 'Pick') }} <kbd>P</kbd>
 				</button>
 				<button type="button"
 					:class="{ active: state.pick === 'reject' }"
 					:aria-pressed="state.pick === 'reject'"
-					:aria-label="t('proofing_gallery', 'Reject')"
 					:title="`${t('proofing_gallery', 'Reject')} (X)`"
 					aria-keyshortcuts="X"
 					@click="togglePick('reject')">
-					<FlagRemoveIcon :size="16" /> {{ t('proofing_gallery', 'Reject') }}
+					<FlagRemoveIcon :size="16" /> {{ t('proofing_gallery', 'Reject') }} <kbd>X</kbd>
 				</button>
 			</div>
 			<div class="color-buttons" role="group" :aria-label="t('proofing_gallery', 'Set color label')">
@@ -193,10 +192,13 @@ function togglePick(pick: Exclude<CullPick, 'none'>) {
 					type="button"
 					:class="[`color-${color.value}`, { active: state.color === color.value }]"
 					:aria-pressed="state.color === color.value"
-					:aria-label="color.label"
+					:aria-label="colorKeys?.[color.value] ? `${color.label} ${colorKeys[color.value]}` : color.label"
 					:title="colorKeys?.[color.value] ? `${color.label} (${colorKeys[color.value]})` : color.label"
 					:aria-keyshortcuts="colorKeys?.[color.value]"
-					@click="emit('mutate', { color: color.value })" />
+					@click="emit('mutate', { color: color.value })">
+					<!-- The key sits on the swatch, so the color labels can be learned by looking. -->
+					<span v-if="colorKeys?.[color.value]">{{ colorKeys[color.value] }}</span>
+				</button>
 			</div>
 		</aside>
 	</section>

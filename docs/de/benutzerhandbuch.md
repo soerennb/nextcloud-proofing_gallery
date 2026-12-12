@@ -26,6 +26,12 @@ Galerieliste, ihrem Filter und im Kopf des Arbeitsbereichs:
 | **Fotobox** | Eine Live-Galerie, die ein Kiosk während der Veranstaltung füllt. |
 | **Eigene Einrichtung** | Einstellungen, die über einen der Zwecke hinaus geändert wurden. |
 
+Eine neue Galerie beginnt mit einem der ersten fünf Zwecke oder mit **Fotobox**.
+**Event-Auslieferung** ist die Wahl **Getrennte Kundenauslieferungen** unter
+**Fertige Fotos ausliefern**, und **Eigene Einrichtung** entsteht, wenn du die
+Einstellungen einer Galerie änderst. Deshalb werden beide weder als Startpunkt
+noch als bevorzugter Zweck angeboten.
+
 Die **Kundeninteraktion** ist ein technisches Detail unter **Einstellungen → Allgemein**: **Nur
 ansehen** blendet alle Feedback-Werkzeuge aus, **Mit Feedback** schaltet die
 erlaubten Feedback-Funktionen ein. **Kunden** sind alle, die einen geteilten
@@ -64,7 +70,11 @@ und klicke **Erstellen und veröffentlichen**. Die gemeinsame Galerie ist sofort
 öffentlich, auch vor dem ersten Foto. Kopiere den Galerie-Link und kopiere oder
 lade die Verbindungskonfiguration herunter. Später zeigt **Kiosk & Live Push**
 dieselbe Konfiguration mit QR-Code und dem Upload-Status des Kiosks. Konto und
-App-Passwort werden separat am Kiosk eingerichtet. Die [Referenz zur Fotobox-Anbindung](fotobox-integration.md) beschreibt die Kiosk-Schnittstelle und den QR-Ablauf.
+App-Passwort werden separat am Kiosk eingerichtet. Die Anleitung
+[Fotobox-Event durchführen](https://soerennb.github.io/nextcloud-proofing_gallery/de/fotobox-betrieb/), auch unter **Hilfe →
+Fotobox-Events**, begleitet ein Event von der Einrichtung bis zum Aufräumen; die
+[Referenz zur Fotobox-Anbindung](https://soerennb.github.io/nextcloud-proofing_gallery/de/fotobox-integration/) beschreibt die
+Kiosk-Schnittstelle und den QR-Ablauf.
 
 ## Bilder sortieren
 
@@ -137,7 +147,8 @@ Der Arbeitsbereich ist nach Aufgaben gegliedert:
 - **Übersicht** ist das Cockpit der Galerie: Galeriephase, Kundenlink, offene
   Kundenergebnisse, Quelle und Medienübersicht sowie der Aktivitätsverlauf.
 - **Fotos** verwaltet Ordnerinhalt, Uploads, Metadaten und Sammlungen.
-  **Fotos sichten** wechselt in den Sichtungsmodus mit Bewertungen, Picks,
+  **Fotos sichten**, rechts in der Bereichsleiste (auf dem Handy im
+  Bereichsmenü), wechselt in den Sichtungsmodus mit Bewertungen, Picks,
   Ablehnungen, Farblabeln, gespeicherten Ansichten und einer ausdrücklich
   ausgelösten XMP-Synchronisation. **Was Kunden sehen** legt die Reihenfolge
   für Gäste, Ordner und Gruppierung fest und ob abgelehnte Fotos verborgen
@@ -159,8 +170,9 @@ Der Arbeitsbereich ist nach Aufgaben gegliedert:
   Kamera-Uploads.
 - **Prüfung** enthält Feedback, Kundenauswahlen, Kundenkommentare (je Foto,
   neuestes zuerst), Exporte und Upload-Prüfung. Auswahlen lassen sich nach
-  **Eingereicht** (vom Kunden abgeschickt und wartet auf dich; steht zuerst),
-  **Offen**, **Abgeschlossen** und **Alle** filtern.
+  **Offen** (vom Kunden geschickt und von dir noch nicht abgeschlossen;
+  Auswahlen aus einer Prüfrunde tragen **Zur Prüfung eingereicht** und stehen
+  zuerst), **Abgeschlossen** und **Alle** filtern.
   Der Bereich erscheint bei Galerien, die Entscheidungen sammeln (Fotos
   auswählen, gemeinsam abstimmen, Uploads sammeln, eigene Einrichtung), und bei
   jeder Galerie, deren Kunden auf eine Antwort warten.
@@ -223,10 +235,12 @@ Kommentare und Auswahlen.
 
 Die Sichtung ist per Tastatur bedienbar. Pfeiltasten wechseln das Bild, 0–5
 setzt die Bewertung, **P** schaltet Pick, **X** Ablehnung, **U** entfernt die
-Entscheidung, 6–9 schalten die rote, gelbe, grüne und blaue Markierung,
-Leertaste die Auswahl und Strg/Befehl+Z nimmt den letzten Stapel zurück. **?**
-oder **Tastenkürzel** listet alle Tasten, Schaltflächen nennen ihre Taste im
-Tooltip, und Escape schließt den obersten Bereich. Die Kopfzeile zählt, wie
+Entscheidung, 6–9 schalten die rote, gelbe, grüne und blaue Markierung (Lila
+hat keine Taste; klick auf das Farbfeld), Leertaste die Auswahl und
+Strg/Befehl+Z nimmt den letzten Stapel zurück. **?** oder **Tastenkürzel**
+listet alle Tasten; Pick, Ablehnen und die Farbfelder zeigen ihre Taste, die
+übrigen Schaltflächen nennen sie im Tooltip, und Escape schließt den obersten
+Bereich. Die Kopfzeile zählt, wie
 viele geladene Fotos gesichtet sind.
 
 **Werkzeuge** gliedert sich in **Filter**, **Ansicht** und **Abgleich**. Ist ein
@@ -470,8 +484,9 @@ löschen. Öffne im **Archiv** die Aktionen der Galerie und wähle **Endgültig
 löschen…**; derselbe Dialog öffnet sich auch unter **Datenschutz** in der
 Galerie. Wähle den Zeitpunkt:
 
-- **In 30 Tagen** behält die Galerie bis dahin im Archiv. Unter **Datenschutz**
-  kannst du die Löschung abbrechen, solange sie noch nicht begonnen hat.
+- **In 30 Tagen** behält die Galerie bis dahin im Archiv; ihre Karte zeigt das
+  Datum. Solange die Löschung noch nicht begonnen hat, wähle in den Aktionen der
+  Galerie oder unter **Datenschutz** **Löschung abbrechen**.
 - **Jetzt** löscht sofort und lässt sich nicht abbrechen. Große Galerien werden
   innerhalb weniger Minuten im Hintergrund fertig gelöscht.
 

@@ -3,6 +3,10 @@ import { t } from '../l10n.ts'
 import type { GalleryPurpose } from '../types.ts'
 
 export type BuiltInGalleryPurpose = Exclude<GalleryPurpose, 'custom'>
+
+// The purposes a new gallery can start from, in the wizard's order. "Custom setup" is what a gallery
+// becomes after its settings change, so it is never offered as a starting point or a default.
+export const creatablePurposes: BuiltInGalleryPurpose[] = ['delivery', 'showcase', 'selection', 'proofing', 'uploads']
 export type ProjectDeliveryMode = 'standard' | 'event'
 export type ProjectSourceMode = 'existing' | 'new' | 'collection'
 
