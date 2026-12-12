@@ -1261,6 +1261,7 @@ OC.L10N.register("proofing_gallery", {
   "Modern": "Modern",
   "More": "More",
   "More actions for {name}": "More actions for {name}",
+  "More culling options": "More culling options",
   "More file actions": "More file actions",
   "More options": "More options",
   "Motion": "Motion",

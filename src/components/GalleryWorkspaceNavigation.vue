@@ -62,6 +62,10 @@ onBeforeUnmount(() => window.removeEventListener('resize', revealActive))
 			<CullIcon v-if="tab.id === 'cull'" :size="18" aria-hidden="true" />
 			{{ tab.id === 'cull' ? t('proofing_gallery', 'Cull photos') : tab.label }}
 		</button>
+		<!-- On phones the way back shares this row, so the header above the content stays short. -->
+		<div v-if="$slots.end" class="workspace-navigation__end">
+			<slot name="end" />
+		</div>
 	</nav>
 </template>
 
@@ -85,6 +89,8 @@ onBeforeUnmount(() => window.removeEventListener('resize', revealActive))
 
 .workspace-navigation__mobile { display: none; }
 
+.workspace-navigation__end { display: none; }
+
 .workspace-menu-item { font: inherit; }
 
 @media (max-width: 700px) {
@@ -94,5 +100,6 @@ onBeforeUnmount(() => window.removeEventListener('resize', revealActive))
 	.workspace-navigation__mode { display: none; }
 	.workspace-navigation__mobile { display: block; min-width: 0; }
 	.workspace-navigation__mobile :deep(.gallery-actions__trigger) { min-height: 44px; }
+	.workspace-navigation__end { display: flex; margin-inline-start: auto; }
 }
 </style>

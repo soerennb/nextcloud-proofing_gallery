@@ -518,7 +518,10 @@ kbd { padding: 2px 6px; border: 1px solid var(--color-border-maxcontrast); borde
 	.culling-navigation button { border-color: rgb(255 255 255 / 26%); background: rgb(9 10 12 / 68%); pointer-events: auto; backdrop-filter: blur(12px); }
 	.culling-navigation__count { visibility: hidden; }
 	.rating-buttons button, .decision-buttons button { min-height: 40px; }
-	.color-buttons { display: none; }
+	/* Color labels stay reachable as one compact row; Pick and Reject keep the bottom edge under the thumb. */
+	.color-buttons { display: grid; order: 1; gap: 6px; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); justify-items: center; }
+	.color-buttons button { width: 36px; height: 36px; min-height: 36px; border-width: 4px; }
+	.decision-buttons { order: 2; }
 	.culling-selection { display: none; }
 	.shortcut-sheet, .xmp-sync, .guest-signal { inset: 110px 6px 6px; }
 }
@@ -526,6 +529,7 @@ kbd { padding: 2px 6px; border: 1px solid var(--color-border-maxcontrast); borde
 /* Keyboard shortcuts mean nothing on a phone without a keyboard. */
 @media (max-width: 800px) and (pointer: coarse) {
 	.culling-toolbar__primary .culling-shortcuts-toggle { display: none; }
+	.color-buttons button span { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -537,6 +541,20 @@ kbd { padding: 2px 6px; border: 1px solid var(--color-border-maxcontrast); borde
 .culling-toolbar__primary .owner-sort__choice { display: flex; color: #f5f7fa; }
 
 .culling-toolbar__primary .owner-sort select { min-width: 0; background-color: #17191f; color: #f5f7fa; }
+/* Phones keep one toolbar row: Undo, sort, Tools and a menu for focus, fullscreen and shortcuts. */
+.culling-more { display: none; }
 @media (max-width: 800px) {
-	.culling-toolbar__primary .owner-sort { order: -1; flex: 1 0 100%; }
+	.culling-toolbar__primary { flex-wrap: nowrap; }
+	.culling-toolbar__primary > .button-vue { flex: none; min-width: max-content; min-height: 44px; padding-inline: 6px; }
+	.culling-toolbar__primary .owner-sort { flex: 1 1 auto; flex-wrap: nowrap; min-width: 0; gap: 2px; }
+	.culling-toolbar__primary .owner-sort > select { flex: 0 1 auto; width: 92px; min-height: 40px; }
+	.culling-toolbar__primary .owner-sort__choice { min-width: 0; }
+	.culling-toolbar__primary .owner-sort__choice > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+	.culling-toolbar__primary .owner-sort select { min-width: 0; max-width: 100%; text-overflow: ellipsis; }
+	.culling-toolbar__primary :is(.culling-shortcuts-toggle, .culling-focus-toggle, .culling-fullscreen-toggle) { display: none; }
+	.culling-toolbar__primary .culling-more { display: block; flex: none; }
+	.culling-toolbar__primary .culling-more .gallery-actions__trigger { min-width: 44px; min-height: 44px; color: #f5f7fa; }
+}
+@media (max-width: 800px) and (pointer: coarse) {
+	.culling-more__shortcuts { display: none; }
 }

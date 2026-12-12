@@ -503,7 +503,9 @@ onBeforeUnmount(() => {
 					<ArrowLeftIcon :size="18" aria-hidden="true" />
 					{{ backLabel ?? t('proofing_gallery', 'All galleries') }}
 				</button>
-				<h1>{{ gallery.title }}</h1>
+				<h1 :title="gallery.title">
+					{{ gallery.title }}
+				</h1>
 				<div class="project-meta">
 					<span class="project-status" :data-phase="galleryPhase(gallery)">{{ galleryPhaseLabel(galleryPhase(gallery)) }}</span>
 					<GalleryKindChip :gallery="gallery" />
@@ -529,7 +531,7 @@ onBeforeUnmount(() => {
 						<RefreshIcon v-else-if="saveState === 'saving'" :size="16" class="save-indicator__spin" />
 						<DotsHorizontalIcon v-else :size="16" />
 					</span>
-					{{ saveStateLabel }}
+					<span class="save-indicator__label">{{ saveStateLabel }}</span>
 				</div>
 				<NcButton v-if="isArchived && gallery.permissions.canArchive"
 					variant="primary"
@@ -553,7 +555,14 @@ onBeforeUnmount(() => {
 		<GalleryWorkspaceNavigation v-if="activeTab !== 'cull'"
 			:tabs="availableTabs"
 			:active="activeTab"
-			@select="navigateToLink" />
+			@select="navigateToLink">
+			<template #end>
+				<button class="back-button workspace-back" type="button" @click="leave">
+					<ArrowLeftIcon :size="18" aria-hidden="true" />
+					{{ backLabel ?? t('proofing_gallery', 'All galleries') }}
+				</button>
+			</template>
+		</GalleryWorkspaceNavigation>
 
 		<SourceRebindNotice v-if="sourceRebind" :report="sourceRebind" />
 
