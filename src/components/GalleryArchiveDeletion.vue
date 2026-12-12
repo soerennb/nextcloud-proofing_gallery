@@ -34,7 +34,6 @@ const deletable = computed(() => props.galleries.filter(gallery => {
 }))
 const unavailable = computed(() => props.galleries.length - deletable.value.length)
 const movableFolders = computed(() => deletable.value.filter(gallery => previews.value.get(gallery.id)?.source.available).length)
-const totalRecords = computed(() => deletable.value.reduce((sum, gallery) => sum + (previews.value.get(gallery.id)?.totalAppRows ?? 0), 0))
 const needsCount = computed(() => timing.value === 'now' || deleteSources.value)
 const canConfirm = computed(() => !busy.value && deletable.value.length > 0 && (!needsCount.value || typedCount.value.trim() === String(deletable.value.length)))
 
@@ -114,7 +113,7 @@ onMounted(() => { if (props.galleries.length > 1) void load() })
 					{{ n('proofing_gallery', '%n gallery is skipped: its deletion is already scheduled or it could not be checked.', '%n galleries are skipped: their deletion is already scheduled or they could not be checked.', unavailable) }}
 				</p>
 				<p>
-					{{ n('proofing_gallery', 'Client feedback, selections, links, upload records and cached previews are removed: %n record in total. This cannot be undone.', 'Client feedback, selections, links, upload records and cached previews are removed: %n records in total. This cannot be undone.', totalRecords) }}
+					{{ t('proofing_gallery', 'All client feedback, selections, links, upload history and cached previews of these galleries are removed. This cannot be undone.') }}
 				</p>
 
 				<fieldset class="bulk-delete__group">

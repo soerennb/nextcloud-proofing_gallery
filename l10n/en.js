@@ -207,14 +207,6 @@ OC.L10N.register("proofing_gallery", {
     "Choose up to %n photo",
     "Choose up to %n photos"
   ],
-  "_Client feedback, selections, links, upload records and cached previews are removed: %n record in total. This cannot be undone._::_Client feedback, selections, links, upload records and cached previews are removed: %n records in total. This cannot be undone._": [
-    "Client feedback, selections, links, upload records and cached previews are removed: %n record in total. This cannot be undone.",
-    "Client feedback, selections, links, upload records and cached previews are removed: %n records in total. This cannot be undone."
-  ],
-  "_Client feedback, selections, links, upload records and cached previews of this gallery are removed: %n record in total. This cannot be undone._::_Client feedback, selections, links, upload records and cached previews of this gallery are removed: %n records in total. This cannot be undone._": [
-    "Client feedback, selections, links, upload records and cached previews of this gallery are removed: %n record in total. This cannot be undone.",
-    "Client feedback, selections, links, upload records and cached previews of this gallery are removed: %n records in total. This cannot be undone."
-  ],
   "_Delete %n file from Nextcloud?_::_Delete %n files from Nextcloud?_": [
     "Delete %n file from Nextcloud?",
     "Delete %n files from Nextcloud?"
@@ -382,6 +374,8 @@ OC.L10N.register("proofing_gallery", {
   "All albums": "All albums",
   "All caught up": "All caught up",
   "All changes are saved": "All changes are saved",
+  "All client feedback, selections, links, upload history and cached previews of these galleries are removed. This cannot be undone.": "All client feedback, selections, links, upload history and cached previews of these galleries are removed. This cannot be undone.",
+  "All client feedback, selections, links, upload history and cached previews of this gallery are removed. This cannot be undone.": "All client feedback, selections, links, upload history and cached previews of this gallery are removed. This cannot be undone.",
   "All collection files are available": "All collection files are available",
   "All galleries": "All galleries",
   "All guests share this gallery. It is published immediately, even before the first photo arrives.": "All guests share this gallery. It is published immediately, even before the first photo arrives.",
@@ -771,6 +765,7 @@ OC.L10N.register("proofing_gallery", {
   "Delete the whole semantic search index?": "Delete the whole semantic search index?",
   "Delete this preset?": "Delete this preset?",
   "Delete your review data from this gallery? This cannot be undone.": "Delete your review data from this gallery? This cannot be undone.",
+  "Delete…": "Delete…",
   "Deleted {count} semantic index entries.": "Deleted {count} semantic index entries.",
   "Deleting removes the Proofing Gallery records and cached previews. You choose whether the source folder goes to the Nextcloud trash as well; otherwise every original file stays in Nextcloud.": "Deleting removes the Proofing Gallery records and cached previews. You choose whether the source folder goes to the Nextcloud trash as well; otherwise every original file stays in Nextcloud.",
   "Deletion cancelled. The gallery stays in the archive.": "Deletion cancelled. The gallery stays in the archive.",
@@ -1427,6 +1422,7 @@ OC.L10N.register("proofing_gallery", {
   "Open the personal link you received to see your photos.": "Open the personal link you received to see your photos.",
   "Opening": "Opening",
   "Opening style": "Opening style",
+  "Opens in your Nextcloud settings": "Opens in your Nextcloud settings",
   "Operational guidance is bundled with the app and remains available offline.": "Operational guidance is bundled with the app and remains available offline.",
   "Optional": "Optional",
   "Optional watermark image": "Optional watermark image",

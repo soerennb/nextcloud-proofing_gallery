@@ -73,7 +73,7 @@ describe('GalleryArchiveDeletion', () => {
 		expect(wrapper.text()).toContain('Ben')
 		expect(wrapper.text()).not.toContain('Cleo')
 		expect(wrapper.text()).toContain('1 galleries are skipped')
-		expect(wrapper.text()).toContain('20 records in total')
+		expect(wrapper.text()).toContain('of these galleries are removed.')
 		expect(wrapper.text()).toContain('1 of 2 folders can be moved')
 
 		await wrapper.find('input[type="radio"][value="now"]').setValue(true)

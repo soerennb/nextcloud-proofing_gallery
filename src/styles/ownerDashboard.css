@@ -144,7 +144,7 @@
 	display: grid;
 	gap: 3px;
 	color: var(--studio-muted);
-	font-size: 11px;
+	font-size: 12px;
 }
 
 .gallery-toolbar__filters select {
@@ -300,30 +300,11 @@
 
 .gallery-nav__count { min-width: 22px; margin-inline-start: auto; padding: 1px 7px; border-radius: 999px; background: var(--studio-accent); color: var(--studio-accent-ink); font-size: 12px; font-weight: 700; line-height: 1.6; text-align: center; }
 
-.bulk-bar {
-	position: sticky;
-	z-index: 15;
-	bottom: 12px;
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 6px 10px;
-	margin: 16px auto 0;
-	padding: 8px 10px 8px 18px;
-	border: 1px solid var(--studio-line-strong, var(--color-border-maxcontrast));
-	border-radius: 14px;
-	background: var(--studio-surface, var(--color-main-background));
-	box-shadow: var(--studio-shadow, 0 8px 24px rgb(0 0 0 / 12%));
-}
-
-.bulk-bar strong {
-	margin-inline-end: auto;
-	font-variant-numeric: tabular-nums;
-}
-
 .gallery-nav__footer { margin: 0; padding: 8px; border-top: 1px solid var(--studio-line); list-style: none; }
 
 .gallery-nav__footer .gallery-nav__item { color: var(--studio-ink); text-decoration: none; }
+
+.gallery-nav__footer .gallery-nav__leaves { margin-inline-start: auto; color: var(--studio-muted); }
 
 .gallery-group + .gallery-group { margin-top: 28px; }
 

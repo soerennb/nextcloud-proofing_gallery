@@ -58,6 +58,8 @@ typography:
     letterSpacing: "-0.035em"
 rounded:
   studio: "12px"
+  control: "8px"
+  small: "6px"
   pill: "999px"
 components:
   studio-button-primary:
@@ -121,7 +123,7 @@ Studio uses one soft card shadow (`--studio-shadow`) and a hairline control shad
 
 ## Shapes
 
-Studio corners are gently rounded (`rounded.studio`). Counters, live badges and primary guest actions use full pills (`rounded.pill`). Public dialogs use 18 px corners (popovers and alerts 16 px); fields are white with a 1 px hairline and 12 px corners. Gallery tile radius, gap and size are per-gallery design settings; new galleries start with square tiles and a 6 px gap.
+Studio corners follow one scale: cards, panels and dialogs use `rounded.studio` (12 px, `--studio-radius`); buttons, fields, menus and code blocks use `rounded.control` (8 px, `--studio-radius-control`); thumbnails, chips inside cards and inline code use `rounded.small` (6 px, `--studio-radius-small`). Other values in older styles (7, 9, 10, 14 px) move to the nearest step when their component is next touched. Dark code and secret panels use `--studio-code` and `--studio-code-ink`; QR codes stay pure black on white. Counters, live badges and primary guest actions use full pills (`rounded.pill`). Public dialogs use 18 px corners (popovers and alerts 16 px); fields are white with a 1 px hairline and 12 px corners. Gallery tile radius, gap and size are per-gallery design settings; new galleries start with square tiles and a 6 px gap.
 
 ## Components
 

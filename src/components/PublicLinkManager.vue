@@ -523,13 +523,13 @@ onMounted(load)
 
 .link-editor__actions { position: sticky; bottom: 0; display: flex; gap: 8px; margin: 0 -28px; padding: 14px 28px; border-top: 1px solid var(--color-border); background: var(--color-main-background); }
 
-.link-qr { display: flex; gap: 18px; padding: 18px; background: #111; color: #fff; }
+.link-qr { display: flex; gap: 18px; padding: 18px; background: var(--studio-code); color: var(--studio-code-ink); }
 
 .link-qr img { width: 144px; height: 144px; }
 
 .link-qr div { display: grid; align-content: center; gap: 8px; min-width: 0; }
 
-.link-qr a { overflow: hidden; color: #fff; text-overflow: ellipsis; }
+.link-qr a { overflow: hidden; color: var(--studio-code-ink); text-overflow: ellipsis; }
 
 .link-audit { padding: 14px; border: 1px solid var(--color-border); border-radius: 12px; }
 

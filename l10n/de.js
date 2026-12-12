@@ -207,14 +207,6 @@ OC.L10N.register("proofing_gallery", {
     "Wählen Sie bis zu %n Foto",
     "Wählen Sie bis zu %n Fotos"
   ],
-  "_Client feedback, selections, links, upload records and cached previews are removed: %n record in total. This cannot be undone._::_Client feedback, selections, links, upload records and cached previews are removed: %n records in total. This cannot be undone._": [
-    "Kundenfeedback, Auswahlen, Links, Upload-Einträge und zwischengespeicherte Vorschauen werden entfernt: insgesamt %n Eintrag. Das lässt sich nicht rückgängig machen.",
-    "Kundenfeedback, Auswahlen, Links, Upload-Einträge und zwischengespeicherte Vorschauen werden entfernt: insgesamt %n Einträge. Das lässt sich nicht rückgängig machen."
-  ],
-  "_Client feedback, selections, links, upload records and cached previews of this gallery are removed: %n record in total. This cannot be undone._::_Client feedback, selections, links, upload records and cached previews of this gallery are removed: %n records in total. This cannot be undone._": [
-    "Kundenfeedback, Auswahlen, Links, Upload-Einträge und zwischengespeicherte Vorschauen dieser Galerie werden entfernt: insgesamt %n Eintrag. Das lässt sich nicht rückgängig machen.",
-    "Kundenfeedback, Auswahlen, Links, Upload-Einträge und zwischengespeicherte Vorschauen dieser Galerie werden entfernt: insgesamt %n Einträge. Das lässt sich nicht rückgängig machen."
-  ],
   "_Delete %n file from Nextcloud?_::_Delete %n files from Nextcloud?_": [
     "%n Datei aus Nextcloud löschen?",
     "%n Dateien aus Nextcloud löschen?"
@@ -382,6 +374,8 @@ OC.L10N.register("proofing_gallery", {
   "All albums": "Alle Alben",
   "All caught up": "Alles erledigt",
   "All changes are saved": "Alle Änderungen sind gespeichert",
+  "All client feedback, selections, links, upload history and cached previews of these galleries are removed. This cannot be undone.": "Alle Kundenrückmeldungen, Auswahlen, Links, der Upload-Verlauf und zwischengespeicherte Vorschauen dieser Galerien werden entfernt. Das lässt sich nicht rückgängig machen.",
+  "All client feedback, selections, links, upload history and cached previews of this gallery are removed. This cannot be undone.": "Alle Kundenrückmeldungen, Auswahlen, Links, der Upload-Verlauf und zwischengespeicherte Vorschauen dieser Galerie werden entfernt. Das lässt sich nicht rückgängig machen.",
   "All collection files are available": "Alle Dateien der Sammlung sind verfügbar",
   "All galleries": "Alle Galerien",
   "All guests share this gallery. It is published immediately, even before the first photo arrives.": "Alle Gäste teilen diese Galerie. Sie wird sofort veröffentlicht, auch bevor das erste Foto ankommt.",
@@ -771,6 +765,7 @@ OC.L10N.register("proofing_gallery", {
   "Delete the whole semantic search index?": "Den gesamten semantischen Suchindex löschen?",
   "Delete this preset?": "Diese Voreinstellung löschen?",
   "Delete your review data from this gallery? This cannot be undone.": "Ihre Bewertungsdaten aus dieser Galerie löschen? Dies kann nicht rückgängig gemacht werden.",
+  "Delete…": "Löschen…",
   "Deleted {count} semantic index entries.": "{count} semantische Indexeinträge gelöscht.",
   "Deleting removes the Proofing Gallery records and cached previews. You choose whether the source folder goes to the Nextcloud trash as well; otherwise every original file stays in Nextcloud.": "Beim Löschen werden die Proofing-Gallery-Daten und zwischengespeicherten Vorschauen entfernt. Sie entscheiden, ob der Quellordner zusätzlich in den Nextcloud-Papierkorb wandert; sonst bleiben alle Originaldateien in Nextcloud.",
   "Deletion cancelled. The gallery stays in the archive.": "Löschung abgebrochen. Die Galerie bleibt im Archiv.",
@@ -1427,6 +1422,7 @@ OC.L10N.register("proofing_gallery", {
   "Open the personal link you received to see your photos.": "Öffnen Sie den persönlichen Link, den Sie erhalten haben, um Ihre Fotos zu sehen.",
   "Opening": "Einstieg",
   "Opening style": "Art des Einstiegs",
+  "Opens in your Nextcloud settings": "Öffnet sich in deinen Nextcloud-Einstellungen",
   "Operational guidance is bundled with the app and remains available offline.": "Betriebshinweise sind in der App enthalten und bleiben offline verfügbar.",
   "Optional": "Optional",
   "Optional watermark image": "Optionales Wasserzeichenbild",

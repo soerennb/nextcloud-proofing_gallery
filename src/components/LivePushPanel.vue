@@ -4,7 +4,6 @@ import { showError, showSuccess } from '@nextcloud/dialogs'
 import { t } from '../l10n.ts'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
-import NcTextField from '@nextcloud/vue/components/NcTextField'
 import { computed, onMounted, ref } from 'vue'
 
 import { createLivePushCredential, fetchLivePush, revokeLivePushCredential, rotateLivePushCredential } from '../services/galleryApi.ts'
@@ -119,14 +118,23 @@ function formatBytes(bytes: number): string {
 					</NcButton>
 				</div>
 				<form class="live-push__create" @submit.prevent="createCredential">
-					<NcTextField v-model="label"
-						:label="t('proofing_gallery', 'Camera name')"
-						maxlength="80"
-						required />
-					<NcTextField v-model="path"
-						:label="t('proofing_gallery', 'Destination subfolder (optional)')"
-						:helper-text="t('proofing_gallery', 'For example Live. Leave empty to upload into the gallery folder.')"
-						maxlength="500" />
+					<label class="studio-field">
+						<span class="studio-field__label">{{ t('proofing_gallery', 'Camera name') }}</span>
+						<input v-model="label"
+							name="cameraName"
+							maxlength="80"
+							required>
+					</label>
+					<label class="studio-field">
+						<span class="studio-field__label">{{ t('proofing_gallery', 'Destination subfolder (optional)') }}</span>
+						<input v-model="path"
+							name="cameraPath"
+							maxlength="500"
+							aria-describedby="live-push-path-help">
+					</label>
+					<p id="live-push-path-help" class="live-push__help">
+						{{ t('proofing_gallery', 'For example Live. Leave empty to upload into the gallery folder.') }}
+					</p>
 					<NcButton type="submit" variant="primary" :disabled="working || !label.trim()">
 						{{ t('proofing_gallery', 'Create camera access') }}
 					</NcButton>
@@ -172,11 +180,11 @@ function formatBytes(bytes: number): string {
 
 .live-push__state { padding: 5px 10px; border-radius: 999px; background: var(--color-background-dark); font-size: 12px; font-weight: 700; }
 
-.live-push__state[data-enabled="true"] { background: color-mix(in srgb, #20a66a 14%, var(--color-main-background)); color: var(--color-main-text); box-shadow: inset 0 0 0 1px color-mix(in srgb, #20a66a 55%, transparent); }
+.live-push__state[data-enabled="true"] { background: color-mix(in srgb, var(--studio-success) 14%, var(--color-main-background)); color: var(--color-main-text); box-shadow: inset 0 0 0 1px color-mix(in srgb, #20a66a 55%, transparent); }
 
 .live-push__connection { flex-wrap: wrap; padding-top: 10px; }
 
-.live-push .live-push__create { align-items: flex-start; }
+.live-push .live-push__create { align-items: flex-end; }
 
 .live-push__steps { display: grid; gap: 6px; margin: 0; padding-inline-start: 22px; color: var(--studio-muted, var(--color-text-maxcontrast)); line-height: 1.5; }
 
@@ -186,17 +194,24 @@ function formatBytes(bytes: number): string {
 
 .live-push__connection span { display: grid; min-width: 140px; gap: 2px; }
 
-.live-push__secret { align-items: stretch; flex-wrap: wrap; padding: 16px; border-radius: 14px; background: #111827; color: #fff; }
+.live-push__secret { align-items: stretch; flex-wrap: wrap; padding: 16px; border-radius: var(--studio-radius); background: var(--studio-code); color: var(--studio-code-ink); }
 
 .live-push__secret div { display: grid; flex: 1 1 220px; }
 
-.live-push__secret code { align-self: center; padding: 7px 9px; border-radius: 7px; background: #ffffff16; overflow-wrap: anywhere; }
+.live-push__secret code { align-self: center; padding: 7px 9px; border-radius: var(--studio-radius-small); background: color-mix(in srgb, var(--studio-code-ink) 9%, transparent); overflow-wrap: anywhere; }
 
 .live-push__create { align-items: end; flex-wrap: wrap; }
 
 .live-push__create > * { flex: 1 1 180px; }
 
 .live-push__create > :last-child { flex: 0 0 auto; }
+
+/* Both fields share the label-above pattern; the help sits under the row, so the button lines up with the inputs. */
+.live-push__create input { box-sizing: border-box; width: 100%; min-height: 40px; margin: 0; }
+
+.live-push__create > .live-push__help { flex: 1 0 100%; margin: -6px 0 0; color: var(--studio-muted); font-size: 13px; }
+
+@media (min-width: 701px) { .live-push__create > .live-push__help { order: 1; } }
 
 .live-push__list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 

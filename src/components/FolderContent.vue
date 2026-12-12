@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { mediaSortOptions } from '../domain/mediaSorting.ts'
+import { fileNameParts } from '../domain/fileNameParts.ts'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { n, t } from '../l10n.ts'
 import NcButton from '@nextcloud/vue/components/NcButton'
@@ -460,7 +461,7 @@ onBeforeUnmount(() => {
 						<PlayIcon :size="28" /> <span>{{ t('proofing_gallery', 'Video') }}</span>
 					</div>
 					<div class="file-card__meta">
-						<strong :title="item.name">{{ item.name }}</strong><small>{{ item.folder ? t('proofing_gallery', 'Folder') : formatSize(item.size) }}</small>
+						<strong :title="item.name"><span class="file-card__stem">{{ fileNameParts(item.name)[0] }}</span>{{ fileNameParts(item.name)[1] }}</strong><small>{{ item.folder ? t('proofing_gallery', 'Folder') : formatSize(item.size) }}</small>
 						<span v-if="feedback[item.id] && (feedback[item.id]!.likes || feedback[item.id]!.selections || feedback[item.id]!.comments)" class="file-card__feedback">
 							<!-- The visible numbers stay terse; screen readers hear what each one counts. -->
 							<span v-if="feedback[item.id]!.likes" :title="n('proofing_gallery', '%n like', '%n likes', feedback[item.id]!.likes)"><HeartOutlineIcon :size="13" aria-hidden="true" /><span aria-hidden="true">{{ feedback[item.id]!.likes }}</span><span class="hidden-visually">{{ n('proofing_gallery', '%n like', '%n likes', feedback[item.id]!.likes) }}</span></span>

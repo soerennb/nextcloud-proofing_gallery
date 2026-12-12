@@ -271,7 +271,7 @@
 
 .recipient-identity strong,.recipient-identity small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-.recipient-identity small{color:var(--console-muted);font-size:11px}
+.recipient-identity small{color:var(--console-muted);font-size:12px}
 
 .scope-ribbon{display:flex;height:9px;min-width:90px;overflow:hidden;gap:2px;border-radius:5px;background:var(--console-night)}
 
@@ -309,7 +309,7 @@
 
 .recipient-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;padding:18px 0 0;border:0}
 
-.recipient-fields label{display:grid;gap:6px;color:var(--console-muted);font-size:11px}
+.recipient-fields label{display:grid;gap:6px;color:var(--console-muted);font-size:12px}
 
 .recipient-fields label>span{color:var(--console-cloud);font-size:12px;font-weight:700}
 
@@ -317,7 +317,7 @@
 
 .group-token-picker{display:flex;flex-wrap:wrap;gap:7px;margin:16px 0 0;padding:14px 0 0;border:0;border-top:1px solid var(--console-line)}
 
-.group-token-picker legend{width:100%;margin-bottom:7px;color:var(--console-muted);font-size:11px}
+.group-token-picker legend{width:100%;margin-bottom:7px;color:var(--console-muted);font-size:12px}
 
 .group-token-picker label{cursor:pointer}
 
@@ -351,7 +351,7 @@
 
 .link-history>article>div{display:grid;min-width:120px;flex:1}
 
-.link-history small,.history-empty,.history-loading{color:var(--console-muted);font-size:11px}
+.link-history small,.history-empty,.history-loading{color:var(--console-muted);font-size:12px}
 
 .link-history a{display:inline-flex;min-height:36px;align-items:center;gap:5px;padding:0 9px;border-radius:8px;color:var(--console-cloud);text-decoration:none}
 
@@ -383,7 +383,7 @@
 
 .choice-cards{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px!important}
 
-.choice-cards legend{grid-column:1/-1;width:100%;margin-bottom:3px;padding:0;color:var(--console-muted);font-size:11px}
+.choice-cards legend{grid-column:1/-1;width:100%;margin-bottom:3px;padding:0;color:var(--console-muted);font-size:12px}
 
 .choice-cards label{display:flex;min-height:68px;align-items:flex-start;gap:9px;padding:12px;border:1px solid var(--console-line);border-radius:10px;background:var(--console-night);color:var(--console-muted);cursor:pointer}
 

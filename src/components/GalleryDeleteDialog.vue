@@ -104,7 +104,7 @@ onMounted(load)
 				</p>
 				<template v-else>
 					<p class="gallery-delete__lead">
-						{{ n('proofing_gallery', 'Client feedback, selections, links, upload records and cached previews of this gallery are removed: %n record in total. This cannot be undone.', 'Client feedback, selections, links, upload records and cached previews of this gallery are removed: %n records in total. This cannot be undone.', preview.totalAppRows) }}
+						{{ t('proofing_gallery', 'All client feedback, selections, links, upload history and cached previews of this gallery are removed. This cannot be undone.') }}
 					</p>
 
 					<fieldset class="gallery-delete__group">

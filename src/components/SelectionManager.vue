@@ -419,7 +419,7 @@ li[data-status="submitted"] .selection-card__status { background: var(--studio-a
 
 .export-composer__actions { display: flex; flex-wrap: wrap; gap: 7px; }
 
-.export-composer pre { max-height: 240px; margin: 0; padding: 14px; overflow: auto; border-radius: 8px; background: #101118; color: #e7e9ff; font: 12px/1.55 ui-monospace, monospace; white-space: pre; }
+.export-composer pre { max-height: 240px; margin: 0; padding: 14px; overflow: auto; border-radius: var(--studio-radius-control); background: var(--studio-code); color: var(--studio-code-ink); font: 12px/1.55 ui-monospace, monospace; white-space: pre; }
 
 @media (max-width: 600px) { .selection-manager { padding: 20px 14px; border-radius: 8px; } .selection-manager header > .button-vue { flex: none; }
 
