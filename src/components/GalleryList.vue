@@ -13,6 +13,8 @@ import { formatDate, toDate } from '../domain/dateFormat.ts'
 import type { AttentionItem } from '../domain/galleryPhase.ts'
 import { attentionItems, clientActivityLabel, galleryPhase, galleryPhaseLabel } from '../domain/galleryPhase.ts'
 
+// The QR code library loads only when a QR code is opened.
+const ClientLinkQrDialog = defineAsyncComponent(() => import('./ClientLinkQrDialog.vue'))
 const props = defineProps<{ galleries: GalleryListItem[]; archived: boolean; view: 'list' | 'grid'; selected?: number[]; sort?: 'updated' | 'created' | 'title' }>()
 const emit = defineEmits<{
 	select: [gallery: GalleryListItem]
@@ -35,6 +37,9 @@ const duplicating = ref<GalleryListItem | null>(null)
 function isSelected(gallery: GalleryListItem): boolean {
 	return props.selected?.includes(gallery.id) ?? false
 }
+
+// The QR code of a gallery's main client link opens straight from the list.
+const qrGallery = ref<GalleryListItem | null>(null)
 
 const failedPreviews = ref<Record<number, string>>({})
 const retries = ref<Record<number, number>>({})
@@ -151,6 +156,12 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 					rel="noopener noreferrer">
 					{{ t('proofing_gallery', 'Open as client') }}
 				</a>
+				<button v-if="gallery.shareToken && gallery.deliveryMode !== 'event'"
+					role="menuitem"
+					type="button"
+					@click="qrGallery = gallery">
+					{{ t('proofing_gallery', 'Show QR code') }}
+				</button>
 				<button v-if="!archived && gallery.mode === 'collaboration' && gallery.status === 'published' && gallery.permissions.role === 'owner'"
 					role="menuitem"
 					type="button"
@@ -244,6 +255,11 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 			:gallery="duplicating"
 			@close="duplicating = null"
 			@duplicated="copy => { duplicating = null; emit('duplicated', copy) }" />
+		<ClientLinkQrDialog v-if="qrGallery"
+			:url="clientUrl(qrGallery)"
+			:title="qrGallery?.title ?? ''"
+			:basename="qrGallery ? `gallery-${qrGallery.id}` : ''"
+			@close="qrGallery = null" />
 	</div>
 </template>
 
