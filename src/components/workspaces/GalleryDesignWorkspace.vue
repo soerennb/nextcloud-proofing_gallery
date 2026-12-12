@@ -210,6 +210,9 @@ function previewUrl(fileId: number, width = 560, height = 360): string {
 						type="range"
 						min="0"
 						max="100"><output>{{ settings.presentation.heroFocusY }}%</output></label>
+					<p class="studio-field__help">
+						{{ t('proofing_gallery', 'Check faces in the preview. A portrait photo is shown from its upper part until you move the focus.') }}
+					</p>
 				</div>
 			</DesignSection>
 			<DesignSection :title="t('proofing_gallery', 'Title and welcome')" open>

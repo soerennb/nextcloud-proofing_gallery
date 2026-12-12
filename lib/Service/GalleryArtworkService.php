@@ -18,6 +18,7 @@ final class GalleryArtworkService {
 		private MediaSummaryService $summaries,
 		private PublicMediaResolver $publicMedia,
 		private \OCP\IPreview $previews,
+		private \OCA\ProofingGallery\Db\MediaIndexMapper $index,
 	) {
 	}
 
@@ -44,6 +45,12 @@ final class GalleryArtworkService {
 		$settings = GallerySettings::fromArray(json_decode($gallery->getSettings(), true, flags: JSON_THROW_ON_ERROR));
 		if ($settings->presentation->coverFileId !== null) {
 			$file = $this->resolve($gallery, $settings->presentation->coverFileId);
+			if ($file !== null && $this->previews->isAvailable($file)) return $file;
+		}
+		// Without a chosen preview image, the photographer's own favourite opens the gallery rather than whatever sorts first.
+		try { $best = $this->index->bestCulledImageIds((int)$gallery->getId(), $gallery->getOwnerUid()); } catch (\Throwable) { $best = []; }
+		foreach ($best as $id) {
+			$file = $this->resolve($gallery, $id);
 			if ($file !== null && $this->previews->isAvailable($file)) return $file;
 		}
 		if ($gallery->getSourceType() === 'collection') {

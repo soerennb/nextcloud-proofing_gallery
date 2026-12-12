@@ -193,15 +193,18 @@ background, including beyond the media-index limit. While it updates, the last
 complete numbers remain visible with a status message. A gallery can be published
 as soon as at least one available image or video has been confirmed.
 
-The overview cards choose an image automatically, including images in subfolders.
+The overview cards choose an image automatically, including images in subfolders:
+a photo you picked or rated three stars or more comes first, otherwise the first
+image.
 Use **Change preview image** in a card's action menu or in **Gallery details** to
 select an image or return to **Choose automatically**. The picker lets you browse
 folders, search filenames in the current folder, and load further images.
 
 Under **Design → Public title image**, **Use preview image** follows your manually
 selected preview image. **Choose a different image** keeps a separate title image;
-**No title image** disables it. An automatically chosen card image does not become
-a public title image. Inherited images are only shown within a link's permitted
+**No title image** disables it. Without a manually selected preview image, **Use
+preview image** shows the automatically chosen one. A portrait title image is
+shown from its upper part until you move the cover focus. Inherited images are only shown within a link's permitted
 folders. Existing title images remain separate on upgrade.
 
 Changes to gallery settings use revision checks. If another browser changed the

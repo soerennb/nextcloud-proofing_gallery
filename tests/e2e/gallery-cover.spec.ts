@@ -182,3 +182,27 @@ test('cover and artwork endpoints enforce membership and edit permissions', asyn
 		await cleanup(request, fixture)
 	}
 })
+
+// Without a chosen preview image, the photographer's favourite opens the gallery, not the first file by name.
+test('the automatic cover prefers a picked or top-rated photo over the first file', async ({ request }) => {
+	const dav = `/remote.php/dav/files/admin/ProofingGalleryBestCover-${Date.now()}`
+	expect((await request.fetch(dav, { method: 'MKCOL', headers })).status()).toBe(201)
+	const jpeg = await readFile('tests/e2e/fixtures/kiosk.jpg')
+	for (const name of ['a.jpg', 'b.jpg', 'c.jpg']) expect((await request.put(`${dav}/${name}`, { headers, data: jpeg })).status()).toBe(201)
+	const xml = await request.fetch(dav, { method: 'PROPFIND', headers: { ...headers, Depth: '0' }, data: '<d:propfind xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns"><d:prop><oc:fileid/></d:prop></d:propfind>' }).then(response => response.text())
+	const folderId = Number(xml.match(/<(?:oc:)?fileid>(\d+)<\/(?:oc:)?fileid>/)?.[1])
+	const gallery = await checked<Gallery>(await request.post(`${api}?format=json`, { headers, data: { folderId, title: `Best cover ${Date.now()}`, settings: { publicLocale: 'en' } } }), 201)
+	try {
+		expect((await request.post(`${api}/${gallery.id}/media/index?format=json`, { headers, data: {} })).ok()).toBe(true)
+		const media = await checked<{ items: Array<{ id: number, name: string }> }>(await request.get(`${api}/${gallery.id}/indexed-media?format=json&limit=10`, { headers }))
+		const favourite = media.items.find(item => item.name === 'c.jpg')!
+		await checked(await request.post(`${api}/${gallery.id}/media/cull/batch?format=json`, { headers, data: { items: [{ fileId: favourite.id, rating: 5, color: 'none', pick: 'none', expectedRevision: 0 }] } }))
+		const published = await checked<{ gallery: { shareToken: string } }>(await request.post(`${api}/${gallery.id}/publish?format=json`, { headers, data: {} }))
+		const page = await (await request.get(`/apps/proofing_gallery/public/${published.gallery.shareToken}/gallery`)).json() as { gallery: { settings: { presentation: { heroFileId: number | null } } } }
+		expect(page.gallery.settings.presentation.heroFileId).toBe(favourite.id)
+	} finally {
+		await request.delete(`${api}/${gallery.id}/publish?format=json`, { headers })
+		await request.delete(`${api}/${gallery.id}?format=json`, { headers })
+		await request.delete(dav, { headers })
+	}
+})

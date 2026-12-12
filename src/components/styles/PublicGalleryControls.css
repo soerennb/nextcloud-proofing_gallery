@@ -43,7 +43,9 @@
 
 .gallery-sheet__pages form { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 10px; margin-top: 18px; }
 
-.gallery-sheet__downloads { padding-top: 16px; }
+.gallery-sheet__downloads { padding-top: 4px; }
+
+.gallery-sheet__group { margin: 20px 16px 6px; color: var(--ion-color-medium, currentcolor); font-size: 13px; font-weight: 600; letter-spacing: .01em; }
 
 @media (max-width: 520px) {
 	.gallery-sheet { --width: 100%; }
