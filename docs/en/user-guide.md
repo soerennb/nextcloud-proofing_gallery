@@ -319,7 +319,7 @@ work when client ratings are disabled.
 
 Proofing mode lets guests identify themselves and, when enabled, like, rate,
 pick, reject, label, comment, annotate, and save named selections. A bar at the
-bottom of the gallery offers **Select photos**; while selecting, it shows the
+bottom of the gallery offers **Choose photos**; while selecting, it shows the
 count, the selection rules and the due date, and **Send selection** saves the
 chosen photos under a prefilled name. Guests do
 not need Nextcloud accounts. Their identity and mutation token are stored in a
@@ -330,7 +330,7 @@ Guests see customer wording instead of photographer vocabulary:
 | Studio | Guest view |
 | --- | --- |
 | Like | **Like** (heart) – a personal reaction, only in galleries without a selection |
-| Selection | **Select photos** and **Send selection** – photos for the album |
+| Selection | **Choose photos** and **Send selection** – photos for the album |
 | Pick / Reject | **Keep** / **Set aside** in **Your private rating** |
 | Pins | **Marked spots**, with numbered **Notes** |
 | Review round | **Review round**, **Send feedback**, **Your feedback** |
@@ -346,7 +346,7 @@ new state. Colour labels are a photographer tool and do not appear in the
 client view. **Feedback** names the photo by its position, such as
 **Photo 3 of 8**, unless the gallery shows file names.
 
-A started selection survives a reload in the same browser. **Done selecting**
+A started selection survives a reload in the same browser. **Done choosing**
 (the X) leaves selection mode and keeps the chosen photos; the bar then offers
 **Continue choosing**. **Clear selection** (the bin) empties it and offers
 **Undo** for a few seconds. Keyboard users reach the bar with **Skip to

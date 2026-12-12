@@ -73,6 +73,8 @@ describe('usePublicSelection', () => {
 		expect(selection.selectedIds.value).toEqual([4])
 		expect(selection.selectionMode.value).toBe(true)
 		expect(selection.discardedIds.value).toEqual([])
+		// The fading toast still names the discarded count, not zero.
+		expect(selection.discardedCount.value).toBe(1)
 	})
 
 	it('forgets the draft once the selection is sent', async () => {

@@ -299,8 +299,16 @@
 	font-size: 14px;
 	line-height: 1;
 	appearance: none;
-	box-shadow: none;
+	/* A soft outer shadow keeps the white ring visible on light photos too. */
+	box-shadow: 0 0 0 1px rgb(0 0 0 / 22%), 0 1px 6px rgb(0 0 0 / 35%);
 	cursor: pointer;
+}
+
+/* The circle stays 28 px, but a finger hits anywhere in a 44 px square around it. */
+.media-grid .media-tile button.media-tile__select::before {
+	position: absolute;
+	inset: -10px;
+	content: '';
 }
 
 .media-tile__select :deep(.material-design-icon),
@@ -316,6 +324,7 @@
 	border-color: #fff;
 	background: rgb(0 0 0 / 72%);
 	color: #fff;
+	box-shadow: 0 0 0 1px rgb(0 0 0 / 22%), 0 1px 6px rgb(0 0 0 / 35%);
 }
 
 .media-grid .media-tile button.media-tile__select--active,

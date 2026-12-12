@@ -26,7 +26,7 @@ for (const viewport of [{ name: 'desktop', width: 1440, height: 900 }, { name: '
 			await name.fill('Upload guest')
 			await page.getByRole('button', { name: 'Continue' }).click()
 
-			const chooser = bar.getByLabel('Choose photos')
+			const chooser = bar.getByLabel('Add photos')
 			await expect(chooser).toBeAttached()
 			// The focus moves on to the button that replaced "Send photos", not back to the start of the page.
 			await expect(chooser).toBeFocused()

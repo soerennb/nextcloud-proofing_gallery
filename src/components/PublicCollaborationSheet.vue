@@ -48,6 +48,9 @@ const emit = defineEmits<{
 			</IonToolbar>
 		</IonHeader>
 		<IonContent class="ion-padding">
+			<p class="collaboration-sheet__intro">
+				{{ t('proofing_gallery', 'This shows the name your likes, picks and comments carry. You can export your feedback or delete it here.') }}
+			</p>
 			<p v-if="allowUploads && guest?.kind === 'user'">
 				{{ t('proofing_gallery', 'Uploads require a guest session. Open this link in a private browser window to upload files.') }}
 			</p>
@@ -80,6 +83,8 @@ const emit = defineEmits<{
 </template>
 
 <style scoped>
+.collaboration-sheet__intro { margin: 0 0 14px; color: var(--proofing-overlay-muted, currentcolor); line-height: 1.45; }
+
 .collaboration-sheet { --width: min(calc(100% - 32px), 640px); --height: min(76dvh, 680px); --border-radius: 16px; }
 
 .collaboration-sheet :deep(.guest-identity),

@@ -7,7 +7,7 @@ export type SortDirection = 'asc' | 'desc'
 
 export function mediaSortOptions(collection = false) {
 	return [
-		{ value: 'name', label: t('proofing_gallery', 'Filename') },
+		{ value: 'name', label: t('proofing_gallery', 'File name') },
 		{ value: 'capturedAt', label: t('proofing_gallery', 'Capture date') },
 		{ value: 'modified', label: t('proofing_gallery', 'Last modified') },
 		{ value: 'size', label: t('proofing_gallery', 'File size') },

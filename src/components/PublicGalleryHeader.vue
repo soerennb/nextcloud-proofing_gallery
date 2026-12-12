@@ -105,7 +105,7 @@ defineExpose({ openAppearance })
 		<IonToolbar v-if="selectionMode" class="gallery-app-header__selection">
 			<IonButtons slot="start">
 				<!-- Done keeps the chosen photos; clearing them is a separate action with Undo. -->
-				<IonButton :aria-label="t('proofing_gallery', 'Done selecting')" :title="t('proofing_gallery', 'Done selecting')" @click="emit('finish-selection')">
+				<IonButton :aria-label="t('proofing_gallery', 'Done choosing')" :title="t('proofing_gallery', 'Done choosing')" @click="emit('finish-selection')">
 					<IonIcon slot="icon-only" aria-hidden="true" :icon="closeOutline" />
 				</IonButton>
 			</IonButtons>
@@ -114,8 +114,10 @@ defineExpose({ openAppearance })
 				<IonButton v-if="selectedCount > 0" :aria-label="t('proofing_gallery', 'Clear selection')" @click="emit('clear-selection')">
 					<IonIcon slot="icon-only" aria-hidden="true" :icon="trashOutline" />
 				</IonButton>
-				<IonButton v-if="canCompare" :aria-label="t('proofing_gallery', 'Compare')" @click="emit('compare')">
-					<IonIcon slot="icon-only" aria-hidden="true" :icon="gitCompareOutline" />
+				<!-- The compare glyph is unfamiliar, so this action keeps its word. -->
+				<IonButton v-if="canCompare" class="gallery-app-header__compare" @click="emit('compare')">
+					<IonIcon slot="start" aria-hidden="true" :icon="gitCompareOutline" />
+					{{ t('proofing_gallery', 'Compare') }}
 				</IonButton>
 				<IonButton v-if="canDownload"
 					:aria-label="t('proofing_gallery', 'Download')"

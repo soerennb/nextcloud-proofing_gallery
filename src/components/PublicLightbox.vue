@@ -483,6 +483,7 @@ function onKeydown(event: KeyboardEvent) {
 				:items="mediaItems"
 				:active-index="activeIndex"
 				:placement="filmstripPlacement"
+				:show-filenames="settings.presentation.showFilenames"
 				:inert="chromeHidden"
 				:preview-url="previewUrl"
 				@select="goTo" />

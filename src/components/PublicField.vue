@@ -76,7 +76,8 @@ select.public-field__control { padding-inline-end: 40px; background-image: linea
 
 .public-field__control:hover { border-color: color-mix(in srgb, var(--proofing-overlay-text, currentcolor) 38%, var(--proofing-overlay-field-border, transparent)); }
 
-.public-field__control:focus { border-color: var(--proofing-public-accent, var(--gallery-accent)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--proofing-public-accent, var(--gallery-accent)) 28%, transparent); }
+/* Focus is ink, not the accent: the coral accent read like an error next to a real one. */
+.public-field__control:focus { border-color: var(--proofing-overlay-text, currentcolor); box-shadow: 0 0 0 3px color-mix(in srgb, var(--proofing-overlay-text, currentcolor) 18%, transparent); }
 
 .public-field__control[aria-invalid='true'] { border-color: var(--ion-color-danger, #d93025); }
 

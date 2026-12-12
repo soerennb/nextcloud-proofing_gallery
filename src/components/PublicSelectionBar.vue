@@ -69,7 +69,7 @@ const visible = computed(() => props.selecting || props.canSave)
 					shape="round"
 					@click="emit('start')">
 					<IonIcon slot="start" :icon="checkmarkCircleOutline" aria-hidden="true" />
-					{{ selectedCount > 0 ? t('proofing_gallery', 'Continue choosing') : status?.tone === 'sent' ? t('proofing_gallery', 'Send another selection') : t('proofing_gallery', 'Select photos') }}
+					{{ selectedCount > 0 ? t('proofing_gallery', 'Continue choosing') : status?.tone === 'sent' ? t('proofing_gallery', 'Send another selection') : t('proofing_gallery', 'Choose photos') }}
 				</IonButton>
 				<IonButton v-else-if="canSave"
 					class="selection-bar__primary"

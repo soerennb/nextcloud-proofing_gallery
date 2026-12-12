@@ -93,7 +93,7 @@ test('visible empty gallery updates and preserves the QR-selected photo on deskt
 		await page.screenshot({ path: 'test-results/kiosk-empty-desktop.png', fullPage: true })
 		const photoId = randomUUID()
 		const receipt = (await (await upload(request, connection, photoId)).json()).ocs.data
-		await expect(page.getByRole('button', { name: `Open ${photoId}.jpg`, exact: true })).toBeVisible({ timeout: 10_000 })
+		await expect(page.locator(`.media-tile__open[data-media-name="${photoId}.jpg"]`)).toBeVisible({ timeout: 10_000 })
 		await page.goto(receipt.photoUrl)
 		let photo = page.getByRole('dialog', { name: `${photoId}.jpg`, exact: true })
 		await expect(photo).toBeVisible()

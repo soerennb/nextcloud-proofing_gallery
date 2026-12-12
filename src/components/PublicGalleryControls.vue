@@ -118,7 +118,7 @@ const menuButtons = computed(() => props.selectedCount > 0
 			{ text: t('proofing_gallery', 'Cancel'), role: 'cancel' },
 		]
 	: [
-			...(props.canSelect ? [{ text: t('proofing_gallery', 'Select photos'), icon: checkmarkCircleOutline, handler: () => emit('start-selection') }] : []),
+			...(props.canSelect ? [{ text: t('proofing_gallery', 'Choose photos'), icon: checkmarkCircleOutline, handler: () => emit('start-selection') }] : []),
 			...(!props.albumRoot ? [{ text: t('proofing_gallery', 'Display'), icon: eyeOutline, handler: () => emit('update:panel', 'view') }] : []),
 			// One download entry: its sheet offers the whole gallery first, then sizes and the watermark.
 			...(props.downloadScope !== 'none' ? [{ text: t('proofing_gallery', 'Download'), icon: downloadOutline, handler: () => emit('update:panel', 'download') }] : []),
@@ -184,7 +184,7 @@ function dismissMenu() {
 						<IonIcon :icon="gridOutline" /><IonLabel>{{ t('proofing_gallery', 'Grid') }}</IonLabel>
 					</IonSegmentButton>
 					<IonSegmentButton value="masonry">
-						<IonIcon :icon="imagesOutline" /><IonLabel>{{ t('proofing_gallery', 'Masonry') }}</IonLabel>
+						<IonIcon :icon="imagesOutline" /><IonLabel>{{ t('proofing_gallery', 'Mosaic') }}</IonLabel>
 					</IonSegmentButton>
 					<IonSegmentButton value="list">
 						<IonIcon :icon="optionsOutline" /><IonLabel>{{ t('proofing_gallery', 'List') }}</IonLabel>

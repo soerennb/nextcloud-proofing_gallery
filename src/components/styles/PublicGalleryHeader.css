@@ -81,3 +81,14 @@
 	.gallery-app-header__main-action { --padding-end: 10px; }
 	.gallery-app-header__main-action ion-icon { margin-inline-end: 0; }
 }
+
+/* Compare carries its word, so it keeps its natural width instead of an icon-sized slot. */
+.gallery-app-header__selection ion-buttons[slot='end'] { flex: none; }
+
+.gallery-app-header__compare { flex: none; min-width: max-content; }
+
+.gallery-app-header__compare::part(native) { padding-inline: 10px; }
+
+@media (max-width: 420px) {
+	.gallery-app-header__compare ion-icon { display: none; }
+}

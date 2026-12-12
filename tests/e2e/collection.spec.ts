@@ -147,7 +147,7 @@ test('collection membership protects originals and rejects stale revisions', asy
 		expect((await request.get(`${baseURL}/apps/proofing_gallery/public/${token}/media/${secondFileId}/preview`)).status()).toBe(404)
 
 		await page.goto(`${baseURL}/s/${token}`)
-		await expect(page.getByRole('button', { name: 'Open proof.png' })).toBeVisible()
+		await expect(page.locator('.media-tile__open[data-media-name="proof.png"]')).toBeVisible()
 	} finally {
 		if (collectionId !== null) {
 			await request.delete(`${galleries}/${collectionId}?format=json`, { headers: apiHeaders })
