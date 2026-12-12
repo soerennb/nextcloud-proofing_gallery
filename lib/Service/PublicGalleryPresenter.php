@@ -49,7 +49,7 @@ final class PublicGalleryPresenter {
 				'liveUpdates' => $this->kiosks->forGallery((int)$gallery->getId()) !== null,
 				// The photographer marked the gallery finished: guests see their delivery, not the proofing prompt.
 				'delivered' => $gallery->getWorkflowState() === 'completed',
-				'eventDelivery' => $gallery->getDeliveryMode() === 'event' ? $this->eventDelivery((int)$gallery->getId()) : null,
+				'eventDelivery' => $gallery->getDeliveryMode() === 'event' ? $this->eventDelivery((int)$gallery->getId(), (int)$context->link->getId()) : null,
 				'settings' => $serialized,
 				'effectiveCapabilities' => $effective,
 			],
@@ -78,14 +78,16 @@ final class PublicGalleryPresenter {
 	 * Where personal links stand, so the shared main link can say "on their way" or "sent" without naming recipients.
 	 * A released wave also says when it went out and whether guests were emailed, so the page never
 	 * promises an email that was not sent.
-	 * @return array{state: 'waiting'|'scheduled'|'released', releaseAt: ?int, sentAt?: int, emailed?: bool}
+	 * A released, emailed delivery lets guests on the main link ask for their link again.
+	 * @return array{state: 'waiting'|'scheduled'|'released', releaseAt: ?int, sentAt?: int, emailed?: bool, linkRequest?: bool}
 	 */
-	private function eventDelivery(int $galleryId): array {
+	private function eventDelivery(int $galleryId, int $linkId): array {
 		$scheduled = null;
 		foreach ($this->waves->gallery($galleryId) as $wave) {
 			$status = (string)$wave['status'];
 			if (in_array($status, ['releasing', 'released', 'partial_failed'], true)) {
-				return ['state' => 'released', 'releaseAt' => null, 'sentAt' => (int)($wave['release_at'] ?? $wave['updated_at']), 'emailed' => (bool)$wave['send_invitations']];
+				$emailed = (bool)$wave['send_invitations'];
+				return ['state' => 'released', 'releaseAt' => null, 'sentAt' => (int)($wave['release_at'] ?? $wave['updated_at']), 'emailed' => $emailed, 'linkRequest' => $emailed && !$this->waves->isRecipientLink($galleryId, $linkId)];
 			}
 			if ($status === 'scheduled' && $wave['release_at'] !== null) $scheduled = min($scheduled ?? PHP_INT_MAX, (int)$wave['release_at']);
 		}

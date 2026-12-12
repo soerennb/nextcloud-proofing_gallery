@@ -7,9 +7,10 @@ describe('public empty state', () => {
 		expect(publicEmptyState({ event: true, eventDelivery: { state: 'waiting', releaseAt: null } }).title).toBe('Your photos come with a personal link')
 		expect(publicEmptyState({ event: true, eventDelivery: { state: 'scheduled', releaseAt: 1797152400 } })).toMatchObject({ title: 'Your photos are on their way', text: expect.stringContaining('2026') })
 		expect(publicEmptyState({ event: true, eventDelivery: { state: 'released', releaseAt: null } }).title).toBe('Your personal link has been sent')
-		// The release time names its zone and, when known, who sends the links.
+		// The release time is the guest's own clock time, without an offset code, and names who sends the links.
 		const scheduled = publicEmptyState({ event: true, eventDelivery: { state: 'scheduled', releaseAt: 1797152400 }, studio: 'Studio Nord' }).text
-		expect(scheduled).toMatch(/^Studio Nord sends the personal links on .*(UTC|GMT|[A-Z]{2,5})/)
+		expect(scheduled).toMatch(/^Studio Nord sends the personal links on .*2026/)
+		expect(scheduled).not.toMatch(/GMT|UTC/)
 	})
 
 	it('dates the email, names the studio and never promises an email that was not sent', () => {
@@ -19,6 +20,8 @@ describe('public empty state', () => {
 		const direct = publicEmptyState({ event: true, studio: 'Studio Nord', eventDelivery: { state: 'released', releaseAt: null, sentAt: 1797152400, emailed: false } })
 		expect(direct).toEqual({ title: 'Your photos come with a personal link', text: 'Studio Nord shares the personal links directly. Ask them for yours.' })
 		expect(publicEmptyState({ event: true, eventDelivery: { state: 'released', releaseAt: null, emailed: false } }).text).toContain('Your photographer')
+		// With the request form, guests are pointed to it instead of having to write to the studio.
+		expect(publicEmptyState({ event: true, studio: 'Studio Nord', eventDelivery: { state: 'released', releaseAt: null, emailed: true, linkRequest: true } }).text).toContain('sent again here')
 	})
 
 	it('promises live arrivals for photo booths', () => {
