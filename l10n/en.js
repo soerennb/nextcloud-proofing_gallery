@@ -1896,6 +1896,7 @@ OC.L10N.register("proofing_gallery", {
   "Show important updates in Nextcloud": "Show important updates in Nextcloud",
   "Show individual ratings": "Show individual ratings",
   "Show media from every subfolder in one continuous gallery": "Show media from every subfolder in one continuous gallery",
+  "Show new photos": "Show new photos",
   "Show older comments": "Show older comments",
   "Show or hide shortcuts": "Show or hide shortcuts",
   "Show photo controls": "Show photo controls",

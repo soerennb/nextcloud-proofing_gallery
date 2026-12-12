@@ -112,7 +112,7 @@ const mediaItems = computed(() => items.value.filter(item => !item.folder))
 const eventAlbumRoot = computed(() => deliveryMode.value === 'event' && currentPath.value === '' && scope.value?.viewMode === 'folder'), openerTotalLabel = computed(() => eventAlbumRoot.value ? n('proofing_gallery', '%n album', '%n albums', total.value) : publicMediaCountLabel(mediaTotal.value ?? total.value, mediaItems.value))
 const headerHeroUrl = computed(() => settings.value.presentation.heroFileId ? assetUrl('hero') : null)
 const headerLogoUrl = computed(() => galleryHasLogo(settings.value.presentation) ? assetUrl('logo') : null)
-const hero = usePublicHero({ settings, chosenHeroUrl: headerHeroUrl })
+const hero = usePublicHero({ settings, chosenHeroUrl: headerHeroUrl, live: () => !!props.gallery.initialPage?.gallery.liveUpdates })
 const activeIndex = ref<number | null>(props.staticPreview?.scene && props.staticPreview.scene !== 'gallery' ? 0 : null)
 const activeOpener = ref<HTMLElement | null>(null)
 const renderedMedia = shallowRef<MediaItem[]>([])
@@ -479,7 +479,7 @@ function closeLightbox() {
 
 					<div v-else-if="updateAvailable" class="continuation-banner" role="status">
 						<button type="button" @click="navigateToPageAfterRefresh">
-							{{ t('proofing_gallery', 'Refresh gallery') }}
+							{{ liveUpdates ? t('proofing_gallery', 'Show new photos') : t('proofing_gallery', 'Refresh gallery') }}
 						</button>
 					</div>
 

@@ -106,7 +106,10 @@ The administration UI is divided into **Access and features**, **Defaults and
 branding**, **Media**, **Limits and sharing**, **Status and domains**, and
 **Documentation**. Access and features contains access policies, feature
 switches, and groups. Defaults and branding contains defaults for new galleries,
-the accent color, studio name, logo, and the rollout to existing galleries.
+the accent color, studio name, studio contact, logo, and the rollout to existing
+galleries. The studio contact (an email address or an `https://` address) appears
+as a contact button on the page of a link that no longer works and on an event's
+main link; it applies at once and needs no rollout.
 Media contains video processing and local or external media search. Limits and
 sharing contains upload and delivery limits, Live Push, custom-domain requests,
 and the optional Files Retention handoff. Status and domains contains health,
