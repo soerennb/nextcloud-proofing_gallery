@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { defineAsyncComponent, ref } from 'vue'
 import { n, t } from '../l10n.ts'
 import { generateUrl } from '@nextcloud/router'
 import { galleryMediaCountLabel } from '../domain/galleryMediaCounts.ts'
 import { galleryKind } from '../domain/galleryKind.ts'
 import { galleryKindIcons } from './galleryKindIcons.ts'
 import { galleryHasCoverPreview, ownerCoverPreviewUrl } from '../services/galleryCoverPreview.ts'
-import type { GalleryListItem } from '../types.ts'
+import type { Gallery, GalleryListItem } from '../types.ts'
 import GalleryActionsMenu from './GalleryActionsMenu.vue'
 import GalleryKindChip from './GalleryKindChip.vue'
 import { formatDate, toDate } from '../domain/dateFormat.ts'
@@ -22,11 +22,15 @@ const emit = defineEmits<{
 	restore: [gallery: GalleryListItem]
 	delete: [gallery: GalleryListItem]
 	cover: [gallery: GalleryListItem]
+	duplicated: [gallery: Gallery]
 	open: [gallery: GalleryListItem, workspace: string]
 	'toggle-select': [gallery: GalleryListItem, selected: boolean]
 	'copy-link': [url: string]
 	'cancel-deletion': [gallery: GalleryListItem]
 }>()
+
+const DuplicateGalleryDialog = defineAsyncComponent(() => import('./DuplicateGalleryDialog.vue'))
+const duplicating = ref<GalleryListItem | null>(null)
 
 function isSelected(gallery: GalleryListItem): boolean {
 	return props.selected?.includes(gallery.id) ?? false
@@ -172,6 +176,12 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 					@click="emit('share', gallery)">
 					{{ gallery.deliveryMode === 'event' ? t('proofing_gallery', 'Event delivery') : t('proofing_gallery', 'Share') }}
 				</button>
+				<button v-if="gallery.permissions.role === 'owner'"
+					role="menuitem"
+					type="button"
+					@click="duplicating = gallery">
+					{{ t('proofing_gallery', 'Duplicate…') }}
+				</button>
 				<button
 					v-if="archived && gallery.permissions.canArchive"
 					role="menuitem"
@@ -230,6 +240,10 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 				</button>
 			</div>
 		</article>
+		<DuplicateGalleryDialog v-if="duplicating"
+			:gallery="duplicating"
+			@close="duplicating = null"
+			@duplicated="copy => { duplicating = null; emit('duplicated', copy) }" />
 	</div>
 </template>
 

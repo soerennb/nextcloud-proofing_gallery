@@ -22,12 +22,14 @@ use OCP\AppFramework\Http\DataResponse;
 use OCP\IRequest;
 use OCP\IUserSession;
 use OCA\ProofingGallery\Service\GalleryReadinessService;
+use OCA\ProofingGallery\Service\GalleryDuplicationService;
 
 final class GalleryController extends Controller {
 	public function __construct(
 		IRequest $request,
 		private GalleryService $galleries,
 		private GalleryReadinessService $readiness,
+		private GalleryDuplicationService $duplication,
 		private IUserSession $userSession,
 	) {
 		parent::__construct(Application::APP_ID, $request);
@@ -136,6 +138,22 @@ final class GalleryController extends Controller {
 			return new DataResponse($this->galleries->present($userId, $gallery), Http::STATUS_CREATED);
 		} catch (ProjectCreationException $exception) {
 			return new DataResponse(['code' => 'invalid_project_combination', 'message' => $exception->getMessage()], Http::STATUS_UNPROCESSABLE_ENTITY);
+		} catch (PolicyViolationException $exception) {
+			return new DataResponse(['code' => $exception->policyCode, 'message' => $exception->getMessage()], Http::STATUS_FORBIDDEN);
+		} catch (InvalidArgumentException|FolderAccessException $exception) {
+			return new DataResponse(['message' => $exception->getMessage()], Http::STATUS_UNPROCESSABLE_ENTITY);
+		}
+	}
+
+	#[NoAdminRequired]
+	#[ApiRoute(verb: 'POST', url: '/api/v1/galleries/{id}/duplicate')]
+	public function duplicate(int $id, string $title): DataResponse {
+		try {
+			$userId = $this->userId();
+			$gallery = $this->duplication->duplicate($userId, $id, $title);
+			return new DataResponse($this->galleries->present($userId, $gallery), Http::STATUS_CREATED);
+		} catch (DoesNotExistException|AuthorizationException) {
+			return new DataResponse(['message' => 'Gallery not found'], Http::STATUS_NOT_FOUND);
 		} catch (PolicyViolationException $exception) {
 			return new DataResponse(['code' => $exception->policyCode, 'message' => $exception->getMessage()], Http::STATUS_FORBIDDEN);
 		} catch (InvalidArgumentException|FolderAccessException $exception) {

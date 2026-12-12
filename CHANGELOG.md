@@ -5,6 +5,12 @@
 Upgrade note: this version raises the app version to 0.14.1 so instances on
 0.14.0 apply the share-audit migration.
 
+- Studio: **Duplicate…** in the gallery list and **Settings → General** starts
+  a new draft from an existing gallery with the same source, settings and
+  design. Client links are copied with their configuration but inactive: no
+  address, no password and no expiry until you choose **Activate link** after
+  publishing, which gives each one a new address. Selections, comments,
+  ratings, guests and event recipients are not copied.
 - Public event pages: once a round with email invitations is released, the
   event's main link offers **Send my personal link again**. Every address gets
   the same answer, so the page never reveals who was invited; a background job
