@@ -12,6 +12,14 @@ Upgrade note: this version raises the app version to 0.14.1 so instances on
   active; the filmstrip selects with an empty box instead of a plus, and the
   cull back button stays dark; gallery list dates say **Changed** or
   **Created**; the admin page explains which settings save with the bar.
+- Studio: the **Review** tab is now **Client results**, with **Review rounds**
+  as its first section; selections sent under the default name show the guest
+  (“Selection by …”); activity is grouped by visit; **Needs attention** groups
+  offer **Select all**; every gallery tab uses one content width and long
+  titles wrap to two lines on phones; **Settings** links to downloads and the
+  watermark; choosing **Cinematic** without a title image opens the image
+  picker. Culling on phones gets 44 px targets, and “no stars” and “no color”
+  look like the resting state.
 - Public gallery: small galleries show larger rows on wide screens, story
   photos keep their own shape, and a video without a poster shows a dark
   **Video** tile. Publishing readiness warns when clients would see no studio

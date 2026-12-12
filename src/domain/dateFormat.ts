@@ -52,6 +52,12 @@ export function formatDateTime(value: DateInput): string {
 	return formatDate(value, true)
 }
 
+// The clock time alone, for the end of a span whose day is already named.
+export function formatTime(value: DateInput): string {
+	const date = toDate(value)
+	return date ? new Intl.DateTimeFormat(locale(), { timeStyle: 'short' }).format(date) : ''
+}
+
 // A calendar due date is overdue once the whole due day has passed.
 export function isOverdue(dueDate: string | null | undefined, now = new Date()): boolean {
 	if (!dueDate || !/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) return false

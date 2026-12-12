@@ -45,7 +45,7 @@ export const galleryWorkspaces: GalleryWorkspaceItem[] = [
 	{ id: 'cull', label: t('proofing_gallery', 'Cull'), group: 'mode' },
 	{ id: 'design', label: t('proofing_gallery', 'Design'), group: 'primary' },
 	{ id: 'share', label: t('proofing_gallery', 'Share'), group: 'primary' },
-	{ id: 'review', label: t('proofing_gallery', 'Review'), group: 'primary' },
+	{ id: 'review', label: t('proofing_gallery', 'Client results'), group: 'primary' },
 	{ id: 'settings', label: t('proofing_gallery', 'Settings'), group: 'primary' },
 ]
 

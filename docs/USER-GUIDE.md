@@ -136,7 +136,8 @@ The gallery workspace separates the common tasks:
 
 - **Overview** is the gallery's cockpit: the gallery phase, the client link,
   the client work waiting for you, source and media summary, and the activity
-  feed.
+  feed. Activity is grouped by visit: each guest's actions within half an hour
+  form one block, and repeated actions show as one line with their files.
 - **Photos** manages folder content, uploads, metadata, and collections.
   Click a photo to see it large and step through the folder with the arrow
   keys. When rejected photos stay hidden for clients, a photo's ⋯ menu offers
@@ -160,7 +161,9 @@ The gallery workspace separates the common tasks:
   delivery** here; a photo booth shows **Kiosk & Live Push** with the QR code,
   the connection configuration, the kiosk's live upload status, and camera
   uploads.
-- **Review** contains feedback, client selections, client comments (by photo,
+- **Settings** links to **Downloads and watermark**, which live under
+  **Share** with the client links.
+- **Client results** contains review rounds, client selections, client comments (by photo,
   newest first), exports, and upload moderation. Selections are filtered by
   **Open** (sent by a client and not yet marked completed by you; selections
   submitted in a review round are labelled **Submitted for decision** and come
@@ -180,7 +183,9 @@ responded, Completed) and what waits for you: open selections, uploads to
 approve, submitted or overdue review rounds, and links that expire within a
 week. The **Status** filter of the gallery list uses the same phases. **Needs
 attention** in the navigation lists exactly these galleries; its
-badge counts them. Completed and archived galleries never appear there.
+badge counts them. Completed and archived galleries never appear there. A group
+with several galleries offers **Select all**, so the same task, such as archiving
+galleries whose folder is gone, is done once from the selection bar.
 
 Clients see the same phase: a completed gallery shows **Your photos are
 ready** with a download button when downloads are allowed, otherwise **This
@@ -435,7 +440,7 @@ approve it, request changes, or reopen an approved result in the same round.
 This is a workflow decision, not an electronic
 signature or a frozen legal snapshot.
 
-Under **Review**, each round shows its client, status and due date, the
+Under **Client results → Review rounds**, each round shows its client, status and due date, the
 submitted photos (click one to see it large), with
 **Approve** and **Request changes** when the client has submitted. Follow-up
 actions sit in the round's ⋯ menu: when the corresponding apps are available, a

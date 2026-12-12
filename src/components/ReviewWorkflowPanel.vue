@@ -143,7 +143,7 @@ onMounted(load)
 		<header>
 			<div>
 				<h2 id="review-panel-title" tabindex="-1">
-					{{ t('proofing_gallery', 'Client decisions') }}
+					{{ t('proofing_gallery', 'Review rounds') }}
 				</h2>
 			</div>
 			<div class="review-panel__toolbar">
@@ -169,8 +169,7 @@ onMounted(load)
 			</NcButton>
 		</div>
 		<div v-else-if="!enabledLinks.length" class="review-panel__empty">
-			<strong>{{ t('proofing_gallery', 'No review round is active') }}</strong>
-			<span>{{ t('proofing_gallery', 'Enable review rounds on a client link in Share.') }}</span>
+			<span>{{ t('proofing_gallery', 'Off for all client links. Turn them on for a link to collect approvals and change requests.') }}</span>
 			<NcButton v-if="canManageAccess" variant="tertiary" @click="emit('open-link-settings')">
 				{{ t('proofing_gallery', 'Open client links') }}
 			</NcButton>

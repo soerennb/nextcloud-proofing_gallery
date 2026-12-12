@@ -13,7 +13,8 @@ import {
 	fetchInboxPage,
 	rejectUpload} from '../services/galleryApi.ts'
 import type {GalleryActivity, InboxUpload} from '../services/galleryApi.ts'
-import { formatDateTime } from '../domain/dateFormat.ts'
+import { formatDateTime, formatTime } from '../domain/dateFormat.ts'
+import { groupActivity } from '../domain/activityGroups.ts'
 
 const props = withDefaults(defineProps<{
 	galleryId: number
@@ -142,6 +143,7 @@ function eventLabel(event: GalleryActivity): string {
 	}
 	return labels[type] ?? t('proofing_gallery', 'Gallery updated')
 }
+const visits = computed(() => groupActivity(events.value, eventLabel))
 
 onMounted(load)
 </script>
@@ -236,14 +238,20 @@ onMounted(load)
 			<p v-if="mode !== 'inbox' && events.length === 0" role="status">
 				{{ t('proofing_gallery', 'No activity matches this view.') }}
 			</p>
+			<!-- One block per visit: who, when, then what they did, with repeats folded into one line. -->
 			<ol v-if="mode !== 'inbox' && events.length" class="event-list">
-				<li v-for="event in events" :key="event.id">
-					<div>
-						<strong>{{ eventLabel(event) }}</strong>
-						<span>{{ event.actor || t('proofing_gallery', 'System') }} · {{ formatDateTime(event.createdAt) }}</span>
-						<small v-if="event.payload.filename || event.fileName">{{ event.payload.filename || event.fileName }}</small>
-						<small v-else-if="typeof event.payload.round === 'number'">{{ t('proofing_gallery', 'Round {round}', { round: event.payload.round }) }}</small>
-					</div>
+				<li v-for="visit in visits" :key="visit.key" class="event-visit">
+					<p class="event-visit__who">
+						<strong>{{ visit.actor || t('proofing_gallery', 'System') }}</strong>
+						<span>{{ formatDateTime(visit.oldest) }}<template v-if="visit.newest - visit.oldest >= 60"> – {{ formatTime(visit.newest) }}</template></span>
+					</p>
+					<ul>
+						<li v-for="line in visit.lines" :key="line.key">
+							<span>{{ line.label }}<template v-if="line.count > 1"> · {{ line.count }}×</template></span>
+							<small v-if="line.files.length">{{ line.files.slice(0, 3).join(', ') }}<template v-if="line.files.length > 3"> {{ t('proofing_gallery', '+{count} more', { count: line.files.length - 3 }) }}</template></small>
+							<small v-else-if="line.round !== null">{{ t('proofing_gallery', 'Round {round}', { round: line.round }) }}</small>
+						</li>
+					</ul>
 				</li>
 			</ol>
 			<NcButton v-if="mode !== 'inbox' && eventCursor"
@@ -330,14 +338,40 @@ onMounted(load)
 	list-style: none;
 }
 
-.event-list li {
-	display: block;
+.event-visit {
+	display: grid;
+	gap: 6px;
 	padding: 14px 4px;
 	border-bottom: 1px solid var(--color-border);
 }
 
-.event-list li > div {
+.event-visit__who {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 4px 10px;
+	margin: 0;
+}
+
+.event-visit__who strong {
+	color: var(--color-main-text);
+}
+
+.event-visit ul {
 	display: grid;
+	gap: 4px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.event-visit ul li {
+	display: grid;
+}
+
+.event-visit ul li > span {
+	color: var(--color-main-text);
+	font-size: 14px;
 }
 
 @media (max-width: 600px) {
