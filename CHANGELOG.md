@@ -7,6 +7,18 @@ Upgrade note: this version raises the app version to 0.14.1 so instances on
 
 - fix public sheets and dialogs that opened outside the viewport after
   scrolling, and return the focus to the button that opened a dialog
+- the public search says it looks at file names only, a delivered gallery
+  shows its download once, and a gallery's empty state, an ended link or a
+  closed gallery can offer a studio contact set in the admin settings
+  (**Studio contact**, an email address or web address)
+- a running photo booth opens on its newest photos with a Live badge instead
+  of a hero image, and its update banner reads **Show new photos**
+- public dialogs and sheets use one field style; the compare view opens at
+  Fit, shows names and actions under each photo, lets the client keep one
+  photo and stacks the photos on phones
+- the Studio gallery header takes less room on phones, and the culling
+  toolbar stays on one row with Focus, Fullscreen and Shortcuts in a menu and
+  the colour labels available on touch screens
 - archive cards show a scheduled permanent deletion and can cancel it; bulk
   actions only touch galleries the list shows
 - culling shows its keys on Pick, Reject and the colour labels, and keeps its
