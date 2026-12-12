@@ -122,6 +122,7 @@ function previewEndpoint(gallery: PublicGallery, path: string): string {
 			Number(query.get('x') ?? 900),
 			Number(query.get('y') ?? 900),
 			query.get('mode') === 'fit' ? 'fit' : 'cover',
+			query.get('v') ?? undefined,
 		)
 	}
 	if (path.split('?')[0] === 'asset/hero' && gallery.settings.presentation.heroFileId) {

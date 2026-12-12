@@ -12,6 +12,7 @@ import { PUBLIC_GALLERY_PAGE_SIZE } from './domain/publicGalleryNavigation.ts'
 import { galleryHasLogo, galleryTitleMode } from './domain/galleryTitlePresentation.ts'
 import type { MediaItem, PublicGallery, PublicGalleryPage } from './publicTypes.ts'
 import { publicGalleryPageQuery } from './services/publicGalleryApi.ts'
+import { publicPreviewPath } from './domain/mediaPreviewUrl.ts'
 import { usePublicPageSwipe } from './composables/usePublicPageSwipe.ts'
 import { usePublicSelection } from './composables/usePublicSelection.ts'
 import { usePublicSelectionSending } from './composables/usePublicSelectionSending.ts'
@@ -148,12 +149,11 @@ const { updateAvailable } = usePublicLiveUpdates({
 	busy: () => loading.value || appending.value || compareOpen.value,
 	url: () => publicEndpoint(pageQuery(currentPage.value)),
 	photoId: () => activeIndex.value === null ? null : lightboxMediaItems.value[activeIndex.value]?.id ?? null,
+	applyVersions: page => { for (const id of pageState.refreshVersions(page)) delete mediaDimensions.value[id] },
 	apply: (page, photoId) => {
 		applyGalleryPage(page)
-		if (photoId !== null) {
-			const index = lightboxMediaItems.value.findIndex(item => item.id === photoId)
-			activeIndex.value = index < 0 ? null : index
-		}
+		const index = photoId === null ? -1 : lightboxMediaItems.value.findIndex(item => item.id === photoId)
+		if (photoId !== null) activeIndex.value = index < 0 ? null : index
 	},
 })
 const activePanel = ref<'menu' | 'search' | 'view' | 'pages' | 'download' | 'selection' | null>(null)
@@ -346,8 +346,9 @@ function scrollToGrid(behavior: ScrollBehavior = 'smooth') {
 	window.scrollTo({ top: Math.max(0, top), behavior })
 }
 
-function previewUrl(item: Pick<MediaItem, 'id'>, width = 900, height = 900, mode: 'cover' | 'fit' = 'cover'): string {
-	return publicEndpoint(`media/${item.id}/preview?x=${width}&y=${height}&mode=${mode}`)
+// The source ETag versions every preview URL: a replaced file gets a new URL, an unchanged one stays cached.
+function previewUrl(item: Pick<MediaItem, 'id'> & Partial<Pick<MediaItem, 'etag'>>, width = 900, height = 900, mode: 'cover' | 'fit' = 'cover'): string {
+	return publicEndpoint(publicPreviewPath(item.id, item.etag ?? lightboxMediaItems.value.find(media => media.id === item.id)?.etag, width, height, mode))
 }
 const tilePreviewUrl = (item: MediaItem) => previewUrl(item, 900, 900, 'fit')
 const streamUrl = (item: MediaItem) => publicEndpoint(`media/${item.id}/stream`)

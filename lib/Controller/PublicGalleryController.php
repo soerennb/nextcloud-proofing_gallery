@@ -33,6 +33,7 @@ use OCP\ISession;
 
 final class PublicGalleryController extends ResolvedPublicShareController {
 	/** Sizes used by the public client, contact sheets and hero images. */
+	private const IMMUTABLE_PREVIEW = 'private, max-age=86400, immutable';
 	private const PREVIEW_BUCKETS = [140, 160, 180, 256, 400, 520, 720, 900, 1200, 1400, 1800, 2200, 2400];
 
 	public function __construct(
@@ -97,14 +98,14 @@ final class PublicGalleryController extends ResolvedPublicShareController {
 	#[PublicPage]
 	#[NoCSRFRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/public/{token}/media/{fileId}/preview')]
-	public function preview(int $fileId, int $x = 1200, int $y = 1200, string $mode = 'cover'): DataDisplayResponse {
+	public function preview(int $fileId, int $x = 1200, int $y = 1200, string $mode = 'cover', string $v = ''): DataDisplayResponse {
 		$file = $this->fileInShare($fileId);
 		if (str_starts_with($file->getMimeType(), 'video/')) {
 			$this->videoTranscodes->request($this->resolvedGallery()->getOwnerUid(), $file);
 			$poster = $this->videoTranscodes->derivative($this->resolvedGallery()->getOwnerUid(), $file, true);
-			if ($poster !== null) return ImageResponse::create($poster->getContent(), 'image/jpeg', 'private, max-age=86400, immutable', $poster->getETag());
+			if ($poster !== null) return ImageResponse::create($poster->getContent(), 'image/jpeg', ImageResponse::versionedCache($v, $file->getEtag(), self::IMMUTABLE_PREVIEW), $poster->getETag());
 		}
-		return $this->previewResponse($file, $x, $y, true, $mode);
+		return $this->previewResponse($file, $x, $y, true, $mode, $v);
 	}
 
 	#[PublicPage]
@@ -380,7 +381,9 @@ final class PublicGalleryController extends ResolvedPublicShareController {
 		int $y,
 		bool $applyWatermark = true,
 		string $mode = 'cover',
+		string $version = '',
 	): DataDisplayResponse {
+		$cacheControl = ImageResponse::versionedCache($version, $file->getEtag(), self::IMMUTABLE_PREVIEW);
 		// Each dimension is snapped to a size bucket, so arbitrary URLs cannot create unbounded derivative variants.
 		$x = self::previewBucket($x);
 		$y = self::previewBucket($y);
@@ -391,7 +394,7 @@ final class PublicGalleryController extends ResolvedPublicShareController {
 			$appearance = $this->publicContext()->settings->presentation;
 			if ($applyWatermark) {
 				$derivative = $this->watermarks->render($file, $x, $y, $appearance, $this->resolvedGallery()->getOwnerUid(), $mode, fn () => $this->rateLimits->previewRender($this->getToken()));
-				return ImageResponse::create($derivative['content'], $derivative['mimeType'], 'private, max-age=86400, immutable', $derivative['etag'], [
+				return ImageResponse::create($derivative['content'], $derivative['mimeType'], $cacheControl, $derivative['etag'], [
 					'X-Proofing-Derivative-Cache' => $derivative['cached'] ? 'hit' : 'miss',
 				]);
 			}
@@ -402,7 +405,7 @@ final class PublicGalleryController extends ResolvedPublicShareController {
 				$mode === 'cover',
 				$mode === 'cover' ? IPreview::MODE_COVER : IPreview::MODE_FILL,
 			);
-			return ImageResponse::create($preview->getContent(), $preview->getMimeType(), 'private, no-cache', hash('sha256', $file->getId() . ':' . $file->getEtag() . ':' . $x . ':' . $y . ':' . $mode));
+			return ImageResponse::create($preview->getContent(), $preview->getMimeType(), $cacheControl, hash('sha256', $file->getId() . ':' . $file->getEtag() . ':' . $x . ':' . $y . ':' . $mode));
 		} catch (\OCP\Files\NotFoundException|\InvalidArgumentException) {
 			return new DataDisplayResponse('', Http::STATUS_NOT_FOUND);
 		} catch (IRateLimitExceededException) {

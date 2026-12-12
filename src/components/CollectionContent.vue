@@ -323,7 +323,7 @@ async function save() {
 						<span class="collection-grip" aria-hidden="true"><DragHorizontalIcon :size="16" /></span>
 						<img
 							v-if="item.state === 'available'"
-							:src="ownerPreviewUrl(item.sourceGalleryId, item.fileId, 120, 90)"
+							:src="ownerPreviewUrl(item.sourceGalleryId, item.fileId, 120, 90, 'cover', item.etag)"
 							alt="">
 						<span v-else class="collection-placeholder" aria-hidden="true"><CloseIcon :size="16" /></span>
 						<span class="collection-name">
@@ -435,7 +435,7 @@ async function save() {
 								:checked="selectedIds.includes(file.id)"
 								:disabled="items.some(item => item.fileId === file.id)"
 								@change="toggle(file)">
-							<img :src="ownerPreviewUrl(sourceId!, file.id, 220, 160)" alt="">
+							<img :src="ownerPreviewUrl(sourceId!, file.id, 220, 160, 'cover', file.etag)" alt="">
 							<span>{{ file.name }}</span>
 						</label>
 					</div>

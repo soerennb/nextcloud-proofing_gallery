@@ -44,8 +44,38 @@ export function usePublicGalleryPage(options: {
 		status.value = 'ready'
 	}
 
+	/**
+	 * Replace changed file versions without resetting loaded pages or their order.
+	 *
+	 * @param page Fresh media versions from the existing public gallery endpoint.
+	 */
+	function refreshVersions(page: PublicGalleryPage): number[] {
+		if (disposed) return []
+		const latest = new Map([...page.items, ...(page.s ?? [])].map(item => [item.id, item]))
+		const changed = new Set<number>()
+		function refresh(items: MediaItem[]): MediaItem[] {
+			let updated = false
+			const next = items.map(item => {
+				const replacement = latest.get(item.id)
+				if (!replacement || replacement.etag === item.etag) return item
+				updated = true
+				changed.add(item.id)
+				return replacement
+			})
+			return updated ? next : items
+		}
+		const current = snapshot.value
+		if (current) {
+			const items = refresh(current.items), story = refresh(current.s)
+			if (items !== current.items || story !== current.s) snapshot.value = { ...current, items, s: story }
+		}
+		batches.prependedItems.value = refresh(batches.prependedItems.value)
+		batches.appendedItems.value = refresh(batches.appendedItems.value)
+		return [...changed]
+	}
+
 	onBeforeUnmount(() => { disposed = true; controller?.abort(); cancel() })
-	return { snapshot, replace, load, ...batches, loading: computed(() => status.value === 'loading'), error: computed(() => status.value === 'error' || status.value === 'rate-limited'), rateLimited: computed(() => status.value === 'rate-limited') }
+	return { snapshot, replace, load, refreshVersions, ...batches, loading: computed(() => status.value === 'loading'), error: computed(() => status.value === 'error' || status.value === 'rate-limited'), rateLimited: computed(() => status.value === 'rate-limited') }
 }
 
 function usePublicGalleryBatches(options: { snapshot: Ref<PublicGalleryPage | undefined>; url: PageUrl; isReady(): boolean }) {

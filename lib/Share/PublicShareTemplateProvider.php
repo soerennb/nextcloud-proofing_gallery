@@ -52,7 +52,7 @@ final class PublicShareTemplateProvider implements IPublicShareTemplateProvider 
 		}
 		$firstPaintImage = $firstImage === null ? null : $this->urlGenerator->linkToRouteAbsolute(
 			'proofing_gallery.PublicGallery.preview',
-			['token' => $token, 'fileId' => $firstImage['id'], 'x' => 900, 'y' => 900, 'mode' => 'fit'],
+			['token' => $token, 'fileId' => $firstImage['id'], 'x' => 900, 'y' => 900, 'mode' => 'fit', 'v' => $firstImage['etag'] ?: 'current'],
 		);
 		if ($firstPaintImage !== null) {
 			Util::addHeader('link', [

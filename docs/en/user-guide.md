@@ -218,6 +218,12 @@ file can replace the existing file, be kept under a numbered name, or be
 skipped. Replacing creates a new file and clears the old file's gallery review
 data; use **Upload new version** when comments and selections must stay attached.
 
+A new version of a file, or a file changed in Nextcloud under the same name,
+shows its new image on the next visit: preview addresses carry the file's
+version, so browsers neither keep the old picture nor download unchanged
+previews again. A running photo booth also updates replaced photos that are
+already on screen.
+
 ## Cull and organize photographs
 
 The culling view is keyboard friendly. Arrow keys move between images, number

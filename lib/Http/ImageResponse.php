@@ -21,4 +21,13 @@ final class ImageResponse {
 		$response->setETag($etag);
 		return $response;
 	}
+
+	/**
+	 * Preview URLs carry the source file's ETag as v. A URL naming the current version can be cached
+	 * for good, because a replaced file gets a new URL; an old, missing or placeholder version must
+	 * revalidate, so a returning visitor with a stale URL still receives the current image.
+	 */
+	public static function versionedCache(string $requested, string $current, string $whenCurrent): string {
+		return $requested !== '' && $current !== '' && hash_equals($current, $requested) ? $whenCurrent : 'private, no-cache';
+	}
 }
