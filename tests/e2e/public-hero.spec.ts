@@ -55,6 +55,9 @@ test('a completed gallery says so on the phone cover, with the download in the f
 		// The hero image is requested uncropped, so the focus point decides what a tall screen shows.
 		expect(await hero.locator('.gallery-hero__image').getAttribute('src')).toContain('mode=fit')
 		await expect(page.getByRole('button', { name: 'Download all photos' })).toHaveCount(1)
+		// The cover carries the message and the download: no second card, no header download.
+		await expect(page.getByText('Your photos are ready')).toHaveCount(1)
+		await expect(page.locator('.gallery-app-header__main-action')).toHaveCount(0)
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 		await page.screenshot({ path: 'test-results/hero-ready-390.png' })
 	} finally {

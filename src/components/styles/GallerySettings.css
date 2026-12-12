@@ -669,3 +669,22 @@
 	.settings-page--photos .settings-content { padding-top: 12px; }
 }
 @media (max-width: 640px) { #proofing_gallery .settings-header__identity .back-button { margin-inline-start: 32px; } .settings-header { gap: 10px; } .settings-header__actions { flex-flow: row wrap; align-items: center; justify-content: space-between; gap: 8px; } .settings-header__actions .save-indicator { flex-basis: auto; min-height: 0; order: 2; } .settings-section { padding: 18px; } .workflow-completion { align-items: stretch; flex-direction: column; gap: 12px; } }
+
+/* Phones: the way back moves into the sticky section bar, the title keeps one line, and the
+   status chips share a row with the next step, so content starts about 150 px down instead of 270. */
+.workspace-back { display: none; }
+@media (max-width: 700px) {
+	.settings-page:not(.settings-page--workspace) { padding-top: 8px; }
+	.settings-header { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 10px; padding-block-end: 8px; }
+	.settings-header__identity { display: contents; }
+	.settings-header__identity > .back-button { display: none; }
+	.settings-header h1 { grid-column: 1 / -1; overflow: hidden; font-size: 22px; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+	.settings-header .project-meta { grid-column: 1; margin-top: 0; }
+	.settings-header__actions { grid-column: 2; width: auto; flex-flow: row nowrap; justify-content: flex-end; gap: 6px; }
+	#proofing_gallery .settings-header__actions .save-indicator { flex-basis: auto; min-height: 32px; order: -1; }
+	.save-indicator__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+	.settings-header .role-indicator { display: none; }
+	#proofing_gallery .workspace-back { display: inline-flex; min-height: 44px; align-items: center; gap: 4px; padding: 0 4px; border: 0; background: transparent; color: var(--studio-muted); font: inherit; font-weight: 600; cursor: pointer; }
+	.workspace-navigation { order: -1; }
+	.settings-page:not(.settings-page--workspace) { display: flex; flex-direction: column; }
+}

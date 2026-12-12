@@ -106,5 +106,13 @@ export function usePublicSelection(options: {
 			: compareIds.value.length < 4 ? [...compareIds.value, item.id] : compareIds.value
 		if (!options.preview) safelyStore(() => localStorage.setItem(`proofing-gallery-compare:${options.token}`, JSON.stringify(compareIds.value)))
 	}
-	return { sentMoment, selectedIds, selectionMode, discardedIds, undoDiscardSelection, discardSelection, forgetDiscardedSelection, compareIds, compareOpen, compareItems, selectionName, selectionMessage, savingSelection, saveSelection, prepareSave, toggleSelection, startSelectionMode, finishSelectionMode, openSelectionCompare, toggleCompare }
+	// The kept photo stays selected; the others it was compared with leave the selection and the table closes.
+	function keepCompared(fileId: number) {
+		const others = compareIds.value.filter(id => id !== fileId)
+		selectedIds.value = selectedIds.value.filter(id => !others.includes(id))
+		compareIds.value = [fileId]
+		if (!options.preview) safelyStore(() => localStorage.setItem(`proofing-gallery-compare:${options.token}`, JSON.stringify(compareIds.value)))
+		compareOpen.value = false
+	}
+	return { keepCompared, sentMoment, selectedIds, selectionMode, discardedIds, undoDiscardSelection, discardSelection, forgetDiscardedSelection, compareIds, compareOpen, compareItems, selectionName, selectionMessage, savingSelection, saveSelection, prepareSave, toggleSelection, startSelectionMode, finishSelectionMode, openSelectionCompare, toggleCompare }
 }

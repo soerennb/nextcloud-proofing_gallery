@@ -36,6 +36,8 @@ const props = defineProps<{
 	selectionMode: boolean
 	selectedCount: number
 	canDownload: boolean
+	/** A completed delivery leads with its own download on the page, so the header does not repeat it. */
+	deliveryLeads?: boolean
 	canSearch?: boolean
 	/** After scrolling past a cinematic cover, the header carries the gallery title. */
 	condensedTitle?: boolean
@@ -81,7 +83,7 @@ watch(() => props.searching, async open => {
 		const element = searchbar.value?.$el as HTMLIonSearchbarElement | undefined
 		// Ionic names its input "search text"; give it the visible placeholder as its name instead.
 		const input = await element?.getInputElement()
-		input?.setAttribute('aria-label', props.searchTarget === 'albums' ? t('proofing_gallery', 'Search albums') : t('proofing_gallery', 'Search photos'))
+		input?.setAttribute('aria-label', props.searchTarget === 'albums' ? t('proofing_gallery', 'Search albums') : t('proofing_gallery', 'Search by file name'))
 		await element?.setFocus()
 	}
 })
@@ -131,7 +133,7 @@ defineExpose({ openAppearance })
 			<IonToolbar v-if="searching" class="gallery-app-header__search">
 				<IonSearchbar ref="searchbar"
 					v-model="search"
-					:placeholder="searchTarget === 'albums' ? t('proofing_gallery', 'Search albums') : t('proofing_gallery', 'Search photos')"
+					:placeholder="searchTarget === 'albums' ? t('proofing_gallery', 'Search albums') : t('proofing_gallery', 'Search by file name')"
 					:cancel-button-text="t('proofing_gallery', 'Cancel')"
 					show-cancel-button="always"
 					@ion-input="emit('search')"
@@ -166,7 +168,7 @@ defineExpose({ openAppearance })
 						<IonIcon slot="start" aria-hidden="true" :icon="chatbubblesOutline" />
 						<span class="gallery-app-header__label">{{ t('proofing_gallery', 'Feedback') }}</span>
 					</IonButton>
-					<IonButton v-else-if="canDownload"
+					<IonButton v-else-if="canDownload && !deliveryLeads"
 						class="gallery-app-header__main-action"
 						:aria-label="t('proofing_gallery', 'Download')"
 						@click="emit('download')">

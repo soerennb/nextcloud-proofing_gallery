@@ -27,6 +27,7 @@ import { usePublicGalleryPage } from './composables/usePublicGalleryPage.ts'
 import { usePublicGalleryScroll } from './composables/usePublicGalleryScroll.ts'
 import { usePublicCollaboration } from './composables/usePublicCollaboration.ts'
 import { usePublicLiveUpdates } from './composables/usePublicLiveUpdates.ts'
+import PublicEmptyMessage from './components/PublicEmptyMessage.vue'
 import PublicKioskPhotoNotice from './components/PublicKioskPhotoNotice.vue'
 import { usePublicAppearance } from './composables/usePublicAppearance.ts'
 import { usePublicDownloads } from './composables/usePublicDownloads.ts'
@@ -111,7 +112,7 @@ const mediaItems = computed(() => items.value.filter(item => !item.folder))
 const eventAlbumRoot = computed(() => deliveryMode.value === 'event' && currentPath.value === '' && scope.value?.viewMode === 'folder'), openerTotalLabel = computed(() => eventAlbumRoot.value ? n('proofing_gallery', '%n album', '%n albums', total.value) : publicMediaCountLabel(mediaTotal.value ?? total.value, mediaItems.value))
 const headerHeroUrl = computed(() => settings.value.presentation.heroFileId ? assetUrl('hero') : null)
 const headerLogoUrl = computed(() => galleryHasLogo(settings.value.presentation) ? assetUrl('logo') : null)
-const hero = usePublicHero({ settings, chosenHeroUrl: headerHeroUrl })
+const hero = usePublicHero({ settings, chosenHeroUrl: headerHeroUrl, live: () => !!props.gallery.initialPage?.gallery.liveUpdates })
 const activeIndex = ref<number | null>(props.staticPreview?.scene && props.staticPreview.scene !== 'gallery' ? 0 : null)
 const activeOpener = ref<HTMLElement | null>(null)
 const renderedMedia = shallowRef<MediaItem[]>([])
@@ -125,7 +126,7 @@ const reviewMedia = computed(() => {
 const { guest, collaboration, nonce, requestAsGuest, clearIdentity, joining, collaborationError, guestDialogOpen, initializeCollaboration, loadCollaboration, joinCollaboration, mutateCollaboration, cancelPendingMutation } = usePublicCollaboration({
 	token: props.gallery.token, enabled: !isStaticPreview, settings, mediaItems: reviewMedia, endpoint: publicEndpoint, reloadPage: () => loadPage(currentPage.value),
 })
-const { sentMoment, selectedIds, selectionMode, discardedIds, undoDiscardSelection, discardSelection, forgetDiscardedSelection, compareOpen, compareItems, selectionName, selectionMessage, savingSelection, saveSelection, prepareSave, toggleSelection, startSelectionMode, finishSelectionMode, openSelectionCompare, toggleCompare } = usePublicSelection({
+const { keepCompared, sentMoment, selectedIds, selectionMode, discardedIds, undoDiscardSelection, discardSelection, forgetDiscardedSelection, compareOpen, compareItems, selectionName, selectionMessage, savingSelection, saveSelection, prepareSave, toggleSelection, startSelectionMode, finishSelectionMode, openSelectionCompare, toggleCompare } = usePublicSelection({
 	token: props.gallery.token, preview: isStaticPreview, settings, mediaItems, mutate: mutateCollaboration, closePanel: () => { activePanel.value = null },
 })
 const { filter: galleryFilter, counts: filterCounts, apply: applyFilter } = usePublicGalleryFilter({ collaboration }), shownGridItems = computed(() => applyFilter(gridItems.value))
@@ -424,6 +425,7 @@ function closeLightbox() {
 				:selection-mode="selectionMode"
 				:selected-count="selectedIds.length"
 				:can-download="downloadScope !== 'none' && !galleryEmpty"
+				:delivery-leads="galleryStatus?.tone === 'delivery'"
 				:can-search="!galleryEmpty"
 				:can-compare="settings.mode === 'collaboration' && selectedIds.length >= 2"
 				:collaboration="settings.mode === 'collaboration'"
@@ -477,7 +479,7 @@ function closeLightbox() {
 
 					<div v-else-if="updateAvailable" class="continuation-banner" role="status">
 						<button type="button" @click="navigateToPageAfterRefresh">
-							{{ t('proofing_gallery', 'Refresh gallery') }}
+							{{ liveUpdates ? t('proofing_gallery', 'Show new photos') : t('proofing_gallery', 'Refresh gallery') }}
 						</button>
 					</div>
 
@@ -550,14 +552,13 @@ function closeLightbox() {
 							</button>
 						</div>
 
-						<div v-else-if="items.length === 0" class="public-gallery__message">
-							<span v-if="liveUpdates" class="public-gallery__live">{{ t('proofing_gallery', 'Live') }}</span>
-							<h2>{{ emptyState.title }}</h2>
-							<p>{{ emptyState.text }}</p>
-							<button v-if="search.trim()" type="button" @click="clearSearch">
-								{{ t('proofing_gallery', 'Clear search') }}
-							</button>
-						</div>
+						<PublicEmptyMessage v-else-if="items.length === 0"
+							v-bind="emptyState"
+							:live="liveUpdates"
+							:searching="!!search.trim()"
+							:contact-href="deliveryMode === 'event' ? gallery.studioContact : null"
+							:studio="settings.presentation.instanceStudioName"
+							@clear-search="clearSearch" />
 
 						<PublicEventAlbumGrid v-else-if="eventAlbumRoot"
 							:items="items"
@@ -666,6 +667,7 @@ function closeLightbox() {
 						:items="compareItems"
 						:preview-url="previewUrl"
 						@remove="itemId => { const item = mediaItems.find(value => value.id === itemId); if (item) toggleCompare(item); if (compareItems.length < 2) compareOpen = false }"
+						@keep="keepCompared"
 						@close="compareOpen = false" />
 					<IonLoading :is-open="galleryDownloadBusy" css-class="proofing-public-overlay public-gallery-loading" :message="t('proofing_gallery', 'Preparing gallery download…')" />
 					<IonAlert

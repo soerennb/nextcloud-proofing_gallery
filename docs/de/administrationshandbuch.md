@@ -109,8 +109,11 @@ Die Administration ist in **Zugriff und Funktionen**, **Vorgaben und
 Branding**, **Medien**, **Limits und Freigaben**, **Status und Domains** und
 **Dokumentation** gegliedert. Zugriff und Funktionen enthält Zugriffsregeln,
 Funktionsschalter und Gruppen. Vorgaben und Branding enthält die Vorgaben für
-neue Galerien, Akzentfarbe, Studioname, Logo und die Übernahme in bestehende
-Galerien. Medien enthält Videoverarbeitung sowie lokale oder externe
+neue Galerien, Akzentfarbe, Studioname, Studiokontakt, Logo und die Übernahme in
+bestehende Galerien. Der Studiokontakt (eine E-Mail-Adresse oder eine
+`https://`-Adresse) erscheint als Kontakt-Schaltfläche auf der Seite eines
+Links, der nicht mehr funktioniert, und auf dem Hauptlink eines Events; er gilt
+sofort und braucht keine Übernahme. Medien enthält Videoverarbeitung sowie lokale oder externe
 Mediensuche. Limits und Freigaben enthält Upload- und Auslieferungsgrenzen,
 Live Push, eigene Domains und die optionale Übergabe an Files Retention. Status
 und Domains enthält Health, Wartung und Domainfreigaben. Dokumentation enthält

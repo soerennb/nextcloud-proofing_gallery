@@ -58,7 +58,9 @@ full.
 ## During the event
 
 - The gallery refreshes every five seconds on screens that show it; new photos
-  normally appear within ten seconds.
+  normally appear within ten seconds. While the booth is live, the client page
+  opens on the newest photos with a **Live** badge instead of a full-screen
+  title image.
 - **Kiosk & Live Push** shows when the kiosk last uploaded. If uploads stop,
   check the kiosk's network connection and its upload queue first. Kiosk
   software with an offline queue keeps photos and sends them once it is online

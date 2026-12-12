@@ -104,14 +104,15 @@ const focus = computed(() => props.heroFocus ?? { x: props.settings.presentation
 				{{ settings.presentation.welcomeMessage }}
 			</p>
 		</div>
-		<section v-if="status?.tone === 'delivery' || status?.tone === 'complete'" class="gallery-delivery" aria-labelledby="gallery-delivery-title">
+		<!-- With a hero the cover already carries the message and its download; the card would repeat both. -->
+		<section v-if="deliveryStatus && !heroShown" class="gallery-delivery" aria-labelledby="gallery-delivery-title">
 			<div>
 				<h2 id="gallery-delivery-title">
-					{{ status.title }}
+					{{ deliveryStatus.title }}
 				</h2>
-				<p>{{ status.text }}</p>
+				<p>{{ deliveryStatus.text }}</p>
 			</div>
-			<button v-if="status.tone === 'delivery' && !heroShown"
+			<button v-if="deliveryStatus.tone === 'delivery'"
 				type="button"
 				class="gallery-delivery__download"
 				@click="emit('download')">
@@ -149,7 +150,8 @@ const focus = computed(() => props.heroFocus ?? { x: props.settings.presentation
 /* Ionic's note step colour is unset in the dark palette and fell to #666 on black. */
 .gallery-opener__meta ion-note { --color: var(--gallery-muted, var(--ion-color-medium)); }
 
-.gallery-opener__live { display: inline-flex; align-items: center; gap: 5px; margin-inline-end: 8px; color: var(--gallery-text, var(--ion-text-color)); font-weight: 600; }
+/* Live is a status, not a footnote: a pill with a pulsing dot that reads at a glance. */
+.gallery-opener__live { display: inline-flex; align-items: center; gap: 6px; margin-inline-end: 10px; padding: 3px 10px; border: 1px solid color-mix(in srgb, #d93025 45%, transparent); border-radius: 999px; background: color-mix(in srgb, #d93025 10%, transparent); color: var(--gallery-text, var(--ion-text-color)); font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 
 .gallery-opener__live::before { width: 7px; height: 7px; border-radius: 50%; background: #d93025; content: ''; animation: gallery-live-pulse 2s ease-in-out infinite; }
 @keyframes gallery-live-pulse { 50% { opacity: 0.35; } }

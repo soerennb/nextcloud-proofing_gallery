@@ -530,6 +530,7 @@
 	text-align: center;
 }
 
+.public-gallery__message :deep(.public-gallery__live),
 .public-gallery__live {
 	display: inline-flex;
 	align-items: center;
@@ -545,6 +546,7 @@
 	text-transform: uppercase;
 }
 
+.public-gallery__message :deep(.public-gallery__live)::before,
 .public-gallery__live::before {
 	width: 7px;
 	height: 7px;
@@ -559,24 +561,25 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.public-gallery__live::before { animation: none; }
+	.public-gallery__live::before,
+	.public-gallery__message :deep(.public-gallery__live)::before { animation: none; }
 }
 
-.public-gallery__message h2 {
+.public-gallery__message :deep(h2) {
 	margin: 0 0 8px;
 	color: var(--gallery-text);
 	font-size: 24px;
 	text-wrap: balance;
 }
 
-.public-gallery__message p {
+.public-gallery__message :deep(p) {
 	max-width: 46ch;
 	margin-inline: auto;
 	color: var(--gallery-muted);
 	text-wrap: pretty;
 }
 
-.public-gallery__message button,
+.public-gallery__message :deep(button),
 .public-gallery__more button {
 	min-height: 42px;
 	padding: 0 18px;
@@ -736,3 +739,22 @@
 .public-skip-link:focus-visible { outline: 2px solid var(--gallery-accent, currentcolor); outline-offset: 2px; transform: none; }
 
 #public-selection-bar:focus-visible { outline: 2px solid var(--gallery-accent, currentcolor); outline-offset: -2px; }
+
+.public-gallery__message :deep(.public-gallery__contact) {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	margin-top: 8px;
+	padding: 0 20px;
+	border: 1px solid var(--gallery-accent, currentcolor);
+	border-radius: 999px;
+	color: var(--gallery-text);
+	font-weight: 600;
+	text-decoration: none;
+	overflow-wrap: anywhere;
+}
+
+.public-gallery__message :deep(.public-gallery__contact:focus-visible) {
+	outline: 2px solid var(--gallery-accent, currentcolor);
+	outline-offset: 3px;
+}

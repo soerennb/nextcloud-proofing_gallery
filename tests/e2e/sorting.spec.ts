@@ -193,7 +193,7 @@ test('gallery sorting defaults, capture dates, protected pagination and visitor 
 		await page.setViewportSize({ width: 390, height: 844 })
 		await page.getByRole('button', { name: 'More options', exact: true }).click()
 		await page.getByRole('button', { name: 'Display', exact: true }).click()
-		await expect(page.getByText('Capture date', { exact: true }).filter({ visible: true })).toBeVisible()
+		await expect(page.getByRole('combobox', { name: 'Sort', exact: true })).toHaveValue('capturedAt')
 		expect(await page.locator('ion-app').evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1)
 		await page.locator('ion-modal.gallery-sheet').evaluate(async element => { await Promise.all(element.getAnimations({ subtree: true }).map(animation => animation.finished.catch(() => {}))) })
 		await page.screenshot({ path: 'test-results/sorting-mobile.png' })

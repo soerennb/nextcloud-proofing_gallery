@@ -9,6 +9,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import CullingHeader from './CullingHeader.vue'
+import GalleryActionsMenu from './GalleryActionsMenu.vue'
 import OwnerSortControl from './OwnerSortControl.vue'
 import CloseIcon from 'vue-material-design-icons/Close.vue'
 
@@ -474,15 +475,34 @@ onBeforeUnmount(() => {
 				</NcButton>
 				<NcButton ref="focusButton"
 					variant="tertiary"
+					class="culling-focus-toggle"
 					:aria-pressed="focusMode"
 					:title="focusMode ? t('proofing_gallery', 'Exit focus (F)') : t('proofing_gallery', 'Focus (F)')"
 					aria-keyshortcuts="F"
 					@click="focusMode = !focusMode">
 					{{ focusMode ? t('proofing_gallery', 'Exit focus') : t('proofing_gallery', 'Focus') }}
 				</NcButton>
-				<NcButton variant="tertiary" :aria-pressed="browserFullscreen" @click="toggleBrowserFullscreen">
+				<NcButton variant="tertiary"
+					class="culling-fullscreen-toggle"
+					:aria-pressed="browserFullscreen"
+					@click="toggleBrowserFullscreen">
 					{{ browserFullscreen ? t('proofing_gallery', 'Exit fullscreen') : t('proofing_gallery', 'Fullscreen') }}
 				</NcButton>
+				<!-- Phones keep one toolbar row: view options move into this menu. -->
+				<GalleryActionsMenu class="culling-more" :label="t('proofing_gallery', 'More culling options')">
+					<button role="menuitem" type="button" @click="focusMode = !focusMode">
+						{{ focusMode ? t('proofing_gallery', 'Exit focus') : t('proofing_gallery', 'Focus') }}
+					</button>
+					<button role="menuitem" type="button" @click="toggleBrowserFullscreen">
+						{{ browserFullscreen ? t('proofing_gallery', 'Exit fullscreen') : t('proofing_gallery', 'Fullscreen') }}
+					</button>
+					<button role="menuitem"
+						type="button"
+						class="culling-more__shortcuts"
+						@click="showShortcuts = !showShortcuts">
+						{{ t('proofing_gallery', 'Shortcuts') }}
+					</button>
+				</GalleryActionsMenu>
 				<span class="culling-save" role="status">{{ saving ? t('proofing_gallery', 'Saving…') : failure ? t('proofing_gallery', 'Needs attention') : t('proofing_gallery', 'Saved') }}</span>
 			</div>
 			<div v-show="secondaryToolsOpen" id="culling-tools" class="culling-toolbar__secondary">

@@ -252,7 +252,7 @@ body.proofing-gallery-public-page .proofing-public-overlay :is(ion-input, ion-te
 	--highlight-color-focused: var(--proofing-public-accent, #e85d4a);
 }
 
-body.proofing-gallery-public-page .proofing-public-overlay :is(input:not([type='checkbox'], [type='radio'], [type='range'], .native-input), textarea:not(.native-textarea), select) {
+body.proofing-gallery-public-page .proofing-public-overlay :is(input:not([type='checkbox'], [type='radio'], [type='range'], .native-input, .public-field__control), textarea:not(.native-textarea, .public-field__control), select:not(.public-field__control)) {
 	box-sizing: border-box;
 	min-height: 44px;
 	padding: 10px 12px;

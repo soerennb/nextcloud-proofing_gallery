@@ -175,7 +175,7 @@ test('a public search without results says so, Escape closes it, and closed shee
 		await page.goto(`/s/${token}`)
 		await expect(page.locator('.media-tile__open').first()).toBeVisible()
 		await page.getByRole('button', { name: 'Search photos' }).click()
-		const field = page.getByRole('searchbox', { name: 'Search photos' })
+		const field = page.getByRole('searchbox', { name: 'Search by file name' })
 		await expect(field).toBeFocused()
 		await page.keyboard.type('zzz-no-such-photo')
 		await expect(page.getByRole('heading', { name: 'No photos match “zzz-no-such-photo”' })).toBeVisible()

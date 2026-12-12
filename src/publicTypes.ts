@@ -41,6 +41,8 @@ export interface PublicGallery {
 	initialPage?: PublicGalleryPage
 	review?: PublicReviewState
 	viewer?: { displayName: string; email: string | null } | null
+	/** The studio's public contact link (mailto: or web address), when the administrator set one. */
+	studioContact?: string | null
 }
 
 export type ReviewStatus = 'awaiting_feedback' | 'submitted' | 'changes_requested' | 'approved'

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\ProofingGallery\Service;
 
 use OCA\ProofingGallery\AppInfo\Application;
+use OCA\ProofingGallery\Domain\StudioContact;
 use OCA\ProofingGallery\Dto\GallerySettings;
 use OCP\IConfig;
 
@@ -123,7 +124,7 @@ final class PolicyService {
 				'guestRatings' => $this->config->getAppValue(Application::APP_ID, 'guestRatingsDefault', '1') === '1',
 			]),
 			'workflow' => ['defaultPurpose' => 'delivery'],
-			'branding' => ['studioName' => '', 'accentColor' => '#E85D4A', 'logoAssetId' => null],
+			'branding' => ['studioName' => '', 'accentColor' => '#E85D4A', 'logoAssetId' => null, 'contact' => ''],
 			'media' => ['videoTranscoding' => true, 'ffmpegPath' => 'ffmpeg', 'transcodeConcurrency' => 1, 'transcodePreset' => 'medium'],
 			'semantic' => ['provider' => 'disabled', 'endpoint' => '', 'model' => 'metadata-v1', 'scope' => 'images', 'externalTransfer' => false],
 			'livePush' => ['enabled' => false],
@@ -187,6 +188,7 @@ final class PolicyService {
 		}
 		$current['branding']['studioName'] = trim((string)$current['branding']['studioName']);
 		if (mb_strlen($current['branding']['studioName']) > 120) throw new \InvalidArgumentException('Studio name is too long');
+		$current['branding']['contact'] = StudioContact::normalize($current['branding']['contact']);
 		if (preg_match('/^#[0-9a-fA-F]{6}$/', (string)$current['branding']['accentColor']) !== 1) {
 			throw new \InvalidArgumentException('Accent color must be a six-digit hex color');
 		}

@@ -8,10 +8,12 @@ import type { GallerySettings } from '../domain/gallerySettings.ts'
 export function usePublicHero(options: {
 	settings: Ref<GallerySettings>
 	chosenHeroUrl: Ref<string | null>
+	/** A running photo booth opens on its newest photos; a cover would push them below the fold. */
+	live?: () => boolean
 }) {
 	const heroUrl = computed(() => {
 		const presentation = options.settings.value.presentation
-		if (presentation.openerStyle === 'minimal') return null
+		if (presentation.openerStyle === 'minimal' || options.live?.()) return null
 		return options.chosenHeroUrl.value
 	})
 	const heroFocus = computed(() => ({ x: options.settings.value.presentation.heroFocusX, y: options.settings.value.presentation.heroFocusY }))

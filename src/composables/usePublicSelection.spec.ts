@@ -49,6 +49,16 @@ describe('usePublicSelection', () => {
 		expect(selection.discardedIds.value).toEqual([])
 	})
 
+	it('keeps the preferred photo and drops the ones it was compared with', () => {
+		const selection = setup()
+		for (const id of [4, 9, 12, 20]) selection.toggleSelection(item(id))
+		selection.openSelectionCompare()
+		expect(selection.compareOpen.value).toBe(true)
+		selection.keepCompared(9)
+		expect(selection.compareOpen.value).toBe(false)
+		expect(selection.selectedIds.value).toEqual([9])
+	})
+
 	it('offers to undo a cleared selection', async () => {
 		const selection = setup()
 		selection.startSelectionMode()

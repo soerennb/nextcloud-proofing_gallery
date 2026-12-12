@@ -5,6 +5,7 @@ import { closeOutline } from 'ionicons/icons'
 
 import { IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonModal, IonTitle, IonToolbar } from '@ionic/vue'
 import { computed, ref, useTemplateRef, watch } from 'vue'
+import PublicField from './PublicField.vue'
 
 const props = defineProps<{ open: boolean; joining: boolean; viewer?: { displayName: string; email: string | null } | null; purpose?: 'feedback' | 'upload' | 'selection' }>()
 const name = ref(props.viewer?.displayName ?? '')
@@ -24,7 +25,7 @@ const intro = computed(() => modalKey.value === 'upload'
 	: modalKey.value === 'selection'
 		? t('proofing_gallery', 'Your name tells the photographer whose selection this is.')
 		: t('proofing_gallery', 'Your name keeps comments and selections clear for everyone.'))
-const nameInput = useTemplateRef<HTMLInputElement>('nameInput')
+const nameInput = useTemplateRef<{ focus(): void }>('nameInput')
 // Ionic moves focus to the modal wrapper; the name field is the only useful first stop.
 function focusName() { nameInput.value?.focus() }
 </script>
@@ -53,18 +54,19 @@ function focusName() { nameInput.value?.focus() }
 			<form class="guest-dialog__form" @submit.prevent="$emit('submit', { displayName: name, email })">
 				<p>{{ intro }}</p>
 				<div class="guest-dialog__fields">
-					<label for="proofing-gallery-guest-name"><span>{{ t('proofing_gallery', 'Your name') }}</span><input id="proofing-gallery-guest-name"
-						ref="nameInput"
+					<PublicField ref="nameInput"
 						v-model="name"
+						:label="t('proofing_gallery', 'Your name')"
 						name="displayName"
 						autocomplete="name"
 						required
-						maxlength="120"></label>
-					<label for="proofing-gallery-guest-email"><span>{{ t('proofing_gallery', 'Email (optional)') }}</span><input id="proofing-gallery-guest-email"
-						v-model="email"
+						:maxlength="120" />
+					<PublicField v-model="email"
+						:label="t('proofing_gallery', 'Email (optional)')"
 						name="email"
+						type="email"
 						autocomplete="email"
-						type="email"></label>
+						inputmode="email" />
 				</div>
 				<button class="guest-dialog__submit" type="submit" :disabled="joining">
 					<span>{{ joining ? t('proofing_gallery', 'Saving…') : t('proofing_gallery', 'Continue') }}</span>
@@ -90,14 +92,6 @@ function focusName() { nameInput.value?.focus() }
 .guest-dialog__form > p { margin: 0; color: var(--gallery-muted); line-height: 1.5; }
 
 .guest-dialog__fields { display: grid; gap: 14px; }
-
-.guest-dialog__fields label { display: grid; gap: 7px; color: var(--gallery-text); font-size: 13px; font-weight: 700; }
-
-.guest-dialog__fields input { box-sizing: border-box; width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid color-mix(in srgb, var(--gallery-text) 24%, var(--gallery-border)); border-radius: 11px; outline: none; background: color-mix(in srgb, var(--gallery-surface) 82%, black); color: var(--gallery-text); font: inherit; font-size: 15px; transition: border-color 120ms ease, box-shadow 120ms ease, background 120ms ease; }
-
-.guest-dialog__fields input:hover { border-color: color-mix(in srgb, var(--gallery-text) 38%, var(--gallery-border)); }
-
-.guest-dialog__fields input:focus { border-color: var(--gallery-accent); background: var(--gallery-surface); box-shadow: 0 0 0 3px color-mix(in srgb, var(--gallery-accent) 28%, transparent); }
 
 .guest-dialog button.guest-dialog__submit { display: grid; box-sizing: border-box; width: 100%; min-height: 48px; place-items: center; padding: 0 18px; border: 1px solid color-mix(in srgb, var(--gallery-accent) 74%, white); border-radius: 11px; background: var(--gallery-accent); box-shadow: 0 8px 22px color-mix(in srgb, var(--gallery-accent) 28%, transparent); color: var(--proofing-public-accent-contrast, #000); font: inherit; font-size: 15px; font-weight: 750; line-height: 1; cursor: pointer; transition: filter 120ms ease, transform 120ms ease, box-shadow 120ms ease; }
 

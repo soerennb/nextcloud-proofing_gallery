@@ -66,3 +66,5 @@
 .gallery-sheet__field { --border-radius: 12px; --border-color: var(--ion-border-color); --highlight-color-focused: var(--gallery-accent); --padding-start: 14px; --padding-end: 14px; --padding-top: 10px; --padding-bottom: 10px; }
 
 .gallery-sheet__submit { min-height: 48px; --border-radius: 11px; font-size: 15px; font-weight: 700; text-transform: none; letter-spacing: normal; }
+
+.gallery-sheet__fields { display: grid; gap: 14px; padding: 4px 16px 12px; }

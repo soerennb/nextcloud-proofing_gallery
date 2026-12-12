@@ -60,7 +60,9 @@ Protokoll vollständig.
 ## Während des Events
 
 - Bildschirme mit der Galerie aktualisieren sich alle fünf Sekunden; neue Fotos
-  erscheinen normalerweise innerhalb von zehn Sekunden.
+  erscheinen normalerweise innerhalb von zehn Sekunden. Solange die Fotobox live
+  ist, öffnet die Kundenseite mit den neuesten Fotos und einem **Live**-Hinweis
+  statt mit einem bildschirmfüllenden Titelbild.
 - **Kiosk & Live Push** zeigt, wann die Fotobox zuletzt hochgeladen hat. Bleiben
   Uploads aus, zuerst Netzwerkverbindung und Upload-Warteschlange der Fotobox
   prüfen. Kiosk-Software mit Offline-Warteschlange behält die Fotos und sendet
