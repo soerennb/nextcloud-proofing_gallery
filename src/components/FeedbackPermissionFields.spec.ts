@@ -52,12 +52,17 @@ describe('FeedbackPermissionFields', () => {
 		expect(wrapper.findAll('input')[2].attributes('disabled')).toBeDefined()
 	})
 
-	it('hides colour labels and explains why the heart stays hidden next to selections', () => {
+	it('shows likes as off while selections replace the heart, and says why', () => {
 		const props = fixture()
 		const wrapper = mount(FeedbackPermissionFields, { props })
 		expect(wrapper.text()).not.toContain('Color labels')
-		expect(wrapper.findAll('.feedback-permission-field')[0].text()).toContain('so the heart stays hidden')
+		const likes = wrapper.findAll('.feedback-permission-field')[0]
+		expect(likes.text()).toContain('Off while saved selections are on')
+		expect(likes.find('input').attributes('disabled')).toBeDefined()
+		expect((likes.find('input').element as HTMLInputElement).checked).toBe(false)
 		props.settings.review.selections = false
-		expect(mount(FeedbackPermissionFields, { props }).findAll('.feedback-permission-field')[0].text()).not.toContain('heart')
+		const free = mount(FeedbackPermissionFields, { props }).findAll('.feedback-permission-field')[0]
+		expect(free.text()).not.toContain('saved selections')
+		expect(free.find('input').attributes('disabled')).toBeUndefined()
 	})
 })

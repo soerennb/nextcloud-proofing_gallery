@@ -28,18 +28,22 @@ function hint(feature: FeedbackFeature): string {
 	const blocked = feedbackBlockMessage(reason(feature))
 	if (blocked) return blocked
 	// Clients get one gesture: with selections on, they choose photos instead of liking them.
-	if (feature === 'likes' && props.permissions.likes && props.permissions.selections) return t('proofing_gallery', 'Clients choose photos for their selection here, so the heart stays hidden.')
+	if (likesReplaced(feature)) return t('proofing_gallery', 'Off while saved selections are on: clients choose photos instead of liking them.')
 	return props.inherited ? t('proofing_gallery', 'Inherited from the gallery.') : ''
 }
+// The switch shows what clients get, so likes read as off while selections replace the heart.
+function likesReplaced(feature: FeedbackFeature): boolean {
+	return feature === 'likes' && props.permissions.selections
+}
 function disabled(feature: FeedbackFeature): boolean {
-	return props.inherited === true || (feature === 'annotations' && !props.permissions.comments) || ['administrator', 'mode', 'comments'].includes(reason(feature) ?? '')
+	return props.inherited === true || likesReplaced(feature) || (feature === 'annotations' && !props.permissions.comments) || ['administrator', 'mode', 'comments'].includes(reason(feature) ?? '')
 }
 </script>
 
 <template>
 	<div class="feedback-permission-fields">
 		<div v-for="feature in visibleFeatures" :key="feature" class="feedback-permission-field">
-			<NcCheckboxRadioSwitch :model-value="permissions[feature]"
+			<NcCheckboxRadioSwitch :model-value="permissions[feature] && !likesReplaced(feature)"
 				type="switch"
 				:disabled="disabled(feature)"
 				:aria-describedby="hint(feature) ? `${fieldId}-${feature}` : undefined"

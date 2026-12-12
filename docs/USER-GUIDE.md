@@ -73,9 +73,9 @@ moderated upload inbox and do not support collections or event delivery.
 
 ## Image sorting
 
-New galleries copy the instance default sort. In **Design → Order for guests**, choose
+New galleries copy the studio default sort. In **Design → Order for guests**, choose
 filename, capture date, last modified date or file size and the direction. **Use
-current instance default** copies the current administrator setting; later changes
+the studio default** copies the current administrator setting; later changes
 to that setting do not change existing galleries. Collections can also use their
 original stored membership order. Existing collections retain that order on upgrade.
 
@@ -308,7 +308,10 @@ Set an expiry date on the client link under **Share**. Once it expires, clients 
 
 New **Review together** galleries start with client feedback and star ratings and
 pick/reject enabled. Under **Settings → Feedback rules**, configure each
-feedback feature. A disabled switch explains the administrative restriction;
+feedback feature. While **Saved selections** is on, **Likes** shows as off:
+clients choose photos instead of liking them. Leave **Maximum photos** empty for
+no limit. **Guest uploads** has its own part below the feedback switches. A
+disabled switch explains the administrative restriction;
 request **Client star ratings and pick or reject** in the administrator's
 Proofing Gallery settings when those features are blocked. In **Share**, check
 the link's feedback permissions as well. Existing galleries keep their settings;

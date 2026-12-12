@@ -160,3 +160,9 @@ body[data-proofing-gallery-theme='dark'] .gallery-actions__menu { color-scheme: 
 
 /* Dialog titles start where their text starts, instead of Nextcloud's centred title over left-aligned content. */
 body[data-proofing-gallery-theme] .modal-container .dialog__name { text-align: start; }
+
+/* On phones Nextcloud's navigation toggle becomes a full 44 px target whose icon sits on the content's 16 px edge. */
+@media (max-width: 1024px) {
+	#content.app-proofing_gallery .app-navigation-toggle-wrapper { inset-block-start: 3px; inset-inline-end: auto; inset-inline-start: calc(100% + 4px); }
+	#content.app-proofing_gallery .app-navigation-toggle-wrapper .app-navigation-toggle { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
+}

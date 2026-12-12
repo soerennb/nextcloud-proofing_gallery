@@ -18,6 +18,8 @@
 
 .personal-fields label, .notification-groups label { display: grid; gap: 7px; margin: 0; font-weight: 600; }
 
+.personal-fields__hint { color: var(--studio-muted); font-size: 13px; font-weight: 400; }
+
 .personal-fields :is(input, select), .notification-groups select { box-sizing: border-box; width: 100%; min-height: 44px; margin: 0; }
 
 .personal-folder { display: flex; align-items: center; gap: 6px; margin-top: 20px; padding: 14px 0; border-top: 1px solid var(--studio-line); }

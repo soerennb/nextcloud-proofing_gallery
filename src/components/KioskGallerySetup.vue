@@ -1,8 +1,8 @@
 <script setup lang="ts">
+import StudioTextField from './StudioTextField.vue'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { t } from '../l10n.ts'
 import NcButton from '@nextcloud/vue/components/NcButton'
-import NcTextField from '@nextcloud/vue/components/NcTextField'
 import { computed, onMounted, ref } from 'vue'
 import { createKioskGallery, fetchKioskSetup, kioskConfiguration, photoBoothGuideUrl } from '../services/kioskApi.ts'
 import type { KioskConnection, KioskSetup } from '../services/kioskApi.ts'
@@ -94,7 +94,7 @@ function download() {
 					{{ t('proofing_gallery', 'Change') }}
 				</button>
 			</header>
-			<NcTextField v-model="title"
+			<StudioTextField v-model="title"
 				:disabled="saving"
 				:label="t('proofing_gallery', 'Event title')"
 				required />
@@ -108,7 +108,7 @@ function download() {
 			<label v-if="design === 'saved'"><span>{{ t('proofing_gallery', 'Saved design') }}</span><select v-model.number="presetId" :disabled="saving"><option :value="null" disabled>{{ t('proofing_gallery', 'Choose a design') }}</option><option v-for="preset in presets" :key="preset.id" :value="preset.id">{{ preset.name }}</option></select></label>
 			<details class="studio-disclosure" :open="setup?.sharingPolicy.passwordEnforced || undefined">
 				<summary>{{ t('proofing_gallery', 'Access settings') }}</summary><div class="kiosk-access">
-					<NcTextField v-model="password"
+					<StudioTextField v-model="password"
 						type="password"
 						autocomplete="new-password"
 						:disabled="saving"

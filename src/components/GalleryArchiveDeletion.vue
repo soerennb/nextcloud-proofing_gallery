@@ -1,9 +1,9 @@
 <script setup lang="ts">
+import StudioTextField from './StudioTextField.vue'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcDialog from '@nextcloud/vue/components/NcDialog'
-import NcTextField from '@nextcloud/vue/components/NcTextField'
 import { computed, onMounted, ref } from 'vue'
 
 import GalleryDeleteDialog from './GalleryDeleteDialog.vue'
@@ -142,7 +142,7 @@ onMounted(() => { if (props.galleries.length > 1) void load() })
 					</p>
 				</fieldset>
 
-				<NcTextField v-if="needsCount"
+				<StudioTextField v-if="needsCount"
 					v-model="typedCount"
 					:label="t('proofing_gallery', 'Type the number of galleries ({count}) to confirm', { count: deletable.length })"
 					inputmode="numeric"

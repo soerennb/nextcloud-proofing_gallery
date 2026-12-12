@@ -1,7 +1,7 @@
 <script setup lang="ts">
+import StudioTextField from '../StudioTextField.vue'
 import { t } from '../../l10n.ts'
 import NcButton from '@nextcloud/vue/components/NcButton'
-import NcTextField from '@nextcloud/vue/components/NcTextField'
 import { computed } from 'vue'
 import type { GallerySettings } from '../../domain/gallerySettings.ts'
 import { galleryPhase } from '../../domain/galleryPhase.ts'
@@ -26,7 +26,7 @@ const withClient = computed(() => ['shared', 'responded'].includes(galleryPhase(
 		<div class="section-heading">
 			<h2>{{ t('proofing_gallery', 'General') }}</h2><p>{{ t('proofing_gallery', 'The title, interaction and language your clients see.') }}</p>
 		</div>
-		<NcTextField v-if="gallery.permissions.canEdit"
+		<StudioTextField v-if="gallery.permissions.canEdit"
 			v-model="title"
 			name="title"
 			:label="t('proofing_gallery', 'Gallery title')" />
@@ -54,7 +54,9 @@ const withClient = computed(() => ['shared', 'responded'].includes(galleryPhase(
 				name="savedPreset"
 				:disabled="presetsLoading || presetSaving"
 				@change="emit('select-preset')"><option :value="null">{{ presetsLoading ? t('proofing_gallery', 'Loading…') : t('proofing_gallery', 'Choose a preset') }}</option><option v-for="preset in presets" :key="preset.id" :value="preset.id">{{ preset.name }}</option></select></label>
-			<NcTextField v-model="presetName" name="presetName" :label="t('proofing_gallery', 'Preset name')" />
+			<StudioTextField v-model="presetName"
+				name="presetName"
+				:label="t('proofing_gallery', 'Preset name')" />
 			<div class="preset-actions">
 				<NcButton :disabled="presetSaving || !presetName.trim()" @click="emit('save-preset')">
 					{{ t('proofing_gallery', 'Save as new') }}

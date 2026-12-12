@@ -141,15 +141,14 @@ const nextStep = computed(() => {
 		return { label: t('proofing_gallery', 'Continue event delivery'), tab: 'share' as const }
 	}
 	if (gallery.status === 'draft') return draftNextStep()
-	if (activeTab.value === 'review' && gallery.workflowState !== 'completed' && gallery.permissions.canEdit) return { label: t('proofing_gallery', 'Mark gallery as complete'), action: previewCompletion }
-	if (gallery.workflowState === 'response_received' && canOpen('review')) {
+	// The header's one action follows the gallery's state, never the open tab, so its word and weight stay put;
+	// completing a gallery lives on the Review tab's completion card. On its own tab the action steps aside.
+	const waiting = (gallery.attention?.submittedReviews ?? 0) > 0 || (gallery.attention?.openSelections ?? 0) > 0
+	if ((waiting || gallery.workflowState === 'response_received') && canOpen('review')) {
 		return { label: t('proofing_gallery', 'Review client results'), tab: 'review' as const }
 	}
 	return canOpen('share') ? { label: t('proofing_gallery', 'Manage delivery'), tab: 'share' as const } : null
 })
-
-// While a client decision or selection still waits on the Review tab, its Approve stays the one primary action there.
-const nextStepSecondary = computed(() => activeTab.value === 'review' && ((props.gallery.attention?.submittedReviews ?? 0) > 0 || (props.gallery.attention?.openSelections ?? 0) > 0))
 
 function canOpen(tab: GalleryWorkspace) {
 	return availableTabs.value.some(item => item.id === tab)
@@ -542,7 +541,7 @@ onBeforeUnmount(() => {
 				</NcButton>
 				<NcButton v-else-if="nextStep && nextStep.tab !== activeTab && !(activeTab === 'share' && gallery.status === 'draft')"
 					class="next-gallery-action"
-					:variant="nextStepSecondary ? 'secondary' : 'primary'"
+					variant="primary"
 					@click="runNextStep">
 					{{ nextStep.label }}
 				</NcButton>
