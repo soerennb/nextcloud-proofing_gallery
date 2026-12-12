@@ -12,6 +12,8 @@ Upgrade note: this version raises the app version to 0.14.1 so instances on
   active; the filmstrip selects with an empty box instead of a plus, and the
   cull back button stays dark; gallery list dates say **Changed** or
   **Created**; the admin page explains which settings save with the bar.
+- Public gallery: a single photo downloaded in a screen size now saves as a
+  file instead of opening in the browser.
 - Public gallery: a scheduled event names the time zone of the release and the
   studio that sends the links.
 - Public gallery: the download sheet shows the whole gallery's file count and

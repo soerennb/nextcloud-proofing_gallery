@@ -148,12 +148,14 @@ final class PublicGalleryController extends ResolvedPublicShareController {
 		if ($preset !== 'original') {
 			try {
 				$derivative = $this->webJpegs->derivative($file, $preset, $watermark, $this->publicContext()->settings->presentation, $this->resolvedGallery()->getOwnerUid());
-				return new DataDisplayResponse($derivative->getContent(), Http::STATUS_OK, [
+				$response = new DataDisplayResponse($derivative->getContent(), Http::STATUS_OK, [
 					'Content-Type' => 'image/jpeg',
-					'Content-Disposition' => 'attachment; filename="' . addcslashes($this->webJpegs->filename($file->getName()), '"\\') . '"',
 					'Content-Length' => (string)$derivative->getSize(), 'Cache-Control' => 'private, no-store',
 					'ETag' => '"' . $derivative->getETag() . '"', 'X-Proofing-Download-Preset' => $preset,
 				]);
+				// DataDisplayResponse forces "inline" after the constructor headers; a download must be an attachment.
+				$response->addHeader('Content-Disposition', 'attachment; filename="' . addcslashes($this->webJpegs->filename($file->getName()), '"\\') . '"');
+				return $response;
 			} catch (\InvalidArgumentException|\RuntimeException) {
 				return new DataDisplayResponse('', Http::STATUS_UNPROCESSABLE_ENTITY);
 			}
