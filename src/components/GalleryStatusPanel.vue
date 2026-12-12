@@ -3,6 +3,7 @@ import { showError, showSuccess } from '@nextcloud/dialogs'
 import { t } from '../l10n.ts'
 import { generateUrl } from '@nextcloud/router'
 import NcButton from '@nextcloud/vue/components/NcButton'
+import ClientLinkAddress from './ClientLinkAddress.vue'
 import { computed } from 'vue'
 
 import { formatRelative } from '../domain/dateFormat.ts'
@@ -80,10 +81,7 @@ async function copyLink() {
 				{{ t('proofing_gallery', 'Clients cannot open this link until you choose another source folder.') }}
 			</p>
 			<template v-else-if="shareUrl && gallery.deliveryMode !== 'event'">
-				<a class="status-panel__link"
-					:href="shareUrl"
-					target="_blank"
-					rel="noopener">{{ shareUrl.replace(/^https?:\/\//, '') }}</a>
+				<ClientLinkAddress class="status-panel__link" :url="shareUrl" />
 				<div class="status-panel__actions">
 					<NcButton variant="secondary" @click="copyLink">
 						{{ t('proofing_gallery', 'Copy link') }}
@@ -132,9 +130,7 @@ async function copyLink() {
 
 .status-panel__phase :deep(.button-vue) { justify-self: start; margin-top: 4px; }
 
-.status-panel__link { overflow: hidden; padding: 8px 10px; border-radius: 8px; background: var(--studio-surface-raised, var(--color-background-hover)); color: var(--studio-ink, var(--color-main-text)); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
-
-.status-panel__link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.status-panel__link { display: block; }
 
 .status-panel__actions { display: flex; flex-wrap: wrap; gap: 6px; }
 

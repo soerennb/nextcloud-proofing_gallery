@@ -107,7 +107,7 @@ function measureHero(event: Event) {
 				alt=""
 				:style="{ objectPosition: `${focus.x}% ${focus.y}%` }">
 		</template>
-		<div v-if="(!overlay && showCount) || settings.presentation.welcomeMessage" class="gallery-opener__meta ion-padding-horizontal">
+		<div v-if="(!overlay && showCount) || settings.presentation.welcomeMessage" class="gallery-opener__meta">
 			<IonNote v-if="!overlay && showCount">
 				<span v-if="live" class="proofing-live-badge gallery-opener__live">{{ t('proofing_gallery', 'Live') }}</span>
 				<span>{{ countLabel }}</span>
@@ -157,7 +157,7 @@ function measureHero(event: Event) {
 
 .gallery-opener__cover--cinematic { height: clamp(240px, 42vw, 520px); }
 
-.gallery-opener__meta { display: grid; gap: 6px; padding-block: 10px 14px; }
+.gallery-opener__meta { display: grid; gap: 6px; padding-block: 10px 14px; padding-inline: var(--gallery-edge, 16px); }
 
 /* Ionic's note step colour is unset in the dark palette and fell to #666 on black. */
 .gallery-opener__meta ion-note { --color: var(--gallery-muted, var(--ion-color-medium)); }
@@ -242,8 +242,7 @@ function measureHero(event: Event) {
 
 	.gallery-hero__title--long { max-width: 16em; font-size: clamp(44px, 4.4vw, 68px); }
 
-	.gallery-opener__large-title { padding: 28px 24px 10px; }
+	.gallery-opener__large-title { padding: 28px var(--gallery-edge, 24px) 10px; }
 
-	.gallery-opener__meta { padding-inline: 24px; }
 }
 </style>

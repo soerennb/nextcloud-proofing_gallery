@@ -4,10 +4,10 @@ import { confirmAction } from '../services/confirmAction.ts'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { t } from '../l10n.ts'
 import NcButton from '@nextcloud/vue/components/NcButton'
-import RefreshIcon from 'vue-material-design-icons/Refresh.vue'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import { computed, onMounted, ref } from 'vue'
+import { useLiveRefresh } from '../composables/useLiveRefresh.ts'
 
 import { deleteOwnerSelection, exportOwnerSelectionXmp, fetchOwnerSelectionExportPreview, fetchOwnerSelections, ownerPreviewUrl, ownerSelectionExportUrl, updateOwnerSelection } from '../services/galleryApi.ts'
 import type { OwnerSelection } from '../types.ts'
@@ -19,6 +19,7 @@ const emit = defineEmits<{ 'clear-link': []; 'open-link-settings': [linkId: numb
 const items = ref<OwnerSelection[]>([])
 const loading = ref(true)
 const loadingMore = ref(false)
+const pageSize = ref(1)
 const nextCursor = ref<string | null>(null)
 const total = ref(0)
 const workingId = ref('')
@@ -71,6 +72,7 @@ async function load(append = false) {
 	try {
 		const page = await fetchOwnerSelections(props.galleryId, append ? nextCursor.value : null, props.linkId)
 		items.value = append ? [...items.value, ...page.items] : page.items
+		if (!append) pageSize.value = Math.max(page.items.length, 1)
 		total.value = page.total
 		nextCursor.value = page.nextCursor
 	} catch {
@@ -80,6 +82,21 @@ async function load(append = false) {
 		loadingMore.value = false
 	}
 }
+
+// New selections arrive on their own while the first page is shown and nothing is being edited.
+const root = ref<HTMLElement | null>(null)
+async function refreshQuietly() {
+	if (loading.value || loadingMore.value || loadFailed.value || workingId.value || composerId.value || renamingId.value || items.value.length > pageSize.value) return
+	if (root.value?.contains(document.activeElement) && document.activeElement?.matches('input, textarea, select')) return
+	try {
+		const page = await fetchOwnerSelections(props.galleryId, null, props.linkId)
+		items.value = page.items
+		total.value = page.total
+		nextCursor.value = page.nextCursor
+		pageSize.value = Math.max(page.items.length, 1)
+	} catch { /* the next tick tries again */ }
+}
+useLiveRefresh(refreshQuietly)
 
 async function save(selection: OwnerSelection) {
 	workingId.value = selection.id
@@ -189,7 +206,7 @@ function selectionTitle(selection: { name: string; author: string }) {
 </script>
 
 <template>
-	<section class="selection-manager">
+	<section ref="root" class="selection-manager">
 		<header>
 			<div>
 				<h2 tabindex="-1">
@@ -197,15 +214,6 @@ function selectionTitle(selection: { name: string; author: string }) {
 				</h2>
 				<p>{{ t('proofing_gallery', 'Review, complete and export selections submitted by clients.') }}</p>
 			</div>
-			<NcButton variant="tertiary"
-				:aria-label="t('proofing_gallery', 'Refresh')"
-				:title="t('proofing_gallery', 'Refresh')"
-				:disabled="loading"
-				@click="load(false)">
-				<template #icon>
-					<RefreshIcon :size="20" />
-				</template>
-			</NcButton>
 		</header>
 		<div v-if="linkId" class="selection-manager__actions">
 			<NcButton variant="tertiary" @click="emit('clear-link')">
@@ -220,7 +228,13 @@ function selectionTitle(selection: { name: string; author: string }) {
 		</div>
 		<NcEmptyContent v-else-if="loadFailed"
 			:name="t('proofing_gallery', 'Saved selections could not be loaded.')"
-			:description="t('proofing_gallery', 'Refresh to try again.')" />
+			:description="t('proofing_gallery', 'Try again in a moment.')">
+			<template #action>
+				<NcButton variant="tertiary" @click="load(false)">
+					{{ t('proofing_gallery', 'Try again') }}
+				</NcButton>
+			</template>
+		</NcEmptyContent>
 		<NcEmptyContent v-else-if="items.length === 0"
 			:name="t('proofing_gallery', 'No saved selections yet')"
 			:description="t('proofing_gallery', 'Client selections will appear here with their files and export options.')" />

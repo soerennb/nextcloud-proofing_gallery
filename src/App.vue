@@ -562,11 +562,11 @@ function onMobileViewportChange(event: MediaQueryListEvent) {
 							</select>
 						</label>
 						<label>
-							<span>{{ t('proofing_gallery', 'Source') }}</span>
+							<span>{{ t('proofing_gallery', 'Photos from') }}</span>
 							<select v-model="sourceFilter">
 								<option value="all">{{ t('proofing_gallery', 'All') }}</option>
-								<option value="folder">{{ t('proofing_gallery', 'Folder') }}</option>
-								<option value="collection">{{ t('proofing_gallery', 'Collection') }}</option>
+								<option value="folder">{{ t('proofing_gallery', 'A folder') }}</option>
+								<option value="collection">{{ t('proofing_gallery', 'A collection') }}</option>
 							</select>
 						</label>
 						<label v-if="!archived">

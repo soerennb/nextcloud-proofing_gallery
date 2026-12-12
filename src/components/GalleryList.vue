@@ -103,7 +103,10 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 						alt=""
 						loading="lazy"
 						@error="failedPreviews[gallery.id] = previewUrl(gallery)">
-					<span v-else class="gallery-row__fallback" aria-hidden="true">
+					<span v-else
+						class="gallery-row__fallback"
+						:data-kind="galleryKind(gallery)"
+						aria-hidden="true">
 						<component :is="galleryKindIcons[galleryKind(gallery)]" :size="28" />
 					</span>
 					<!-- A missing source already has its warning chip; the frame only counts media. -->
@@ -112,7 +115,8 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 				<span class="gallery-row__identity">
 					<strong>{{ gallery.title }}</strong>
 					<small class="gallery-row__meta">
-						<GalleryKindChip :gallery="gallery" />
+						<!-- "Custom setup" says nothing a photographer can act on; only a named purpose earns a chip. -->
+						<GalleryKindChip v-if="galleryKind(gallery) !== 'custom'" :gallery="gallery" />
 						<!-- Archived galleries only appear in the archive, which already says so. -->
 						<span v-if="galleryPhase(gallery) !== 'archived'" class="gallery-row__phase" :data-phase="galleryPhase(gallery)">{{ galleryPhaseLabel(galleryPhase(gallery)) }}</span>
 						<span v-if="gallery.sourceType === 'collection'">· {{ t('proofing_gallery', 'Collection') }}</span>
@@ -257,7 +261,7 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 	box-sizing: border-box;
 	display: grid;
 	min-width: 0;
-	grid-template-columns: 112px minmax(160px, 1fr) 130px;
+	grid-template-columns: 112px minmax(160px, 1fr) max-content;
 	align-items: center;
 	gap: 18px;
 	padding: 12px 8px;
@@ -316,6 +320,28 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 	backdrop-filter: blur(8px);
 }
 
+/* A gallery without photos gets a quiet tinted field in its purpose colour instead of a flat grey block. */
+.gallery-row__fallback {
+	display: grid;
+	width: 100%;
+	height: 100%;
+	place-items: center;
+	background:
+		radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--fallback-tint) 22%, transparent), transparent 60%),
+		linear-gradient(135deg, color-mix(in srgb, var(--fallback-tint) 14%, var(--studio-surface-raised, #eef0f2)), var(--studio-surface-raised, #eef0f2));
+	color: color-mix(in srgb, var(--fallback-tint) 70%, var(--studio-ink, #101519));
+	--fallback-tint: var(--studio-accent, #086f80);
+}
+
+.gallery-row__fallback[data-kind='event'],
+.gallery-row__fallback[data-kind='photobooth'] { --fallback-tint: #8a5a12; }
+
+.gallery-row__fallback[data-kind='uploads'],
+.gallery-row__fallback[data-kind='custom'] { --fallback-tint: var(--studio-muted, #5b6670); }
+
+/* On the light fallback field the translucent count pill loses its contrast; it becomes solid. */
+.gallery-row__fallback + .gallery-row__frame { background: rgb(16 21 25); backdrop-filter: none; }
+
 .gallery-row__cover img {
 	width: 100%;
 	height: 100%;
@@ -337,6 +363,8 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
+
+.gallery-row__date { white-space: nowrap; }
 
 .gallery-row__identity small,
 .gallery-row__date {
@@ -407,12 +435,13 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 	padding: 0;
 }
 
-.gallery-row__phase { color: var(--studio-ink); font-weight: 650; }
+/* One status scheme: work in progress stays muted, everything with the client is the accent, and
+   only a finished gallery turns green. */
+.gallery-row__phase { color: var(--studio-muted, var(--color-text-maxcontrast)); font-weight: 650; }
 
-.gallery-row__phase[data-phase='shared'],
+.gallery-row__phase:is([data-phase='shared'], [data-phase='responded']) { color: var(--studio-accent); }
+
 .gallery-row__phase[data-phase='completed'] { color: var(--studio-success); }
-
-.gallery-row__phase[data-phase='responded'] { color: var(--studio-accent); }
 
 .gallery-row__attention { display: flex; grid-column: 2 / -1; flex-wrap: nowrap; overflow: hidden; gap: 6px; padding: 0 54px 12px 8px; min-width: 0; }
 
