@@ -65,6 +65,13 @@ final class GalleryReadinessService {
 			}
 		}
 		$checks[] = ['code' => 'artwork_scoped', 'state' => $artworkState, 'action' => 'style'];
+		// Clients should see who made the gallery; a missing studio name and logo warns but never blocks.
+		$presentation = $settings->presentation;
+		$branded = trim($presentation->instanceStudioName) !== ''
+			|| ($presentation->logoMode === 'gallery' && $presentation->logoFileId !== null)
+			|| ($presentation->logoMode === 'upload' && $presentation->logoAssetId !== null)
+			|| ($presentation->logoMode === 'inherit' && $presentation->instanceLogoAssetId !== null);
+		$checks[] = ['code' => 'brand_visible', 'state' => $branded ? 'ready' : 'warning', 'action' => 'style'];
 		if ($collectionState !== null) {
 			$checks[] = ['code' => 'collection_complete', 'state' => $collectionState, 'action' => 'content'];
 		}

@@ -12,6 +12,14 @@ Upgrade note: this version raises the app version to 0.14.1 so instances on
   active; the filmstrip selects with an empty box instead of a plus, and the
   cull back button stays dark; gallery list dates say **Changed** or
   **Created**; the admin page explains which settings save with the bar.
+- Public gallery: small galleries show larger rows on wide screens, story
+  photos keep their own shape, and a video without a poster shows a dark
+  **Video** tile. Publishing readiness warns when clients would see no studio
+  name or logo.
+- Public gallery: the automatic preview and title image prefer a photo you
+  picked or rated three stars or more; a portrait title image keeps faces in
+  view until you set a focus; the download sheet groups the size choice under
+  **Single photos**; the desktop options sheet no longer throws a console error.
 - Public gallery: a single photo downloaded in a screen size now saves as a
   file instead of opening in the browser.
 - Public gallery: a scheduled event names the time zone of the release and the

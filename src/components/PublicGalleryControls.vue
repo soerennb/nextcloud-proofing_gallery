@@ -111,6 +111,8 @@ const downloadPresetOptions = [
 const gallerySummaryText = computed(() => props.gallerySummary
 	? t('proofing_gallery', '{photos} · {size} · original files', { photos: n('proofing_gallery', '%n file', '%n files', props.gallerySummary.fileCount), size: formatFileSize(props.gallerySummary.totalBytes) })
 	: t('proofing_gallery', 'Original files, saved as one file'))
+// Desktop opens a centred dialog: the breakpoint props stay unset, because Vue would pass null and Ionic sorts them.
+const sheetBreakpoints = computed(() => props.mobile ? { initialBreakpoint: sheetPanel.value === 'selection' ? 1 : 0.72, breakpoints: [0, 0.42, 0.72, 1] } : {})
 const jumpPage = ref(props.page)
 const pageNumbers = computed(() => {
 	if (props.pageCount <= 7) return Array.from({ length: props.pageCount }, (_, index) => index + 1)
@@ -187,8 +189,7 @@ function dismissMenu() {
 		:is-open="panel !== null"
 		class="gallery-sheet proofing-public-overlay"
 		:aria-label="sheetTitle"
-		:initial-breakpoint="mobile ? (sheetPanel === 'selection' ? 1 : 0.72) : undefined"
-		:breakpoints="mobile ? [0, 0.42, 0.72, 1] : undefined"
+		v-bind="sheetBreakpoints"
 		:handle="mobile"
 		:expand-to-scroll="false"
 		handle-behavior="cycle"
@@ -312,11 +313,15 @@ function dismissMenu() {
 				<IonItem v-if="downloadScope === 'all'" button @click="emit('download-gallery')">
 					<IonIcon slot="start" aria-hidden="true" :icon="downloadOutline" /><IonLabel><strong>{{ t('proofing_gallery', 'Download entire gallery') }}</strong><p>{{ gallerySummaryText }}</p></IonLabel>
 				</IonItem>
+				<!-- The size belongs to single and chosen photos only, so it opens their own group. -->
+				<h3 v-if="downloadScope === 'all'" class="gallery-sheet__group">
+					{{ t('proofing_gallery', 'Single photos') }}
+				</h3>
 				<div class="gallery-sheet__fields">
 					<PublicField v-model="downloadPreset" :label="t('proofing_gallery', 'File size')" :options="downloadPresetOptions" />
 				</div>
 				<IonItem v-if="downloadPreset !== 'original'" lines="full">
-					<label class="gallery-sheet__check"><input v-model="downloadWatermark" type="checkbox"> {{ t('proofing_gallery', 'Apply gallery watermark') }}</label>
+					<label class="gallery-sheet__check"><input v-model="downloadWatermark" type="checkbox"> {{ t('proofing_gallery', 'Add the gallery watermark') }}</label>
 				</IonItem>
 				<IonItem v-if="downloadScope === 'individual'" lines="none">
 					<IonIcon slot="start" aria-hidden="true" :icon="imagesOutline" /><IonLabel><strong>{{ t('proofing_gallery', 'Open a photo to download it') }}</strong></IonLabel>
@@ -325,7 +330,7 @@ function dismissMenu() {
 					<IonIcon slot="start" aria-hidden="true" :icon="imagesOutline" /><IonLabel><strong>{{ t('proofing_gallery', 'Choose photos') }}</strong><p>{{ t('proofing_gallery', 'Choose the photos you want and download them together.') }}</p></IonLabel>
 				</IonItem>
 				<IonItem v-if="canDownloadSelection && selectedCount > 0" button @click="emit('download-selection')">
-					<IonIcon slot="start" aria-hidden="true" :icon="downloadOutline" /><IonLabel><strong>{{ n('proofing_gallery', 'Download %n selected photo', 'Download %n selected photos', selectedCount) }}</strong><p>{{ t('proofing_gallery', 'Saved as one file in the size chosen above') }}</p></IonLabel>
+					<IonIcon slot="start" aria-hidden="true" :icon="downloadOutline" /><IonLabel><strong>{{ n('proofing_gallery', 'Download %n selected photo', 'Download %n selected photos', selectedCount) }}</strong><p>{{ t('proofing_gallery', 'Saved together as one file') }}</p></IonLabel>
 				</IonItem>
 				<IonItem v-if="contactSheet && selectedCount > 0" button @click="emit('contact-sheet')">
 					<IonIcon slot="start" aria-hidden="true" :icon="imagesOutline" /><IonLabel><strong>{{ t('proofing_gallery', 'Create contact sheet') }}</strong><p>{{ t('proofing_gallery', 'Printable PDF') }}</p></IonLabel>

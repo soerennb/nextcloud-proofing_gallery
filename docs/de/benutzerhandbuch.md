@@ -212,15 +212,18 @@ Hinweis sichtbar. Die Veröffentlichung ist möglich, sobald mindestens ein
 verfügbares Bild oder Video bestätigt wurde.
 
 Die Karten in der Galerieübersicht wählen automatisch ein Bild aus, auch aus
-Unterordnern. Über **Vorschaubild ändern** im Aktionsmenü einer Karte oder in den
+Unterordnern: Ein markiertes oder mit mindestens drei Sternen bewertetes Foto hat
+Vorrang, sonst das erste Bild. Über **Vorschaubild ändern** im Aktionsmenü einer Karte oder in den
 **Galeriedetails** wählst du ein Bild oder kehrst mit **Automatisch auswählen** zur
 automatischen Auswahl zurück. Der Dialog bietet Ordnernavigation, eine Suche
 nach Dateinamen im aktuellen Ordner und das Laden weiterer Bilder.
 
 Unter **Design → Öffentliches Titelbild** folgt **Vorschaubild verwenden** deinem
 manuell gewählten Vorschaubild. **Anderes Bild wählen** legt ein separates
-Titelbild fest; **Kein Titelbild** deaktiviert es. Automatisch gewählte
-Kartenvorschauen werden nicht als öffentliche Titelbilder übernommen. Vererbte
+Titelbild fest; **Kein Titelbild** deaktiviert es. Ohne manuell gewähltes
+Vorschaubild zeigt **Vorschaubild verwenden** das automatisch gewählte. Ein
+Titelbild im Hochformat wird von seinem oberen Teil gezeigt, bis du den Fokus
+verschiebst. Vererbte
 Bilder erscheinen nur innerhalb der erlaubten Ordner eines Links. Bestehende
 Titelbilder bleiben beim Upgrade separat erhalten.
 
@@ -289,6 +292,16 @@ ausdrücklich prüfst und ausführst. Gleichzeitige Änderungen an Original oder
 Sidecar stoppen den Schreibvorgang und werden als Konflikt gemeldet.
 
 ## Veröffentlichen und teilen
+
+Die Bereitschaftsliste neben dem Status eines Entwurfs zeigt, was die
+Veröffentlichung noch verhindert. Sie warnt außerdem, ohne zu blockieren, wenn
+Kunden weder einen Studionamen noch ein Logo sehen würden; der Pfeil öffnet
+**Design**.
+
+Kleine Galerien mit bis zu zwölf Fotos zeigen auf breiten Bildschirmen größere
+Reihen. Story-Abschnitte zeigen jedes Foto in seiner eigenen Form, ohne graue
+Fläche neben Hochformaten. Ein Video ohne Vorschaubild erscheint als dunkle
+Kachel mit der Beschriftung **Video**.
 
 Unter **Design → Galerielayout → Galerienavigation** wählst du für jede
 Galerie zwischen **Seiten** und **Fortlaufend scrollen**. Im Scrollmodus lädt

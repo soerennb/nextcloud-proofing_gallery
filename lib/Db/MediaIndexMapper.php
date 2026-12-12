@@ -93,6 +93,34 @@ final class MediaIndexMapper extends QBMapper {
 		return (int)QueryResult::value($qb->executeQuery());
 	}
 
+	/**
+	 * Indexed images the photographer picked or rated three stars or more, best first: picks, then
+	 * rating, then file id. These make a better automatic cover than the first file of the folder.
+	 *
+	 * @return list<int>
+	 */
+	public function bestCulledImageIds(int $galleryId, string $ownerUid, int $limit = 20): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('m.file_id', 'c.rating', 'c.pick_state')
+			->from($this->tableName, 'm')
+			->innerJoin('m', 'proofing_media_cull', 'c', $qb->expr()->andX(
+				$qb->expr()->eq('c.file_id', 'm.file_id'),
+				$qb->expr()->eq('c.owner_uid', $qb->createNamedParameter($ownerUid)),
+			))
+			->where($qb->expr()->eq('m.gallery_id', $qb->createNamedParameter($galleryId, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->like('m.mime_type', $qb->createNamedParameter('image/%')))
+			->andWhere($qb->expr()->neq('c.pick_state', $qb->createNamedParameter('reject')))
+			->andWhere($qb->expr()->orX(
+				$qb->expr()->eq('c.pick_state', $qb->createNamedParameter('pick')),
+				$qb->expr()->gte('c.rating', $qb->createNamedParameter(3, IQueryBuilder::PARAM_INT)),
+			))
+			->orderBy('c.rating', 'DESC')->addOrderBy('m.file_id', 'ASC')
+			->setMaxResults(max(1, min(200, $limit)));
+		$rows = QueryResult::rows($qb->executeQuery());
+		usort($rows, static fn (array $a, array $b): int => [(string)$b['pick_state'] === 'pick', (int)$b['rating'], -(int)$a['file_id']] <=> [(string)$a['pick_state'] === 'pick', (int)$a['rating'], -(int)$b['file_id']]);
+		return array_map(static fn (array $row): int => (int)$row['file_id'], $rows);
+	}
+
 	/** @return list<array{file_id: int, relative_path: string, mime_type: string}> */
 	public function groupingRows(MediaIndexQuery $query, int $afterFileId = 0, int $limit = 1000): array {
 		$qb = $this->filteredQuery($query);

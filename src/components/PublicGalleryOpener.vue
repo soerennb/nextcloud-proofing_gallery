@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { IonNote, IonTitle, IonToolbar } from '@ionic/vue'
 import { n, t } from '../l10n.ts'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 
 import type { GallerySettings } from '../domain/gallerySettings.ts'
 import type { PublicGalleryStatus } from '../domain/publicGalleryStatus.ts'
@@ -29,7 +29,18 @@ const countLabel = computed(() => props.totalLabel ?? n('proofing_gallery', '%n 
 const showCount = computed(() => props.settings.presentation.showMediaCount && props.total > 0)
 const deliveryStatus = computed(() => props.status?.tone === 'delivery' || props.status?.tone === 'complete' ? props.status : null)
 const heroShown = computed(() => props.overlay && !!props.heroUrl)
-const focus = computed(() => props.heroFocus ?? { x: props.settings.presentation.heroFocusX, y: props.settings.presentation.heroFocusY })
+// A portrait photo in the wide cover frame loses heads at the default focus; until the photographer sets
+// a focus of their own, the crop moves up to where faces usually are.
+const portrait = ref(false)
+const focus = computed(() => {
+	const chosen = props.heroFocus ?? { x: props.settings.presentation.heroFocusX, y: props.settings.presentation.heroFocusY }
+	const untouched = chosen.x === 50 && (chosen.y === 35 || chosen.y === 50)
+	return portrait.value && untouched ? { x: 50, y: 18 } : chosen
+})
+function measureHero(event: Event) {
+	const image = event.target as HTMLImageElement
+	portrait.value = image.naturalHeight > image.naturalWidth
+}
 </script>
 
 <template>
@@ -43,7 +54,8 @@ const focus = computed(() => props.heroFocus ?? { x: props.settings.presentation
 				:src="heroUrl"
 				alt=""
 				fetchpriority="high"
-				:style="{ objectPosition: `${focus.x}% ${focus.y}%` }">
+				:style="{ objectPosition: `${focus.x}% ${focus.y}%` }"
+				@load="measureHero">
 			<div class="gallery-hero__copy">
 				<p v-if="settings.presentation.instanceStudioName" class="gallery-hero__kicker">
 					{{ settings.presentation.instanceStudioName }}

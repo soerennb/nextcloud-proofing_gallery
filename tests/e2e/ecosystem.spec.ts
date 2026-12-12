@@ -78,7 +78,7 @@ test('read-only agent contract filters galleries and omits sensitive fields', as
 	const readinessData = (await readiness.json()).ocs.data as { ready: boolean, revision: number, checks: Array<{ code: string, state: string, action: string }> }
 	expect(readinessData.ready).toBe(true)
 	expect(readinessData.revision).toBeGreaterThan(0)
-	expect(readinessData.checks.map(check => check.code)).toEqual(expect.arrayContaining(['source_readable', 'media_available', 'publishing_allowed', 'artwork_scoped']))
+	expect(readinessData.checks.map(check => check.code)).toEqual(expect.arrayContaining(['source_readable', 'media_available', 'publishing_allowed', 'artwork_scoped', 'brand_visible']))
 	expect(readinessData.checks.every(check => ['ready', 'warning', 'blocked'].includes(check.state) && check.action.length > 0)).toBe(true)
 
 	const rebuild = await request.post(`${baseURL}/ocs/v2.php/apps/proofing_gallery/api/v1/galleries/${fixture.galleryId}/media/index?format=json`, { headers, data: {} })

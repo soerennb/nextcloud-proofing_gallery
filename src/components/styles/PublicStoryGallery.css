@@ -19,9 +19,16 @@
 
 .story-gallery button { border: 0; background: transparent; color: inherit; cursor: pointer; }
 
-.story-gallery__open { display: block; width: 100%; padding: 0; }
+.story-gallery__open { display: flex; width: 100%; justify-content: center; padding: 0; }
 
-.story-gallery__open :deep(img), .story-gallery__all :deep(img) { display: block; width: 100%; height: auto; max-height: min(82vh, 980px); object-fit: contain; }
+/* A story photograph keeps its own shape like a printed page: no grey panel beside a portrait once it has loaded. */
+.story-gallery .story-gallery__open :deep(.progressive-image) { min-height: 40vh; }
+
+.story-gallery .story-gallery__open :deep(.progressive-image--ready) { width: auto; max-width: 100%; height: auto; min-height: 0; background: transparent; }
+
+.story-gallery .story-gallery__open :deep(img) { width: auto; max-width: 100%; height: auto; max-height: min(82vh, 980px); }
+
+.story-gallery__all :deep(img) { display: block; width: 100%; height: auto; max-height: min(82vh, 980px); object-fit: contain; }
 
 .story-gallery__compare { position: absolute; inset-inline-end: 12px; bottom: 12px; padding: 8px 11px; border: 1px solid rgb(255 255 255 / 32%) !important; background: rgb(10 10 12 / 68%) !important; color: #fff !important; font-size: 12px; opacity: 0; transition: opacity 150ms ease; }
 
