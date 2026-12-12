@@ -555,6 +555,7 @@ function closeLightbox() {
 							:live="liveUpdates"
 							:searching="!!search.trim()"
 							:contact-href="deliveryMode === 'event' ? gallery.studioContact : null"
+							:link-request-token="gallery.initialPage?.gallery.eventDelivery?.linkRequest && !isStaticPreview ? gallery.token : null"
 							:studio="settings.presentation.instanceStudioName"
 							@clear-search="clearSearch" />
 

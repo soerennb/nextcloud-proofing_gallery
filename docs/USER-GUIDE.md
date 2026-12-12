@@ -130,6 +130,16 @@ contains the shared folders, any assigned group folders, and that recipient's
 private folder. A successful release can be inspected in the ledger; failed
 recipients can be retried without recreating successful links.
 
+Guests who open the event's main link instead of their personal link see when
+the links were sent. Once a round with email invitations is released, the page
+also offers **Send my personal link again**: a guest enters the address their
+invitation went to, and if that address belongs to an invited recipient, the
+same personal link is emailed again in the background. The page answers every
+address the same way, so it never reveals who is on the guest list; each
+address can ask once an hour, each network five times an hour, and a recipient
+invited in the last 15 minutes is not emailed again. The ledger records these
+resends like any other invitation.
+
 ## Work through a gallery
 
 The gallery workspace separates the common tasks:

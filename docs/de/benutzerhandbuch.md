@@ -143,6 +143,17 @@ enthält nur gemeinsame Ordner, zugewiesene Gruppenordner und genau den privaten
 Ordner des Empfängers. Fehlgeschlagene Empfänger können nach einer erfolgreichen
 Auslieferung einzeln wiederholt werden.
 
+Gäste, die statt ihres persönlichen Links den Hauptlink des Events öffnen,
+sehen, wann die Links verschickt wurden. Sobald eine Welle mit E-Mail-Einladungen
+freigegeben ist, bietet die Seite außerdem **Meinen persönlichen Link erneut
+senden** an: Der Gast gibt die Adresse seiner Einladung ein, und gehört sie zu
+einem eingeladenen Empfänger, wird derselbe persönliche Link im Hintergrund
+erneut gemailt. Die Seite antwortet auf jede Adresse gleich und verrät so nie,
+wer eingeladen ist; jede Adresse kann einmal pro Stunde anfragen, jedes Netzwerk
+fünfmal pro Stunde, und wer in den letzten 15 Minuten eingeladen wurde, bekommt
+keine weitere Mail. Die Empfängerliste erfasst diese Versände wie jede andere
+Einladung.
+
 ## Galerie bearbeiten
 
 Der Arbeitsbereich ist nach Aufgaben gegliedert:

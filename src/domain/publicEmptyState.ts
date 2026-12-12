@@ -1,9 +1,31 @@
 import { t } from '../l10n.ts'
 
 import type { PublicGalleryPage } from '../publicTypes.ts'
-import { formatDate, formatDateTimeWithZone } from './dateFormat.ts'
+import { formatDate } from './dateFormat.ts'
 
 type EventDelivery = PublicGalleryPage['gallery']['eventDelivery']
+
+// Links went out by email: date them, and point to the request form when the page offers it.
+function releasedEmptyState(delivery: NonNullable<EventDelivery>, studio: string): { title: string; text: string } {
+	const date = delivery.sentAt ? formatDate(delivery.sentAt, true) : ''
+	const title = date
+		? t('proofing_gallery', 'Personal links were emailed on {date}', { date })
+		: t('proofing_gallery', 'Your personal link has been sent')
+	if (delivery.linkRequest) {
+		return {
+			title,
+			text: studio
+				? t('proofing_gallery', 'Search your inbox and spam folder for the email from {studio}. If it has not arrived, you can have it sent again here.', { studio })
+				: t('proofing_gallery', 'Look for the email with your personal link, also in your spam folder. If it has not arrived, you can have it sent again here.'),
+		}
+	}
+	return {
+		title,
+		text: studio
+			? t('proofing_gallery', 'Search your inbox and spam folder for the email from {studio}. If it has not arrived, reply to {studio} and they can send it again.', { studio })
+			: t('proofing_gallery', 'Look for the email with your personal link. If it has not arrived, check your spam folder or ask your photographer to send it again.'),
+	}
+}
 
 // An event main link points guests to their personal link and says whether, when and how it was sent.
 function eventEmptyState(delivery: EventDelivery | undefined, studioName: string | undefined): { title: string; text: string } {
@@ -12,8 +34,8 @@ function eventEmptyState(delivery: EventDelivery | undefined, studioName: string
 		return {
 			title: t('proofing_gallery', 'Your photos are on their way'),
 			text: studio
-				? t('proofing_gallery', '{studio} sends the personal links on {date}. Each guest receives their own link by email.', { studio, date: formatDateTimeWithZone(delivery.releaseAt) })
-				: t('proofing_gallery', 'Personal links will be sent on {date}. Each guest receives their own link by email.', { date: formatDateTimeWithZone(delivery.releaseAt) }),
+				? t('proofing_gallery', '{studio} sends the personal links on {date}. Each guest receives their own link by email.', { studio, date: formatDate(delivery.releaseAt, true) })
+				: t('proofing_gallery', 'Personal links will be sent on {date}. Each guest receives their own link by email.', { date: formatDate(delivery.releaseAt, true) }),
 		}
 	}
 	if (delivery?.state === 'released' && delivery.emailed === false) {
@@ -24,17 +46,7 @@ function eventEmptyState(delivery: EventDelivery | undefined, studioName: string
 				: t('proofing_gallery', 'Your photographer shares the personal links directly. Ask them for yours.'),
 		}
 	}
-	if (delivery?.state === 'released') {
-		const date = delivery.sentAt ? formatDate(delivery.sentAt, true) : ''
-		return {
-			title: date
-				? t('proofing_gallery', 'Personal links were emailed on {date}', { date })
-				: t('proofing_gallery', 'Your personal link has been sent'),
-			text: studio
-				? t('proofing_gallery', 'Search your inbox and spam folder for the email from {studio}. If it has not arrived, reply to {studio} and they can send it again.', { studio })
-				: t('proofing_gallery', 'Look for the email with your personal link. If it has not arrived, check your spam folder or ask your photographer to send it again.'),
-		}
-	}
+	if (delivery?.state === 'released') return releasedEmptyState(delivery, studio)
 	return {
 		title: t('proofing_gallery', 'Your photos come with a personal link'),
 		text: t('proofing_gallery', 'Open the personal link you received to see your photos.'),

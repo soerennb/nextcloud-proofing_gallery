@@ -256,6 +256,30 @@ final class EventWaveRepository {
 			->orderBy('id', 'ASC')->executeQuery());
 	}
 
+	/**
+	 * Recipients who already received their personal link by email and may ask for it again.
+	 * @return list<array{id: int, email_cipher: string, invited_at: ?int}>
+	 */
+	public function invitedRecipients(int $galleryId): array {
+		$qb = $this->db->getQueryBuilder();
+		$rows = QueryResult::rows($qb->select('id', 'email_cipher', 'invited_at')->from('proofing_event_recipients')
+			->where($qb->expr()->eq('gallery_id', $qb->createNamedParameter($galleryId, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->eq('delivery_status', $qb->createNamedParameter('invited')))
+			->andWhere($qb->expr()->neq('publication_status', $qb->createNamedParameter('revoked')))
+			->andWhere($qb->expr()->isNotNull('email_cipher'))
+			->andWhere($qb->expr()->isNotNull('public_link_id'))
+			->orderBy('id', 'ASC')->executeQuery());
+		return array_map(static fn (array $row): array => ['id' => (int)$row['id'], 'email_cipher' => (string)$row['email_cipher'], 'invited_at' => $row['invited_at'] === null ? null : (int)$row['invited_at']], $rows);
+	}
+
+	public function isRecipientLink(int $galleryId, int $linkId): bool {
+		$qb = $this->db->getQueryBuilder();
+		return QueryResult::firstRow($qb->select('id')->from('proofing_event_recipients')
+			->where($qb->expr()->eq('gallery_id', $qb->createNamedParameter($galleryId, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->eq('public_link_id', $qb->createNamedParameter($linkId, IQueryBuilder::PARAM_INT)))
+			->setMaxResults(1)->executeQuery()) !== false;
+	}
+
 	/** @return array<string, mixed>|false */
 	public function recipient(int $galleryId, int $recipientId): array|false {
 		$qb = $this->db->getQueryBuilder();

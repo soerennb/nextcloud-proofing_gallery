@@ -42,6 +42,7 @@ final class QueuedJobConstructionTest extends TestCase {
 			[ImportGalleryContextContentJob::class],
 			[ContinuePurgeRequestsJob::class],
 			[ProcessEventWaveJob::class],
+			[\OCA\ProofingGallery\BackgroundJob\SendEventLinkRequestJob::class],
 		];
 	}
 

@@ -5,6 +5,13 @@
 Upgrade note: this version raises the app version to 0.14.1 so instances on
 0.14.0 apply the share-audit migration.
 
+- Public event pages: once a round with email invitations is released, the
+  event's main link offers **Send my personal link again**. Every address gets
+  the same answer, so the page never reveals who was invited; a background job
+  resends the existing link only to an invited address, at most once per
+  address and hour (five requests per network and hour, no resend within 15
+  minutes of an invitation). The scheduled release time shows the guest's own
+  clock time without an offset code.
 - Studio: sorting in Photos explains under the field that the order is only
   yours and points to **Order for guests**, and uses the same direction words
   as the client order; **Saved** appears only
