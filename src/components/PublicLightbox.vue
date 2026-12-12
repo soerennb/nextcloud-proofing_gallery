@@ -95,7 +95,7 @@ const { chromeHidden, wakeChrome, toggleChrome, showChrome, setZoomFocus } = use
 	blocked: () => overlayOpen.value
 		|| !!shell.value?.querySelector('.lightbox-bar :focus-visible, .lightbox-controls :focus-visible'),
 })
-const { bindings: decisionBindings, reservedHeight, offered: decisionsOffered, toggleLike, setGuestRating } = usePublicLightboxDecisions({ settings: () => props.settings, collaboration: () => props.collaboration, selection: () => props.selection, item: activeItem, rating: () => activeGuestRating.value, mutate: props.mutate, compact: compactLayout, hidden: chromeHidden, filmstrip: () => filmstripPlacement.value }), decisions = useTemplateRef<InstanceType<typeof PublicLightboxDecisions>>('decisions')
+const { bindings: decisionBindings, reservedHeight, toggleLike, setGuestRating } = usePublicLightboxDecisions({ settings: () => props.settings, collaboration: () => props.collaboration, selection: () => props.selection, item: activeItem, rating: () => activeGuestRating.value, mutate: props.mutate, compact: compactLayout, hidden: chromeHidden, filmstrip: () => filmstripPlacement.value }), decisions = useTemplateRef<InstanceType<typeof PublicLightboxDecisions>>('decisions')
 const hasPublicMetadata = computed(() => hasReadyPublicMetadata(activeItem.value?.metadata))
 const panelDocked = computed(() => !compactLayout.value && viewportWidth.value > LIGHTBOX_PANEL_DOCK_MIN_WIDTH
 	&& (metadataOpen.value || (feedbackOpen.value && props.settings.mode === 'collaboration')))
@@ -140,6 +140,7 @@ let unbindZoomSurface: (() => void) | null = null
 let zoomSurface: ReturnType<typeof usePublicLightboxZoomSurface> | null = null
 let hintTimer: number | undefined
 let lastTouchPointerUpAt = 0
+let pointerAnchor: { x: number; y: number } | null = null
 let previousBodyOverflow = ''
 let previouslyFocused: HTMLElement | null = null
 let unmounting = false
@@ -355,6 +356,16 @@ function onViewerFocus(event: FocusEvent) {
 	if (event.target instanceof HTMLElement && event.target.closest('.lightbox-bar, .lightbox-controls')) wakeChrome()
 }
 
+// PhotoSwipe reports pointer moves only while a button is pressed; hovering the photo is handled here.
+function onShellPointerMove(event: PointerEvent) {
+	if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') return
+	const point = { x: event.clientX, y: event.clientY }
+	if (!chromeHidden.value) { pointerAnchor = point; wakeChrome(); return }
+	// Hidden controls return when the mouse clearly moves, not on the jitter after the click that hid them.
+	pointerAnchor ??= point
+	if (Math.hypot(point.x - pointerAnchor.x, point.y - pointerAnchor.y) > 32) { pointerAnchor = point; showChrome() }
+}
+
 function revealChrome() {
 	showChrome()
 	nextTick(() => shell.value?.focus())
@@ -409,6 +420,7 @@ function onKeydown(event: KeyboardEvent) {
 		aria-modal="true"
 		:aria-label="activeItem.name"
 		tabindex="-1"
+		@pointermove="onShellPointerMove"
 		@focusin="onViewerFocus">
 		<PublicLightboxHeader
 			:compact="compactLayout"
@@ -511,7 +523,7 @@ function onKeydown(event: KeyboardEvent) {
 			@select="annotations.select" />
 
 		<PublicLightboxShortcuts :open="shortcutsOpen"
-			:decisions="decisionsOffered"
+			:offers="decisionBindings"
 			:interval="settings.presentation?.slideshowInterval ?? 5"
 			@close="shortcutsOpen = false" />
 		<PublicLightboxMetadata :open="metadataOpen"

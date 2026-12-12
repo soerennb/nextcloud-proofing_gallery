@@ -6,7 +6,7 @@ import NcDialog from '@nextcloud/vue/components/NcDialog'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 import { computed, onMounted, ref, watch } from 'vue'
 
-import { fallbackProjectCreationOptions, projectPurposeCopy, validSourceModes } from '../domain/projectCreation.ts'
+import { creatablePurposes, fallbackProjectCreationOptions, projectPurposeCopy, validSourceModes } from '../domain/projectCreation.ts'
 import type { BuiltInGalleryPurpose, ProjectCreationOptions, ProjectDeliveryMode, ProjectSourceMode } from '../domain/projectCreation.ts'
 import { createProject, fetchPresets, fetchUserPreferences, updateUserPreferences } from '../services/galleryApi.ts'
 import KioskGallerySetup from './KioskGallerySetup.vue'
@@ -15,7 +15,6 @@ import type { Gallery, GalleryPreset } from '../types.ts'
 const props = defineProps<{ show: boolean }>()
 const emit = defineEmits<{ close: []; created: [gallery: Gallery] }>()
 
-const purposeOrder: BuiltInGalleryPurpose[] = ['delivery', 'showcase', 'selection', 'proofing', 'uploads']
 const options = ref<ProjectCreationOptions>(fallbackProjectCreationOptions())
 const step = ref<1 | 2>(1)
 
@@ -63,7 +62,7 @@ const copy = computed(() => projectPurposeCopy(purpose.value))
 const recipe = computed(() => options.value[purpose.value])
 const availableSources = computed(() => validSourceModes(options.value, purpose.value, deliveryMode.value))
 const usesExistingFolder = computed(() => sourceMode.value === 'existing')
-const purposeChoices = computed(() => purposeOrder.map(id => ({ id, ...projectPurposeCopy(id) })))
+const purposeChoices = computed(() => creatablePurposes.map(id => ({ id, ...projectPurposeCopy(id) })))
 const audienceChoices = computed(() => recipe.value.deliveryModes.map(id => ({
 	id,
 	title: id === 'event' ? copy.value.eventTitle : copy.value.standardTitle,
@@ -89,6 +88,14 @@ const canSubmit = computed(() => title.value.trim() !== '' && !saving.value
 	|| (usesExistingFolder.value && folderId.value !== null)
 	|| (sourceMode.value === 'new' && parentFolderId.value !== null && newFolderName.value.trim() !== '' && !folderNameError.value)
 ))
+// Says why "Create gallery" is still disabled, in the order of the fields.
+const missingFields = computed(() => [
+	...(title.value.trim() === '' ? [t('proofing_gallery', 'gallery title')] : []),
+	...(usesExistingFolder.value && folderId.value === null ? [t('proofing_gallery', 'photo folder')] : []),
+	...(sourceMode.value === 'new' && parentFolderId.value === null ? [t('proofing_gallery', 'parent folder')] : []),
+	...(sourceMode.value === 'new' && (newFolderName.value.trim() === '' || folderNameError.value) ? [t('proofing_gallery', 'new folder name')] : []),
+	...(presetMode.value === 'preset' && presetId.value === null ? [t('proofing_gallery', 'saved design')] : []),
+])
 const sourceSummary = computed(() => sourceChoices.value.find(item => item.id === sourceMode.value)?.title ?? '')
 const audienceSummary = computed(() => audienceChoices.value.find(item => item.id === deliveryMode.value)?.title ?? '')
 const preferredPreset = computed(() => presets.value.find(item => item.id === preferredPresetId.value))
@@ -242,20 +249,12 @@ function reset() {
 
 <template>
 	<NcDialog :open="show"
-		:name="kiosk && step === 2 ? t('proofing_gallery', 'Photo booth') : t('proofing_gallery', 'New gallery')"
+		:name="t('proofing_gallery', 'New gallery')"
 		:is-form="!(kiosk && step === 2)"
 		size="large"
 		@submit.prevent="step === 2 && submit()"
 		@update:open="open => !open && emit('close')">
-		<KioskGallerySetup v-if="kiosk && step === 2"
-			:parent-folder-id="parentFolderId"
-			:parent-folder-name="parentFolderName"
-			:presets="presets"
-			:creation-allowed="creationAllowed"
-			@back="step = 1"
-			@choose-parent="chooseFolder('parent')"
-			@created="gallery => { emit('created', gallery); reset() }" />
-		<div v-else class="project-wizard">
+		<div class="project-wizard">
 			<p class="sr-only" aria-live="polite">
 				{{ liveMessage }}
 			</p>
@@ -266,7 +265,18 @@ function reset() {
 				<span :aria-current="step === 1 ? 'step' : undefined"><b>1</b>{{ t('proofing_gallery', 'Purpose') }}</span>
 				<span :aria-current="step === 2 ? 'step' : undefined"><b>2</b>{{ t('proofing_gallery', 'Set up') }}</span>
 			</div>
-			<Transition name="wizard-step" mode="out-in" @after-enter="focusSetupStep">
+			<KioskGallerySetup v-if="kiosk && step === 2"
+				:parent-folder-id="parentFolderId"
+				:parent-folder-name="parentFolderName"
+				:presets="presets"
+				:creation-allowed="creationAllowed"
+				@back="step = 1"
+				@choose-parent="chooseFolder('parent')"
+				@created="gallery => { emit('created', gallery); reset() }" />
+			<Transition v-else
+				name="wizard-step"
+				mode="out-in"
+				@after-enter="focusSetupStep">
 				<div v-if="step === 1" key="purpose" class="purpose-step">
 					<header class="wizard-intro">
 						<h2>{{ t('proofing_gallery', 'What should happen with these photos?') }}</h2><p>{{ t('proofing_gallery', 'Your choice prepares the right tools. Everything can still be refined inside the gallery.') }}</p>
@@ -339,6 +349,9 @@ function reset() {
 		</div>
 		<template #actions>
 			<template v-if="!(kiosk && step === 2)">
+				<p v-if="step === 2 && creationAllowed && missingFields.length" class="wizard-missing">
+					{{ t('proofing_gallery', 'Still needed: {fields}', { fields: missingFields.join(', ') }) }}
+				</p>
 				<NcButton v-if="step === 1" @click="emit('close')">
 					{{ t('proofing_gallery', 'Cancel') }}
 				</NcButton><NcButton v-else @click="step = 1">
@@ -440,6 +453,8 @@ function reset() {
 .design-options[open] .design-choice{padding-top:8px}
 
 .design-choice label{display:grid;gap:6px}
+
+.wizard-missing{margin:0 auto 0 0;color:var(--wizard-muted,var(--color-text-maxcontrast));font-size:13px;line-height:1.4;align-self:center}
 
 .design-choice select{min-height:44px;padding:0 10px;border:1px solid var(--studio-line-strong,var(--color-border-maxcontrast));border-radius:9px;background:var(--studio-surface,var(--color-main-background));color:inherit}
 

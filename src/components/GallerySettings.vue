@@ -129,7 +129,7 @@ const readinessStatus = computed(() => {
 	if (readinessFailed.value) return t('proofing_gallery', 'Readiness check failed')
 	if (!serverReadiness.value) return t('proofing_gallery', 'Checking readiness…')
 	if (publishReady.value) return t('proofing_gallery', 'Ready')
-	return t('proofing_gallery', '{count} open', { count: readiness.value.filter(item => item.state === 'blocked').length })
+	return t('proofing_gallery', 'Checklist: {count} open', { count: readiness.value.filter(item => item.state === 'blocked').length })
 })
 const nextStep = computed(() => {
 	const gallery = props.gallery
@@ -587,7 +587,6 @@ onBeforeUnmount(() => {
 				<FolderContent
 					v-else-if="activeTab === 'photos' && gallery.sourceType === 'folder'"
 					:gallery="gallery"
-					@cull="setTab('cull')"
 					@guest-order="clientViewOpen = true"
 					@changed="collectionChanged" />
 				<CullingWorkspace

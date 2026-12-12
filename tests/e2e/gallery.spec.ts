@@ -95,8 +95,11 @@ test('mobile gallery wizard creates the suggested folder and offers the right dr
 		await page.getByRole('button', { name: 'New gallery', exact: true }).click()
 		const dialog = page.getByRole('dialog', { name: 'New gallery' })
 		await dialog.getByRole('button', { name: /^Continue with/ }).click()
+		// A disabled Create button says what is still missing.
+		await expect(dialog.getByText(/^Still needed: gallery title/)).toBeVisible()
 		await dialog.getByRole('textbox', { name: 'Gallery title' }).fill(title)
 		await dialog.getByRole('radio', { name: /New folder for this gallery/ }).check()
+		await expect(dialog.getByText(/^Still needed/)).toHaveCount(0)
 		await expect(dialog.getByRole('textbox', { name: 'New folder name' })).toHaveValue(title)
 		const created = page.waitForResponse(response => response.request().method() === 'POST' && new URL(response.url()).pathname.endsWith('/api/v1/projects'))
 		await dialog.getByRole('button', { name: 'Create gallery', exact: true }).click()
@@ -201,7 +204,7 @@ test('owner can move through the focused gallery workspace', async ({ browser, b
 	await expect(page.locator('.metadata-panel').getByRole('heading', { name: 'proof.png' })).toBeVisible()
 	await expect(page.getByRole('button', { name: 'Save XMP sidecar' })).toBeVisible()
 	await page.locator('.metadata-panel').getByRole('button', { name: 'Close' }).click()
-	await page.getByRole('button', { name: 'Cull photos', exact: true }).click()
+	await page.getByRole('navigation', { name: 'Gallery settings' }).getByRole('button', { name: 'Cull photos', exact: true }).click()
 	await expect(page.getByRole('button', { name: 'Focus proof.png' })).toBeVisible()
 	await page.getByRole('button', { name: 'Focus', exact: true }).click()
 	await expect(page.locator('.culling-workspace--focus')).toBeVisible()
@@ -258,7 +261,7 @@ test('owner can move through the focused gallery workspace', async ({ browser, b
 		throw new Error(`Culling save failed with HTTP ${cullingResponse.status()}: ${cullingResponseBody}; request=${requestBody}`)
 	}
 	await expect(cullingSave).toHaveText('Saved')
-	await page.getByRole('button', { name: 'Pick', exact: true }).click()
+	await page.getByRole('button', { name: 'Pick P', exact: true }).click()
 	await page.getByRole('button', { name: 'Undo', exact: true }).click()
 	await expectSuccessToast(page, 'Last culling change undone.')
 	await page.getByRole('button', { name: 'Tools', exact: true }).click()
@@ -1052,6 +1055,10 @@ test('large mobile masonry stays reachable and responds to a touch swipe', async
 	const desktopViewer = desktopPage.getByRole('dialog', { name: firstName })
 	await expect(desktopViewer).toBeVisible()
 	await desktopViewer.locator('.pswp__item[aria-hidden="false"] img.proofing-zoom-image').evaluate(image => (image as HTMLImageElement).decode())
+	// The controls hide after 2.2 s; a slow decode can outlast that. Moving the mouse brings them back.
+	await desktopPage.mouse.move(400, 300)
+	await desktopPage.mouse.move(700, 450, { steps: 4 })
+	await expect(desktopViewer).not.toHaveClass(/lightbox-shell--chrome-hidden/)
 	await desktopViewer.getByRole('button', { name: 'Zoom in', exact: true }).click()
 	const zoomedPhoto = desktopViewer.locator('.pswp__item[aria-hidden="false"] .proofing-zoom-surface--pannable img.pswp__img')
 	await expect(zoomedPhoto).toBeVisible()
@@ -1095,8 +1102,15 @@ test('large mobile masonry stays reachable and responds to a touch swipe', async
 	const page = await context.newPage()
 	const openViewOptions = async () => {
 		await page.getByRole('button', { name: 'More options', exact: true }).click()
+		const scrollBefore = await page.evaluate(() => window.scrollY)
 		await page.getByRole('button', { name: 'Display', exact: true }).click()
 		await expect(page.getByText('Layout', { exact: true })).toBeVisible()
+		// The document scrolls, so the sheet must still open inside the viewport without moving the page.
+		await expect.poll(() => page.locator('#gallery-sheet-title').evaluate((title) => {
+			const rect = title.getBoundingClientRect()
+			return rect.height > 0 && rect.top >= 0 && rect.bottom <= window.innerHeight
+		})).toBe(true)
+		expect(await page.evaluate(() => window.scrollY)).toBe(scrollBefore)
 	}
 	const tapLightboxControl = async (name: string) => {
 		const control = page.getByRole('button', { name, exact: true }).last()
@@ -1256,6 +1270,9 @@ test('large mobile masonry stays reachable and responds to a touch swipe', async
 	const lastBox = await lastMedia.boundingBox()
 	expect(lastBox?.y).toBeGreaterThanOrEqual(0)
 	expect(lastBox?.y).toBeLessThan(844)
+	await openViewOptions()
+	await page.getByRole('button', { name: 'Close', exact: true }).click()
+	await expect(page.getByText('Layout', { exact: true })).toBeHidden()
 	await lastMedia.click()
 	await expect(page.getByRole('dialog', { name: lastName })).toBeVisible()
 	await expect(page.getByRole('navigation', { name: 'Photo filmstrip' })

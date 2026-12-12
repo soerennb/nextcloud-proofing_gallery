@@ -12,7 +12,7 @@ import CullingHeader from './CullingHeader.vue'
 import OwnerSortControl from './OwnerSortControl.vue'
 import CloseIcon from 'vue-material-design-icons/Close.vue'
 
-import { COLOR_SHORTCUTS, cullingShortcut, hasCommandModifier } from '../domain/cullingShortcuts.ts'
+import { COLOR_SHORTCUTS, cullingShortcut, cullingShortcutApplies, hasCommandModifier } from '../domain/cullingShortcuts.ts'
 import { CULLING_COLORS, defaultCullState, effectiveCullingFilmstripPlacement } from '../domain/cullingWorkspace.ts'
 import { useOwnerMediaFeedback } from '../composables/useOwnerMediaFeedback.ts'
 import { fetchIndexedMedia, fetchMediaCulling, fetchSemanticStatus, fetchUserPreferences, ownerPreviewUrl, rebuildGalleryMediaIndex, rebuildSemanticIndex, searchSemanticMedia, synchronizeCullingXmp, updateMediaCulling, updateUserPreferences } from '../services/galleryApi.ts'
@@ -382,7 +382,7 @@ function onKeydown(event: KeyboardEvent) {
 	const target = event.target as HTMLElement
 	// Dialogs opened from the workspace handle their own Escape.
 	if (event.key === 'Escape' && !target.closest('.modal-container, [role="dialog"]') && closeTopLayer()) { event.preventDefault(); return }
-	if (target.matches('input, textarea, select, button, [contenteditable="true"]')) return
+	if (!cullingShortcutApplies(event, target)) return
 	if (event.key.toLowerCase() === 'f' && !hasCommandModifier(event)) { event.preventDefault(); focusMode.value = !focusMode.value; return }
 	const action = cullingShortcut(event)
 	if (action === null) return
@@ -561,7 +561,7 @@ onBeforeUnmount(() => {
 			<h3 id="shortcut-sheet-title">
 				{{ t('proofing_gallery', 'Keyboard shortcuts') }}
 			</h3>
-			<span><kbd>←</kbd><kbd>→</kbd> {{ t('proofing_gallery', 'Navigate') }}</span><span><kbd>0–5</kbd> {{ t('proofing_gallery', 'Rate') }}</span><span><kbd>P</kbd> {{ t('proofing_gallery', 'Pick') }}</span><span><kbd>X</kbd> {{ t('proofing_gallery', 'Reject') }}</span><span><kbd>U</kbd> {{ t('proofing_gallery', 'Clear decision') }}</span><span><kbd>6–9</kbd> {{ t('proofing_gallery', 'Red, yellow, green, blue label') }}</span><span><kbd>F</kbd> {{ t('proofing_gallery', 'Focus') }}</span><span><kbd>{{ t('proofing_gallery', 'Space') }}</kbd> {{ t('proofing_gallery', 'Select') }}</span><span><kbd>{{ t('proofing_gallery', 'Ctrl/⌘ Z') }}</kbd> {{ t('proofing_gallery', 'Undo') }}</span><span><kbd>?</kbd> {{ t('proofing_gallery', 'Show or hide shortcuts') }}</span><span><kbd>{{ t('proofing_gallery', 'Esc') }}</kbd> {{ t('proofing_gallery', 'Close panel') }}</span>
+			<span><kbd>←</kbd><kbd>→</kbd> {{ t('proofing_gallery', 'Navigate') }}</span><span><kbd>0–5</kbd> {{ t('proofing_gallery', 'Rate') }}</span><span><kbd>P</kbd> {{ t('proofing_gallery', 'Pick') }}</span><span><kbd>X</kbd> {{ t('proofing_gallery', 'Reject') }}</span><span><kbd>U</kbd> {{ t('proofing_gallery', 'Clear decision') }}</span><span><kbd>6–9</kbd> {{ t('proofing_gallery', 'Red, yellow, green or blue label; purple only by click') }}</span><span><kbd>F</kbd> {{ t('proofing_gallery', 'Focus') }}</span><span><kbd>{{ t('proofing_gallery', 'Space') }}</kbd> {{ t('proofing_gallery', 'Select') }}</span><span><kbd>{{ t('proofing_gallery', 'Ctrl/⌘ Z') }}</kbd> {{ t('proofing_gallery', 'Undo') }}</span><span><kbd>?</kbd> {{ t('proofing_gallery', 'Show or hide shortcuts') }}</span><span><kbd>{{ t('proofing_gallery', 'Esc') }}</kbd> {{ t('proofing_gallery', 'Close panel') }}</span>
 		</section>
 		<section v-if="xmpOpen" class="xmp-sync" aria-labelledby="xmp-sync-title">
 			<header>

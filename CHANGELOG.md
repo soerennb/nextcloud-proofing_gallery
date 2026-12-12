@@ -5,6 +5,22 @@
 Upgrade note: this version raises the app version to 0.14.1 so instances on
 0.14.0 apply the share-audit migration.
 
+- fix public sheets and dialogs that opened outside the viewport after
+  scrolling, and return the focus to the button that opened a dialog
+- archive cards show a scheduled permanent deletion and can cancel it; bulk
+  actions only touch galleries the list shows
+- culling shows its keys on Pick, Reject and the colour labels, and keeps its
+  shortcuts after a button was clicked; Cull photos sits in the workspace bar
+- the photo booth guide is reachable from the Studio help, and the help no
+  longer overflows at 390 px
+- the public gallery: a search without results says so and offers to clear
+  it, the search field takes the focus and closes with Esc, the lightbox moves
+  the keyboard focus with Tab and lists only its own keys, buttons offer at
+  least 44 px, and a completed gallery no longer offers a selection
+- gallery cards are real links, the gallery count waits for the list, the
+  archive filter bar matches the gallery list, purposes match across the
+  wizard, filters and personal settings, and Live Push hides protocol details
+  behind Technical details
 - delete an archived gallery permanently from **Archive → Delete
   permanently…** or under **Privacy**: after 30 days (cancellable) or now, and
   optionally move its source folder to the Nextcloud trash. The folder option is

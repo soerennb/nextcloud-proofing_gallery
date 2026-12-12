@@ -137,6 +137,28 @@ for (const { width, touch } of [{ width: 1440, touch: false }, { width: 390, tou
 			if (touch) await choose.tap()
 			else await page.keyboard.press('P')
 			await expect(choose).toHaveAttribute('aria-pressed', 'false')
+			if (!touch) {
+				// Tab walks through the viewer's controls instead of standing still.
+				const reached = new Set<string>()
+				for (let step = 0; step < 14; step++) {
+					await page.keyboard.press('Tab')
+					reached.add(await page.evaluate(() => {
+						const host = document.activeElement
+						// Ionic buttons carry their name on the native button in the shadow root.
+						const active = host?.shadowRoot?.activeElement ?? host
+						return active?.getAttribute('aria-label') ?? active?.textContent?.trim() ?? ''
+					}))
+				}
+				expect(reached.size).toBeGreaterThan(4)
+				expect([...reached]).toEqual(expect.arrayContaining(['Close', 'Choose']))
+				// The help names only the keys this gallery answers, in the bar's own words.
+				await page.keyboard.press('?')
+				const help = page.locator('.lightbox-shortcuts')
+				await expect(help.locator('dd', { hasText: /^Choose$/ })).toBeVisible()
+				await expect(help.getByText(/Like|Set aside|Keep/)).toHaveCount(0)
+				await page.keyboard.press('Escape')
+				await expect(help).toBeHidden()
+			}
 			await page.keyboard.press('Escape')
 			await expect(page.getByRole('contentinfo')).toContainText('0 selected')
 		} finally {
@@ -144,3 +166,43 @@ for (const { width, touch } of [{ width: 1440, touch: false }, { width: 390, tou
 		}
 	})
 }
+
+test('a public search without results says so, Escape closes it, and closed sheets return the focus', async ({ browser, baseURL }) => {
+	const context = await browser.newContext({ baseURL, viewport: { width: 1440, height: 900 } })
+	const page = await context.newPage()
+	try {
+		const { token } = JSON.parse(await readFile(path.join(process.cwd(), 'test-results-e2e-state.json'), 'utf8')) as { token: string }
+		await page.goto(`/s/${token}`)
+		await expect(page.locator('.media-tile__open').first()).toBeVisible()
+		await page.getByRole('button', { name: 'Search photos' }).click()
+		const field = page.getByRole('searchbox', { name: 'Search photos' })
+		await expect(field).toBeFocused()
+		await page.keyboard.type('zzz-no-such-photo')
+		await expect(page.getByRole('heading', { name: 'No photos match “zzz-no-such-photo”' })).toBeVisible()
+		await expect(page.getByText('This gallery is empty')).toHaveCount(0)
+		await page.getByRole('button', { name: 'Clear search' }).click()
+		await expect(page.locator('.media-tile__open').first()).toBeVisible()
+		await expect(field).toHaveValue('')
+		// Escape clears the query, closes the field and returns the focus to the search button.
+		await field.fill('zzz')
+		await expect(page.getByRole('heading', { name: 'No photos match “zzz”' })).toBeVisible()
+		await page.keyboard.press('Escape')
+		await expect(field).toHaveCount(0)
+		await expect(page.locator('.media-tile__open').first()).toBeVisible()
+		const focusedName = () => page.evaluate(() => {
+			const host = document.activeElement
+			return (host?.shadowRoot?.activeElement ?? host)?.getAttribute('aria-label')
+		})
+		await expect.poll(focusedName).toBe('Search photos')
+
+		// A sheet opened from the options menu returns the focus to the menu button.
+		await page.getByRole('button', { name: 'More options' }).click()
+		await page.getByRole('button', { name: 'Display', exact: true }).click()
+		await expect(page.getByText('Layout', { exact: true })).toBeVisible()
+		await page.keyboard.press('Escape')
+		await expect(page.getByText('Layout', { exact: true })).toBeHidden()
+		await expect.poll(focusedName).toBe('More options')
+	} finally {
+		await context.close()
+	}
+})

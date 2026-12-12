@@ -52,9 +52,10 @@ Zugang erstellen** wählen. Das Zugriffstoken erscheint nur einmal: Mit
 **Kamera-Einrichtung kopieren** übernehmen und in die Kamera-Software
 eintragen. Das Token kann nur in diese Galerie hochladen; Auflisten,
 Herunterladen und Löschen sind nicht möglich. Lege pro Kamera einen eigenen
-Zugang an, dann lässt sich jede Kamera einzeln trennen. Das
+Zugang an, dann lässt sich jede Kamera einzeln trennen. **Technische Details**
+zeigt Upload-Adresse und Protokoll für alle, die die Kamera einrichten; das
 [Administrationshandbuch](administrationshandbuch.md#live-push) beschreibt das
-Upload-Protokoll.
+Protokoll vollständig.
 
 ## Während des Events
 

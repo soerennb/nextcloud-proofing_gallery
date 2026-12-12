@@ -25,6 +25,7 @@ const emit = defineEmits<{
 	open: [gallery: GalleryListItem, workspace: string]
 	'toggle-select': [gallery: GalleryListItem, selected: boolean]
 	'copy-link': [url: string]
+	'cancel-deletion': [gallery: GalleryListItem]
 }>()
 
 function isSelected(gallery: GalleryListItem): boolean {
@@ -33,6 +34,14 @@ function isSelected(gallery: GalleryListItem): boolean {
 
 const failedPreviews = ref<Record<number, string>>({})
 const retries = ref<Record<number, number>>({})
+
+// The card is a real link: a plain click opens the gallery here, Ctrl/Cmd, Shift or middle click
+// leave it to the browser to open a new tab or window.
+function openFromCard(event: MouseEvent, gallery: GalleryListItem) {
+	if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+	event.preventDefault()
+	emit('select', gallery)
+}
 
 function formattedDate(timestamp: number): string {
 	return formatDate(timestamp)
@@ -86,7 +95,7 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 					@change="emit('toggle-select', gallery, ($event.target as HTMLInputElement).checked)">
 			</label>
 			<span v-else class="gallery-row__select" aria-hidden="true" />
-			<button class="gallery-row__main" type="button" @click="emit('select', gallery)">
+			<a class="gallery-row__main" :href="`#gallery/${gallery.id}`" @click="openFromCard($event, gallery)">
 				<span class="gallery-row__cover">
 					<img v-if="hasCover(gallery) && failedPreviews[gallery.id] !== previewUrl(gallery)"
 						:key="previewUrl(gallery)"
@@ -108,10 +117,13 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 					</small>
 					<small v-if="gallery.permissions.role !== 'owner'" class="gallery-row__role">{{ gallery.permissions.role === 'editor' ? t('proofing_gallery', 'Shared with you · Can edit') : t('proofing_gallery', 'Shared with you · View only') }}</small>
 					<small v-if="!gallery.attention?.needsAttention && clientActivityLabel(gallery.attention)" class="gallery-row__activity">{{ clientActivityLabel(gallery.attention) }}</small>
+					<small v-if="gallery.deletion" class="gallery-row__expiry gallery-row__deletion" data-tone="soon">
+						{{ gallery.deletion.status === 'running' ? t('proofing_gallery', 'Being deleted') : t('proofing_gallery', 'Will be deleted on {date}', { date: formatDate(gallery.deletion.executeAfter) }) }}
+					</small>
 					<small v-if="linkExpiry(gallery) && !(gallery.attention?.needsAttention && linkExpiry(gallery)?.tone !== 'normal')" class="gallery-row__expiry" :data-tone="linkExpiry(gallery)?.tone">{{ linkExpiry(gallery)?.label }}</small>
 				</span>
 				<span class="gallery-row__date">{{ formattedDate(gallery.updatedAt) }}</span>
-			</button>
+			</a>
 			<GalleryActionsMenu
 				class="gallery-row__actions"
 				:label="t('proofing_gallery', 'Actions for {title}', { title: gallery.title })">
@@ -168,7 +180,14 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 					{{ t('proofing_gallery', 'Export data') }}
 				</button>
 				<button
-					v-if="archived && gallery.permissions.role === 'owner'"
+					v-if="archived && gallery.permissions.role === 'owner' && gallery.deletion?.status === 'scheduled'"
+					role="menuitem"
+					type="button"
+					@click="emit('cancel-deletion', gallery)">
+					{{ t('proofing_gallery', 'Cancel deletion') }}
+				</button>
+				<button
+					v-else-if="archived && gallery.permissions.role === 'owner' && !gallery.deletion"
 					data-tone="danger"
 					role="menuitem"
 					type="button"
@@ -176,7 +195,7 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 					{{ t('proofing_gallery', 'Delete permanently…') }}
 				</button>
 				<button
-					v-else-if="gallery.permissions.canArchive"
+					v-else-if="!archived && gallery.permissions.canArchive"
 					role="menuitem"
 					type="button"
 					@click="emit('archive', gallery)">
@@ -243,6 +262,7 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 	background: transparent;
 	color: var(--studio-ink, var(--color-main-text));
 	text-align: start;
+	text-decoration: none;
 	font: inherit;
 	font-weight: 400;
 	cursor: pointer;

@@ -31,7 +31,7 @@ import { confirmAction, promptText } from '../services/confirmAction.ts'
 import { pickGalleryFolder } from '../services/galleryFolderPicker.ts'
 
 const props = defineProps<{ gallery: Gallery }>()
-const emit = defineEmits<{ changed: []; 'guest-order': []; cull: [] }>()
+const emit = defineEmits<{ changed: []; 'guest-order': [] }>()
 
 const items = ref<MediaItem[]>([])
 const { feedback, loadFeedback } = useOwnerMediaFeedback(() => props.gallery.id)
@@ -328,9 +328,6 @@ onBeforeUnmount(() => {
 					:title="t('proofing_gallery', 'Interrupted uploads resume when you select the same files again.')"
 					@click="fileInput?.click()">
 					{{ uploading ? t('proofing_gallery', 'Uploading…') : t('proofing_gallery', 'Upload files') }}
-				</NcButton>
-				<NcButton variant="secondary" :disabled="total === 0" @click="emit('cull')">
-					{{ t('proofing_gallery', 'Cull photos') }}
 				</NcButton>
 				<NcButton class="folder-tools-toggle"
 					variant="tertiary"

@@ -24,6 +24,12 @@ its filter and the workspace header:
 | **Photo booth** | A live gallery that a kiosk fills during an event. |
 | **Custom setup** | Settings changed beyond one of the purposes above. |
 
+A new gallery starts from one of the first five purposes or from **Photo booth**.
+**Event delivery** is the **Separate client deliveries** choice of **Deliver
+finished photos**, and **Custom setup** is what a gallery becomes when you
+change its settings, so neither is offered as a starting point or as your
+preferred purpose.
+
 **Client interaction** is a technical detail under **Settings → General**: **View only**
 hides all feedback tools, **With feedback** turns on the feedback features the
 gallery allows. **Client** means the people who open a shared link; **client
@@ -49,7 +55,10 @@ folder and design, then choose **Create and publish**. This shared gallery is
 public immediately, even before the first upload. Copy its gallery link and
 copy or download the kiosk connection configuration. Later, **Kiosk & Live
 Push** shows the same configuration with a QR code and the kiosk's upload status.
-Account and app password are configured separately in the kiosk. The photo booth integration reference in the documentation describes the kiosk API
+Account and app password are configured separately in the kiosk. The guide
+[Running a photo booth event](https://soerennb.github.io/nextcloud-proofing_gallery/en/photo-booth-guide/), also under **Help → Photo
+booth events**, walks through an event from setup to clean-up; the
+[photo booth integration](https://soerennb.github.io/nextcloud-proofing_gallery/en/kiosk-integration/) reference describes the kiosk API
 and the QR workflow.
 
 A folder gallery references one existing folder. A collection combines files
@@ -125,7 +134,8 @@ The gallery workspace separates the common tasks:
   the client work waiting for you, source and media summary, and the activity
   feed.
 - **Photos** manages folder content, uploads, metadata, and collections.
-  **Cull photos** switches to the culling mode with ratings, picks, rejects,
+  **Cull photos**, at the right end of the section bar (in the section menu
+  on a phone), switches to the culling mode with ratings, picks, rejects,
   color labels, saved views, and explicit XMP synchronization. **What clients
   see** sets the order for guests, folders and grouping, and whether rejected
   photos stay hidden.
@@ -144,8 +154,9 @@ The gallery workspace separates the common tasks:
   uploads.
 - **Review** contains feedback, client selections, client comments (by photo,
   newest first), exports, and upload moderation. Selections are filtered by
-  **Submitted** (sent by the client and waiting for you; shown first),
-  **Open**, **Completed** and **All**. It appears for galleries that collect decisions (choose photos,
+  **Open** (sent by a client and not yet marked completed by you; selections
+  submitted in a review round are labelled **Submitted for review** and come
+  first), **Completed** and **All**. It appears for galleries that collect decisions (choose photos,
   review together, collect uploads, custom) and for any gallery whose clients
   are waiting for an answer.
 - **Settings** is divided into **General** (title, client interaction, client
@@ -203,10 +214,11 @@ data; use **Upload new version** when comments and selections must stay attached
 
 The culling view is keyboard friendly. Arrow keys move between images, number
 keys 0–5 set ratings, **P** toggles pick, **X** toggles reject, **U** clears the
-decision, 6–9 toggle the red, yellow, green and blue labels, Space selects,
-and Ctrl/Command+Z undoes the most recent batch. **?** or **Shortcuts** lists
-every key, buttons name their key in their tooltip, and Escape closes the
-topmost panel. The header counts how many loaded photos are reviewed.
+decision, 6–9 toggle the red, yellow, green and blue labels (purple has no
+key; click its swatch), Space selects, and Ctrl/Command+Z undoes the most
+recent batch. **?** or **Shortcuts** lists every key; Pick, Reject and the
+color swatches show their key, the other buttons name it in their tooltip, and
+Escape closes the topmost panel. The header counts how many loaded photos are reviewed.
 
 **Tools** groups **Filter**, **View** and **Sync**. While a filter is active,
 the Tools button shows how many, and **Clear** beside it shows everything
@@ -440,8 +452,9 @@ Only the owner can delete an archived gallery permanently. In **Archive**, open
 the gallery's actions and select **Delete permanently…**; the same dialog opens
 from **Privacy** inside the gallery. Choose when the gallery is deleted:
 
-- **In 30 days** keeps the gallery in the archive until then. You can cancel
-  the deletion under **Privacy** at any time before it starts.
+- **In 30 days** keeps the gallery in the archive until then; its card shows
+  the date. Until the deletion starts, select **Cancel deletion** in the
+  gallery's actions or under **Privacy**.
 - **Now** deletes it at once and cannot be cancelled. Large galleries finish in
   the background within a few minutes.
 

@@ -25,20 +25,29 @@ const workingId = ref('')
 const loadFailed = ref(false)
 const composerId = ref('')
 const renamingId = ref('')
-type StatusFilter = OwnerSelection['status'] | 'all'
-const STATUS_FILTERS: StatusFilter[] = ['submitted', 'open', 'completed', 'all']
-// Until the owner picks a filter, submitted selections come first because they wait for the photographer.
+// "Open" means what the overview counts: everything a client sent that the photographer has not
+// completed yet. A selection submitted in a review round is open too and only carries its own label.
+type StatusFilter = 'open' | 'completed' | 'all'
+const STATUS_FILTERS: StatusFilter[] = ['open', 'completed', 'all']
 const chosenFilter = ref<StatusFilter | null>(props.linkId ? 'all' : null)
+const isOpen = (item: OwnerSelection) => item.status !== 'completed'
 const counts = computed(() => ({
-	submitted: items.value.filter(item => item.status === 'submitted').length,
-	open: items.value.filter(item => item.status === 'open').length,
+	open: items.value.filter(isOpen).length,
 	completed: items.value.filter(item => item.status === 'completed').length,
 	all: items.value.length,
 }))
-const statusFilter = computed<StatusFilter>(() => chosenFilter.value ?? (counts.value.submitted ? 'submitted' : 'open'))
-const visibleItems = computed(() => statusFilter.value === 'all' ? items.value : items.value.filter(item => item.status === statusFilter.value))
-function statusLabel(status: StatusFilter) {
-	return { submitted: t('proofing_gallery', 'Submitted'), open: t('proofing_gallery', 'Open'), completed: t('proofing_gallery', 'Completed'), all: t('proofing_gallery', 'All') }[status]
+const statusFilter = computed<StatusFilter>(() => chosenFilter.value ?? 'open')
+const visibleItems = computed(() => {
+	if (statusFilter.value === 'all') return items.value
+	if (statusFilter.value === 'completed') return items.value.filter(item => item.status === 'completed')
+	// Review submissions wait for an answer, so they lead the open list.
+	return items.value.filter(isOpen).sort((a, b) => Number(b.status === 'submitted') - Number(a.status === 'submitted'))
+})
+function filterLabel(filter: StatusFilter) {
+	return { open: t('proofing_gallery', 'Open'), completed: t('proofing_gallery', 'Completed'), all: t('proofing_gallery', 'All') }[filter]
+}
+function statusLabel(status: OwnerSelection['status']) {
+	return { submitted: t('proofing_gallery', 'Submitted for review'), open: t('proofing_gallery', 'Open'), completed: t('proofing_gallery', 'Completed') }[status]
 }
 const THUMBNAILS = 8
 const exportFields = ref(['filename', 'path', 'ownerRating', 'ownerPick', 'guestAverage', 'guestCount'])
@@ -215,7 +224,7 @@ onMounted(load)
 					type="button"
 					:aria-pressed="statusFilter === filter"
 					@click="chosenFilter = filter">
-					{{ statusLabel(filter) }}
+					{{ filterLabel(filter) }}
 					<span>{{ counts[filter] }}</span>
 				</button>
 			</div>

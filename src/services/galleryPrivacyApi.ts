@@ -35,6 +35,9 @@ export interface GalleryPurgeRequest {
 	deleteSource: boolean
 }
 
+/** A deletion the archive dialog scheduled, so the list can show it without a reload. */
+export interface ScheduledDeletion { galleryId: number; request: GalleryPurgeRequest }
+
 export async function fetchGalleryPrivacy(id: number): Promise<GalleryPrivacyPreview> {
 	return (await axios.get<GalleryPrivacyPreview>(`${galleriesUrl}/${id}/privacy`)).data
 }

@@ -9,17 +9,20 @@ import type { Plugin } from 'vite'
 
 const duplicateWebdavEuroEntity = 'euro:"€",dollar:"$",euro:"€"'
 const virtualDocumentationId = 'virtual:proofing-documentation'
+const documentationSite = 'https://soerennb.github.io/nextcloud-proofing_gallery/'
 const resolvedVirtualDocumentationId = `\0${virtualDocumentationId}`
 const documentationFiles = {
 	en: {
 		user: resolve('docs/en/user-guide.md'),
 		admin: resolve('docs/en/admin-guide.md'),
 		news: resolve('docs/en/whats-new.md'),
+		booth: resolve('docs/en/photo-booth-guide.md'),
 	},
 	de: {
 		user: resolve('docs/de/benutzerhandbuch.md'),
 		admin: resolve('docs/de/administrationshandbuch.md'),
 		news: resolve('docs/de/neuigkeiten.md'),
+		booth: resolve('docs/de/fotobox-betrieb.md'),
 	},
 } as const
 
@@ -35,7 +38,14 @@ function documentationPlugin(): Plugin {
 				.use(markdownItAnchor, { permalink: markdownItAnchor.permalink.headerLink() })
 			const defaultLink = markdown.renderer.rules.link_open
 			markdown.renderer.rules.link_open = (tokens, index, options, environment, renderer) => {
-				const href = String(tokens[index].attrGet('href') ?? '')
+				let href = String(tokens[index].attrGet('href') ?? '')
+				// The guides link each other relatively for the documentation site; inside the app
+				// those links point to the published site instead.
+				const sibling = /^([\w-]+)\.md(#.*)?$/.exec(href)
+				if (sibling) {
+					href = `${documentationSite}${(environment as { language: string }).language}/${sibling[1]}/${sibling[2] ?? ''}`
+					tokens[index].attrSet('href', href)
+				}
 				if (/^https?:\/\//i.test(href)) {
 					tokens[index].attrSet('target', '_blank')
 					tokens[index].attrSet('rel', 'noreferrer noopener')
@@ -48,7 +58,7 @@ function documentationPlugin(): Plugin {
 				language,
 				Object.fromEntries(Object.entries(guides).map(([audience, file]) => {
 					this.addWatchFile(file)
-					return [audience, markdown.render(readFileSync(file, 'utf8'))]
+					return [audience, markdown.render(readFileSync(file, 'utf8'), { language })]
 				})),
 			]))
 			return `export const documentation = ${JSON.stringify(rendered)};`

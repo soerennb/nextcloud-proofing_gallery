@@ -7,7 +7,7 @@ import { documentation } from 'virtual:proofing-documentation'
 
 type DocumentationLanguage = 'de' | 'en'
 
-const props = withDefaults(defineProps<{ document?: 'user' | 'news' }>(), { document: 'user' })
+const props = withDefaults(defineProps<{ document?: 'user' | 'news' | 'booth' }>(), { document: 'user' })
 
 const storedLanguage = localStorage.getItem('proofing-gallery-documentation-language')
 const defaultLanguage: DocumentationLanguage = storedLanguage === 'de' || storedLanguage === 'en'
@@ -69,10 +69,11 @@ function selectLanguage(value: DocumentationLanguage) {
 		<header class="proofing-help__header">
 			<div class="proofing-help__heading">
 				<h1 id="proofing-help-title">
-					{{ document === 'news' ? t('proofing_gallery', 'What’s new in Proofing Gallery') : t('proofing_gallery', 'Proofing Gallery help') }}
+					{{ document === 'news' ? t('proofing_gallery', 'What’s new in Proofing Gallery') : document === 'booth' ? t('proofing_gallery', 'Running a photo booth event') : t('proofing_gallery', 'Proofing Gallery help') }}
 				</h1>
 				<nav class="proofing-help__documents" :aria-label="t('proofing_gallery', 'Help pages')">
 					<a href="#help" :aria-current="document === 'user' ? 'page' : undefined">{{ t('proofing_gallery', 'User guide') }}</a>
+					<a href="#photo-booth-guide" :aria-current="document === 'booth' ? 'page' : undefined">{{ t('proofing_gallery', 'Photo booth events') }}</a>
 					<a href="#whats-new" :aria-current="document === 'news' ? 'page' : undefined">{{ t('proofing_gallery', 'What’s new') }}</a>
 				</nav>
 			</div>
@@ -211,20 +212,31 @@ function selectLanguage(value: DocumentationLanguage) {
 .proofing-help__content :deep(h3) { margin: 26px 0 10px; font-size: 18px; }
 
 .proofing-help__content :deep(p),
-.proofing-help__content :deep(li) { max-width: 75ch; line-height: 1.65; }
+.proofing-help__content :deep(li) { max-width: 68ch; line-height: 1.65; }
 
 .proofing-help__content :deep(li + li) { margin-top: 5px; }
 
 .proofing-help__content :deep(code) { overflow-wrap: anywhere; }
+
+/* Tables such as the glossary scroll on their own instead of widening the page. */
+.proofing-help__content :deep(table) { display: block; max-width: 100%; overflow-x: auto; margin: 16px 0 20px; border-collapse: collapse; font-size: 14px; }
+
+.proofing-help__content :deep(:is(th, td)) { padding: 8px 16px 8px 0; border-bottom: 1px solid var(--studio-line); text-align: start; vertical-align: top; line-height: 1.5; }
+
+.proofing-help__content :deep(th) { font-weight: 650; white-space: nowrap; }
+
+.proofing-help__content :deep(td:first-child) { font-weight: 600; white-space: nowrap; }
+
+.proofing-help__content :deep(a:not(.header-anchor)) { color: var(--studio-accent); text-decoration: underline; text-underline-offset: 2px; }
 
 .proofing-help__content :deep(a.header-anchor) { color: inherit; text-decoration: none; }
 
 .proofing-help__content :deep(a.header-anchor:focus-visible) { outline: 2px solid var(--studio-accent); }
 
 @media (max-width: 900px) {
-	.proofing-help__layout { grid-template-columns: 1fr; gap: 24px; }
+	.proofing-help__layout { grid-template-columns: minmax(0, 1fr); gap: 24px; }
 	.proofing-help__aside { position: static; max-height: none; }
-	.proofing-help__toc { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+	.proofing-help__toc { grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr)); }
 }
 
 @media (max-width: 600px) {

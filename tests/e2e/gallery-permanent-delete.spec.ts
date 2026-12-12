@@ -101,10 +101,21 @@ test('a scheduled deletion keeps the gallery and its files and can be cancelled'
 		await expect(dialog).toHaveCount(0)
 		await expect(page.getByText(/Deletion scheduled for/).first()).toBeVisible()
 		await expect(row).toBeVisible()
+		// The archive card shows the date, also after a reload, and offers to cancel instead of to delete.
+		await expect(row.getByText(/^Will be deleted on /)).toBeVisible()
+		await page.reload()
+		await expect(page.getByRole('heading', { name: 'Gallery archive', level: 1 })).toBeVisible()
+		await expect(row.getByText(/^Will be deleted on /)).toBeVisible()
 
 		const privacy = await (await request.get(`${galleries}/${gallery.id}/privacy?format=json`, { headers })).json() as { activeRequest: { id: number, immediate: boolean, deleteSource: boolean } }
 		expect(privacy.activeRequest).toMatchObject({ immediate: false, deleteSource: false })
-		expect((await request.delete(`${galleries}/${gallery.id}/privacy/purge/${privacy.activeRequest.id}?format=json`, { headers })).status()).toBe(204)
+		await row.getByRole('button', { name: `Actions for ${gallery.title}` }).click()
+		await expect(page.getByRole('menuitem', { name: 'Delete permanently…' })).toHaveCount(0)
+		await page.getByRole('menuitem', { name: 'Cancel deletion' }).click()
+		await expect(page.getByText('Deletion cancelled. The gallery stays in the archive.').first()).toBeVisible()
+		await expect(row.getByText(/^Will be deleted on /)).toHaveCount(0)
+		const cancelled = await (await request.get(`${galleries}/${gallery.id}/privacy?format=json`, { headers })).json() as { activeRequest: unknown }
+		expect(cancelled.activeRequest).toBeNull()
 		expect((await request.fetch(`${dav}/${name}/photo.png`, { method: 'PROPFIND', headers: { ...auth, Depth: '0' } })).status()).toBe(207)
 	} finally {
 		await cleanup(request, name, gallery.id)

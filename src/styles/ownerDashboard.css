@@ -124,12 +124,17 @@
 	margin-inline-end: auto;
 }
 
+/* Search and sort share the first row, filters and the count the second, in the list and the
+   archive alike; the archive only leaves out the status filter. */
 .gallery-toolbar__filters {
 	display: flex;
-	align-items: center;
+	flex: 1 0 100%;
+	align-items: end;
 	flex-wrap: wrap;
 	gap: 10px;
 }
+
+.gallery-toolbar__filters > p { padding-bottom: 9px; }
 
 .gallery-toolbar__filter-button,
 .gallery-toolbar__backdrop,

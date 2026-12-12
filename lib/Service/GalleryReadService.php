@@ -26,6 +26,7 @@ final class GalleryReadService {
 		private GalleryAttentionService $attention,
 		private \OCA\ProofingGallery\Db\PublicLinkMapper $links,
 		private \OCA\ProofingGallery\Db\KioskRepository $kiosks,
+		private \OCA\ProofingGallery\Db\PurgeRepository $purges,
 	) {
 	}
 
@@ -87,7 +88,9 @@ final class GalleryReadService {
 		$primaryShares = $this->links->primaryShareIds($ids);
 		$expirations = $this->links->shareExpirations(array_values($primaryShares));
 		$photoBooths = $this->kiosks->photoBoothGalleries($ids);
-		$items = array_map(function (Gallery $gallery) use ($userUid, $page, $summaries, $countRows, $attention, $primaryShares, $expirations, $photoBooths): array {
+		// Only archived galleries can be deleted, so only the archive pays for this query.
+		$deletions = $archived ? $this->purges->activeForGalleries($ids) : [];
+		$items = array_map(function (Gallery $gallery) use ($userUid, $page, $summaries, $countRows, $attention, $primaryShares, $expirations, $photoBooths, $deletions): array {
 			$id = (int)$gallery->getId();
 			$role = $gallery->getOwnerUid() === $userUid ? 'owner' : ($page['roles'][$id] ?? 'viewer');
 			$summary = $summaries[$id] ?? null;
@@ -120,6 +123,7 @@ final class GalleryReadService {
 					'coverMimeType' => $summary['cover_mime_type'] ?? null,
 				],
 				'attention' => $this->attentionFor($gallery, $attention[$id] ?? null),
+				'deletion' => $role === 'owner' ? ($deletions[$id] ?? null) : null,
 				'permissions' => [
 					'role' => $role,
 					'canEdit' => $role === 'owner' || $role === 'editor',

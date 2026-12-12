@@ -3,13 +3,13 @@
 import { IonButton, IonButtons, IonFooter, IonIcon, IonToolbar } from '@ionic/vue'
 import { n, t } from '../l10n.ts'
 import { cloudUploadOutline } from 'ionicons/icons'
-import { defineAsyncComponent, ref } from 'vue'
+import { defineAsyncComponent, ref, watch } from 'vue'
 
 import type { GuestIdentity } from '../publicTypes.ts'
 
 const PublicUploadAction = defineAsyncComponent(() => import('./PublicUploadAction.vue'))
 
-defineProps<{
+const props = defineProps<{
 	guest: GuestIdentity | null
 	nonce: string
 	token: string
@@ -17,6 +17,23 @@ defineProps<{
 }>()
 const emit = defineEmits<{ identify: []; error: [message: string] }>()
 const sentCount = ref(0)
+
+// Naming yourself replaces "Send photos" with "Choose photos"; the focus follows to the new button
+// instead of falling back to the page.
+let identifying = false
+function identify() {
+	identifying = true
+	emit('identify')
+}
+watch(() => !!(props.guest && props.nonce), async ready => {
+	if (!ready || !identifying) return
+	identifying = false
+	for (let frame = 0; frame < 60; frame++) {
+		await new Promise(resolve => requestAnimationFrame(resolve))
+		const input = document.getElementById('proofing-gallery-upload')
+		if (input && !document.querySelector('ion-modal.show-modal')) { input.focus(); return }
+	}
+})
 </script>
 
 <template>
@@ -40,7 +57,7 @@ const sentCount = ref(0)
 					class="guest-upload-bar__primary"
 					fill="solid"
 					shape="round"
-					@click="emit('identify')">
+					@click="identify">
 					<IonIcon slot="start" :icon="cloudUploadOutline" aria-hidden="true" />
 					{{ t('proofing_gallery', 'Send photos') }}
 				</IonButton>

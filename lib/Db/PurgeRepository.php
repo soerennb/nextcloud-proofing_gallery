@@ -62,6 +62,27 @@ final class PurgeRepository {
 	}
 
 	/**
+	 * The open deletion of each gallery, for the archive list: one query for a whole page.
+	 *
+	 * @param list<int> $galleryIds
+	 * @return array<int, array{id: int, status: string, executeAfter: int}>
+	 */
+	public function activeForGalleries(array $galleryIds): array {
+		if ($galleryIds === []) return [];
+		$qb = $this->db->getQueryBuilder();
+		$result = $qb->select('id', 'gallery_id', 'status', 'execute_after')->from('proofing_purge_requests')
+			->where($qb->expr()->in('gallery_id', $qb->createNamedParameter($galleryIds, IQueryBuilder::PARAM_INT_ARRAY)))
+			->andWhere($qb->expr()->in('status', $qb->createNamedParameter(['scheduled', 'running'], IQueryBuilder::PARAM_STR_ARRAY)))
+			->orderBy('id', 'ASC')->executeQuery();
+		$requests = [];
+		while (($row = $result->fetch()) !== false) {
+			$requests[(int)$row['gallery_id']] = ['id' => (int)$row['id'], 'status' => (string)$row['status'], 'executeAfter' => (int)$row['execute_after']];
+		}
+		$result->closeCursor();
+		return $requests;
+	}
+
+	/**
 	 * File ids the gallery shows (folder index and collection items) above $afterFileId, ascending.
 	 *
 	 * @return list<int>

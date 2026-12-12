@@ -1,5 +1,5 @@
 import axios from '@nextcloud/axios'
-import { generateOcsUrl } from '@nextcloud/router'
+import { generateOcsUrl, generateUrl } from '@nextcloud/router'
 import type { EffectiveCapabilities, Gallery } from '../types.ts'
 
 interface Ocs<T> { ocs: { data: T } }
@@ -33,3 +33,6 @@ export interface KioskStatus { state: 'preparing' | 'ready'; photos: number; las
 export async function fetchKioskGallery(galleryId: number): Promise<KioskConnection & { status: KioskStatus }> {
 	return (await axios.get<Ocs<KioskConnection & { status: KioskStatus }>>(`${kioskUrl}/galleries/${galleryId}`, { params: { format: 'json' } })).data.ocs.data
 }
+
+/** The in-app photo booth guide, opened in a new tab so a running setup keeps its state. */
+export const photoBoothGuideUrl = `${generateUrl('/apps/proofing_gallery/')}#photo-booth-guide`

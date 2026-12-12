@@ -41,7 +41,12 @@ function eventEmptyState(delivery: EventDelivery | undefined, studioName: string
 
 // The empty gallery explains why it is empty: an event main link points guests to their personal
 // link, a photo booth promises live arrivals.
-export function publicEmptyState(options: { event: boolean; eventDelivery?: EventDelivery; live?: boolean; folder?: boolean; studio?: string }): { title: string; text: string } {
+export function publicEmptyState(options: { event: boolean; eventDelivery?: EventDelivery; live?: boolean; folder?: boolean; studio?: string; search?: string }): { title: string; text: string } {
+	// A search without results says so; it never claims that the photos are gone.
+	const query = options.search?.trim() ?? ''
+	if (query) {
+		return { title: t('proofing_gallery', 'No photos match “{query}”', { query }), text: t('proofing_gallery', 'Try another word, or clear the search to see all photos again.') }
+	}
 	if (options.event) return eventEmptyState(options.eventDelivery, options.studio)
 	if (options.live) {
 		return { title: t('proofing_gallery', 'Waiting for the first photos'), text: t('proofing_gallery', 'New photographs will appear here automatically.') }

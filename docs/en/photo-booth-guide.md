@@ -47,11 +47,13 @@ waiting notice and the photo opens by itself once it has arrived.
 A camera or tethering tool that can send HTTPS `PUT` requests uploads straight
 into the gallery. Under **Kiosk & Live Push → Camera uploads**, enter a
 **Camera name** and optionally a **Destination subfolder**, then choose **Create
-camera credential**. The access token is shown only once: copy it with **Copy
+camera access**. The access token is shown only once: copy it with **Copy
 camera setup** and enter it in the camera tool. The token can only upload into
-this gallery; it cannot list, download or delete anything. Create one credential
-per camera so you can disconnect each one on its own. The
-[administrator guide](admin-guide.md#live-push) describes the upload protocol.
+this gallery; it cannot list, download or delete anything. Create one access
+per camera so you can disconnect each one on its own. **Technical details**
+shows the upload address and protocol for whoever configures the camera, and
+the [administrator guide](admin-guide.md#live-push) describes the protocol in
+full.
 
 ## During the event
 
