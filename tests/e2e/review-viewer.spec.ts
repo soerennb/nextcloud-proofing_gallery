@@ -155,6 +155,7 @@ for (const viewMode of ['folder', 'recursive'] as const) test(`${viewMode}: retu
 			token = new URL((await link.json() as { url: string }).url).pathname.split('/').at(-1)!
 		}
 		const waitForIndex = async () => {
+			if (viewMode === 'recursive') expect((await request.post(`${galleries}/${galleryId}/media/index?format=json`, { headers })).status()).toBe(200)
 			const source = await request.head(`${imageDav}/048_02.png`, { headers })
 			const etag = source.headers().etag?.replaceAll('"', '')
 			expect(etag).toBeTruthy()
