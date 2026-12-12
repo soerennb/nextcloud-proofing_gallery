@@ -71,6 +71,8 @@ final class PublicGalleryControllerTest extends TestCase {
 		(new \ReflectionProperty($controller, 'rateLimits'))->setValue($controller, new \OCA\ProofingGallery\Service\PublicRateLimiter($limiter, $this->createMock(\OCP\IRequest::class)));
 		$response = $controller->mediaStream(91);
 		self::assertSame(200, $response->getStatus());
+		self::assertSame('private, no-cache', $response->getHeaders()['Cache-Control']);
+		self::assertNotEmpty($response->getETag());
 		self::assertNotSame($original, $response->getData());
 		self::assertIsArray(getimagesizefromstring($response->getData()));
 	}

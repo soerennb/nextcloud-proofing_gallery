@@ -12,6 +12,7 @@ import { PUBLIC_GALLERY_PAGE_SIZE } from './domain/publicGalleryNavigation.ts'
 import { galleryHasLogo, galleryTitleMode } from './domain/galleryTitlePresentation.ts'
 import type { MediaItem, PublicGallery, PublicGalleryPage } from './publicTypes.ts'
 import { publicGalleryPageQuery } from './services/publicGalleryApi.ts'
+import { versionedPreviewUrl } from './domain/mediaPreviewUrl.ts'
 import { usePublicPageSwipe } from './composables/usePublicPageSwipe.ts'
 import { usePublicSelection } from './composables/usePublicSelection.ts'
 import { usePublicSelectionSending } from './composables/usePublicSelectionSending.ts'
@@ -139,10 +140,15 @@ const lightboxMediaItems = computed(() => {
 	const curated = storyPhotoIds.value.map(id => byId.get(id)).filter(item => item !== undefined)
 	return curated.concat(settings.value.presentation.story.showAllMedia ? gridItems.value : [])
 })
+const liveGallery = props.gallery.initialPage?.gallery.liveUpdates === true
 const { updateAvailable } = usePublicLiveUpdates({
 	snapshot: pageState.snapshot,
 	preserveWindow: () => continuousScroll.value && (pageState.lastPage.value > currentPage.value || pageState.prependedItems.value.length > 0),
-	enabled: () => !isStaticPreview && props.gallery.initialPage?.gallery.liveUpdates === true,
+	enabled: () => !isStaticPreview,
+	versionsOnly: !liveGallery,
+	mediaIds: () => reviewMedia.value.map(item => item.id),
+	interval: liveGallery ? 5000 : 30000,
+	applyVersions: page => { for (const id of pageState.refreshVersions(page)) delete mediaDimensions.value[id] },
 	busy: () => loading.value || appending.value || compareOpen.value,
 	url: () => publicEndpoint(pageQuery(currentPage.value)),
 	photoId: () => activeIndex.value === null ? null : lightboxMediaItems.value[activeIndex.value]?.id ?? null,
@@ -336,8 +342,9 @@ function scrollToGrid(behavior: ScrollBehavior = 'smooth') {
 	window.scrollTo({ top: Math.max(0, top), behavior })
 }
 
-function previewUrl(item: Pick<MediaItem, 'id'>, width = 900, height = 900, mode: 'cover' | 'fit' = 'cover'): string {
-	return publicEndpoint(`media/${item.id}/preview?x=${width}&y=${height}&mode=${mode}`)
+function previewUrl(item: Pick<MediaItem, 'id'> & Partial<Pick<MediaItem, 'etag'>>, width = 900, height = 900, mode: 'cover' | 'fit' = 'cover'): string {
+	const etag = item.etag ?? lightboxMediaItems.value.find(media => media.id === item.id)?.etag
+	return publicEndpoint(versionedPreviewUrl(`media/${item.id}/preview?x=${width}&y=${height}&mode=${mode}`, etag))
 }
 const tilePreviewUrl = (item: MediaItem) => previewUrl(item, 900, 900, 'fit')
 const streamUrl = (item: MediaItem) => publicEndpoint(`media/${item.id}/stream`)
@@ -578,7 +585,7 @@ function closeLightbox() {
 									:gap="tileGap"
 									:dimensions="mediaDimensions"
 									:scroll-element="scrollElement"
-									:track-visible="continuousScroll && settings.mode === 'collaboration'"
+									:track-visible="continuousScroll"
 									:lead-photo-id="leadPhotoId"
 									:continuous="continuousScroll"
 									:show-filenames="settings.presentation.showFilenames"

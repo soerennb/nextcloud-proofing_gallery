@@ -75,6 +75,7 @@ final class PublicGalleryController extends ResolvedPublicShareController {
 		?string $cursor = null,
 		?int $page = null,
 		?int $focusId = null,
+		bool $mediaRefresh = false,
 	): JSONResponse {
 		try {
 			$context = $this->publicContext();
@@ -85,8 +86,8 @@ final class PublicGalleryController extends ResolvedPublicShareController {
 			// Continuous scrolling requests further batches of the same visit; record the visit once.
 			$continuation = $context->settings->navigation->browsingMode === 'scroll'
 				&& (($page ?? 1) > 1 || $offset > 0 || $cursor !== null);
-			if (!$continuation) $this->shareAudit->recordView($this->resolvedPublicLink());
-			return new JSONResponse($result);
+			if (!$mediaRefresh && !$continuation) $this->shareAudit->recordView($this->resolvedPublicLink());
+			return new JSONResponse($result, Http::STATUS_OK, $mediaRefresh ? ['Cache-Control' => 'private, no-store'] : []);
 		} catch (\InvalidArgumentException $exception) {
 			return new JSONResponse(['message' => $exception->getMessage()], Http::STATUS_UNPROCESSABLE_ENTITY);
 		} catch (IRateLimitExceededException) {
@@ -102,7 +103,7 @@ final class PublicGalleryController extends ResolvedPublicShareController {
 		if (str_starts_with($file->getMimeType(), 'video/')) {
 			$this->videoTranscodes->request($this->resolvedGallery()->getOwnerUid(), $file);
 			$poster = $this->videoTranscodes->derivative($this->resolvedGallery()->getOwnerUid(), $file, true);
-			if ($poster !== null) return ImageResponse::create($poster->getContent(), 'image/jpeg', 'private, max-age=86400, immutable', $poster->getETag());
+			if ($poster !== null) return ImageResponse::create($poster->getContent(), 'image/jpeg', 'private, no-cache', $poster->getETag());
 		}
 		return $this->previewResponse($file, $x, $y, true, $mode);
 	}
@@ -391,7 +392,7 @@ final class PublicGalleryController extends ResolvedPublicShareController {
 			$appearance = $this->publicContext()->settings->presentation;
 			if ($applyWatermark) {
 				$derivative = $this->watermarks->render($file, $x, $y, $appearance, $this->resolvedGallery()->getOwnerUid(), $mode, fn () => $this->rateLimits->previewRender($this->getToken()));
-				return ImageResponse::create($derivative['content'], $derivative['mimeType'], 'private, max-age=86400, immutable', $derivative['etag'], [
+				return ImageResponse::create($derivative['content'], $derivative['mimeType'], 'private, no-cache', $derivative['etag'], [
 					'X-Proofing-Derivative-Cache' => $derivative['cached'] ? 'hit' : 'miss',
 				]);
 			}

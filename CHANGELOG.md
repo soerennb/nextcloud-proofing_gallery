@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- version thumbnail and full-image preview URLs with the source ETag, revalidate
+  cached previews, and refresh replaced images in open galleries using the
+  existing update cycle while retaining loaded pages and the selected image
+
 Upgrade note: this version raises the app version to 0.14.1 so instances on
 0.14.0 apply the share-audit migration.
 

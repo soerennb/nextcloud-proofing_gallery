@@ -1,6 +1,7 @@
 import type { PublicShareRecovery } from '../domain/publicShareRecovery.ts'
 import axios from '@nextcloud/axios'
 import { generateOcsUrl, generateUrl } from '@nextcloud/router'
+import { versionedPreviewUrl } from '../domain/mediaPreviewUrl.ts'
 
 import type { CollectionDocument, CullingXmpReport, Gallery, GalleryPage, GalleryPublicLink, GalleryReadiness, GuestRatingAggregate, GuestRatingPromotion, IndexedMediaPage, InvitationTemplate, LivePushCredential, LivePushOverview, MediaCull, MediaItem, MediaMetadata, MediaPage, MediaVersion, OwnerSelection, PublicLinkPolicy, ReviewOverview, ShareAuditItem, SourceRebindReport } from '../types'
 import type { CanonicalGallerySettings, GallerySettings } from '../domain/gallerySettings'
@@ -478,8 +479,8 @@ export async function saveCollection(
 	return data
 }
 
-export function ownerPreviewUrl(galleryId: number, fileId: number, width = 560, height = 360, mode: 'cover' | 'fit' = 'cover'): string {
-	return generateUrl(`/apps/proofing_gallery/media/${galleryId}/${fileId}/preview?x=${width}&y=${height}&mode=${mode}`)
+export function ownerPreviewUrl(galleryId: number, fileId: number, width = 560, height = 360, mode: 'cover' | 'fit' = 'cover', etag?: string): string {
+	return versionedPreviewUrl(generateUrl(`/apps/proofing_gallery/media/${galleryId}/${fileId}/preview?x=${width}&y=${height}&mode=${mode}`), etag)
 }
 
 export function ownerDesignPreviewUrl(
@@ -489,9 +490,10 @@ export function ownerDesignPreviewUrl(
 	width = 560,
 	height = 360,
 	mode: 'cover' | 'fit' = 'cover',
+	etag?: string,
 ): string {
 	const query = new URLSearchParams({ x: String(width), y: String(height), mode, presentation: JSON.stringify(presentation) })
-	return `${generateUrl(`/apps/proofing_gallery/media/${galleryId}/${fileId}/design-preview`)}?${query}`
+	return versionedPreviewUrl(`${generateUrl(`/apps/proofing_gallery/media/${galleryId}/${fileId}/design-preview`)}?${query}`, etag)
 }
 
 export async function assignGalleryRetention(id: number): Promise<Gallery['retention']> { return (await axios.post<Gallery['retention']>(`${galleriesUrl}/${id}/retention`)).data }

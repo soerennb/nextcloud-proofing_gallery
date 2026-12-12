@@ -410,7 +410,7 @@ final class GalleryMediaController extends Controller {
 				$mode === 'cover',
 				$mode === 'cover' ? IPreview::MODE_COVER : IPreview::MODE_FILL,
 			);
-			return ImageResponse::create($preview->getContent(), $preview->getMimeType(), 'private, max-age=3600', $file->getEtag());
+			return ImageResponse::create($preview->getContent(), $preview->getMimeType(), 'private, no-cache', $file->getEtag());
 		} catch (DoesNotExistException|FolderAccessException|AuthorizationException|\OCP\Files\NotFoundException) {
 			return new DataDisplayResponse('', Http::STATUS_NOT_FOUND);
 		}
@@ -445,7 +445,7 @@ final class GalleryMediaController extends Controller {
 				$gallery->getOwnerUid(),
 				$mode,
 			);
-			return ImageResponse::create($derivative['content'], $derivative['mimeType'], 'private, max-age=3600', $derivative['etag'], [
+			return ImageResponse::create($derivative['content'], $derivative['mimeType'], 'private, no-cache', $derivative['etag'], [
 				'X-Proofing-Derivative-Cache' => $derivative['cached'] ? 'hit' : 'miss',
 			]);
 		} catch (DoesNotExistException|FolderAccessException|AuthorizationException|\OCP\Files\NotFoundException) {

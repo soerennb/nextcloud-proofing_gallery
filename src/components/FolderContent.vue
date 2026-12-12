@@ -457,7 +457,7 @@ onBeforeUnmount(() => {
 					</button>
 					<ProgressiveImage v-else-if="item.mimeType.startsWith('image/')"
 						class="file-card__preview"
-						:src="ownerPreviewUrl(gallery.id, item.id, 400, 400, 'fit')"
+						:src="ownerPreviewUrl(gallery.id, item.id, 400, 400, 'fit', item.etag)"
 						:alt="item.name" />
 					<div v-else class="file-card__preview file-card__video">
 						<PlayIcon :size="28" /> <span>{{ t('proofing_gallery', 'Video') }}</span>
