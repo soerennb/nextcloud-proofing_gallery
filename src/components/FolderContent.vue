@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { mediaSortOptions } from '../domain/mediaSorting.ts'
+import { mediaSortOptions, sortDirectionLabel } from '../domain/mediaSorting.ts'
 import { fileNameParts } from '../domain/fileNameParts.ts'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { n, t } from '../l10n.ts'
@@ -25,6 +25,8 @@ import { useOwnerMediaVersions } from '../composables/useOwnerMediaVersions.ts'
 import WorkspaceSkeleton from './WorkspaceSkeleton.vue'
 import { useOwnerUploadQueue } from '../composables/useOwnerUploadQueue.ts'
 import { usePhotoTileSize } from '../composables/usePhotoTileSize.ts'
+import { useClientVisibility } from '../composables/useClientVisibility.ts'
+import OwnerPhotoViewer from './OwnerPhotoViewer.vue'
 import type { Gallery, MediaItem } from '../types.ts'
 import ProgressiveImage from './ProgressiveImage.vue'
 import VirtualMediaGrid from './VirtualMediaGrid.vue'
@@ -37,6 +39,11 @@ const emit = defineEmits<{ changed: []; 'guest-order': [] }>()
 
 const items = ref<MediaItem[]>([])
 const { size: tileSize, minItemWidth } = usePhotoTileSize()
+// A click on a photo opens it large; the viewer steps through the files loaded in this folder.
+const viewerIndex = ref<number | null>(null)
+const viewerPhotos = computed(() => items.value.filter(item => !item.folder).map(item => ({ id: item.id, name: item.name, etag: item.etag, video: !item.mimeType.startsWith('image/') })))
+function openPhoto(item: MediaItem) { viewerIndex.value = viewerPhotos.value.findIndex(photo => photo.id === item.id) }
+const visibility = useClientVisibility(() => props.gallery.id)
 const { feedback, loadFeedback } = useOwnerMediaFeedback(() => props.gallery.id)
 const total = ref(0)
 const path = ref('')
@@ -380,7 +387,9 @@ onBeforeUnmount(() => {
 				<OwnerSortControl v-model="sortBy"
 					v-model:direction="sortDirection"
 					:options="mediaSortOptions(gallery.sourceType === 'collection')"
-					:label="t('proofing_gallery', 'Sort files')" />
+					:label="t('proofing_gallery', 'Sort files')"
+					:direction-labels="{ asc: sortDirectionLabel(sortBy, 'asc'), desc: sortDirectionLabel(sortBy, 'desc') }"
+					:hint="t('proofing_gallery', 'Only your view')" />
 				<NcButton variant="tertiary" :aria-expanded="metadataFiltersOpen" @click="metadataFiltersOpen = !metadataFiltersOpen">
 					{{ t('proofing_gallery', 'Metadata filters') }}
 				</NcButton>
@@ -461,13 +470,19 @@ onBeforeUnmount(() => {
 						@click="openFolder(item)">
 						<FolderIcon :size="40" /><span>{{ t('proofing_gallery', 'Open folder') }}</span>
 					</button>
-					<ProgressiveImage v-else-if="item.mimeType.startsWith('image/')"
-						class="file-card__preview"
-						:src="ownerPreviewUrl(gallery.id, item.id, 400, 400, 'fit', item.etag)"
-						:alt="item.name" />
-					<div v-else class="file-card__preview file-card__video">
-						<PlayIcon :size="28" /> <span>{{ t('proofing_gallery', 'Video') }}</span>
-					</div>
+					<button v-else
+						class="file-card__open"
+						type="button"
+						:aria-label="t('proofing_gallery', 'Open {name}', { name: item.name })"
+						@click="openPhoto(item)">
+						<ProgressiveImage v-if="item.mimeType.startsWith('image/')"
+							class="file-card__preview"
+							:src="ownerPreviewUrl(gallery.id, item.id, 400, 400, 'fit', item.etag)"
+							alt="" />
+						<span v-else class="file-card__preview file-card__video">
+							<PlayIcon :size="28" /> <span>{{ t('proofing_gallery', 'Video') }}</span>
+						</span>
+					</button>
 					<!-- The photo leads; its name shows on hover or focus, feedback stays visible as small badges. -->
 					<div class="file-card__meta" :class="{ 'file-card__meta--always': item.folder }">
 						<strong :title="item.folder ? item.name : `${item.name} · ${formatSize(item.size)}`"><span class="file-card__stem">{{ fileNameParts(item.name)[0] }}</span>{{ fileNameParts(item.name)[1] }}</strong>
@@ -478,11 +493,20 @@ onBeforeUnmount(() => {
 						<span v-if="feedback[item.id]!.selections" :title="n('proofing_gallery', 'In %n selection', 'In %n selections', feedback[item.id]!.selections)"><CheckCircleOutlineIcon :size="13" aria-hidden="true" /><span aria-hidden="true">{{ feedback[item.id]!.selections }}</span><span class="hidden-visually">{{ n('proofing_gallery', 'In %n selection', 'In %n selections', feedback[item.id]!.selections) }}</span></span>
 						<span v-if="feedback[item.id]!.comments" :title="n('proofing_gallery', '%n comment', '%n comments', feedback[item.id]!.comments)"><CommentOutlineIcon :size="13" aria-hidden="true" /><span aria-hidden="true">{{ feedback[item.id]!.comments }}</span><span class="hidden-visually">{{ n('proofing_gallery', '%n comment', '%n comments', feedback[item.id]!.comments) }}</span></span>
 					</span>
-					<details class="file-card__actions">
+					<details class="file-card__actions" @toggle="($event.target as HTMLDetailsElement).open && !item.folder && gallery.settings.security.hideRejectedInPresentation && visibility.load(item.id)">
 						<summary role="button" :aria-label="t('proofing_gallery', 'Actions for {name}', { name: item.name })">
 							<DotsHorizontalIcon :size="16" />
 						</summary>
 						<div>
+							<button v-if="!item.folder" type="button" @click="openPhoto(item)">
+								{{ t('proofing_gallery', 'Open') }}
+							</button>
+							<button v-if="!item.folder && gallery.settings.security.hideRejectedInPresentation"
+								type="button"
+								:disabled="visibility.hidden(item.id) === null"
+								@click="visibility.toggle(item.id)">
+								{{ visibility.hidden(item.id) ? t('proofing_gallery', 'Show to clients') : t('proofing_gallery', 'Hide from clients') }}
+							</button>
 							<button v-if="!item.folder && item.mimeType.startsWith('image/')" type="button" @click="showMetadata(item)">
 								{{ t('proofing_gallery', 'Metadata') }}
 							</button>
@@ -499,6 +523,7 @@ onBeforeUnmount(() => {
 				</article>
 			</template>
 		</VirtualMediaGrid>
+		<OwnerPhotoViewer v-model:index="viewerIndex" :gallery-id="gallery.id" :photos="viewerPhotos" />
 		<div v-if="loadingMore" class="workspace-status workspace-status--more" role="status">
 			<NcLoadingIcon :size="20" /> {{ t('proofing_gallery', 'Loading files…') }}
 		</div>

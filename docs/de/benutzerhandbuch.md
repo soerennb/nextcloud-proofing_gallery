@@ -78,12 +78,15 @@ Kiosk-Schnittstelle und den QR-Ablauf.
 
 ## Bilder sortieren
 
-Neue Galerien übernehmen eine Kopie des Studiostandards. Unter **Design →
-Reihenfolge für Gäste** stehen Dateiname, Aufnahmedatum, letztes Änderungsdatum und
+Neue Galerien übernehmen eine Kopie des Studiostandards. Unter **Fotos → Was
+Kunden sehen → Reihenfolge für Gäste** stehen Dateiname, Aufnahmedatum, letztes Änderungsdatum und
 Dateigröße mit auf- oder absteigender Richtung zur Verfügung. **Studiostandard
 übernehmen** kopiert die aktuelle Einstellung der Administration.
 Spätere Änderungen des Studiostandards verändern vorhandene Galerien nicht.
 Sammlungen bieten außerdem ihre ursprüngliche gespeicherte Reihenfolge an.
+Das Sortieren unter **Fotos** und **Fotos sichten** ändert nur deine eigene
+Ansicht, gekennzeichnet mit **Nur deine Ansicht**, und verwendet dieselben
+Richtungswörter (A bis Z, Älteste zuerst, Kleinste zuerst).
 Vorhandene Sammlungen behalten diese Reihenfolge beim Upgrade.
 
 Besucher wählen unter **Weitere Optionen → Anzeige** ihre Reihenfolge. Der Browser
@@ -147,6 +150,10 @@ Der Arbeitsbereich ist nach Aufgaben gegliedert:
 - **Übersicht** ist das Cockpit der Galerie: Galeriephase, Kundenlink, offene
   Kundenergebnisse, Quelle und Medienübersicht sowie der Aktivitätsverlauf.
 - **Fotos** verwaltet Ordnerinhalt, Uploads, Metadaten und Sammlungen.
+  Ein Klick auf ein Foto zeigt es groß; mit den Pfeiltasten blätterst du durch
+  den Ordner. Bleiben aussortierte Fotos für Kunden verborgen, bietet das
+  ⋯-Menü eines Fotos **Für Kunden ausblenden** und **Für Kunden einblenden**;
+  das ist dasselbe Aussortieren wie beim Sichten.
   **Fotos sichten**, rechts in der Bereichsleiste (auf dem Handy im
   Bereichsmenü), wechselt in den Sichtungsmodus mit Bewertungen, Picks,
   Ablehnungen, Farblabeln, gespeicherten Ansichten und einer ausdrücklich
@@ -171,7 +178,7 @@ Der Arbeitsbereich ist nach Aufgaben gegliedert:
 - **Prüfung** enthält Feedback, Kundenauswahlen, Kundenkommentare (je Foto,
   neuestes zuerst), Exporte und Upload-Prüfung. Auswahlen lassen sich nach
   **Offen** (vom Kunden geschickt und von dir noch nicht abgeschlossen;
-  Auswahlen aus einer Prüfrunde tragen **Zur Prüfung eingereicht** und stehen
+  Auswahlen aus einer Prüfrunde tragen **Zur Entscheidung eingereicht** und stehen
   zuerst), **Abgeschlossen** und **Alle** filtern.
   Der Bereich erscheint bei Galerien, die Entscheidungen sammeln (Fotos
   auswählen, gemeinsam abstimmen, Uploads sammeln, eigene Einrichtung), und bei
@@ -187,7 +194,8 @@ Der Arbeitsbereich ist nach Aufgaben gegliedert:
 Galeriekarten zeigen die Galeriephase (Entwurf, In Vorbereitung, Beim Kunden,
 Kunde hat geantwortet, Abgeschlossen) und was auf dich wartet: offene
 Auswahlen, zu prüfende Uploads, eingereichte oder überfällige Prüfrunden und
-Links, die innerhalb einer Woche ablaufen. **Braucht Aufmerksamkeit** in der
+Links, die innerhalb einer Woche ablaufen. Der Filter **Status** der
+Galerieliste verwendet dieselben Phasen. **Braucht Aufmerksamkeit** in der
 Navigation listet genau diese Galerien; das Badge zählt sie. Abgeschlossene und
 archivierte Galerien erscheinen dort nie.
 
@@ -255,8 +263,10 @@ hat keine Taste; klick auf das Farbfeld), Leertaste die Auswahl und
 Strg/Befehl+Z nimmt den letzten Stapel zurück. **?** oder **Tastenkürzel**
 listet alle Tasten; Pick, Ablehnen und die Farbfelder zeigen ihre Taste, die
 übrigen Schaltflächen nennen sie im Tooltip, und Escape schließt den obersten
-Bereich. Die Kopfzeile zählt, wie
-viele geladene Fotos gesichtet sind.
+Bereich. Die Kopfzeile zählt, wie viele Fotos der ganzen Galerie gesichtet
+sind, auch wenn ein Filter nur einen Teil zeigt. **Gespeichert** erscheint kurz
+nach jeder Änderung; eine Änderung, die nicht gespeichert werden konnte, bietet
+**Nicht gespeichert · Erneut versuchen** an.
 
 **Werkzeuge** gliedert sich in **Filter**, **Ansicht** und **Abgleich**. Ist ein
 Filter aktiv, zeigt die Werkzeuge-Schaltfläche ihre Anzahl, und **Leeren**
@@ -441,7 +451,8 @@ erneut öffnen. Dies ist eine
 Workflow-Entscheidung, keine elektronische Signatur oder rechtlich fixierte
 Momentaufnahme.
 
-Unter **Prüfung** zeigt jede Runde Kunde, Status und Frist, nach dem
+Unter **Prüfung** zeigt jede Runde Kunde, Status, Frist und die eingereichten
+Fotos (ein Klick zeigt sie groß), nach dem
 Einreichen mit **Freigeben** und **Änderungen anfordern**. Weitere Schritte
 liegen im ⋯-Menü der Runde: Sind die jeweiligen Apps verfügbar, lässt sich die
 Frist in einen beschreibbaren Nextcloud-Kalender übernehmen, die Prüfung als
@@ -462,8 +473,11 @@ Abhängig von der Linkregel gibt es **keine Downloads**, einzelne Dateien, ein
 ZIP gespeicherter Auswahlen oder die komplette Galerie. Die komplette Galerie
 schließt Einzel- und Auswahl-Downloads ein. Für einzelne Dateien und
 Auswahl-ZIPs stehen das Original oder metadatenfreie JPEGs mit 2048 px oder
-1600 px bereit, optional mit dem Galerie-Wasserzeichen; kleinere Bilder werden
-nie hochskaliert. Ein Kontaktbogen enthält Vorschauen, keine Originale.
+1600 px bereit (**Für Bildschirme**), optional mit dem Galerie-Wasserzeichen;
+kleinere Bilder werden nie hochskaliert. Auf dem Handy beginnt das
+Download-Fenster mit der großen Bildschirmgröße; die komplette Galerie kommt
+immer als Originaldateien und zeigt vor dem Download Dateianzahl und Größe. Ein
+Kontaktbogen enthält Vorschauen, keine Originale.
 Administrationslimits begrenzen Dateianzahl und Auslieferungsgröße.
 
 Bei Event-Auslieferungen gilt die Regel für die gesamte Welle. Jeder Empfänger

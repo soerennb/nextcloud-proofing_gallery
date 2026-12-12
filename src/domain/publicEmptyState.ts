@@ -1,7 +1,7 @@
 import { t } from '../l10n.ts'
 
 import type { PublicGalleryPage } from '../publicTypes.ts'
-import { formatDate } from './dateFormat.ts'
+import { formatDate, formatDateTimeWithZone } from './dateFormat.ts'
 
 type EventDelivery = PublicGalleryPage['gallery']['eventDelivery']
 
@@ -11,7 +11,9 @@ function eventEmptyState(delivery: EventDelivery | undefined, studioName: string
 	if (delivery?.state === 'scheduled' && delivery.releaseAt) {
 		return {
 			title: t('proofing_gallery', 'Your photos are on their way'),
-			text: t('proofing_gallery', 'Personal links will be sent on {date}. Each guest receives their own link by email.', { date: formatDate(delivery.releaseAt, true) }),
+			text: studio
+				? t('proofing_gallery', '{studio} sends the personal links on {date}. Each guest receives their own link by email.', { studio, date: formatDateTimeWithZone(delivery.releaseAt) })
+				: t('proofing_gallery', 'Personal links will be sent on {date}. Each guest receives their own link by email.', { date: formatDateTimeWithZone(delivery.releaseAt) }),
 		}
 	}
 	if (delivery?.state === 'released' && delivery.emailed === false) {

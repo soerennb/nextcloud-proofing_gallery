@@ -30,6 +30,8 @@
 
 .culling-save { margin-inline-start: auto; align-self: center; color: var(--color-text-maxcontrast); font-size: 12px; }
 
+.culling-save__retry { min-height: 32px; padding: 0 12px; border: 1px solid #e0a3a3; border-radius: 999px; background: #3a1f22; color: #ffd7d7; font-size: 12px; font-weight: 600; cursor: pointer; }
+
 .shortcut-sheet { display: flex; flex-wrap: wrap; gap: 12px 20px; padding: 12px 16px; border-radius: 10px; background: var(--color-background-hover); color: var(--color-text-maxcontrast); }
 
 .shortcut-sheet span { display: flex; align-items: center; gap: 5px; }
@@ -387,9 +389,10 @@ kbd { padding: 2px 6px; border: 1px solid var(--color-border-maxcontrast); borde
 
 .culling-header h2 { color: #f5f7fa; }
 
-.culling-back { --btn-accent: var(--studio-accent); display: grid; width: 38px; height: 38px; flex: 0 0 auto; place-items: center; border: 1px solid #3c404a; border-radius: 8px; background: #202329; color: #f5f7fa; font-size: 20px; cursor: pointer; transition: border-color 120ms ease, background 120ms ease, color 120ms ease; }
+/* Nextcloud styles plain buttons light; the dark cull header keeps its own back button. */
+.culling-header .culling-back { --btn-accent: var(--studio-accent); display: grid; width: 38px; height: 38px; flex: 0 0 auto; place-items: center; border: 1px solid #3c404a; border-radius: 8px; background: #202329; color: #f5f7fa; font-size: 20px; cursor: pointer; transition: border-color 120ms ease, background 120ms ease, color 120ms ease; }
 
-.culling-back:hover { border-color: color-mix(in srgb, var(--btn-accent) 65%, transparent); background: color-mix(in srgb, var(--btn-accent) 14%, #202329); color: color-mix(in srgb, var(--btn-accent) 55%, #fff); }
+.culling-header .culling-back:hover { border-color: color-mix(in srgb, var(--btn-accent) 65%, transparent); background: color-mix(in srgb, var(--btn-accent) 14%, #202329); color: color-mix(in srgb, var(--btn-accent) 55%, #fff); }
 
 .culling-progress { min-width: 132px; }
 

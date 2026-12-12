@@ -13,7 +13,7 @@ import { formatDate, toDate } from '../domain/dateFormat.ts'
 import type { AttentionItem } from '../domain/galleryPhase.ts'
 import { attentionItems, clientActivityLabel, galleryPhase, galleryPhaseLabel } from '../domain/galleryPhase.ts'
 
-const props = defineProps<{ galleries: GalleryListItem[]; archived: boolean; view: 'list' | 'grid'; selected?: number[] }>()
+const props = defineProps<{ galleries: GalleryListItem[]; archived: boolean; view: 'list' | 'grid'; selected?: number[]; sort?: 'updated' | 'created' | 'title' }>()
 const emit = defineEmits<{
 	select: [gallery: GalleryListItem]
 	task: [gallery: GalleryListItem, item: AttentionItem]
@@ -124,7 +124,8 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 					</small>
 					<small v-if="linkExpiry(gallery) && !(gallery.attention?.needsAttention && linkExpiry(gallery)?.tone !== 'normal')" class="gallery-row__expiry" :data-tone="linkExpiry(gallery)?.tone">{{ linkExpiry(gallery)?.label }}</small>
 				</span>
-				<span class="gallery-row__date">{{ formattedDate(gallery.updatedAt) }}</span>
+				<!-- A bare date says nothing; it names what happened, matching the list's sort. -->
+				<span class="gallery-row__date">{{ sort === 'created' ? t('proofing_gallery', 'Created {date}', { date: formattedDate(gallery.createdAt) }) : t('proofing_gallery', 'Changed {date}', { date: formattedDate(gallery.updatedAt) }) }}</span>
 			</a>
 			<GalleryActionsMenu
 				class="gallery-row__actions"

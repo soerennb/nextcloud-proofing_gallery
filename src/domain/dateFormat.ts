@@ -41,6 +41,13 @@ export function formatDate(value: DateInput, withTime = false): string {
 	return new Intl.DateTimeFormat(locale(), withTime ? { dateStyle: 'medium', timeStyle: 'short' } : { dateStyle: 'medium' }).format(date)
 }
 
+// A date and time other people act on names its time zone, so a guest abroad is not off by hours.
+export function formatDateTimeWithZone(value: DateInput): string {
+	const date = toDate(value)
+	if (!date) return ''
+	return new Intl.DateTimeFormat(locale(), { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }).format(date)
+}
+
 export function formatDateTime(value: DateInput): string {
 	return formatDate(value, true)
 }

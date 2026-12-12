@@ -15,6 +15,8 @@
 
 .admin-settings__header h2 { font-size: 24px; font-weight: 650; letter-spacing: -.015em; }
 
+.admin-settings__header .admin-settings__save-model { max-width: 68ch; margin-top: 10px; color: var(--studio-muted); font-size: 13px; }
+
 .admin-settings .settings-section__name { font-size: 20px; font-weight: 650; letter-spacing: -.01em; }
 
 .admin-settings__header span { display: block; margin-top: 7px; color: var(--studio-muted); }

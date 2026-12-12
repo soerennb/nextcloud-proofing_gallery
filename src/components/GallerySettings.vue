@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useRecentlySaved } from '../composables/useRecentlySaved.ts'
 import { confirmAction } from '../services/confirmAction.ts'
 import { requestLifetime } from '../services/requestLifetime.ts'
 import { useGalleryDraft } from '../composables/useGalleryDraft.ts'
@@ -81,6 +82,8 @@ const saveStateLabel = computed(() => ({
 	conflict: t('proofing_gallery', 'Changed in another session'),
 	invalid: t('proofing_gallery', 'Enter a gallery title'),
 })[saveState.value])
+// "Saved" appears briefly after a save; the rest of the time the header stays quiet.
+const recentlySaved = useRecentlySaved(computed(() => saveState.value === 'saving'), computed(() => saveState.value !== 'saved' && saveState.value !== 'saving'))
 const storyMedia = computed(() => media.value.filter(item => !item.folder)); const previewMedia = computed(() => storyMedia.value.filter(item => item.mimeType.startsWith('image/')).slice(0, 8))
 const readinessLabels = computed<Record<GalleryReadiness['checks'][number]['code'], string>>(() => ({
 	source_readable: t('proofing_gallery', 'Photo source is available'),
@@ -525,12 +528,12 @@ onBeforeUnmount(() => {
 					:data-state="saveState"
 					role="status"
 					aria-live="polite">
-					<span aria-hidden="true" class="save-indicator__glyph">
+					<span v-if="saveState !== 'saved' || recentlySaved" aria-hidden="true" class="save-indicator__glyph">
 						<CheckAllIcon v-if="saveState === 'saved'" :size="16" />
 						<RefreshIcon v-else-if="saveState === 'saving'" :size="16" class="save-indicator__spin" />
 						<DotsHorizontalIcon v-else :size="16" />
 					</span>
-					<span class="save-indicator__label">{{ saveStateLabel }}</span>
+					<span v-if="saveState !== 'saved' || recentlySaved" class="save-indicator__label">{{ saveStateLabel }}</span>
 				</div>
 				<NcButton v-if="isArchived && gallery.permissions.canArchive"
 					variant="primary"

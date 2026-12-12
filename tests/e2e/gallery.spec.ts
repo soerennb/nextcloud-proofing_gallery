@@ -192,6 +192,8 @@ test('owner can move through the focused gallery workspace', async ({ browser, b
 	await expect(page.locator('.save-indicator[data-state="saved"]')).toBeVisible()
 	await page.getByLabel('Gallery title').fill(originalTitle)
 	await expect(page.locator('.save-indicator[data-state="saved"]')).toBeVisible()
+	// "Saved" is a short confirmation, not a permanent label.
+	await expect(page.locator('.save-indicator__label')).toHaveCount(0)
 	await expect(page.getByLabel('Gallery title')).toHaveValue(originalTitle)
 
 	await page.getByRole('button', { name: 'Photos', exact: true }).click()
@@ -249,8 +251,8 @@ test('owner can move through the focused gallery workspace', async ({ browser, b
 		return responsePromise
 	}
 	let cullingResponse = await saveRating()
-	await expect(cullingSave).toHaveText(/^(Saved|Needs attention)$/)
-	if (await cullingSave.textContent() === 'Needs attention') {
+	await expect(cullingSave).toHaveText(/^(Saved|Not saved · Try again)$/)
+	if (await cullingSave.textContent() === 'Not saved · Try again') {
 		// A concurrent index refresh can invalidate the optimistic revision once.
 		// The workspace reloads the authoritative state before exposing this retry.
 		cullingResponse = await saveRating()
@@ -937,7 +939,11 @@ test('public gallery remains usable on a narrow viewport', async ({ page, reques
 	// One download entry; its sheet starts with the whole gallery.
 	await page.locator('ion-action-sheet.gallery-action-sheet').last().getByRole('button', { name: 'Download', exact: true }).click()
 	await expect(page.getByText('File size', { exact: true })).toBeVisible()
+	// The whole gallery says how much the visitor is about to fetch, without archive jargon.
 	await expect(page.getByRole('button', { name: /Download entire gallery/ })).toBeVisible()
+	await expect(page.getByText(/^\d+ files? · [\d.,]+ (B|KB|MB|GB) · original files$/)).toBeVisible()
+	// Phones start with a size made for screens.
+	await expect(page.locator('select').filter({ hasText: 'Original file' })).toHaveValue('web-2048')
 	expect(await publicRoot.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1)
 	await page.getByRole('button', { name: 'Close', exact: true }).click()
 	await page.getByRole('button', { name: 'More options', exact: true }).click()

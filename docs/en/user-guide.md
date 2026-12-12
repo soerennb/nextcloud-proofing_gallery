@@ -73,11 +73,15 @@ moderated upload inbox and do not support collections or event delivery.
 
 ## Image sorting
 
-New galleries copy the studio default sort. In **Design → Order for guests**, choose
+New galleries copy the studio default sort. In **Photos → What clients see →
+Order for guests**, choose
 filename, capture date, last modified date or file size and the direction. **Use
 the studio default** copies the current administrator setting; later changes
 to that setting do not change existing galleries. Collections can also use their
 original stored membership order. Existing collections retain that order on upgrade.
+Sorting in **Photos** and **Cull photos** changes only your own view, marked
+**Only your view**, and uses the same direction words (A to Z, Oldest first,
+Smallest first).
 
 Visitors choose an order under **More options → Display**, saved in their browser
 for that link. **Use gallery default** clears only their sort override. Explicit
@@ -134,6 +138,10 @@ The gallery workspace separates the common tasks:
   the client work waiting for you, source and media summary, and the activity
   feed.
 - **Photos** manages folder content, uploads, metadata, and collections.
+  Click a photo to see it large and step through the folder with the arrow
+  keys. When rejected photos stay hidden for clients, a photo's ⋯ menu offers
+  **Hide from clients** and **Show to clients**; this is the same reject as in
+  culling.
   **Cull photos**, at the right end of the section bar (in the section menu
   on a phone), switches to the culling mode with ratings, picks, rejects,
   color labels, saved views, and explicit XMP synchronization. **What clients
@@ -155,7 +163,7 @@ The gallery workspace separates the common tasks:
 - **Review** contains feedback, client selections, client comments (by photo,
   newest first), exports, and upload moderation. Selections are filtered by
   **Open** (sent by a client and not yet marked completed by you; selections
-  submitted in a review round are labelled **Submitted for review** and come
+  submitted in a review round are labelled **Submitted for decision** and come
   first), **Completed** and **All**. It appears for galleries that collect decisions (choose photos,
   review together, collect uploads, custom) and for any gallery whose clients
   are waiting for an answer.
@@ -170,7 +178,8 @@ The gallery workspace separates the common tasks:
 Gallery cards show the gallery phase (Draft, Preparing, With client, Client
 responded, Completed) and what waits for you: open selections, uploads to
 approve, submitted or overdue review rounds, and links that expire within a
-week. **Needs attention** in the navigation lists exactly these galleries; its
+week. The **Status** filter of the gallery list uses the same phases. **Needs
+attention** in the navigation lists exactly these galleries; its
 badge counts them. Completed and archived galleries never appear there.
 
 Clients see the same phase: a completed gallery shows **Your photos are
@@ -232,7 +241,10 @@ decision, 6–9 toggle the red, yellow, green and blue labels (purple has no
 key; click its swatch), Space selects, and Ctrl/Command+Z undoes the most
 recent batch. **?** or **Shortcuts** lists every key; Pick, Reject and the
 color swatches show their key, the other buttons name it in their tooltip, and
-Escape closes the topmost panel. The header counts how many loaded photos are reviewed.
+Escape closes the topmost panel. The header counts how many photos of the whole
+gallery are reviewed, also while a filter shows only some of them. **Saved**
+appears briefly after each change; a change that could not be saved offers **Not
+saved · Try again**.
 
 **Tools** groups **Filter**, **View** and **Sync**. While a filter is active,
 the Tools button shows how many, and **Clear** beside it shows everything
@@ -412,7 +424,8 @@ approve it, request changes, or reopen an approved result in the same round.
 This is a workflow decision, not an electronic
 signature or a frozen legal snapshot.
 
-Under **Review**, each round shows its client, status and due date, with
+Under **Review**, each round shows its client, status and due date, the
+submitted photos (click one to see it large), with
 **Approve** and **Request changes** when the client has submitted. Follow-up
 actions sit in the round's ⋯ menu: when the corresponding apps are available, a
 due date can be added to a writable Nextcloud Calendar, the review can be
@@ -431,8 +444,11 @@ Depending on link policy, guests can have **no downloads**, download individual
 files, download a ZIP of a saved selection, or download the complete gallery.
 The complete-gallery option also includes individual and selection downloads.
 Individual and selection downloads offer the original or metadata-free 2048 px
-and 1600 px JPEGs, optionally with the gallery watermark; smaller images are
-never enlarged. A printable contact sheet contains previews, not originals.
+and 1600 px JPEGs (**For screens**), optionally with the gallery watermark;
+smaller images are never enlarged. On a phone the download sheet starts with
+the large screen size; the complete gallery always comes as original files and
+shows its file count and size before the download starts. A printable contact
+sheet contains previews, not originals.
 Administrator limits bound file counts and delivery size.
 
 Event delivery applies this policy to the whole release wave. It still keeps

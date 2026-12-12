@@ -71,7 +71,7 @@ final class GalleryReadService {
 		$limit = max(1, min(100, $limit));
 		$search = mb_substr(trim($search), 0, 120);
 		if ($sourceType !== null && !in_array($sourceType, ['folder', 'collection'], true)) throw new InvalidArgumentException('Unknown gallery source type');
-		if ($status !== null && !in_array($status, ['draft', 'published', 'archived', 'attention'], true)) throw new InvalidArgumentException('Unknown gallery status');
+		if ($status !== null && !in_array($status, ['draft', 'published', 'archived', 'attention', 'preparing', 'shared', 'responded', 'completed'], true)) throw new InvalidArgumentException('Unknown gallery status');
 		if ($mode !== null && !in_array($mode, ['presentation', 'collaboration'], true)) throw new InvalidArgumentException('Unknown gallery mode');
 		if ($purpose !== null && GalleryPurpose::tryFrom($purpose) === null && !in_array($purpose, ['event', 'photobooth'], true)) throw new InvalidArgumentException('Unknown gallery purpose');
 		if (!in_array($sort, ['updated', 'created', 'title'], true)) throw new InvalidArgumentException('Unknown gallery sort');

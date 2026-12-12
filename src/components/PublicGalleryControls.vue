@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /* eslint-disable vue/no-deprecated-slot-attribute -- Ionic Vue maps Web Component slots through the slot attribute. */
 import { n, t } from '../l10n.ts'
+import { formatFileSize } from '../domain/publicGalleryMedia.ts'
 import {
 	IonButton,
 	IonButtons,
@@ -50,6 +51,7 @@ const props = withDefaults(defineProps<{
 	sortOverride?: boolean
 	hasStory: boolean
 	downloadScope: 'none' | 'individual' | 'selection' | 'all'
+	gallerySummary?: { fileCount: number, totalBytes: number } | null
 	selectedCount: number
 	/** Small previews of the first chosen photos, so the client sees what goes out before sending. */
 	selectionPreviews?: string[]
@@ -66,7 +68,7 @@ const props = withDefaults(defineProps<{
 	/** No guest identity yet: the send form asks for the sender's name itself, so sending stays one step. */
 	askIdentity?: boolean
 	viewer?: { displayName: string; email: string | null } | null
-}>(), { hideChrome: false, menuEvent: null, selectionPreviews: () => [], viewer: null })
+}>(), { hideChrome: false, menuEvent: null, selectionPreviews: () => [], viewer: null, gallerySummary: null })
 
 const sortBy = defineModel<MediaSortBy>('sortBy', { required: true })
 const sortDirection = defineModel<'asc' | 'desc'>('sortDirection', { required: true })
@@ -100,11 +102,15 @@ const groupOptions = computed(() => [
 	{ value: 'type', label: t('proofing_gallery', 'File type') },
 	...(props.canFolderGroup ? [{ value: 'folder', label: t('proofing_gallery', 'Folder') }] : []),
 ])
+// Screen sizes first: they are what most visitors want on a phone; the original is the full-quality file.
 const downloadPresetOptions = [
-	{ value: 'original', label: t('proofing_gallery', 'Original file') },
-	{ value: 'web-2048', label: t('proofing_gallery', 'Web JPEG · 2048 px') },
-	{ value: 'web-1600', label: t('proofing_gallery', 'Web JPEG · 1600 px') },
+	{ value: 'web-2048', label: t('proofing_gallery', 'For screens · large (2048 px)') },
+	{ value: 'web-1600', label: t('proofing_gallery', 'For screens · smaller (1600 px)') },
+	{ value: 'original', label: t('proofing_gallery', 'Original file · full quality') },
 ]
+const gallerySummaryText = computed(() => props.gallerySummary
+	? t('proofing_gallery', '{photos} · {size} · original files', { photos: n('proofing_gallery', '%n file', '%n files', props.gallerySummary.fileCount), size: formatFileSize(props.gallerySummary.totalBytes) })
+	: t('proofing_gallery', 'Original files, saved as one file'))
 const jumpPage = ref(props.page)
 const pageNumbers = computed(() => {
 	if (props.pageCount <= 7) return Array.from({ length: props.pageCount }, (_, index) => index + 1)
@@ -113,7 +119,7 @@ const pageNumbers = computed(() => {
 })
 const menuButtons = computed(() => props.selectedCount > 0
 	? [
-			...(canDownloadSelection.value ? [{ text: t('proofing_gallery', 'Download ZIP'), icon: downloadOutline, handler: () => emit('download-selection') }] : []),
+			...(canDownloadSelection.value ? [{ text: t('proofing_gallery', 'Download selected'), icon: downloadOutline, handler: () => emit('download-selection') }] : []),
 			...(props.contactSheet ? [{ text: t('proofing_gallery', 'Print contact sheet'), icon: printOutline, handler: () => emit('contact-sheet') }] : []),
 			...(props.canCompare ? [{ text: t('proofing_gallery', 'Compare'), icon: gitCompareOutline, handler: () => emit('compare-selection') }] : []),
 			...(props.canSaveSelection ? [{ text: t('proofing_gallery', 'Send selection'), icon: sendOutline, handler: () => emit('update:panel', 'selection') }] : []),
@@ -302,14 +308,15 @@ function dismissMenu() {
 			</form>
 
 			<IonList v-else inset class="gallery-sheet__downloads">
+				<!-- The whole gallery always comes as original files, so it stands above the size choice. -->
+				<IonItem v-if="downloadScope === 'all'" button @click="emit('download-gallery')">
+					<IonIcon slot="start" aria-hidden="true" :icon="downloadOutline" /><IonLabel><strong>{{ t('proofing_gallery', 'Download entire gallery') }}</strong><p>{{ gallerySummaryText }}</p></IonLabel>
+				</IonItem>
 				<div class="gallery-sheet__fields">
 					<PublicField v-model="downloadPreset" :label="t('proofing_gallery', 'File size')" :options="downloadPresetOptions" />
 				</div>
 				<IonItem v-if="downloadPreset !== 'original'" lines="full">
-					<label><input v-model="downloadWatermark" type="checkbox"> {{ t('proofing_gallery', 'Apply gallery watermark') }}</label>
-				</IonItem>
-				<IonItem v-if="downloadScope === 'all'" button @click="emit('download-gallery')">
-					<IonIcon slot="start" aria-hidden="true" :icon="downloadOutline" /><IonLabel><strong>{{ t('proofing_gallery', 'Download entire gallery') }}</strong><p>{{ t('proofing_gallery', 'Original files in one ZIP archive') }}</p></IonLabel>
+					<label class="gallery-sheet__check"><input v-model="downloadWatermark" type="checkbox"> {{ t('proofing_gallery', 'Apply gallery watermark') }}</label>
 				</IonItem>
 				<IonItem v-if="downloadScope === 'individual'" lines="none">
 					<IonIcon slot="start" aria-hidden="true" :icon="imagesOutline" /><IonLabel><strong>{{ t('proofing_gallery', 'Open a photo to download it') }}</strong></IonLabel>
@@ -318,7 +325,7 @@ function dismissMenu() {
 					<IonIcon slot="start" aria-hidden="true" :icon="imagesOutline" /><IonLabel><strong>{{ t('proofing_gallery', 'Choose photos') }}</strong><p>{{ t('proofing_gallery', 'Choose the photos you want and download them together.') }}</p></IonLabel>
 				</IonItem>
 				<IonItem v-if="canDownloadSelection && selectedCount > 0" button @click="emit('download-selection')">
-					<IonIcon slot="start" aria-hidden="true" :icon="downloadOutline" /><IonLabel><strong>{{ n('proofing_gallery', 'Download %n selected photo', 'Download %n selected photos', selectedCount) }}</strong><p>{{ t('proofing_gallery', 'ZIP archive') }}</p></IonLabel>
+					<IonIcon slot="start" aria-hidden="true" :icon="downloadOutline" /><IonLabel><strong>{{ n('proofing_gallery', 'Download %n selected photo', 'Download %n selected photos', selectedCount) }}</strong><p>{{ t('proofing_gallery', 'Saved as one file in the size chosen above') }}</p></IonLabel>
 				</IonItem>
 				<IonItem v-if="contactSheet && selectedCount > 0" button @click="emit('contact-sheet')">
 					<IonIcon slot="start" aria-hidden="true" :icon="imagesOutline" /><IonLabel><strong>{{ t('proofing_gallery', 'Create contact sheet') }}</strong><p>{{ t('proofing_gallery', 'Printable PDF') }}</p></IonLabel>

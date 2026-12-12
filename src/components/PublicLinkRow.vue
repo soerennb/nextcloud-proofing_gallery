@@ -26,7 +26,7 @@ const emit = defineEmits<{
 const downloadScopeLabels = scopeLabels()
 const reviewStatusLabels: Record<string, string> = {
 	awaiting_feedback: t('proofing_gallery', 'Review open'),
-	submitted: t('proofing_gallery', 'Submitted for approval'),
+	submitted: t('proofing_gallery', 'Submitted for decision'),
 	changes_requested: t('proofing_gallery', 'Changes requested'),
 	approved: t('proofing_gallery', 'Approved'),
 }

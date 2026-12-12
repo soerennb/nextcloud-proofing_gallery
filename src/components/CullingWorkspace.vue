@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import CullingSaveStatus from './CullingSaveStatus.vue'
+import { useRecentlySaved } from '../composables/useRecentlySaved.ts'
+import { useCullProgress } from '../composables/useCullProgress.ts'
 import { confirmXmpApply, promptViewName } from '../services/cullingDialogs.ts'
 import GalleryHelpTopic from './GalleryHelpTopic.vue'
 import { cancelledRequest, fetchCullingPage } from '../services/cullingPage.ts'
-import { mediaSortOptions } from '../domain/mediaSorting.ts'
+import { mediaSortOptions, sortDirectionLabel } from '../domain/mediaSorting.ts'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { n, t } from '../l10n.ts'
 import NcButton from '@nextcloud/vue/components/NcButton'
@@ -79,8 +82,6 @@ const viewportWidth = ref(typeof window === 'undefined' ? 1280 : window.innerWid
 let disposed = false
 let controller: AbortController | undefined
 
-function isReviewed(state: MediaCull) { return state.rating > 0 || state.pick !== 'none' || state.color !== 'none' }
-
 const stateFor = (fileId: number) => states.value[fileId] ?? defaultCullState(fileId)
 const filters = computed(() => ({ ownerRating: ratingFilter.value < 0 ? undefined : ratingFilter.value, ownerPick: pickFilter.value === 'all' ? undefined : pickFilter.value, ownerColor: colorFilter.value === 'all' ? undefined : colorFilter.value, fileIds: semanticMatches.value ?? undefined, clientFeedback: clientFilter.value === 'all' ? undefined : clientFilter.value }))
 const filteredItems = computed(() => items.value)
@@ -88,9 +89,8 @@ const activeIndex = computed(() => filteredItems.value.findIndex(item => item.id
 const activeItem = computed(() => activeIndex.value < 0 ? null : filteredItems.value[activeIndex.value])
 const effectiveFilmstripPlacement = computed(() => effectiveCullingFilmstripPlacement(filmstripPlacement.value, viewportWidth.value))
 const targetIds = computed(() => selectedIds.value.length ? selectedIds.value : activeId.value === null ? [] : [activeId.value])
-const reviewedCount = computed(() => items.value.filter(item => isReviewed(stateFor(item.id))).length)
-const progress = computed(() => ({ reviewed: reviewedCount.value, percent: items.value.length ? Math.round(reviewedCount.value / items.value.length * 100) : 0 }))
 const activeFilterCount = computed(() => Object.values(filters.value).filter(value => value !== undefined).length)
+const progress = useCullProgress({ galleryId: () => props.gallery.id, items, total, filtered: computed(() => activeFilterCount.value > 0), saving, stateFor })
 
 watch(openPanel, panel => { if (panel) secondaryToolsOpen.value = false })
 watch(secondaryToolsOpen, open => { if (open) openPanel.value = null })
@@ -274,9 +274,14 @@ function toggleSelected(fileId: number) {
 		: [...selectedIds.value, fileId].slice(0, 200)
 }
 
-async function mutate(changes: Partial<Pick<MediaCull, 'rating' | 'color' | 'pick'>>) {
-	const ids = targetIds.value.slice(0, 200)
+// A failed change stays offered for one retry, on the same photos it was meant for.
+const failedChange = ref<{ ids: number[], changes: Partial<Pick<MediaCull, 'rating' | 'color' | 'pick'>> } | null>(null)
+const recentlySaved = useRecentlySaved(saving, computed(() => failedChange.value !== null))
+
+async function mutate(changes: Partial<Pick<MediaCull, 'rating' | 'color' | 'pick'>>, retryIds?: number[]) {
+	const ids = (retryIds ?? targetIds.value).slice(0, 200)
 	if (!ids.length || saving.value) return
+	failedChange.value = null
 	const before = Object.fromEntries(ids.map(id => [id, structuredClone(stateFor(id))]))
 	undoStack.value = [...undoStack.value.slice(-19), before]
 	for (const id of ids) states.value[id] = { ...stateFor(id), ...changes }
@@ -293,6 +298,7 @@ async function mutate(changes: Partial<Pick<MediaCull, 'rating' | 'color' | 'pic
 		states.value = { ...states.value, ...before }
 		undoStack.value = undoStack.value.slice(0, -1)
 		failure.value = true
+		failedChange.value = { ids, changes }
 		showError(t('proofing_gallery', 'The rating changed elsewhere or could not be saved. The latest saved values were restored.'))
 		await reloadStates(ids)
 	} finally {
@@ -435,7 +441,7 @@ onBeforeUnmount(() => {
 	<section class="culling-workspace" :class="{ 'culling-workspace--focus': focusMode, 'culling-workspace--chrome-hidden': !chromeVisible }" aria-labelledby="culling-title">
 		<CullingHeader :title="gallery.title"
 			:progress="progress"
-			:count="items.length"
+			:count="progress.count"
 			@exit="emit('exit')" />
 
 		<div class="culling-toolbar" :aria-label="t('proofing_gallery', 'Culling tools')">
@@ -451,6 +457,7 @@ onBeforeUnmount(() => {
 					v-model:direction="sortDirection"
 					:options="mediaSortOptions()"
 					:label="t('proofing_gallery', 'Sort files')"
+					:direction-labels="{ asc: sortDirectionLabel(sortBy, 'asc'), desc: sortDirectionLabel(sortBy, 'desc') }"
 					name="cullingSort"
 					@change="loadPage(true)" />
 				<NcButton variant="tertiary"
@@ -503,7 +510,10 @@ onBeforeUnmount(() => {
 						{{ t('proofing_gallery', 'Shortcuts') }}
 					</button>
 				</GalleryActionsMenu>
-				<span class="culling-save" role="status">{{ saving ? t('proofing_gallery', 'Saving…') : failure ? t('proofing_gallery', 'Needs attention') : t('proofing_gallery', 'Saved') }}</span>
+				<CullingSaveStatus :saving="saving"
+					:failed="failedChange !== null"
+					:recently-saved="recentlySaved"
+					@retry="failedChange && mutate(failedChange.changes, failedChange.ids)" />
 			</div>
 			<div v-show="secondaryToolsOpen" id="culling-tools" class="culling-toolbar__secondary">
 				<div class="culling-tools__group culling-tools__group--filter" role="group" aria-labelledby="culling-tools-filter">
@@ -632,7 +642,7 @@ onBeforeUnmount(() => {
 			@applied="updated => { states = { ...states, ...Object.fromEntries(updated.map(state => [state.fileId, state])) } }" />
 
 		<div v-if="loading" class="culling-status">
-			<NcLoadingIcon :size="30" /> {{ indexing ? t('proofing_gallery', 'Preparing the media index…') : t('proofing_gallery', 'Loading review workspace…') }}
+			<NcLoadingIcon :size="30" /> {{ indexing ? t('proofing_gallery', 'Preparing the media index…') : t('proofing_gallery', 'Loading photos…') }}
 		</div>
 		<div v-else-if="failure && !items.length" class="culling-status">
 			<p>{{ t('proofing_gallery', 'The workspace needs another try.') }}</p><NcButton @click="loadPage(true)">
@@ -682,7 +692,7 @@ onBeforeUnmount(() => {
 				<span>{{ t('proofing_gallery', '{visible} visible · {loaded} of {total} loaded', { visible: filteredItems.length, loaded: items.length, total }) }}</span><span v-if="selectedIds.length">{{ t('proofing_gallery', '{count} selected', { count: selectedIds.length }) }} <button type="button" @click="selectedIds = []">{{ t('proofing_gallery', 'Clear') }}</button></span>
 			</div>
 			<div v-if="loadingMore" class="culling-status culling-status--more">
-				<NcLoadingIcon :size="20" /> {{ t('proofing_gallery', 'Loading more photographs…') }}
+				<NcLoadingIcon :size="20" /> {{ t('proofing_gallery', 'Loading more photos…') }}
 			</div>
 		</template>
 	</section>

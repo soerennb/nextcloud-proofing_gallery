@@ -12,7 +12,9 @@ type GalleryDownloadStatus = { available: boolean, busy?: boolean, reason: 'empt
 export function usePublicDownloads(options: { endpoint(path: string): string, selectedIds: Ref<number[]>, closePanel(): void }) {
 	const busy = ref(false)
 	const error = ref('')
-	const preset = ref<PublicDownloadPreset>('original')
+	// Phones get a size that fits the phone first; originals stay one choice away.
+	const preset = ref<PublicDownloadPreset>(typeof window !== 'undefined' && window.matchMedia?.('(max-width: 600px)').matches ? 'web-2048' : 'original')
+	const gallerySummary = ref<{ fileCount: number, totalBytes: number } | null>(null)
 	const watermark = ref(false)
 
 	const downloadUrl = (item: MediaItem) => options.endpoint(`media/${item.id}/download?${downloadQuery(preset.value, watermark.value)}`)
@@ -47,6 +49,18 @@ export function usePublicDownloads(options: { endpoint(path: string): string, se
 		await startDownload(url)
 	}
 
+	/** Reads the whole gallery's size, so the download sheet can say what the visitor is about to fetch. */
+	async function loadGallerySummary() {
+		if (gallerySummary.value) return
+		try {
+			const response = await fetch(options.endpoint('download/gallery/status'), { headers: { Accept: 'application/json' } })
+			const status = response.ok ? await response.json() as GalleryDownloadStatus : null
+			if (status?.available) gallerySummary.value = { fileCount: status.fileCount, totalBytes: status.totalBytes }
+		} catch {
+			// The sheet works without the size.
+		}
+	}
+
 	async function downloadEntireGallery() {
 		options.closePanel()
 		error.value = ''
@@ -77,5 +91,5 @@ export function usePublicDownloads(options: { endpoint(path: string): string, se
 		}
 	}
 
-	return { busy, error, preset, watermark, downloadUrl, selectionUrl, startDownload, downloadSelection, downloadEntireGallery }
+	return { busy, error, preset, watermark, gallerySummary, loadGallerySummary, downloadUrl, selectionUrl, startDownload, downloadSelection, downloadEntireGallery }
 }

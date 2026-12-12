@@ -32,6 +32,6 @@ describe('selection manager', () => {
 		const filters = wrapper.findAll('.selection-manager__filters button').map(button => button.text().replace(/\s+/g, ' '))
 		expect(filters).toEqual(['Open 2', 'Completed 1', 'All 3'])
 		expect(wrapper.findAll('h3').map(heading => heading.text())).toEqual(['Selection b', 'Selection a'])
-		expect(wrapper.findAll('.selection-card__status').map(status => status.text())).toEqual(['Submitted for review', 'Open'])
+		expect(wrapper.findAll('.selection-card__status').map(status => status.text())).toEqual(['Submitted for decision', 'Open'])
 	})
 })

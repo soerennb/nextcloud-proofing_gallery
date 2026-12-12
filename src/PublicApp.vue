@@ -131,7 +131,7 @@ const { discardedCount, keepCompared, sentMoment, selectedIds, selectionMode, di
 	token: props.gallery.token, preview: isStaticPreview, settings, mediaItems, mutate: mutateCollaboration, closePanel: () => { activePanel.value = null },
 })
 const { filter: galleryFilter, counts: filterCounts, apply: applyFilter } = usePublicGalleryFilter({ collaboration }), shownGridItems = computed(() => applyFilter(gridItems.value))
-const { busy: galleryDownloadBusy, error: galleryDownloadError, preset: downloadPreset, watermark: downloadWatermark, downloadUrl, selectionUrl, startDownload, downloadSelection, downloadEntireGallery } = usePublicDownloads({ endpoint: publicEndpoint, selectedIds, closePanel: () => { activePanel.value = null } })
+const { busy: galleryDownloadBusy, error: galleryDownloadError, preset: downloadPreset, watermark: downloadWatermark, gallerySummary, loadGallerySummary, downloadUrl, selectionUrl, startDownload, downloadSelection, downloadEntireGallery } = usePublicDownloads({ endpoint: publicEndpoint, selectedIds, closePanel: () => { activePanel.value = null } })
 const review = ref(props.gallery.review ?? { enabled: false, dueDate: null, rules: { minimum: 0, maximum: 0 }, progress: null, current: null })
 const lightboxMediaItems = computed(() => {
 	if (layout.value !== 'story') return mediaItems.value
@@ -192,6 +192,7 @@ const lightboxPaging = computed(() => {
 	}
 })
 const downloadScope = computed(() => settings.value.delivery.downloadScope)
+watch(activePanel, value => { if (value === 'download' && downloadScope.value === 'all') void loadGallerySummary() })
 // Guests of an event share one link with strangers, so each sees only their own hearts; a client's party sees the counts.
 const gridLikes = computed(() => {
 	const likes = settings.value.mode === 'collaboration' && settings.value.review.likes && !lightboxSelection.value.enabled ? collaboration.value?.likes : undefined
@@ -492,6 +493,7 @@ function closeLightbox() {
 							v-model:selection-message="selectionMessage"
 							v-model:download-preset="downloadPreset"
 							v-model:download-watermark="downloadWatermark"
+							:gallery-summary="gallerySummary"
 							v-bind="galleryControls"
 							:ask-identity="!guest && !isStaticPreview"
 							:saving-selection="savingSelection || joining"

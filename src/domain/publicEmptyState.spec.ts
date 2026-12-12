@@ -7,6 +7,9 @@ describe('public empty state', () => {
 		expect(publicEmptyState({ event: true, eventDelivery: { state: 'waiting', releaseAt: null } }).title).toBe('Your photos come with a personal link')
 		expect(publicEmptyState({ event: true, eventDelivery: { state: 'scheduled', releaseAt: 1797152400 } })).toMatchObject({ title: 'Your photos are on their way', text: expect.stringContaining('2026') })
 		expect(publicEmptyState({ event: true, eventDelivery: { state: 'released', releaseAt: null } }).title).toBe('Your personal link has been sent')
+		// The release time names its zone and, when known, who sends the links.
+		const scheduled = publicEmptyState({ event: true, eventDelivery: { state: 'scheduled', releaseAt: 1797152400 }, studio: 'Studio Nord' }).text
+		expect(scheduled).toMatch(/^Studio Nord sends the personal links on .*(UTC|GMT|[A-Z]{2,5})/)
 	})
 
 	it('dates the email, names the studio and never promises an email that was not sent', () => {

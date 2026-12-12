@@ -292,7 +292,13 @@ onBeforeUnmount(() => {
 <template>
 	<div class="admin-settings">
 		<header class="admin-settings__header">
-			<div><h2>{{ t('proofing_gallery', 'Proofing Gallery') }}</h2><span>{{ t('proofing_gallery', 'Set reliable defaults without losing sight of Nextcloud’s sharing rules.') }}</span></div>
+			<div>
+				<h2>{{ t('proofing_gallery', 'Proofing Gallery') }}</h2><span>{{ t('proofing_gallery', 'Set reliable defaults without losing sight of Nextcloud’s sharing rules.') }}</span>
+				<!-- Two save models share this page; saying which is which up front avoids lost changes. -->
+				<p class="admin-settings__save-model">
+					{{ t('proofing_gallery', 'Settings are saved together with the bar at the bottom of the page. Logo uploads and domain actions take effect at once.') }}
+				</p>
+			</div>
 		</header>
 		<nav class="admin-settings__nav" :aria-label="t('proofing_gallery', 'Proofing Gallery settings')">
 			<button v-for="item in categories"
