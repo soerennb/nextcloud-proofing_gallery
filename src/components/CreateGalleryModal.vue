@@ -1,9 +1,9 @@
 <script setup lang="ts">
+import StudioTextField from './StudioTextField.vue'
 import { FilePickerType, getFilePickerBuilder, showError } from '@nextcloud/dialogs'
 import { t } from '../l10n.ts'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcDialog from '@nextcloud/vue/components/NcDialog'
-import NcTextField from '@nextcloud/vue/components/NcTextField'
 import { computed, onMounted, ref, watch } from 'vue'
 
 import { creatablePurposes, fallbackProjectCreationOptions, projectPurposeCopy, validSourceModes } from '../domain/projectCreation.ts'
@@ -299,7 +299,7 @@ function reset() {
 							{{ t('proofing_gallery', 'Change') }}
 						</button>
 					</header>
-					<NcTextField id="proofing-gallery-title"
+					<StudioTextField id="proofing-gallery-title"
 						v-model="title"
 						name="title"
 						:label="t('proofing_gallery', 'Gallery title')"
@@ -329,7 +329,7 @@ function reset() {
 					<div v-if="sourceMode === 'new'" class="new-folder-fields">
 						<button class="folder-choice" type="button" @click="chooseFolder('parent')">
 							<span><strong>{{ parentFolderName || t('proofing_gallery', 'Choose parent folder') }}</strong><small>{{ t('proofing_gallery', 'The new folder will be created here.') }}</small></span><b aria-hidden="true">→</b>
-						</button><NcTextField id="proofing-gallery-folder-name"
+						</button><StudioTextField id="proofing-gallery-folder-name"
 							v-model="newFolderName"
 							:label="t('proofing_gallery', 'New folder name')"
 							:error="Boolean(folderNameError || folderCreationError)"

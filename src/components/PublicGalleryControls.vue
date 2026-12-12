@@ -29,7 +29,7 @@ import {
 	sunnyOutline,
 	swapVerticalOutline,
 } from 'ionicons/icons'
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 
 import { mediaSortOptions, sortDirectionLabel } from '../domain/mediaSorting.ts'
 import PublicActionMenu from './PublicActionMenu.vue'
@@ -63,13 +63,15 @@ const props = withDefaults(defineProps<{
 	canShare?: boolean
 	menuEvent?: Event | null
 	hideChrome?: boolean
-}>(), { hideChrome: false, menuEvent: null, selectionPreviews: () => [] })
+	/** No guest identity yet: the send form asks for the sender's name itself, so sending stays one step. */
+	askIdentity?: boolean
+	viewer?: { displayName: string; email: string | null } | null
+}>(), { hideChrome: false, menuEvent: null, selectionPreviews: () => [], viewer: null })
 
 const sortBy = defineModel<MediaSortBy>('sortBy', { required: true })
 const sortDirection = defineModel<'asc' | 'desc'>('sortDirection', { required: true })
 const groupBy = defineModel<'none' | 'type' | 'folder'>('groupBy', { required: true })
 const layout = defineModel<Layout>('layout', { required: true })
-const selectionName = defineModel<string>('selectionName', { required: true })
 const selectionMessage = defineModel<string>('selectionMessage', { required: true })
 const downloadPreset = defineModel<'original' | 'web-2048' | 'web-1600'>('downloadPreset', { required: true })
 const downloadWatermark = defineModel<boolean>('downloadWatermark', { required: true })
@@ -86,7 +88,7 @@ const emit = defineEmits<{
 	'contact-sheet': []
 	'start-selection': []
 	'compare-selection': []
-	'save-selection': []
+	'save-selection': [identity: { displayName: string; email: string } | null]
 	share: []
 	appearance: []
 }>()
@@ -143,6 +145,23 @@ const sheetTitle = computed(() => ({
 	selection: t('proofing_gallery', 'Send selection'),
 })[sheetPanel.value as 'view' | 'pages' | 'selection'] ?? t('proofing_gallery', 'Download'))
 
+const senderName = ref(props.viewer?.displayName ?? ''), senderEmail = ref(props.viewer?.email ?? '')
+const senderNameError = ref(''), senderEmailError = ref('')
+const senderNameInput = useTemplateRef<{ focus(): void }>('senderNameInput')
+const senderEmailInput = useTemplateRef<{ focus(): void }>('senderEmailInput')
+watch(senderName, () => { senderNameError.value = '' })
+watch(senderEmail, () => { senderEmailError.value = '' })
+// Who sends is asked in the same form as the message; the form says what is missing under the field.
+function submitSelection() {
+	if (!props.askIdentity) return emit('save-selection', null)
+	const email = senderEmail.value.trim()
+	senderNameError.value = senderName.value.trim() ? '' : t('proofing_gallery', 'Please enter your name.')
+	senderEmailError.value = !email || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? '' : t('proofing_gallery', 'Please enter a valid email address, or leave it empty.')
+	if (senderNameError.value) return senderNameInput.value?.focus()
+	if (senderEmailError.value) return senderEmailInput.value?.focus()
+	emit('save-selection', { displayName: senderName.value.trim(), email })
+}
+
 function dismissMenu() {
 	if (props.panel === 'menu') emit('update:panel', null)
 }
@@ -162,9 +181,10 @@ function dismissMenu() {
 		:is-open="panel !== null"
 		class="gallery-sheet proofing-public-overlay"
 		:aria-label="sheetTitle"
-		:initial-breakpoint="mobile ? 0.72 : undefined"
+		:initial-breakpoint="mobile ? (sheetPanel === 'selection' ? 1 : 0.72) : undefined"
 		:breakpoints="mobile ? [0, 0.42, 0.72, 1] : undefined"
 		:handle="mobile"
+		:expand-to-scroll="false"
 		handle-behavior="cycle"
 		@did-dismiss="emit('update:panel', null)">
 		<div class="gallery-sheet__content">
@@ -238,7 +258,10 @@ function dismissMenu() {
 				</form>
 			</div>
 
-			<form v-else-if="panel === 'selection'" class="gallery-sheet__section gallery-sheet__selection" @submit.prevent="emit('save-selection')">
+			<form v-else-if="panel === 'selection'"
+				class="gallery-sheet__section gallery-sheet__selection"
+				novalidate
+				@submit.prevent="submitSelection">
 				<ul v-if="selectionPreviews?.length" class="gallery-sheet__previews" :aria-label="t('proofing_gallery', 'Chosen photos')">
 					<li v-for="url in selectionPreviews" :key="url">
 						<img :src="url" alt="" loading="lazy">
@@ -248,10 +271,24 @@ function dismissMenu() {
 					</li>
 				</ul>
 				<p>{{ n('proofing_gallery', 'Your photographer receives %n photo and your message.', 'Your photographer receives %n photos and your message.', selectedCount) }}</p>
-				<PublicField v-model="selectionName"
-					:label="t('proofing_gallery', 'Selection name')"
-					required
-					:maxlength="120" />
+				<template v-if="askIdentity">
+					<PublicField ref="senderNameInput"
+						v-model="senderName"
+						:error="senderNameError"
+						:label="t('proofing_gallery', 'Your name')"
+						name="displayName"
+						autocomplete="name"
+						required
+						:maxlength="120" />
+					<PublicField ref="senderEmailInput"
+						v-model="senderEmail"
+						:error="senderEmailError"
+						:label="t('proofing_gallery', 'Email (optional)')"
+						name="email"
+						type="email"
+						autocomplete="email"
+						inputmode="email" />
+				</template>
 				<PublicField v-model="selectionMessage"
 					:label="t('proofing_gallery', 'Message (optional)')"
 					multiline
@@ -259,7 +296,7 @@ function dismissMenu() {
 				<IonButton expand="block"
 					type="submit"
 					class="gallery-sheet__submit"
-					:disabled="savingSelection || !selectionName.trim()">
+					:disabled="savingSelection">
 					{{ savingSelection ? t('proofing_gallery', 'Sending…') : n('proofing_gallery', 'Send %n photo', 'Send %n photos', selectedCount) }}
 				</IonButton>
 			</form>

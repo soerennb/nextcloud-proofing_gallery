@@ -24,6 +24,7 @@ import { useOwnerMediaMetadata } from '../composables/useOwnerMediaMetadata.ts'
 import { useOwnerMediaVersions } from '../composables/useOwnerMediaVersions.ts'
 import WorkspaceSkeleton from './WorkspaceSkeleton.vue'
 import { useOwnerUploadQueue } from '../composables/useOwnerUploadQueue.ts'
+import { usePhotoTileSize } from '../composables/usePhotoTileSize.ts'
 import type { Gallery, MediaItem } from '../types.ts'
 import ProgressiveImage from './ProgressiveImage.vue'
 import VirtualMediaGrid from './VirtualMediaGrid.vue'
@@ -35,6 +36,7 @@ const props = defineProps<{ gallery: Gallery }>()
 const emit = defineEmits<{ changed: []; 'guest-order': [] }>()
 
 const items = ref<MediaItem[]>([])
+const { size: tileSize, minItemWidth } = usePhotoTileSize()
 const { feedback, loadFeedback } = useOwnerMediaFeedback(() => props.gallery.id)
 const total = ref(0)
 const path = ref('')
@@ -398,6 +400,12 @@ onBeforeUnmount(() => {
 		<div v-if="selectableItems.length" class="selection-control">
 			<label><input type="checkbox" :checked="allVisibleSelected" @change="toggleAllVisible"> {{ t('proofing_gallery', 'Select all visible files') }}</label>
 			<span>{{ t('proofing_gallery', '{count} selected', { count: selectedIds.length }) }}</span>
+			<label class="tile-size">{{ t('proofing_gallery', 'Thumbnail size') }}<input v-model.number="tileSize"
+				type="range"
+				min="0"
+				max="2"
+				step="1"
+				:aria-valuetext="[t('proofing_gallery', 'Small'), t('proofing_gallery', 'Medium'), t('proofing_gallery', 'Large')][tileSize]"></label>
 		</div>
 
 		<div v-if="selectedIds.length"
@@ -436,8 +444,8 @@ onBeforeUnmount(() => {
 			class="file-grid"
 			:items="items"
 			contained
-			:min-item-width="190"
-			:item-extra-height="126"
+			:min-item-width="minItemWidth"
+			:item-aspect-ratio="1"
 			:has-more="hasMore"
 			:loading-more="loadingMore"
 			:aria-label="t('proofing_gallery', 'Gallery files')"
@@ -460,18 +468,16 @@ onBeforeUnmount(() => {
 					<div v-else class="file-card__preview file-card__video">
 						<PlayIcon :size="28" /> <span>{{ t('proofing_gallery', 'Video') }}</span>
 					</div>
-					<div class="file-card__meta">
-						<strong :title="item.name"><span class="file-card__stem">{{ fileNameParts(item.name)[0] }}</span>{{ fileNameParts(item.name)[1] }}</strong><small>{{ item.folder ? t('proofing_gallery', 'Folder') : formatSize(item.size) }}</small>
-						<span v-if="feedback[item.id] && (feedback[item.id]!.likes || feedback[item.id]!.selections || feedback[item.id]!.comments)" class="file-card__feedback">
-							<!-- The visible numbers stay terse; screen readers hear what each one counts. -->
-							<span v-if="feedback[item.id]!.likes" :title="n('proofing_gallery', '%n like', '%n likes', feedback[item.id]!.likes)"><HeartOutlineIcon :size="13" aria-hidden="true" /><span aria-hidden="true">{{ feedback[item.id]!.likes }}</span><span class="hidden-visually">{{ n('proofing_gallery', '%n like', '%n likes', feedback[item.id]!.likes) }}</span></span>
-							<span v-if="feedback[item.id]!.selections" :title="n('proofing_gallery', 'In %n selection', 'In %n selections', feedback[item.id]!.selections)"><CheckCircleOutlineIcon :size="13" aria-hidden="true" /><span aria-hidden="true">{{ feedback[item.id]!.selections }}</span><span class="hidden-visually">{{ n('proofing_gallery', 'In %n selection', 'In %n selections', feedback[item.id]!.selections) }}</span></span>
-							<span v-if="feedback[item.id]!.comments" :title="n('proofing_gallery', '%n comment', '%n comments', feedback[item.id]!.comments)"><CommentOutlineIcon :size="13" aria-hidden="true" /><span aria-hidden="true">{{ feedback[item.id]!.comments }}</span><span class="hidden-visually">{{ n('proofing_gallery', '%n comment', '%n comments', feedback[item.id]!.comments) }}</span></span>
-						</span>
-						<span v-if="item.metadata?.state === 'ready' && (item.metadata.capturedAt || item.metadata.camera)" class="file-card__capture">
-							{{ [formatCapture(item.metadata.capturedAt), item.metadata.camera].filter(Boolean).join(' · ') }}
-						</span>
+					<!-- The photo leads; its name shows on hover or focus, feedback stays visible as small badges. -->
+					<div class="file-card__meta" :class="{ 'file-card__meta--always': item.folder }">
+						<strong :title="item.folder ? item.name : `${item.name} · ${formatSize(item.size)}`"><span class="file-card__stem">{{ fileNameParts(item.name)[0] }}</span>{{ fileNameParts(item.name)[1] }}</strong>
 					</div>
+					<span v-if="feedback[item.id] && (feedback[item.id]!.likes || feedback[item.id]!.selections || feedback[item.id]!.comments)" class="file-card__feedback">
+						<!-- The visible numbers stay terse; screen readers hear what each one counts. -->
+						<span v-if="feedback[item.id]!.likes" :title="n('proofing_gallery', '%n like', '%n likes', feedback[item.id]!.likes)"><HeartOutlineIcon :size="13" aria-hidden="true" /><span aria-hidden="true">{{ feedback[item.id]!.likes }}</span><span class="hidden-visually">{{ n('proofing_gallery', '%n like', '%n likes', feedback[item.id]!.likes) }}</span></span>
+						<span v-if="feedback[item.id]!.selections" :title="n('proofing_gallery', 'In %n selection', 'In %n selections', feedback[item.id]!.selections)"><CheckCircleOutlineIcon :size="13" aria-hidden="true" /><span aria-hidden="true">{{ feedback[item.id]!.selections }}</span><span class="hidden-visually">{{ n('proofing_gallery', 'In %n selection', 'In %n selections', feedback[item.id]!.selections) }}</span></span>
+						<span v-if="feedback[item.id]!.comments" :title="n('proofing_gallery', '%n comment', '%n comments', feedback[item.id]!.comments)"><CommentOutlineIcon :size="13" aria-hidden="true" /><span aria-hidden="true">{{ feedback[item.id]!.comments }}</span><span class="hidden-visually">{{ n('proofing_gallery', '%n comment', '%n comments', feedback[item.id]!.comments) }}</span></span>
+					</span>
 					<details class="file-card__actions">
 						<summary role="button" :aria-label="t('proofing_gallery', 'Actions for {name}', { name: item.name })">
 							<DotsHorizontalIcon :size="16" />

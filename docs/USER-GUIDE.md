@@ -73,9 +73,9 @@ moderated upload inbox and do not support collections or event delivery.
 
 ## Image sorting
 
-New galleries copy the instance default sort. In **Design → Order for guests**, choose
+New galleries copy the studio default sort. In **Design → Order for guests**, choose
 filename, capture date, last modified date or file size and the direction. **Use
-current instance default** copies the current administrator setting; later changes
+the studio default** copies the current administrator setting; later changes
 to that setting do not change existing galleries. Collections can also use their
 original stored membership order. Existing collections retain that order on upgrade.
 
@@ -308,7 +308,10 @@ Set an expiry date on the client link under **Share**. Once it expires, clients 
 
 New **Review together** galleries start with client feedback and star ratings and
 pick/reject enabled. Under **Settings → Feedback rules**, configure each
-feedback feature. A disabled switch explains the administrative restriction;
+feedback feature. While **Saved selections** is on, **Likes** shows as off:
+clients choose photos instead of liking them. Leave **Maximum photos** empty for
+no limit. **Guest uploads** has its own part below the feedback switches. A
+disabled switch explains the administrative restriction;
 request **Client star ratings and pick or reject** in the administrator's
 Proofing Gallery settings when those features are blocked. In **Share**, check
 the link's feedback permissions as well. Existing galleries keep their settings;
@@ -320,8 +323,10 @@ work when client ratings are disabled.
 Proofing mode lets guests identify themselves and, when enabled, like, rate,
 pick, reject, label, comment, annotate, and save named selections. A bar at the
 bottom of the gallery offers **Choose photos**; while selecting, it shows the
-count, the selection rules and the due date, and **Send selection** saves the
-chosen photos under a prefilled name. Guests do
+count, the selection rules and the due date, and **Send selection** opens one
+form: an optional message and, for a guest who has not given a name yet, the
+name and an optional email address. The selection is saved as “Selection by”
+followed by the guest’s name; the studio can rename it. Guests do
 not need Nextcloud accounts. Their identity and mutation token are stored in a
 private browser session; clearing site data ends access to private feedback.
 

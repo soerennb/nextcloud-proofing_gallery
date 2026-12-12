@@ -339,6 +339,11 @@ for (const state of ['expired', 'deleted'] as const) {
 					await expect(page.getByRole('heading', { name: 'This link is no longer available' })).toBeVisible()
 					await expect(page.locator('body')).not.toContainText(created.title)
 					await expect(page.locator('body')).not.toContainText('Get your own free account')
+					// The page speaks in the gallery's type: its serif title and sans text both load.
+					expect(await page.evaluate(async () => {
+						await document.fonts.ready
+						return ['Newsreader Variable', 'Geist Variable'].map(family => [...document.fonts].some(font => font.family.replace(/"/g, '') === family && font.status === 'loaded'))
+					})).toEqual([true, true])
 					const geometry = await page.evaluate(() => {
 						const card = document.querySelector('.proofing-unavailable__card')!.getBoundingClientRect()
 						return { overflow: document.documentElement.scrollWidth - innerWidth, offCenter: Math.abs(card.x + card.width / 2 - document.documentElement.clientWidth / 2) }

@@ -6,7 +6,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import { computed } from 'vue'
 
 import { formatRelative } from '../domain/dateFormat.ts'
-import { attentionItems, galleryPhase, galleryPhaseLabel } from '../domain/galleryPhase.ts'
+import { attentionItems, galleryPhase } from '../domain/galleryPhase.ts'
 import { galleryPhaseHint } from '../domain/galleryPhaseHint.ts'
 import type { GalleryWorkspace } from '../domain/gallerySettingsOptions.ts'
 import type { Gallery } from '../types.ts'
@@ -41,12 +41,27 @@ async function copyLink() {
 <template>
 	<section class="status-panel" :aria-label="t('proofing_gallery', 'Gallery status')">
 		<div v-if="sourceMissing && phase !== 'archived'" class="status-panel__phase" data-phase="blocked">
-			<strong>{{ t('proofing_gallery', 'Photo folder missing') }}</strong>
+			<h2 class="status-panel__title">
+				{{ t('proofing_gallery', 'Photo folder missing') }}
+			</h2>
 			<p>{{ t('proofing_gallery', 'Clients cannot open the gallery until you choose another source folder.') }}</p>
 		</div>
+		<!-- One next step: the phase lives in the header chip, so this card says what to do and lists what waits. -->
 		<div v-else class="status-panel__phase" :data-phase="phase">
-			<strong>{{ galleryPhaseLabel(phase) }}</strong>
+			<h2 class="status-panel__title">
+				{{ t('proofing_gallery', 'Next step') }}
+			</h2>
 			<p>{{ galleryPhaseHint(phase, { event: gallery.deliveryMode === 'event', collectsResults }) }}</p>
+			<ul v-if="gallery.status === 'published' && items.length" class="status-panel__tasks">
+				<li v-for="item in items" :key="item.key" :data-tone="item.tone">
+					<button type="button" @click="emit('navigate', item.workspace)">
+						{{ item.label }}<span aria-hidden="true">→</span>
+					</button>
+				</li>
+			</ul>
+			<small v-if="gallery.status === 'published' && lastActivity">
+				{{ t('proofing_gallery', 'Client active {time}', { time: lastActivity }) }}
+			</small>
 		</div>
 
 		<div v-if="phase !== 'archived'" class="status-panel__card">
@@ -91,30 +106,13 @@ async function copyLink() {
 				<p>{{ t('proofing_gallery', 'This gallery has no client link yet.') }}</p>
 			</template>
 		</div>
-
-		<div v-if="gallery.status === 'published'" class="status-panel__card">
-			<h2 class="status-panel__title">
-				{{ t('proofing_gallery', 'Waiting for you') }}
-			</h2>
-			<ul v-if="items.length" class="status-panel__tasks">
-				<li v-for="item in items" :key="item.key" :data-tone="item.tone">
-					<button type="button" @click="emit('navigate', item.workspace)">
-						{{ item.label }}<span aria-hidden="true">→</span>
-					</button>
-				</li>
-			</ul>
-			<p v-else>
-				{{ t('proofing_gallery', 'Nothing is waiting for you right now.') }}
-			</p>
-			<small v-if="lastActivity">
-				{{ t('proofing_gallery', 'Client active {time}', { time: lastActivity }) }}
-			</small>
-		</div>
 	</section>
 </template>
 
 <style scoped>
-.status-panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; margin-bottom: 20px; }
+.status-panel { display: grid; max-width: 820px; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px; margin-bottom: 20px; }
+
+@media (max-width: 720px) { .status-panel { grid-template-columns: minmax(0, 1fr); } }
 
 .status-panel > div { display: grid; align-content: start; gap: 8px; min-width: 0; padding: 18px; border: 1px solid var(--studio-line, var(--color-border)); border-radius: var(--studio-radius, 14px); background: var(--studio-surface, var(--color-main-background)); }
 
@@ -125,8 +123,6 @@ async function copyLink() {
 .status-panel__more { min-height: 32px; margin: 0; padding: 0 4px; border: 0; background: transparent; color: var(--studio-accent); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 
 .status-panel__more:hover { text-decoration: underline; text-underline-offset: 3px; }
-
-.status-panel__phase strong { font: var(--studio-type-section); letter-spacing: -.015em; }
 
 .status-panel__phase[data-phase="responded"] { border-color: var(--studio-accent); background: color-mix(in srgb, var(--studio-accent) 8%, var(--studio-surface, var(--color-main-background))); }
 

@@ -7,7 +7,7 @@ import { IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonModal, IonTit
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import PublicField from './PublicField.vue'
 
-const props = defineProps<{ open: boolean; joining: boolean; viewer?: { displayName: string; email: string | null } | null; purpose?: 'feedback' | 'upload' | 'selection' }>()
+const props = defineProps<{ open: boolean; joining: boolean; viewer?: { displayName: string; email: string | null } | null; purpose?: 'feedback' | 'upload' }>()
 const name = ref(props.viewer?.displayName ?? '')
 const email = ref(props.viewer?.email ?? '')
 const emit = defineEmits<{ dismiss: []; submit: [identity: { displayName: string; email: string }] }>()
@@ -17,14 +17,10 @@ const modalKey = ref(props.purpose ?? 'feedback')
 watch(() => props.open, open => { if (open) modalKey.value = props.purpose ?? 'feedback' }, { flush: 'sync' })
 const title = computed(() => modalKey.value === 'upload'
 	? t('proofing_gallery', 'Who is sending photos?')
-	: modalKey.value === 'selection'
-		? t('proofing_gallery', 'Who is sending this selection?')
-		: t('proofing_gallery', 'Who is giving feedback?'))
+	: t('proofing_gallery', 'Who is giving feedback?'))
 const intro = computed(() => modalKey.value === 'upload'
 	? t('proofing_gallery', 'Your name tells the photographer who sent the photos.')
-	: modalKey.value === 'selection'
-		? t('proofing_gallery', 'Your name tells the photographer whose selection this is.')
-		: t('proofing_gallery', 'Your name keeps comments and selections clear for everyone.'))
+	: t('proofing_gallery', 'Your name keeps comments and selections clear for everyone.'))
 const nameInput = useTemplateRef<{ focus(): void }>('nameInput')
 // Ionic moves focus to the modal wrapper; the name field is the only useful first stop.
 function focusName() { nameInput.value?.focus() }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StudioTextField from './StudioTextField.vue'
 import { downloadScopeLabels } from '../domain/downloadScopeLabels.ts'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { t } from '../l10n.ts'
@@ -9,8 +10,6 @@ import { confirmAction } from '../services/confirmAction.ts'
 import { generateUrl } from '@nextcloud/router'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcDialog from '@nextcloud/vue/components/NcDialog'
-import NcTextArea from '@nextcloud/vue/components/NcTextArea'
-import NcTextField from '@nextcloud/vue/components/NcTextField'
 import QRCode from 'qrcode'
 import { computed, ref, watch } from 'vue'
 
@@ -353,21 +352,19 @@ function updateOpen(open: boolean) {
 							<option v-for="template in templates" :key="template.id" :value="template.id">{{ template.name }}</option>
 						</select>
 					</label>
-					<NcTextField
-						id="proofing-gallery-template-name"
+					<StudioTextField id="proofing-gallery-template-name"
 						v-model="templateName"
 						:label="t('proofing_gallery', 'Template name')" />
 				</div>
-				<NcTextField
-					id="proofing-gallery-recipient"
+				<StudioTextField id="proofing-gallery-recipient"
 					v-model="recipient"
 					name="recipient"
 					type="email"
 					autocomplete="email"
 					:label="t('proofing_gallery', 'Recipient email')" />
-				<NcTextArea
-					id="proofing-gallery-invitation-message"
+				<StudioTextField id="proofing-gallery-invitation-message"
 					v-model="invitationMessage"
+					multiline
 					name="message"
 					:label="t('proofing_gallery', 'Personal message (optional)')" />
 				<p class="sharing-dialog__hint">

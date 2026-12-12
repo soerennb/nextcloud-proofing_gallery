@@ -1,8 +1,8 @@
 <script setup lang="ts">
+import StudioTextField from './StudioTextField.vue'
 import { t } from '../l10n.ts'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcDialog from '@nextcloud/vue/components/NcDialog'
-import NcTextField from '@nextcloud/vue/components/NcTextField'
 import { computed, ref } from 'vue'
 
 /**
@@ -72,8 +72,7 @@ function cancel() {
 					{{ detail }}
 				</li>
 			</ul>
-			<NcTextField
-				v-if="asksForInput"
+			<StudioTextField v-if="asksForInput"
 				v-model="value"
 				:label="inputLabel"
 				:placeholder="inputPlaceholder || undefined"

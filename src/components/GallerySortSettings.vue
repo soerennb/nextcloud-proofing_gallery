@@ -13,7 +13,7 @@ const navigation = defineModel<GallerySettings['navigation']>({ required: true }
 const loading = ref(false)
 async function useInstanceDefault() {
 	loading.value = true
-	try { Object.assign(navigation.value, (await fetchUserPreferences()).instanceMediaSort) } catch { showError(t('proofing_gallery', 'The instance default could not be loaded.')) } finally { loading.value = false }
+	try { Object.assign(navigation.value, (await fetchUserPreferences()).instanceMediaSort) } catch { showError(t('proofing_gallery', 'The studio default could not be loaded.')) } finally { loading.value = false }
 }
 </script>
 
@@ -33,7 +33,7 @@ async function useInstanceDefault() {
 		</p>
 		<p>{{ t('proofing_gallery', 'Visitors can choose their own order. Story sections keep their authored order.') }}</p>
 		<NcButton variant="tertiary" :disabled="loading" @click="useInstanceDefault">
-			{{ t('proofing_gallery', 'Use current instance default') }}
+			{{ t('proofing_gallery', 'Use the studio default') }}
 		</NcButton>
 	</div>
 </template>

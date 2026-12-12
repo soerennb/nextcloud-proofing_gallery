@@ -44,9 +44,9 @@
 
 .metadata-filters input, .metadata-filters select, .metadata-panel__form input, .metadata-panel__form textarea, .metadata-panel__form select { box-sizing: border-box; width: 100%; min-height: 38px; padding: 7px 9px; border: 1px solid var(--color-border-maxcontrast); border-radius: 6px; background: var(--color-main-background); color: var(--color-main-text); font: inherit; }
 
-.selection-control { display: flex; min-height: 36px; align-items: center; justify-content: space-between; gap: 12px; color: var(--color-text-maxcontrast); }
+.selection-control { display: flex; min-height: 44px; flex-wrap: wrap; align-items: center; gap: 4px 16px; color: var(--color-text-maxcontrast); }
 
-.selection-control label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.selection-control label { display: flex; min-height: 44px; align-items: center; gap: 8px; cursor: pointer; }
 
 .selection-rail { position: sticky; z-index: 5; top: 8px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 12px; border: 1px solid var(--studio-accent); border-radius: 8px; background: var(--color-main-background); box-shadow: 0 4px 14px var(--color-box-shadow); }
 
@@ -60,19 +60,22 @@
 
 .file-grid :deep(.virtual-media__cell .file-card) { height: 100%; }
 
-.file-card :deep(.progressive-image.file-card__preview) { height: auto; }
+.file-card :deep(.progressive-image.file-card__preview) { height: 100%; }
 
-.file-card :deep(.progressive-image img) { object-fit: contain; }
+.file-card :deep(.progressive-image img) { width: 100%; height: 100%; object-fit: contain; }
 
 .workspace-status--more { min-height: 48px; }
 
-.file-card { position: relative; display: flex; flex-direction: column; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-main-background); }
+.file-card { position: relative; display: flex; overflow: hidden; flex-direction: column; border-radius: 8px; background: var(--color-background-dark); }
 
-.file-card__select { position: absolute; z-index: 2; inset-block-start: 8px; inset-inline-start: 8px; display: grid; width: 32px; height: 32px; place-items: center; border-radius: 6px; background: var(--color-main-background); box-shadow: 0 1px 5px var(--color-box-shadow); cursor: pointer; }
+/* Select and actions keep a 44 px target; the visible chip inside stays small so the photo leads. */
+.file-card__select { position: absolute; z-index: 2; inset-block-start: 0; inset-inline-start: 0; display: grid; width: 44px; height: 44px; place-items: center; cursor: pointer; }
 
-.file-card__select input { width: 18px; height: 18px; }
+.file-card__select::before { position: absolute; inset: 8px; border-radius: 6px; background: var(--color-main-background); box-shadow: 0 1px 5px var(--color-box-shadow); content: ''; }
 
-.file-card__preview { display: flex; width: 100%; min-height: 0; flex: none; overflow: hidden; aspect-ratio: 4 / 3; align-items: center; justify-content: center; border: 0; background: var(--color-background-dark); object-fit: cover; }
+.file-card__select input { position: relative; width: 18px; height: 18px; margin: 0; }
+
+.file-card__preview { display: flex; width: 100%; min-height: 0; flex: 1; overflow: hidden; align-items: center; justify-content: center; border: 0; background: var(--color-background-dark); object-fit: cover; }
 
 .file-card__folder { flex-direction: column; gap: 8px; color: var(--color-text-maxcontrast); cursor: pointer; }
 
@@ -80,20 +83,22 @@
 
 .file-card__video { gap: 8px; color: var(--color-text-maxcontrast); }
 
-.file-card__meta { display: grid; min-width: 0; min-height: 0; flex: 1; align-content: start; gap: 2px; overflow: hidden; padding: 10px; }
+.file-card__meta { position: absolute; z-index: 1; inset: auto 0 0; display: grid; min-width: 0; padding: 22px 10px 8px; background: linear-gradient(transparent, rgb(0 0 0 / 62%)); color: #fff; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity 120ms ease; }
+
+.file-card:is(:hover, :focus-within) .file-card__meta, .file-card__meta--always { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) { .file-card__meta { transition: none; } }
 
 /* One line: the stem is shortened, the extension stays readable. */
 .file-card__meta strong { display: flex; min-width: 0; white-space: nowrap; }
 
 .file-card__stem { overflow: hidden; min-width: 0; text-overflow: ellipsis; }
 
-.file-card__meta small { color: var(--color-text-maxcontrast); }
+.file-card__actions { position: absolute; z-index: 3; inset-block-start: 0; inset-inline-end: 0; }
 
-.file-card__capture { overflow: hidden; margin-top: 5px; color: var(--studio-accent); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.file-card__actions summary { position: relative; display: grid; width: 44px; height: 44px; place-items: center; color: var(--color-main-text); cursor: pointer; list-style: none; }
 
-.file-card__actions { position: absolute; z-index: 3; inset-block-start: 8px; inset-inline-end: 8px; }
-
-.file-card__actions summary { display: grid; width: 32px; height: 32px; place-items: center; border-radius: 6px; background: var(--color-main-background); box-shadow: 0 1px 5px var(--color-box-shadow); color: var(--color-main-text); cursor: pointer; list-style: none; }
+.file-card__actions summary::before { position: absolute; z-index: -1; inset: 8px; border-radius: 6px; background: var(--color-main-background); box-shadow: 0 1px 5px var(--color-box-shadow); content: ''; }
 
 .file-card__actions summary::-webkit-details-marker { display: none; }
 
@@ -176,6 +181,12 @@
 
 .folder-workspace__header h2 small { margin-inline-start: 8px; color: var(--studio-muted); font-size: 13px; font-weight: 500; }
 
-.file-card__feedback { display: flex; overflow: hidden; gap: 6px; margin-top: 4px; white-space: nowrap; }
+.file-card__feedback { position: absolute; z-index: 2; inset: auto auto 8px 8px; display: flex; overflow: hidden; max-width: calc(100% - 16px); gap: 4px; white-space: nowrap; }
 
-.file-card__feedback > span { display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--studio-accent) 12%, transparent); color: var(--studio-ink, var(--color-main-text)); font-size: 12px; font-weight: 650; }
+.file-card:is(:hover, :focus-within) .file-card__feedback { opacity: 0; }
+
+.file-card__feedback > span { display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; border-radius: 999px; background: var(--color-main-background); box-shadow: 0 1px 4px var(--color-box-shadow); color: var(--studio-ink, var(--color-main-text)); font-size: 12px; font-weight: 650; }
+
+.tile-size { display: inline-flex; min-height: 44px; align-items: center; gap: 8px; margin-inline-start: auto; }
+
+.tile-size input { width: 96px; min-height: 44px; margin: 0; accent-color: var(--studio-accent); }

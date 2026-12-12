@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StudioTextField from './StudioTextField.vue'
 import { confirmAction } from '../services/confirmAction.ts'
 import { useStudioTheme } from '../composables/useStudioTheme.ts'
 import { mediaSortOptions, sortDirectionLabel } from '../domain/mediaSorting.ts'
@@ -353,8 +354,8 @@ onBeforeUnmount(() => {
 				<NcSettingsSection :name="t('proofing_gallery', 'Studio branding')" :description="t('proofing_gallery', 'Accent color, studio name, contact and logo for client galleries.')">
 					<div class="admin-field-grid">
 						<label class="admin-accent-field">{{ t('proofing_gallery', 'Accent color') }}<span><input v-model="settings.branding.accentColor" type="color"><input v-model="settings.branding.accentColor" type="text" maxlength="7"></span></label>
-						<NcTextField v-model="settings.branding.studioName" :label="t('proofing_gallery', 'Studio name')" />
-						<NcTextField v-model="settings.branding.contact"
+						<StudioTextField v-model="settings.branding.studioName" :label="t('proofing_gallery', 'Studio name')" />
+						<StudioTextField v-model="settings.branding.contact"
 							:label="t('proofing_gallery', 'Studio contact')"
 							:helper-text="t('proofing_gallery', 'Email address or web address. Clients see it when a link no longer works or when they need their personal link.')"
 							maxlength="200" />
@@ -388,7 +389,7 @@ onBeforeUnmount(() => {
 					<NcCheckboxRadioSwitch v-model="settings.media.videoTranscoding" type="switch">
 						{{ t('proofing_gallery', 'FFmpeg transcoding') }}
 					</NcCheckboxRadioSwitch><div v-if="settings.media.videoTranscoding" class="admin-field-grid">
-						<NcTextField v-model="settings.media.ffmpegPath" :label="t('proofing_gallery', 'FFmpeg executable')" /><label>{{ t('proofing_gallery', 'Parallel transcodes') }}<input v-model.number="settings.media.transcodeConcurrency"
+						<StudioTextField v-model="settings.media.ffmpegPath" :label="t('proofing_gallery', 'FFmpeg executable')" /><label>{{ t('proofing_gallery', 'Parallel transcodes') }}<input v-model.number="settings.media.transcodeConcurrency"
 							type="number"
 							min="1"
 							max="4"></label><label>{{ t('proofing_gallery', 'Encoding preset') }}<select v-model="settings.media.transcodePreset"><option value="veryfast">{{ t('proofing_gallery', 'Fast') }}</option><option value="medium">{{ t('proofing_gallery', 'Balanced') }}</option><option value="slow">{{ t('proofing_gallery', 'Quality') }}</option></select></label>
@@ -396,10 +397,12 @@ onBeforeUnmount(() => {
 				</NcSettingsSection>
 				<NcSettingsSection :name="t('proofing_gallery', 'Media search')" :description="t('proofing_gallery', 'Local metadata search stays on this server. Scene search requires explicit external transfer.')">
 					<div class="admin-field-grid">
-						<label>{{ t('proofing_gallery', 'Provider') }}<select v-model="settings.semantic.provider"><option value="disabled">{{ t('proofing_gallery', 'Disabled') }}</option><option value="local">{{ t('proofing_gallery', 'Local metadata') }}</option><option value="https">{{ t('proofing_gallery', 'HTTPS vision provider') }}</option></select></label><NcTextField v-if="semanticHttps"
+						<label>{{ t('proofing_gallery', 'Provider') }}<select v-model="settings.semantic.provider"><option value="disabled">{{ t('proofing_gallery', 'Disabled') }}</option><option value="local">{{ t('proofing_gallery', 'Local metadata') }}</option><option value="https">{{ t('proofing_gallery', 'HTTPS vision provider') }}</option></select></label><StudioTextField v-if="semanticHttps"
 							v-model="settings.semantic.endpoint"
 							type="url"
-							:label="t('proofing_gallery', 'Provider endpoint')" /><NcTextField v-if="settings.semantic.provider !== 'disabled'" v-model="settings.semantic.model" :label="t('proofing_gallery', 'Model')" />
+							:label="t('proofing_gallery', 'Provider endpoint')" /><StudioTextField v-if="settings.semantic.provider !== 'disabled'"
+								v-model="settings.semantic.model"
+								:label="t('proofing_gallery', 'Model')" />
 					</div><NcCheckboxRadioSwitch v-if="semanticHttps" v-model="settings.semantic.externalTransfer" type="switch">
 						{{ t('proofing_gallery', 'Allow external preview transfer') }}
 					</NcCheckboxRadioSwitch><NcButton class="studio-button--danger" variant="tertiary" @click="deleteSemanticIndex">

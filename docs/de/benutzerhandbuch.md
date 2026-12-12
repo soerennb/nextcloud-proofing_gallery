@@ -78,11 +78,11 @@ Kiosk-Schnittstelle und den QR-Ablauf.
 
 ## Bilder sortieren
 
-Neue Galerien übernehmen eine Kopie der Instanz-Vorgabe. Unter **Design →
+Neue Galerien übernehmen eine Kopie des Studiostandards. Unter **Design →
 Reihenfolge für Gäste** stehen Dateiname, Aufnahmedatum, letztes Änderungsdatum und
-Dateigröße mit auf- oder absteigender Richtung zur Verfügung. **Aktuelle
-Instanz-Vorgabe übernehmen** kopiert die aktuelle Einstellung der Administration.
-Spätere Änderungen der Instanz-Vorgabe verändern vorhandene Galerien nicht.
+Dateigröße mit auf- oder absteigender Richtung zur Verfügung. **Studiostandard
+übernehmen** kopiert die aktuelle Einstellung der Administration.
+Spätere Änderungen des Studiostandards verändern vorhandene Galerien nicht.
 Sammlungen bieten außerdem ihre ursprüngliche gespeicherte Reihenfolge an.
 Vorhandene Sammlungen behalten diese Reihenfolge beim Upgrade.
 
@@ -311,7 +311,10 @@ Admin- und Galeriesperren gelten weiterhin für jeden Link.
 
 Neue Galerien zum gemeinsamen Abstimmen starten mit Kundenfeedback,
 Sternebewertungen und Auswahl oder Ablehnung. Unter **Einstellungen →
-Feedback-Regeln** kannst du die Funktionen einstellen. Gesperrte Schalter erklären
+Feedback-Regeln** kannst du die Funktionen einstellen. Solange **Gespeicherte
+Auswahlen** an ist, steht **Likes** auf aus: Kunden wählen Fotos aus, statt sie
+zu liken. Ein leeres Feld **Höchstzahl Fotos** bedeutet kein Limit. **Gast-Uploads**
+haben einen eigenen Teil unter den Feedback-Schaltern. Gesperrte Schalter erklären
 den Grund. Die Administration kann **Sternebewertungen und Auswahl oder
 Ablehnung durch Kunden** in den Einstellungen von Proofing Gallery freigeben.
 Prüfe zusätzlich die Rechte des verwendeten Links unter **Teilen**.
@@ -349,7 +352,9 @@ Im Abstimmungsmodus können Gäste sich benennen und – sofern freigegeben – 
 Bewertungen, Picks, Ablehnungen, Farben, Kommentare, Markierungen und benannte
 Auswahlen speichern. Eine Leiste am unteren Rand bietet **Fotos auswählen**;
 während der Auswahl zeigt sie Anzahl, Auswahlregeln und Frist, und **Auswahl
-abschicken** speichert die Fotos unter einem vorbelegten Namen. Ein Nextcloud-Konto
+abschicken** öffnet ein einziges Formular: eine optionale Nachricht und, wenn der
+Gast sich noch nicht benannt hat, Name und optionale E-Mail-Adresse. Die Auswahl
+heißt danach „Auswahl von“ und dem Namen des Gastes; im Studio lässt sie sich umbenennen. Ein Nextcloud-Konto
 ist nicht nötig. Identität und
 Änderungstoken liegen in einer privaten Browsersitzung; gelöschte Website-Daten
 beenden den Zugriff auf privates Feedback.

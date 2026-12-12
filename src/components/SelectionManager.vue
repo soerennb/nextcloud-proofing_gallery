@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StudioTextField from './StudioTextField.vue'
 import { confirmAction } from '../services/confirmAction.ts'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { t } from '../l10n.ts'
@@ -6,7 +7,6 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import RefreshIcon from 'vue-material-design-icons/Refresh.vue'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
-import NcTextField from '@nextcloud/vue/components/NcTextField'
 import { computed, onMounted, ref } from 'vue'
 
 import { deleteOwnerSelection, exportOwnerSelectionXmp, fetchOwnerSelectionExportPreview, fetchOwnerSelections, ownerPreviewUrl, ownerSelectionExportUrl, updateOwnerSelection } from '../services/galleryApi.ts'
@@ -237,7 +237,7 @@ onMounted(load)
 				<div class="selection-card__head">
 					<div class="selection-card__identity">
 						<form v-if="renamingId === selection.id" class="selection-card__rename" @submit.prevent="save(selection)">
-							<NcTextField v-model="selection.name"
+							<StudioTextField v-model="selection.name"
 								:disabled="workingId === selection.id"
 								:label="t('proofing_gallery', 'Selection name')" />
 							<NcButton type="submit" :disabled="workingId === selection.id || !selection.name.trim()">
@@ -257,7 +257,7 @@ onMounted(load)
 							variant="secondary"
 							:disabled="workingId === selection.id"
 							@click="setStatus(selection, selection.status === 'completed' ? 'open' : 'completed')">
-							{{ selection.status === 'completed' ? t('proofing_gallery', 'Reopen') : t('proofing_gallery', 'Mark completed') }}
+							{{ selection.status === 'completed' ? t('proofing_gallery', 'Reopen selection') : t('proofing_gallery', 'Mark selection completed') }}
 						</NcButton>
 						<NcButton :href="ownerSelectionExportUrl(galleryId, selection.id, 'csv')" variant="tertiary">
 							{{ t('proofing_gallery', 'CSV') }}

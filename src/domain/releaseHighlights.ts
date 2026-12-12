@@ -46,7 +46,7 @@ export const releaseHighlights: ReleaseHighlights[] = [
 			{
 				icon: 'theme',
 				title: t('proofing_gallery', 'Follows your Nextcloud theme'),
-				text: t('proofing_gallery', 'The Studio uses your instance colour, dark mode and high contrast.'),
+				text: t('proofing_gallery', 'The Studio uses your Nextcloud colour, dark mode and high contrast.'),
 			},
 		],
 	},

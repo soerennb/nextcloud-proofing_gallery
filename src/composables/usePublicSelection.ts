@@ -27,21 +27,24 @@ export function usePublicSelection(options: {
 	const compareIds = ref<number[]>(!options.preview && settings.value.mode === 'collaboration' ? loadPublicGalleryCompareIds(options.token) : [])
 	const compareOpen = ref(false)
 	const compareItems = computed(() => compareIds.value.map(id => mediaItems.value.find(item => item.id === id)).filter((item): item is MediaItem => !!item))
-	const selectionName = ref('')
 	const selectionMessage = ref('')
 	const savingSelection = ref(false)
 	/** The moment right after sending: how many photos went out and which one leads the thanks. */
 	const sentMoment = ref<{ count: number; coverId: number } | null>(null)
-	async function saveSelection() {
-		if (!selectionName.value.trim() || selectedIds.value.length === 0) return
+	/**
+	 * Sends the chosen photos under a name the page picks, so the client never has to invent one.
+	 *
+	 * @param name the selection name the studio sees
+	 */
+	async function saveSelection(name: string) {
+		if (!name.trim() || selectedIds.value.length === 0) return
 		savingSelection.value = true
 		if (await options.mutate('selections', 'POST', {
-			name: selectionName.value,
+			name,
 			message: selectionMessage.value,
 			fileIds: selectedIds.value,
 		})) {
 			sentMoment.value = { count: selectedIds.value.length, coverId: selectedIds.value[0] }
-			selectionName.value = ''
 			selectionMessage.value = ''
 			selectedIds.value = []
 			discardedIds.value = []
@@ -49,12 +52,6 @@ export function usePublicSelection(options: {
 			options.closePanel()
 		}
 		savingSelection.value = false
-	}
-
-	function prepareSave(defaultName: string): boolean {
-		if (selectedIds.value.length === 0) return false
-		if (!selectionName.value.trim()) selectionName.value = defaultName
-		return true
 	}
 
 	function toggleSelection(item: MediaItem) {
@@ -117,5 +114,5 @@ export function usePublicSelection(options: {
 		if (!options.preview) safelyStore(() => localStorage.setItem(`proofing-gallery-compare:${options.token}`, JSON.stringify(compareIds.value)))
 		compareOpen.value = false
 	}
-	return { discardedCount, keepCompared, sentMoment, selectedIds, selectionMode, discardedIds, undoDiscardSelection, discardSelection, forgetDiscardedSelection, compareIds, compareOpen, compareItems, selectionName, selectionMessage, savingSelection, saveSelection, prepareSave, toggleSelection, startSelectionMode, finishSelectionMode, openSelectionCompare, toggleCompare }
+	return { discardedCount, keepCompared, sentMoment, selectedIds, selectionMode, discardedIds, undoDiscardSelection, discardSelection, forgetDiscardedSelection, compareIds, compareOpen, compareItems, selectionMessage, savingSelection, saveSelection, toggleSelection, startSelectionMode, finishSelectionMode, openSelectionCompare, toggleCompare }
 }

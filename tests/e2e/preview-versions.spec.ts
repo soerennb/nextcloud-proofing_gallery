@@ -54,7 +54,7 @@ for (const viewMode of ['folder', 'recursive'] as const) {
 			await waitForIndex()
 			const url = `${baseURL}/s/${token}`
 			await page.goto(url)
-			const tile = page.getByRole('button', { name: 'Open 048_02.png' })
+			const tile = page.locator('[data-media-name="048_02.png"]').first()
 			const image = tile.locator('img')
 			await expect(image).toBeVisible()
 			const firstUrl = await image.getAttribute('src')

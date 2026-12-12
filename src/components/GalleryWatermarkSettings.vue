@@ -1,8 +1,8 @@
 <script setup lang="ts">
+import StudioTextField from './StudioTextField.vue'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { t } from '../l10n.ts'
 import NcButton from '@nextcloud/vue/components/NcButton'
-import NcTextField from '@nextcloud/vue/components/NcTextField'
 import { computed, onMounted, ref } from 'vue'
 
 import type { GalleryPresentation } from '../domain/gallerySettings.ts'
@@ -55,7 +55,9 @@ onMounted(async () => {
 			<h2>{{ t('proofing_gallery', 'Preview watermark') }}</h2>
 			<p>{{ t('proofing_gallery', 'Marks previews in every client link; original downloads stay clean.') }}</p>
 		</div>
-		<NcTextField v-model="presentation.watermarkText" name="watermarkText" :label="t('proofing_gallery', 'Watermark text')" />
+		<StudioTextField v-model="presentation.watermarkText"
+			name="watermarkText"
+			:label="t('proofing_gallery', 'Watermark text')" />
 		<div v-if="presentation.watermarkText" class="watermark-settings__grid">
 			<label class="studio-field">
 				<span class="studio-field__label">{{ t('proofing_gallery', 'Text position') }}</span>

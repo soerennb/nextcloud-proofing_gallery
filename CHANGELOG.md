@@ -5,6 +5,24 @@
 Upgrade note: this version raises the app version to 0.14.1 so instances on
 0.14.0 apply the share-audit migration.
 
+- Studio: the Photos tab leads with the photos (square tiles, a three-step
+  **Thumbnail size** control, names on hover or focus, two or three columns on
+  phones) and its select and action buttons are 44 px targets; the overview
+  shows one **Next step** card instead of repeating the phase; the header's
+  main action follows the gallery's state instead of the open tab; text fields
+  carry their label above the field; settings say **Studio default** instead
+  of "instance"; on phones the navigation toggle is a 44 px target on the
+  content edge
+- Feedback rules: **Likes** shows as off while saved selections replace the
+  heart, an empty **Maximum photos** means no limit, the due date is repeated
+  in the Nextcloud date format, and guest uploads have their own part
+- sending a selection is one step: the send form asks a new guest for their
+  name next to the message, and the selection is named after its sender
+  instead of asking for a **Selection name**
+- the page for an ended or withdrawn link uses the gallery's typefaces; a
+  video without a poster opens inside the lightbox instead of running past
+  its bottom edge; the sticky gallery title on phones uses the room beside the
+  icons and wraps once instead of stopping after a few letters
 - the public gallery uses one verb for choosing photos (**Choose photos**,
   **Done choosing**; uploads say **Add photos**), the layout option reads
   **Mosaic**, and the selection header names **Compare** in words

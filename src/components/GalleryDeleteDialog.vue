@@ -1,10 +1,10 @@
 <script setup lang="ts">
+import StudioTextField from './StudioTextField.vue'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { n, t } from '../l10n.ts'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcDialog from '@nextcloud/vue/components/NcDialog'
-import NcTextField from '@nextcloud/vue/components/NcTextField'
 import { computed, onMounted, ref } from 'vue'
 
 import { formatDateTime } from '../domain/dateFormat.ts'
@@ -140,7 +140,7 @@ onMounted(load)
 						</p>
 					</fieldset>
 
-					<NcTextField v-if="needsTitle"
+					<StudioTextField v-if="needsTitle"
 						v-model="typedTitle"
 						:label="t('proofing_gallery', 'Type the gallery title to confirm')"
 						:placeholder="preview.title"
