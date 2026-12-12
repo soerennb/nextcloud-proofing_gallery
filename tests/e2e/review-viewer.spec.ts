@@ -24,7 +24,7 @@ for (const [name, engine] of Object.entries(engines)) {
 				expect(reply.status()).toBe(201)
 			}
 			await page.goto(`${baseURL}/s/${token}`)
-			await page.getByRole('button', { name: /^Open proof\.png(?:\.|$)/ }).click()
+			await page.locator('.media-tile__open[data-media-name="proof.png"]').click()
 			const image = page.locator('.pswp__item[aria-hidden="false"] .proofing-zoom-image')
 			await expect(image).toBeVisible()
 			const before = (await image.boundingBox())!
@@ -41,7 +41,7 @@ for (const [name, engine] of Object.entries(engines)) {
 			const marker = page.locator('.annotation-marker--selected')
 			// Select through Pins as well: coincident pins must remain individually reachable.
 			await page.getByRole('button', { name: /^Feedback(?:, \d+)?$/ }).click()
-			await page.getByRole('tab', { name: 'On a spot' }).click()
+			await page.getByRole('tab', { name: 'Marked spots' }).click()
 			const thread = page.locator('.pin-thread').filter({ has: page.locator(`[aria-controls="pin-thread-${root}"]`) })
 			await thread.locator('.pin-thread__open').click()
 			const modal = page.locator('ion-modal.lightbox-feedback-sheet')
@@ -63,7 +63,7 @@ for (const [name, engine] of Object.entries(engines)) {
 			await page.screenshot({ path: `test-results/review-${name}.png` })
 			await page.setViewportSize({ width: 390, height: 560 })
 			await page.getByRole('button', { name: /^Feedback(?:, \d+)?$/ }).click()
-			await page.getByRole('tab', { name: 'On a spot' }).click()
+			await page.getByRole('tab', { name: 'Marked spots' }).click()
 			await thread.locator('.pin-thread__open').click()
 			await expect(modal.locator('.annotation-reply-form textarea')).toBeVisible()
 			const mobileBounds = await modal.evaluate(element => element.shadowRoot!.querySelector('[part="content"]')!.getBoundingClientRect().toJSON())
@@ -85,7 +85,7 @@ test('touch panning reaches both image edges and never creates a pin after a dra
 		const page = await context.newPage()
 		const { token } = JSON.parse(await readFile('test-results-e2e-state.json', 'utf8')) as { token: string }
 		await page.goto(`${baseURL}/s/${token}`)
-		await page.getByRole('button', { name: /^Open proof\.png(?:\.|$)/ }).click()
+		await page.locator('.media-tile__open[data-media-name="proof.png"]').click()
 	const image = page.locator('.pswp__item[aria-hidden="false"] .proofing-zoom-image')
 		await expect(image).toBeVisible()
 		const before = (await image.boundingBox())!

@@ -9,7 +9,6 @@ import {
 	IonLabel,
 	IonList,
 	IonModal,
-	IonSearchbar,
 	IonSegment,
 	IonSegmentButton,
 	IonToolbar,
@@ -30,14 +29,14 @@ import {
 	sunnyOutline,
 	swapVerticalOutline,
 } from 'ionicons/icons'
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import { mediaSortOptions, sortDirectionLabel } from '../domain/mediaSorting.ts'
 import PublicActionMenu from './PublicActionMenu.vue'
 import PublicField from './PublicField.vue'
 import type { MediaSortBy } from '../domain/mediaSorting.ts'
 
-type Panel = 'menu' | 'search' | 'view' | 'pages' | 'download' | 'selection' | null
+type Panel = 'menu' | 'view' | 'pages' | 'download' | 'selection' | null
 type Layout = 'grid' | 'masonry' | 'list' | 'story'
 
 const props = withDefaults(defineProps<{
@@ -66,7 +65,6 @@ const props = withDefaults(defineProps<{
 	hideChrome?: boolean
 }>(), { hideChrome: false, menuEvent: null, selectionPreviews: () => [] })
 
-const search = defineModel<string>('search', { required: true })
 const sortBy = defineModel<MediaSortBy>('sortBy', { required: true })
 const sortDirection = defineModel<'asc' | 'desc'>('sortDirection', { required: true })
 const groupBy = defineModel<'none' | 'type' | 'folder'>('groupBy', { required: true })
@@ -80,7 +78,6 @@ const emit = defineEmits<{
 	apply: []
 	'sort-change': []
 	'reset-sort': []
-	search: []
 	navigate: [page: number]
 	'update:panel': [panel: Panel]
 	'select-downloads': []
@@ -94,7 +91,6 @@ const emit = defineEmits<{
 	appearance: []
 }>()
 
-const searchInput = useTemplateRef<InstanceType<typeof IonSearchbar>>('searchInput')
 const canDownloadSelection = computed(() => ['selection', 'all'].includes(props.downloadScope))
 const actionSheetClass = computed(() => ['proofing-public-overlay', 'gallery-action-sheet', `proofing-action-sheet--${props.theme}`])
 const groupOptions = computed(() => [
@@ -122,7 +118,7 @@ const menuButtons = computed(() => props.selectedCount > 0
 			{ text: t('proofing_gallery', 'Cancel'), role: 'cancel' },
 		]
 	: [
-			...(props.canSelect ? [{ text: t('proofing_gallery', 'Select photos'), icon: checkmarkCircleOutline, handler: () => emit('start-selection') }] : []),
+			...(props.canSelect ? [{ text: t('proofing_gallery', 'Choose photos'), icon: checkmarkCircleOutline, handler: () => emit('start-selection') }] : []),
 			...(!props.albumRoot ? [{ text: t('proofing_gallery', 'Display'), icon: eyeOutline, handler: () => emit('update:panel', 'view') }] : []),
 			// One download entry: its sheet offers the whole gallery first, then sizes and the watermark.
 			...(props.downloadScope !== 'none' ? [{ text: t('proofing_gallery', 'Download'), icon: downloadOutline, handler: () => emit('update:panel', 'download') }] : []),
@@ -131,12 +127,6 @@ const menuButtons = computed(() => props.selectedCount > 0
 			{ text: t('proofing_gallery', 'Cancel'), role: 'cancel' },
 		])
 
-watch(() => props.panel, async panel => {
-	if (panel !== 'search') return
-	await nextTick()
-	const searchbar = searchInput.value?.$el as HTMLElement & { setFocus?: () => Promise<void> }
-	await searchbar?.setFocus?.()
-})
 watch(() => props.page, page => { jumpPage.value = page })
 
 function navigateToInputPage() {
@@ -148,11 +138,10 @@ function navigateToInputPage() {
 const sheetPanel = ref(props.panel)
 watch(() => props.panel, panel => { if (panel && panel !== 'menu') sheetPanel.value = panel })
 const sheetTitle = computed(() => ({
-	search: t('proofing_gallery', 'Search photos'),
 	view: t('proofing_gallery', 'Display'),
 	pages: t('proofing_gallery', 'Choose page'),
 	selection: t('proofing_gallery', 'Send selection'),
-})[sheetPanel.value as 'search' | 'view' | 'pages' | 'selection'] ?? t('proofing_gallery', 'Download'))
+})[sheetPanel.value as 'view' | 'pages' | 'selection'] ?? t('proofing_gallery', 'Download'))
 
 function dismissMenu() {
 	if (props.panel === 'menu') emit('update:panel', null)
@@ -188,21 +177,14 @@ function dismissMenu() {
 				</IonButtons>
 			</IonToolbar>
 
-			<div v-if="panel === 'search'" class="gallery-sheet__section">
-				<IonSearchbar ref="searchInput"
-					v-model="search"
-					:placeholder="t('proofing_gallery', 'Search by file name')"
-					@ion-input="emit('search')" />
-			</div>
-
-			<div v-else-if="panel === 'view'" class="gallery-sheet__section gallery-sheet__display">
+			<div v-if="panel === 'view'" class="gallery-sheet__section gallery-sheet__display">
 				<IonLabel>{{ t('proofing_gallery', 'Layout') }}</IonLabel>
 				<IonSegment v-model="layout">
 					<IonSegmentButton value="grid">
 						<IonIcon :icon="gridOutline" /><IonLabel>{{ t('proofing_gallery', 'Grid') }}</IonLabel>
 					</IonSegmentButton>
 					<IonSegmentButton value="masonry">
-						<IonIcon :icon="imagesOutline" /><IonLabel>{{ t('proofing_gallery', 'Masonry') }}</IonLabel>
+						<IonIcon :icon="imagesOutline" /><IonLabel>{{ t('proofing_gallery', 'Mosaic') }}</IonLabel>
 					</IonSegmentButton>
 					<IonSegmentButton value="list">
 						<IonIcon :icon="optionsOutline" /><IonLabel>{{ t('proofing_gallery', 'List') }}</IonLabel>

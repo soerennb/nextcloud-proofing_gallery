@@ -36,14 +36,14 @@ const selectedTab = defineModel<'comments' | 'pins'>({ required: true })
 			:aria-selected="selectedTab === 'comments'"
 			:class="{ 'feedback-tabs__tab--active': selectedTab === 'comments' }"
 			@click="selectedTab = 'comments'">
-			{{ t('proofing_gallery', 'About the photo') }}
+			{{ t('proofing_gallery', 'Whole photo') }}
 		</button>
 		<button type="button"
 			role="tab"
 			:aria-selected="selectedTab === 'pins'"
 			:class="{ 'feedback-tabs__tab--active': selectedTab === 'pins' }"
 			@click="selectedTab = 'pins'">
-			{{ t('proofing_gallery', 'On a spot') }}
+			{{ t('proofing_gallery', 'Marked spots') }}
 		</button>
 	</nav>
 	<slot v-if="selectedTab === 'comments' || !canAnnotate" name="comments" />

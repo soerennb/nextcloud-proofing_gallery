@@ -319,7 +319,7 @@ work when client ratings are disabled.
 
 Proofing mode lets guests identify themselves and, when enabled, like, rate,
 pick, reject, label, comment, annotate, and save named selections. A bar at the
-bottom of the gallery offers **Select photos**; while selecting, it shows the
+bottom of the gallery offers **Choose photos**; while selecting, it shows the
 count, the selection rules and the due date, and **Send selection** saves the
 chosen photos under a prefilled name. Guests do
 not need Nextcloud accounts. Their identity and mutation token are stored in a
@@ -330,9 +330,9 @@ Guests see customer wording instead of photographer vocabulary:
 | Studio | Guest view |
 | --- | --- |
 | Like | **Like** (heart) – a personal reaction, only in galleries without a selection |
-| Selection | **Select photos** and **Send selection** – photos for the album |
+| Selection | **Choose photos** and **Send selection** – photos for the album |
 | Pick / Reject | **Keep** / **Set aside** in **Your private rating** |
-| Pins | **On a spot**, with numbered **Notes** |
+| Pins | **Marked spots**, with numbered **Notes** |
 | Review round | **Review round**, **Send feedback**, **Your feedback** |
 
 In the viewer, a bar at the bottom offers the choices the gallery allows for the
@@ -346,7 +346,7 @@ new state. Colour labels are a photographer tool and do not appear in the
 client view. **Feedback** names the photo by its position, such as
 **Photo 3 of 8**, unless the gallery shows file names.
 
-A started selection survives a reload in the same browser. **Done selecting**
+A started selection survives a reload in the same browser. **Done choosing**
 (the X) leaves selection mode and keeps the chosen photos; the bar then offers
 **Continue choosing**. **Clear selection** (the bin) empties it and offers
 **Undo** for a few seconds. Keyboard users reach the bar with **Skip to
@@ -362,8 +362,8 @@ in does not claim them. Account identity does not bypass gallery or link rules.
 Uploads still require a guest session; signed-in reviewers can open the link
 in a private browser window when they need to upload files.
 
-**Feedback** opens **About the photo**, newest first beneath the input.
-The **On a spot** tab groups notes on a spot into expandable rows. Expand a row
+**Feedback** opens **Whole photo**, newest first beneath the input.
+The **Marked spots** tab groups notes on a spot into expandable rows. Expand a row
 to read its replies, or use its separate open button to show the conversation
 beside the pin. These panels do not dim the image.
 Each pin has its own conversation, even when two pins share the same position.

@@ -140,7 +140,7 @@ function togglePick(pick: Exclude<CullPick, 'none'>) {
 				</p>
 				<ol v-else>
 					<li v-for="comment in comments" :key="comment.id">
-						<span class="culling-comments__meta">{{ comment.author }} · {{ formatDateTime(comment.createdAt) }}<template v-if="comment.annotated"> · {{ t('proofing_gallery', 'On a spot') }}</template></span>
+						<span class="culling-comments__meta">{{ comment.author }} · {{ formatDateTime(comment.createdAt) }}<template v-if="comment.annotated"> · {{ t('proofing_gallery', 'Marked spot') }}</template></span>
 						<span class="culling-comments__body">{{ comment.body }}</span>
 					</li>
 				</ol>

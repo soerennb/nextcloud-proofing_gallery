@@ -127,7 +127,7 @@ const reviewMedia = computed(() => {
 const { guest, collaboration, nonce, requestAsGuest, clearIdentity, joining, collaborationError, guestDialogOpen, initializeCollaboration, loadCollaboration, joinCollaboration, mutateCollaboration, cancelPendingMutation } = usePublicCollaboration({
 	token: props.gallery.token, enabled: !isStaticPreview, settings, mediaItems: reviewMedia, endpoint: publicEndpoint, reloadPage: () => loadPage(currentPage.value),
 })
-const { keepCompared, sentMoment, selectedIds, selectionMode, discardedIds, undoDiscardSelection, discardSelection, forgetDiscardedSelection, compareOpen, compareItems, selectionName, selectionMessage, savingSelection, saveSelection, prepareSave, toggleSelection, startSelectionMode, finishSelectionMode, openSelectionCompare, toggleCompare } = usePublicSelection({
+const { discardedCount, keepCompared, sentMoment, selectedIds, selectionMode, discardedIds, undoDiscardSelection, discardSelection, forgetDiscardedSelection, compareOpen, compareItems, selectionName, selectionMessage, savingSelection, saveSelection, prepareSave, toggleSelection, startSelectionMode, finishSelectionMode, openSelectionCompare, toggleCompare } = usePublicSelection({
 	token: props.gallery.token, preview: isStaticPreview, settings, mediaItems, mutate: mutateCollaboration, closePanel: () => { activePanel.value = null },
 })
 const { filter: galleryFilter, counts: filterCounts, apply: applyFilter } = usePublicGalleryFilter({ collaboration }), shownGridItems = computed(() => applyFilter(gridItems.value))
@@ -156,7 +156,7 @@ const { updateAvailable } = usePublicLiveUpdates({
 		if (photoId !== null) activeIndex.value = index < 0 ? null : index
 	},
 })
-const activePanel = ref<'menu' | 'search' | 'view' | 'pages' | 'download' | 'selection' | null>(null)
+const activePanel = ref<'menu' | 'view' | 'pages' | 'download' | 'selection' | null>(null)
 const searchOpen = ref(false)
 const collaborationSheetOpen = ref(false)
 const collaborationSheetLoaded = ref(false)
@@ -490,7 +490,6 @@ function closeLightbox() {
 						</p>
 						<PublicGalleryControls
 							key="gallery-chrome"
-							v-model:search="search"
 							v-model:sort-by="sortBy"
 							v-model:sort-direction="sortDirection"
 							v-model:group-by="groupBy"
@@ -506,7 +505,6 @@ function closeLightbox() {
 							@apply="applyView"
 							@sort-change="changeSort"
 							@reset-sort="resetSort"
-							@search="queueSearch"
 							@navigate="navigateToPage"
 							@update:panel="setPanel"
 							@start-selection="startSelectionMode"
@@ -679,12 +677,12 @@ function closeLightbox() {
 						:buttons="[t('proofing_gallery', 'OK')]"
 						@did-dismiss="galleryDownloadError = ''" />
 					<IonToast
-						:is-open="discardedIds.length > 0"
+						:is-open="discardedIds.length > 0 && !activePanel && activeIndex === null && !collaborationSheetOpen"
 						css-class="proofing-public-overlay public-selection-undo"
 						position="bottom"
 						position-anchor="public-selection-bar"
 						:duration="8000"
-						:message="n('proofing_gallery', 'Selection of %n photo discarded', 'Selection of %n photos discarded', discardedIds.length)"
+						:message="n('proofing_gallery', 'Selection of %n photo discarded', 'Selection of %n photos discarded', discardedCount)"
 						:buttons="[{ text: t('proofing_gallery', 'Undo'), role: 'undo', handler: undoDiscardSelection }]"
 						@did-dismiss="forgetDiscardedSelection" />
 				</div>

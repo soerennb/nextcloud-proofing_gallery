@@ -157,3 +157,6 @@ body[data-proofing-gallery-theme='dark'] .gallery-actions__menu { color-scheme: 
 :is(#proofing_gallery, body[data-proofing-gallery-theme] .modal-container) .button-vue--tertiary.studio-button--danger { color: var(--studio-danger); }
 
 :is(#proofing_gallery, body[data-proofing-gallery-theme] .modal-container) .button-vue--tertiary.studio-button--danger:hover:not(:disabled) { background: color-mix(in srgb, var(--studio-danger) 10%, transparent); }
+
+/* Dialog titles start where their text starts, instead of Nextcloud's centred title over left-aligned content. */
+body[data-proofing-gallery-theme] .modal-container .dialog__name { text-align: start; }

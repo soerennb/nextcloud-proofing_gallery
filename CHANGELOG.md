@@ -5,6 +5,23 @@
 Upgrade note: this version raises the app version to 0.14.1 so instances on
 0.14.0 apply the share-audit migration.
 
+- the public gallery uses one verb for choosing photos (**Choose photos**,
+  **Done choosing**; uploads say **Add photos**), the layout option reads
+  **Mosaic**, and the selection header names **Compare** in words
+- with file names hidden, screen readers hear "Open photo 3 of 40" instead of
+  the camera file name; in selection mode a tile says it chooses the photo and
+  reports whether it is chosen; selection circles have a 44 px touch target
+- the undo toast keeps the number of discarded photos while it fades and
+  closes when a sheet or the lightbox opens; the feedback sheet explains what
+  it shows; field focus is ink instead of the accent colour
+- public state pages share one Live badge and serif titles; the guest dialog
+  shows errors under the field; feedback tabs read **Whole photo** and
+  **Marked spots**
+- Studio: a missing source shows one warning, archive cards drop the redundant
+  phase, Back returns to the list you came from, delete dialogs no longer count
+  database rows, the bulk bar takes two rows on phones, file names keep their
+  extension visible, settings sections wrap on small screens, the camera form
+  uses the label-above field, and small labels grow from 11 to 12 px
 - fix public sheets and dialogs that opened outside the viewport after
   scrolling, and return the focus to the button that opened a dialog
 - show a replaced or changed file's new image instead of the browser's cached

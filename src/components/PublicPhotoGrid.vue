@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { n, t } from '../l10n.ts'
-import { defineAsyncComponent, reactive } from 'vue'
+import { computed, defineAsyncComponent, reactive } from 'vue'
 import CheckIcon from 'vue-material-design-icons/Check.vue'
 
 import { groupLabel } from '../domain/publicGalleryMedia.ts'
@@ -38,10 +38,17 @@ const emit = defineEmits<{
 	'visible-items': [items: MediaItem[]]
 }>()
 
+// With file names hidden, screen readers hear the photo's position instead of its camera file name.
+const photoPositions = computed(() => new Map(props.items.filter(item => !item.folder).map((item, index, photos) => [item.id, { n: index + 1, total: photos.length }])))
+function photoName(item: MediaItem, verb: 'open' | 'choose'): string {
+	const position = photoPositions.value.get(item.id)
+	if (props.showFilenames || !position) return verb === 'open' ? t('proofing_gallery', 'Open {name}', { name: item.name }) : t('proofing_gallery', 'Choose {name}', { name: item.name })
+	const values = { position: position.n, count: position.total }
+	return verb === 'open' ? t('proofing_gallery', 'Open photo {position} of {count}', values) : t('proofing_gallery', 'Choose photo {position} of {count}', values)
+}
 function mediaAccessibleName(item: MediaItem): string {
-	const action = item.folder
-		? t('proofing_gallery', 'Open folder {name}', { name: item.name })
-		: t('proofing_gallery', 'Open {name}', { name: item.name })
+	// In selection mode a tap toggles the photo, so the button says so.
+	const action = item.folder ? t('proofing_gallery', 'Open folder {name}', { name: item.name }) : photoName(item, props.selecting ? 'choose' : 'open')
 	const count = props.likes?.[item.id]?.count ?? 0
 	return count ? `${action}. ${n('proofing_gallery', '%n like', '%n likes', count)}` : action
 }
@@ -75,6 +82,8 @@ function startsGroup(item: MediaItem, index: number): boolean {
 					class="media-tile__open"
 					type="button"
 					:aria-label="mediaAccessibleName(item)"
+					:data-media-name="item.folder ? undefined : item.name"
+					:aria-pressed="selecting && !item.folder ? selectedIds.includes(item.id) : undefined"
 					@click="emit('open', item, $event)">
 					<ProgressiveImage
 						v-if="item.mimeType.startsWith('image/')"
@@ -116,7 +125,7 @@ function startsGroup(item: MediaItem, index: number): boolean {
 					type="button"
 					:aria-checked="selectedIds.includes(item.id)"
 					role="checkbox"
-					:aria-label="t('proofing_gallery', 'Select {name}', { name: item.name })"
+					:aria-label="photoName(item, 'choose')"
 					@click="emit('select', item)">
 					<CheckIcon v-if="selectedIds.includes(item.id)" :size="18" aria-hidden="true" />
 				</button>

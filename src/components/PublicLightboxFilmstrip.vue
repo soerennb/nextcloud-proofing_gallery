@@ -10,9 +10,16 @@ const props = defineProps<{
 	items: MediaItem[]
 	activeIndex: number
 	placement: 'side' | 'bottom'
+	showFilenames?: boolean
 	previewUrl(item: MediaItem, width?: number, height?: number, mode?: 'cover' | 'fit'): string
 }>()
 const emit = defineEmits<{ select: [index: number] }>()
+// Hidden file names stay hidden from screen readers too: the strip names the position instead.
+function itemName(index: number): string {
+	return props.showFilenames
+		? t('proofing_gallery', 'Open {name}', { name: props.items[index].name })
+		: t('proofing_gallery', 'Open photo {position} of {count}', { position: index + 1, count: props.items.length })
+}
 const root = ref<HTMLElement | null>(null)
 const horizontal = computed(() => props.placement === 'bottom')
 const itemSize = computed(() => horizontal.value ? 90 : 76)
@@ -55,12 +62,13 @@ onMounted(() => requestAnimationFrame(() => centerActive()))
 					? { width: `${virtualItem.size}px`, transform: `translateX(${virtualItem.start}px)` }
 					: { height: `${virtualItem.size}px`, transform: `translateY(${virtualItem.start}px)` }"
 				:aria-current="virtualItem.index === activeIndex ? 'true' : undefined"
-				:aria-label="t('proofing_gallery', 'Open {name}', { name: items[virtualItem.index].name })"
+				:aria-label="itemName(virtualItem.index)"
+				:data-media-name="items[virtualItem.index].name"
 				@click="emit('select', virtualItem.index)">
 				<ProgressiveImage
 					v-if="items[virtualItem.index].mimeType.startsWith('image/')"
 					:src="previewUrl(items[virtualItem.index], 180, 140, 'cover')"
-					:alt="items[virtualItem.index].name"
+					alt=""
 					direct />
 				<span v-else class="public-filmstrip__video" aria-hidden="true">▶</span>
 			</button>

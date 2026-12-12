@@ -69,7 +69,7 @@ const visible = computed(() => props.selecting || props.canSave)
 					shape="round"
 					@click="emit('start')">
 					<IonIcon slot="start" :icon="checkmarkCircleOutline" aria-hidden="true" />
-					{{ selectedCount > 0 ? t('proofing_gallery', 'Continue choosing') : status?.tone === 'sent' ? t('proofing_gallery', 'Send another selection') : t('proofing_gallery', 'Select photos') }}
+					{{ selectedCount > 0 ? t('proofing_gallery', 'Continue choosing') : status?.tone === 'sent' ? t('proofing_gallery', 'Send another selection') : t('proofing_gallery', 'Choose photos') }}
 				</IonButton>
 				<IonButton v-else-if="canSave"
 					class="selection-bar__primary"
@@ -93,7 +93,8 @@ const visible = computed(() => props.selecting || props.canSave)
 
 .selection-bar__summary strong[data-progress="ok"] { color: var(--gallery-accent-readable, var(--ion-text-color)); }
 
-.selection-bar__summary span { overflow: hidden; color: var(--gallery-muted, var(--ion-color-medium)); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+/* The hint may take two lines on a phone rather than lose its end. */
+.selection-bar__summary span { display: -webkit-box; overflow: hidden; color: var(--gallery-muted, var(--ion-color-medium)); font-size: 13px; line-height: 1.3; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; text-wrap: pretty; }
 
 .selection-bar__summary span.selection-bar__overdue { color: #c2410c; font-weight: 650; }
 

@@ -116,7 +116,8 @@ const active = computed(() => normalizeGallerySettingsSection(props.gallery, pro
 
 @media (max-width: 900px) {
 	.settings-workspace { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-	.settings-workspace__nav { position: static; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: thin; }
-	.settings-workspace__nav button { flex: none; }
+	/* The sections wrap into rows instead of scrolling sideways, so none hides past the edge. */
+	.settings-workspace__nav { position: static; display: flex; flex-wrap: wrap; gap: 6px; }
+	.settings-workspace__nav button { flex: none; min-height: 40px; border: 1px solid var(--studio-line); border-radius: 999px; }
 }
 </style>

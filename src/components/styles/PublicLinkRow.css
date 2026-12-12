@@ -19,7 +19,7 @@
 .link-row__scope { flex-basis: 100%; margin: 0; overflow: hidden; color: var(--studio-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Right-to-left only for truncation: the token at the end stays visible, the start gives way. */
-.link-row__token { overflow: hidden; min-width: 0; color: var(--studio-ink); font-family: ui-monospace, monospace; font-size: 13px; text-align: left; text-overflow: ellipsis; white-space: nowrap; direction: rtl; }
+.link-row__token { overflow: hidden; min-width: 0; padding-block: 6px; color: var(--studio-ink); font-family: ui-monospace, monospace; font-size: 13px; text-align: left; text-overflow: ellipsis; white-space: nowrap; direction: rtl; }
 
 .link-row__token:hover { color: var(--studio-accent); text-decoration: underline; text-underline-offset: 3px; }
 

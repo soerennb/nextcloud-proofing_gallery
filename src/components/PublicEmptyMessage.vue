@@ -16,7 +16,7 @@ const emit = defineEmits<{ 'clear-search': [] }>()
 
 <template>
 	<div class="public-gallery__message">
-		<span v-if="live" class="public-gallery__live">{{ t('proofing_gallery', 'Live') }}</span>
+		<span v-if="live" class="proofing-live-badge">{{ t('proofing_gallery', 'Live') }}</span>
 		<h2>{{ title }}</h2>
 		<p>{{ text }}</p>
 		<button v-if="searching" type="button" @click="emit('clear-search')">

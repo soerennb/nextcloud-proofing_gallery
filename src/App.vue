@@ -6,16 +6,16 @@ import ImageMultipleOutlineIcon from 'vue-material-design-icons/ImageMultipleOut
 import { emit } from '@nextcloud/event-bus'
 import { n, t } from './l10n.ts'
 import NcAppContent from '@nextcloud/vue/components/NcAppContent'
-import { generateUrl } from '@nextcloud/router'
 import NcAppNavigation from '@nextcloud/vue/components/NcAppNavigation'
-import CogOutlineIcon from 'vue-material-design-icons/CogOutline.vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcContent from '@nextcloud/vue/components/NcContent'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import GalleryBulkBar from './components/GalleryBulkBar.vue'
 import GalleryList from './components/GalleryList.vue'
+import StudioSettingsLink from './components/StudioSettingsLink.vue'
 import { useStudioTheme } from './composables/useStudioTheme.ts'
 import { useGalleryMediaCounts } from './composables/useGalleryMediaCounts.ts'
 import { requestLifetime } from './services/requestLifetime.ts'
@@ -270,7 +270,6 @@ async function openShare(gallery: GalleryListItem, cover = false) {
 }
 
 // Notifications, emails and defaults live in the personal settings Nextcloud lists under its additional section.
-const studioSettingsUrl = generateUrl('/settings/user/proofing_gallery')
 
 const { highlightRelease, checkReleaseHighlights, closeReleaseHighlights } = useReleaseHighlights({
 	openNews: () => { window.location.hash = 'whats-new'; void syncRouteFromHash() },
@@ -300,8 +299,10 @@ function updateSelected(gallery: Gallery) {
 	}
 }
 
+// Back follows the open gallery: an archived one returns to the archive, any other to the list it belongs in.
+const backTarget = computed(() => selectedGallery.value?.status === 'archived' ? 'archive' : statusFilter.value === 'attention' ? 'attention' : '')
 function closeSettings() {
-	window.location.hash = archived.value ? 'archive' : statusFilter.value === 'attention' ? 'attention' : ''
+	window.location.hash = backTarget.value
 	void syncRouteFromHash()
 }
 
@@ -478,9 +479,7 @@ function onMobileViewportChange(event: MediaQueryListEvent) {
 			<template #footer>
 				<ul class="gallery-nav__footer">
 					<li class="gallery-nav__entry">
-						<a class="gallery-nav__item" :href="studioSettingsUrl">
-							<CogOutlineIcon aria-hidden="true" :size="20" /><span>{{ t('proofing_gallery', 'Studio settings') }}</span>
-						</a>
+						<StudioSettingsLink />
 					</li>
 				</ul>
 			</template>
@@ -493,7 +492,7 @@ function onMobileViewportChange(event: MediaQueryListEvent) {
 				:key="selectedGallery.id"
 				ref="galleryEditor"
 				:gallery="selectedGallery"
-				:back-label="archived ? t('proofing_gallery', 'Gallery archive') : statusFilter === 'attention' ? t('proofing_gallery', 'Needs attention') : t('proofing_gallery', 'All galleries')"
+				:back-label="{ archive: t('proofing_gallery', 'Gallery archive'), attention: t('proofing_gallery', 'Needs attention'), '': t('proofing_gallery', 'All galleries') }[backTarget]"
 				@back="closeSettings"
 				@workspace-mode="immersiveWorkspace = $event"
 				@updated="updateSelected"
@@ -632,27 +631,15 @@ function onMobileViewportChange(event: MediaQueryListEvent) {
 							@copy-link="copyLink" />
 					</section>
 
-					<div v-if="selectedIds.length"
-						class="bulk-bar"
-						role="region"
-						:aria-label="t('proofing_gallery', 'Selected galleries')">
-						<strong>{{ n('proofing_gallery', '%n gallery selected', '%n galleries selected', selectedIds.length) }}</strong>
-						<NcButton variant="tertiary" @click="selectAllShown">
-							{{ t('proofing_gallery', 'Select all shown') }}
-						</NcButton>
-						<NcButton variant="tertiary" @click="selectedIds = []">
-							{{ t('proofing_gallery', 'Clear selection') }}
-						</NcButton>
-						<NcButton v-if="archived"
-							variant="error"
-							:disabled="!ownedSelection.length"
-							@click="deleting = ownedSelection">
-							{{ t('proofing_gallery', 'Delete permanently…') }}
-						</NcButton>
-						<NcButton :variant="archived ? 'primary' : 'secondary'" :disabled="bulkBusy" @click="bulkArchiveOrRestore">
-							{{ archived ? t('proofing_gallery', 'Restore selected') : t('proofing_gallery', 'Archive selected') }}
-						</NcButton>
-					</div>
+					<GalleryBulkBar v-if="selectedIds.length"
+						:count="selectedIds.length"
+						:archived="archived"
+						:can-delete="ownedSelection.length > 0"
+						:busy="bulkBusy"
+						@select-all="selectAllShown"
+						@clear="selectedIds = []"
+						@delete="deleting = ownedSelection"
+						@archive-or-restore="bulkArchiveOrRestore" />
 
 					<div class="gallery-page__pagination" aria-live="polite">
 						<span>{{ t('proofing_gallery', '{shown} of {total} galleries', { shown: visibleGalleries.length, total: galleryTotal }) }}</span>

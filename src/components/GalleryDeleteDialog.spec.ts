@@ -63,7 +63,7 @@ describe('GalleryDeleteDialog', () => {
 		const wrapper = mount(GalleryDeleteDialog, { props: { galleryId: 4 } })
 		await flushPromises()
 
-		expect(wrapper.text()).toContain('12 records in total')
+		expect(wrapper.text()).toContain('All client feedback, selections, links, upload history and cached previews of this gallery are removed.')
 		expect(wrapper.find('input[aria-label="Type the gallery title to confirm"]').exists()).toBe(false)
 		await wrapper.find('form').trigger('submit')
 		await flushPromises()

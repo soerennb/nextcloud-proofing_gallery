@@ -3,7 +3,7 @@ import type { Ref } from 'vue'
 import type { GallerySettings } from '../domain/gallerySettings.ts'
 import type { PublicEffectiveTheme } from './usePublicAppearance.ts'
 
-type PublicPanel = 'menu' | 'search' | 'view' | 'pages' | 'download' | 'selection' | null
+type PublicPanel = 'menu' | 'view' | 'pages' | 'download' | 'selection' | null
 
 // Props for the gallery controls (view, sort, download and selection menus) derived from the page state.
 export function usePublicGalleryControls(state: {

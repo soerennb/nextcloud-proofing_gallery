@@ -18,6 +18,10 @@ body[data-proofing-gallery-theme='light'] {
 	--studio-shadow: 0 18px 52px rgb(16 21 25 / 11%);
 	--studio-control-shadow: 0 1px 2px rgb(16 21 25 / 8%);
 	--studio-radius: 12px;
+	--studio-radius-control: 8px;
+	--studio-radius-small: 6px;
+	--studio-code: #111318;
+	--studio-code-ink: #eef0f6;
 }
 
 body[data-proofing-gallery-theme='dark'] {
@@ -38,6 +42,10 @@ body[data-proofing-gallery-theme='dark'] {
 	--studio-shadow: 0 18px 52px rgb(0 0 0 / 28%);
 	--studio-control-shadow: 0 1px 2px rgb(0 0 0 / 24%);
 	--studio-radius: 12px;
+	--studio-radius-control: 8px;
+	--studio-radius-small: 6px;
+	--studio-code: #0b0f12;
+	--studio-code-ink: #eef0f6;
 }
 
 /* A branded instance keeps its own primary colour throughout the studio. */
@@ -66,6 +74,10 @@ body[data-proofing-gallery-theme='native'] {
 	--studio-shadow: none;
 	--studio-control-shadow: none;
 	--studio-radius: 12px;
+	--studio-radius-control: 8px;
+	--studio-radius-small: 6px;
+	--studio-code: var(--color-main-text);
+	--studio-code-ink: var(--color-main-background);
 }
 
 /* One field pattern: label above, control below, at most one sentence of help. */

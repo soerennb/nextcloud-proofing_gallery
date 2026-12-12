@@ -107,7 +107,7 @@ async function requestJson<T>(path: string, method: 'GET' | 'POST', body?: unkno
 	<div class="public-upload" :class="{ 'public-upload--primary': primary }">
 		<label class="upload-action">
 			<template v-if="uploading && primary">{{ t('proofing_gallery', 'Uploading {percent}%', { percent: overall }) }}</template>
-			<template v-else>{{ uploading ? t('proofing_gallery', 'Uploading…') : primary ? t('proofing_gallery', 'Choose photos') : t('proofing_gallery', 'Send files') }}</template>
+			<template v-else>{{ uploading ? t('proofing_gallery', 'Uploading…') : primary ? t('proofing_gallery', 'Add photos') : t('proofing_gallery', 'Send files') }}</template>
 			<input
 				id="proofing-gallery-upload"
 				name="guestFiles"

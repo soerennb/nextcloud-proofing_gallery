@@ -361,7 +361,7 @@ Gäste sehen Kundenbegriffe statt Fotografen-Vokabular:
 | Like | **Gefällt mir** (Herz) – eine persönliche Reaktion, nur in Galerien ohne Auswahl |
 | Auswahl | **Fotos auswählen** und **Auswahl abschicken** – Fotos fürs Album |
 | Pick / Ablehnen | **Behalten** / **Aussortieren** unter **Ihre private Bewertung** |
-| Markierungen (Pins) | **An einer Stelle**, mit nummerierten **Notizen** |
+| Markierungen (Pins) | **Markierte Stellen**, mit nummerierten **Notizen** |
 | Prüfrunde | **Freigaberunde**, **Feedback abschicken**, **Ihr Feedback** |
 
 Im Viewer bietet eine Leiste am unteren Rand die Entscheidungen, die die
@@ -393,8 +393,8 @@ die Anmeldung übernimmt sie nicht. Galerie- und Linkregeln gelten weiterhin.
 Uploads benötigen weiterhin eine Gastsitzung. Öffne dafür als angemeldeter
 Benutzer den Link in einem privaten Browserfenster.
 
-**Feedback** öffnet **Zum Foto**, mit den neuesten Beiträgen direkt
-unter dem Eingabefeld. **An einer Stelle** gruppiert Notizen zu einer Stelle in
+**Feedback** öffnet **Ganzes Foto**, mit den neuesten Beiträgen direkt
+unter dem Eingabefeld. **Markierte Stellen** gruppiert Notizen zu einer Stelle in
 aufklappbaren Zeilen. Klappe eine Zeile zum Lesen auf oder öffne das Gespräch über dessen
 separate Schaltfläche neben dem Punkt. Diese Fenster verdunkeln das Bild nicht.
 Jeder Punkt hat ein eigenes Gespräch, auch bei identischen Bildkoordinaten.

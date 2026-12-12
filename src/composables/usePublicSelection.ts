@@ -73,8 +73,11 @@ export function usePublicSelection(options: {
 		selectionMode.value = false
 	}
 
+	// The undo toast keeps showing this count while it fades out, after the discarded list is cleared.
+	const discardedCount = ref(0)
 	function discardSelection() {
 		if (selectedIds.value.length === 0) return
+		discardedCount.value = selectedIds.value.length
 		discardedIds.value = selectedIds.value
 		selectionMode.value = false
 		selectedIds.value = []
@@ -114,5 +117,5 @@ export function usePublicSelection(options: {
 		if (!options.preview) safelyStore(() => localStorage.setItem(`proofing-gallery-compare:${options.token}`, JSON.stringify(compareIds.value)))
 		compareOpen.value = false
 	}
-	return { keepCompared, sentMoment, selectedIds, selectionMode, discardedIds, undoDiscardSelection, discardSelection, forgetDiscardedSelection, compareIds, compareOpen, compareItems, selectionName, selectionMessage, savingSelection, saveSelection, prepareSave, toggleSelection, startSelectionMode, finishSelectionMode, openSelectionCompare, toggleCompare }
+	return { discardedCount, keepCompared, sentMoment, selectedIds, selectionMode, discardedIds, undoDiscardSelection, discardSelection, forgetDiscardedSelection, compareIds, compareOpen, compareItems, selectionName, selectionMessage, savingSelection, saveSelection, prepareSave, toggleSelection, startSelectionMode, finishSelectionMode, openSelectionCompare, toggleCompare }
 }

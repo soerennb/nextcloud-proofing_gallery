@@ -106,13 +106,15 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 					<span v-else class="gallery-row__fallback" aria-hidden="true">
 						<component :is="galleryKindIcons[galleryKind(gallery)]" :size="28" />
 					</span>
-					<span class="gallery-row__frame">{{ galleryMediaCountLabel(gallery.mediaSummary) }}</span>
+					<!-- A missing source already has its warning chip; the frame only counts media. -->
+					<span v-if="!galleryAttention(gallery).some(item => item.key === 'source')" class="gallery-row__frame">{{ galleryMediaCountLabel(gallery.mediaSummary) }}</span>
 				</span>
 				<span class="gallery-row__identity">
 					<strong>{{ gallery.title }}</strong>
 					<small class="gallery-row__meta">
 						<GalleryKindChip :gallery="gallery" />
-						<span class="gallery-row__phase" :data-phase="galleryPhase(gallery)">{{ galleryPhaseLabel(galleryPhase(gallery)) }}</span>
+						<!-- Archived galleries only appear in the archive, which already says so. -->
+						<span v-if="galleryPhase(gallery) !== 'archived'" class="gallery-row__phase" :data-phase="galleryPhase(gallery)">{{ galleryPhaseLabel(galleryPhase(gallery)) }}</span>
 						<span v-if="gallery.sourceType === 'collection'">· {{ t('proofing_gallery', 'Collection') }}</span>
 					</small>
 					<small v-if="gallery.permissions.role !== 'owner'" class="gallery-row__role">{{ gallery.permissions.role === 'editor' ? t('proofing_gallery', 'Shared with you · Can edit') : t('proofing_gallery', 'Shared with you · View only') }}</small>
@@ -300,7 +302,9 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 	padding: 3px 6px;
 	max-inline-size: calc(100% - 16px);
 	box-sizing: border-box;
-	overflow-wrap: anywhere;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 	border-radius: 4px;
 	background: rgb(10 12 14 / 76%);
 	color: #fff;
@@ -413,7 +417,10 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 
 .gallery-row__attention :is(button, span) { overflow: hidden; flex: 0 1 auto; min-width: 0; border: 0; max-width: 100%; text-overflow: ellipsis; white-space: nowrap; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--studio-accent) 14%, transparent); color: var(--studio-ink, var(--color-main-text)); font-size: 12px; font-weight: 650; line-height: 1.6; }
 
-.gallery-row__attention .gallery-row__attention-more { flex: none; }
+.gallery-row__attention .gallery-row__attention-more { flex: none; white-space: nowrap; }
+
+/* In the list, the chips sit under the title instead of on a row of their own at the cover's edge. */
+.gallery-list--list .gallery-row__attention { margin-top: -14px; padding-inline-start: calc(8px + 112px + 18px); }
 
 .gallery-row__attention [data-tone='warning'] { background: var(--color-warning); color: var(--color-warning-text); }
 
@@ -440,6 +447,11 @@ function canOpenTask(gallery: GalleryListItem, item: AttentionItem): boolean {
 		gap: 12px;
 		padding: 6px 8px;
 	}
+
+	/* The small cover has room for two short lines, not one long one cut to its first word. */
+	.gallery-row__frame { inset: auto 4px 4px auto; max-inline-size: calc(100% - 8px); padding: 2px 5px; font-size: 11px; line-height: 1.25; white-space: normal; }
+
+	.gallery-list--list .gallery-row__attention { margin-top: -6px; padding-inline-start: calc(8px + 84px + 12px); }
 
 	/* Cards keep their cover flush with the top edge; the row padding is for the list view. */
 	.gallery-list--grid .gallery-row { padding: 0; }
