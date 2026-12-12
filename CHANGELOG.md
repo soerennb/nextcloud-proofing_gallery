@@ -7,6 +7,10 @@ Upgrade note: this version raises the app version to 0.14.1 so instances on
 
 - fix public sheets and dialogs that opened outside the viewport after
   scrolling, and return the focus to the button that opened a dialog
+- show a replaced or changed file's new image instead of the browser's cached
+  one: preview addresses carry the file's version, previews of the current
+  version stay cached, older addresses revalidate, and a running photo booth
+  updates replaced photos already on screen (based on #234 by @digimbyte)
 - the public search says it looks at file names only, a delivered gallery
   shows its download once, and a gallery's empty state, an ended link or a
   closed gallery can offer a studio contact set in the admin settings

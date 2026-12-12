@@ -7,14 +7,14 @@ import type { PublicGalleryPage } from '../publicTypes.ts'
 const page = { total: 1, items: [] } as unknown as PublicGalleryPage
 function harness(preserveWindow = false) {
 	const state = { enabled: true, busy: false, url: '/public/token/gallery?page=1', photoId: 42 as number | null }
-	const apply = vi.fn()
+	const apply = vi.fn(), applyVersions = vi.fn()
 	const snapshot = shallowRef<PublicGalleryPage | undefined>(page)
 	let live!: ReturnType<typeof usePublicLiveUpdates>
 	const wrapper = mount(defineComponent({ setup() {
-		live = usePublicLiveUpdates({ snapshot, preserveWindow: () => preserveWindow, enabled: () => state.enabled, busy: () => state.busy, url: () => state.url, photoId: () => state.photoId, apply })
+		live = usePublicLiveUpdates({ snapshot, preserveWindow: () => preserveWindow, enabled: () => state.enabled, busy: () => state.busy, url: () => state.url, photoId: () => state.photoId, apply, applyVersions })
 		return () => null
 	} }))
-	return { state, apply, wrapper, snapshot, live }
+	return { state, apply, applyVersions, wrapper, snapshot, live }
 }
 describe('visible public kiosk updates', () => {
 	beforeEach(() => {
@@ -79,5 +79,21 @@ describe('visible public kiosk updates', () => {
 		expect(signal.aborted).toBe(true)
 		await vi.advanceTimersByTimeAsync(10_000)
 		expect(fetch).toHaveBeenCalledOnce()
+	})
+
+	it('takes replaced versions into the loaded window and still reports new photos', async () => {
+		const first = { total: 1, items: [{ id: 1, etag: 'old' }] } as unknown as PublicGalleryPage
+		const replaced = { total: 2, items: [{ id: 1, etag: 'new' }, { id: 2, etag: 'x' }] } as unknown as PublicGalleryPage
+		vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => replaced }))
+		const { apply, applyVersions, wrapper, snapshot, live } = harness(true)
+		snapshot.value = first
+		// The merge replaces the snapshot; the structural change found afterwards must survive it.
+		applyVersions.mockImplementation(() => { snapshot.value = { ...first, items: [{ id: 1, etag: 'new' }] } as unknown as PublicGalleryPage })
+		try {
+			await vi.advanceTimersByTimeAsync(5000)
+			expect(applyVersions).toHaveBeenCalledWith(replaced)
+			expect(apply).not.toHaveBeenCalled()
+			expect(live.updateAvailable.value).toBe(true)
+		} finally { wrapper.unmount() }
 	})
 })

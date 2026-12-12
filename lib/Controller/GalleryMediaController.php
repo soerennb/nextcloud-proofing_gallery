@@ -378,7 +378,7 @@ final class GalleryMediaController extends Controller {
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/media/{id}/{fileId}/preview')]
-	public function preview(int $id, int $fileId, int $x = 560, int $y = 360, string $mode = 'cover'): DataDisplayResponse {
+	public function preview(int $id, int $fileId, int $x = 560, int $y = 360, string $mode = 'cover', string $v = ''): DataDisplayResponse {
 		if (!in_array($mode, ['cover', 'fit'], true)) {
 			return new DataDisplayResponse('', Http::STATUS_BAD_REQUEST);
 		}
@@ -410,7 +410,7 @@ final class GalleryMediaController extends Controller {
 				$mode === 'cover',
 				$mode === 'cover' ? IPreview::MODE_COVER : IPreview::MODE_FILL,
 			);
-			return ImageResponse::create($preview->getContent(), $preview->getMimeType(), 'private, max-age=3600', $file->getEtag());
+			return ImageResponse::create($preview->getContent(), $preview->getMimeType(), ImageResponse::versionedCache($v, $file->getEtag(), 'private, max-age=86400, immutable'), $file->getEtag());
 		} catch (DoesNotExistException|FolderAccessException|AuthorizationException|\OCP\Files\NotFoundException) {
 			return new DataDisplayResponse('', Http::STATUS_NOT_FOUND);
 		}
@@ -426,6 +426,7 @@ final class GalleryMediaController extends Controller {
 		int $y = 360,
 		string $mode = 'cover',
 		string $presentation = '{}',
+		string $v = '',
 	): DataDisplayResponse {
 		if (!in_array($mode, ['cover', 'fit'], true)) return new DataDisplayResponse('', Http::STATUS_BAD_REQUEST);
 		try {
@@ -445,7 +446,8 @@ final class GalleryMediaController extends Controller {
 				$gallery->getOwnerUid(),
 				$mode,
 			);
-			return ImageResponse::create($derivative['content'], $derivative['mimeType'], 'private, max-age=3600', $derivative['etag'], [
+			// The derivative also depends on saved settings outside the URL, so it keeps the short lifetime.
+			return ImageResponse::create($derivative['content'], $derivative['mimeType'], ImageResponse::versionedCache($v, $file->getEtag(), 'private, max-age=3600'), $derivative['etag'], [
 				'X-Proofing-Derivative-Cache' => $derivative['cached'] ? 'hit' : 'miss',
 			]);
 		} catch (DoesNotExistException|FolderAccessException|AuthorizationException|\OCP\Files\NotFoundException) {

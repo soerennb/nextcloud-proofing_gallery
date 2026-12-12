@@ -178,3 +178,30 @@ describe('progressive gallery loading', () => {
 		wrapper.unmount()
 	})
 })
+
+describe('replacement version merging', () => {
+	it('updates replaced images across the loaded window and story without losing ordering or batches', async () => {
+		const base = page(2)
+		base.s = [{ ...base.items[0], id: 500, etag: 'story-old' }]
+		const { state, wrapper } = harness(base)
+		vi.mocked(fetchPublicGalleryPage).mockResolvedValueOnce(page(3)).mockResolvedValueOnce(page(1))
+		try {
+			expect(await state.append()).toBe(true)
+			expect(await state.prepend()).toBe(true)
+			const untouched = base.items[1]
+			const incoming = { ...page(1), items: [1, 49, 97].map(id => ({ ...base.items[0], id, etag: 'new', width: 800, height: 1200 })), s: [{ ...base.s[0], etag: 'story-new' }] }
+			expect(state.refreshVersions(incoming).sort((a, b) => a - b)).toEqual([1, 49, 97, 500])
+			expect(state.snapshot.value?.items[0]).toMatchObject({ id: 49, etag: 'new', width: 800, height: 1200 })
+			expect(state.snapshot.value?.items[1]).toBe(untouched)
+			expect(state.snapshot.value?.s[0].etag).toBe('story-new')
+			expect(state.prependedItems.value[0]).toMatchObject({ id: 1, etag: 'new' })
+			expect(state.appendedItems.value[0]).toMatchObject({ id: 97, etag: 'new' })
+			expect(state.lastPage.value).toBe(3)
+			expect(state.snapshot.value?.page).toBe(2)
+			const snapshot = state.snapshot.value
+			expect(state.refreshVersions({ ...incoming, items: [], s: [] })).toEqual([])
+			expect(state.snapshot.value).toBe(snapshot)
+		} finally { wrapper.unmount() }
+	})
+
+})

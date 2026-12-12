@@ -34,7 +34,7 @@ export async function resolveOwnerUploadSelection(
 			size: item.size,
 			owner: gallery.ownerUid,
 			displayname: item.name,
-			attributes: { etag: item.etag, previewUrl: ownerPreviewUrl(gallery.id, item.id, 64, 64) },
+			attributes: { etag: item.etag, previewUrl: ownerPreviewUrl(gallery.id, item.id, 64, 64, 'cover', item.etag) },
 		})
 	})
 	const result = await openConflictPicker(path || gallery.title, conflicts, nodes)

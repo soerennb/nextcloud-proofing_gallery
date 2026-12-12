@@ -240,6 +240,12 @@ bleiben oder übersprungen werden. Ersetzen legt eine neue Datei an und entfernt
 die Galeriedaten der alten Datei; **Neue Version hochladen** erhält dagegen
 Kommentare und Auswahlen.
 
+Eine neue Version einer Datei oder eine in Nextcloud unter gleichem Namen
+geänderte Datei zeigt beim nächsten Besuch ihr neues Bild: Die Adressen der
+Vorschauen enthalten die Dateiversion, deshalb behalten Browser weder das alte
+Bild noch laden sie unveränderte Vorschauen erneut. Eine laufende Fotobox
+aktualisiert auch ersetzte Fotos, die bereits angezeigt werden.
+
 ## Fotos sichten
 
 Die Sichtung ist per Tastatur bedienbar. Pfeiltasten wechseln das Bild, 0–5

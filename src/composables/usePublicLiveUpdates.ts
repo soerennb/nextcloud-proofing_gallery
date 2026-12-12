@@ -16,11 +16,20 @@ export function usePublicLiveUpdates(options: {
 	url: () => string
 	photoId: () => number | null
 	apply: (page: PublicGalleryPage, photoId: number | null) => void
+	// Takes replaced file versions into the loaded window without replacing it.
+	applyVersions?: (page: PublicGalleryPage) => void
 }) {
 	const updateAvailable = ref(false)
-	watch(options.snapshot, () => { updateAvailable.value = false })
+	// Synchronous, so merging new versions into the snapshot cannot clear a structural update found afterwards.
+	watch(options.snapshot, () => { updateAvailable.value = false }, { flush: 'sync' })
 	let timer: ReturnType<typeof setInterval> | undefined
 	let controller: AbortController | undefined
+	function settle(page: PublicGalleryPage, preserveWindow: boolean, photoId: number | null) {
+		if (preserveWindow) {
+			options.applyVersions?.(page)
+			updateAvailable.value = pageChanged(options.snapshot.value, page)
+		} else if (photoId === options.photoId()) options.apply(page, photoId)
+	}
 	async function refresh() {
 		if (!options.enabled() || options.busy() || document.hidden || controller) return
 		const url = options.url()
@@ -35,9 +44,7 @@ export function usePublicLiveUpdates(options: {
 			if (!response.ok) return
 			const page = await response.json() as PublicGalleryPage
 			if (document.hidden || options.busy() || url !== options.url() || preserveWindow !== options.preserveWindow()) return
-			if (preserveWindow) {
-				updateAvailable.value = pageChanged(options.snapshot.value, page)
-			} else if (photoId === options.photoId()) options.apply(page, photoId)
+			settle(page, preserveWindow, photoId)
 		} catch { /* A transient outage keeps the last successful page and retries next tick. */ } finally { if (controller === request) controller = undefined }
 	}
 	function visibilityChanged() {
