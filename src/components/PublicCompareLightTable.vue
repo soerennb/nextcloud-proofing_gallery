@@ -11,7 +11,7 @@ const props = defineProps<{
 	items: MediaItem[]
 	previewUrl(item: MediaItem, width?: number, height?: number, mode?: 'cover' | 'fit'): string
 }>()
-const emit = defineEmits<{ close: []; remove: [fileId: number] }>()
+const emit = defineEmits<{ close: []; remove: [fileId: number]; keep: [fileId: number] }>()
 const scale = ref(1)
 const pan = ref({ x: 0, y: 0 })
 const slider = ref(50)
@@ -41,6 +41,8 @@ function pointerMove(event: PointerEvent) {
 	pan.value = { x: dragging.value.panX + event.clientX - dragging.value.x, y: dragging.value.panY + event.clientY - dragging.value.y }
 }
 function pointerUp() { dragging.value = null }
+// Keeping one photo is the decision a comparison exists for: the others leave the selection.
+function keep(item: MediaItem) { emit('keep', item.id) }
 function onKeydown(event: KeyboardEvent) { if (event.key === 'Escape') emit('close') }
 function resize() { viewportWidth.value = window.innerWidth }
 onMounted(() => { document.body.style.overflow = 'hidden'; window.addEventListener('keydown', onKeydown); window.addEventListener('resize', resize) })
@@ -53,16 +55,16 @@ onBeforeUnmount(() => { document.body.style.overflow = ''; window.removeEventLis
 		aria-modal="true"
 		:aria-label="t('proofing_gallery', 'Compare photos')">
 		<header>
-			<div><span>{{ t('proofing_gallery', 'Light table') }}</span><strong>{{ t('proofing_gallery', 'Compare photos') }}</strong></div>
+			<div><strong>{{ t('proofing_gallery', 'Compare photos') }}</strong><span>{{ t('proofing_gallery', 'Keep the photo you prefer, or remove the ones you do not want.') }}</span></div>
 			<div v-if="!mobile" class="compare-table__zoom">
 				<button type="button" :aria-label="t('proofing_gallery', 'Zoom out')" @click="zoom(-.25)">
 					<MagnifyMinusIcon :size="18" />
 				</button>
-				<span>{{ Math.round(scale * 100) }}%</span>
+				<span>{{ scale === 1 ? t('proofing_gallery', 'Fit') : `${Math.round(scale * 100)} %` }}</span>
 				<button type="button" :aria-label="t('proofing_gallery', 'Zoom in')" @click="zoom(.25)">
 					<MagnifyPlusIcon :size="18" />
 				</button>
-				<button type="button" @click="scale = 1; pan = { x: 0, y: 0 }">
+				<button v-if="scale !== 1" type="button" @click="scale = 1; pan = { x: 0, y: 0 }">
 					{{ t('proofing_gallery', 'Fit') }}
 				</button>
 			</div>
@@ -100,20 +102,41 @@ onBeforeUnmount(() => { document.body.style.overflow = ''; window.removeEventLis
 				@pointermove="pointerMove"
 				@pointerup="pointerUp"
 				@pointercancel="pointerUp">
-				<img :src="previewUrl(item, 2200, 2200, 'fit')"
-					:alt="item.name"
-					:style="{ transform }"
-					draggable="false">
+				<div class="compare-table__frame">
+					<img :src="previewUrl(item, 2200, 2200, 'fit')"
+						:alt="item.name"
+						:style="{ transform }"
+						draggable="false">
+				</div>
+				<!-- The caption sits under the photo, so it never covers part of the picture. -->
 				<figcaption>
-					<span>{{ index + 1 }}</span><strong>{{ item.name }}</strong><button type="button" :aria-label="t('proofing_gallery', 'Remove {name} from compare', { name: item.name })" @click.stop="emit('remove', item.id)">
-						<CloseIcon :size="14" />
+					<span>{{ index + 1 }}</span><strong>{{ item.name }}</strong>
+					<button type="button"
+						class="compare-table__keep"
+						:aria-label="t('proofing_gallery', 'Keep {name}, remove the others', { name: item.name })"
+						@click.stop="keep(item)">
+						{{ t('proofing_gallery', 'Keep this one') }}
+					</button>
+					<button type="button" :aria-label="t('proofing_gallery', 'Remove {name} from compare', { name: item.name })" @click.stop="emit('remove', item.id)">
+						{{ t('proofing_gallery', 'Remove') }}
 					</button>
 				</figcaption>
 			</figure>
 		</div>
-		<footer v-if="mobile && items.length > 2 && wipeComparable">
-			<span>{{ t('proofing_gallery', 'The first two selected photos are shown on small screens.') }}</span>
-		</footer>
+		<!-- A div, not a footer: Nextcloud pins every footer on public pages to the bottom edge. -->
+		<div v-if="mobile && items.length >= 2 && wipeComparable" class="compare-table__footer">
+			<div class="compare-table__decide">
+				<button v-for="(item, index) in items.slice(0, 2)"
+					:key="item.id"
+					type="button"
+					class="compare-table__keep"
+					:aria-label="t('proofing_gallery', 'Keep {name}, remove the others', { name: item.name })"
+					@click="keep(item)">
+					{{ t('proofing_gallery', 'Keep {letter}', { letter: index === 0 ? 'A' : 'B' }) }}
+				</button>
+			</div>
+			<span v-if="items.length > 2">{{ t('proofing_gallery', 'The first two selected photos are shown on small screens.') }}</span>
+		</div>
 	</div>
 </template>
 
