@@ -110,7 +110,7 @@ async function copyLink() {
 </template>
 
 <style scoped>
-.status-panel { display: grid; max-width: 820px; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px; margin-bottom: 20px; }
+.status-panel { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px; margin-bottom: 20px; }
 
 @media (max-width: 720px) { .status-panel { grid-template-columns: minmax(0, 1fr); } }
 

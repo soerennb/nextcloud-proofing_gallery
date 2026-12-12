@@ -612,13 +612,19 @@ function onMobileViewportChange(event: MediaQueryListEvent) {
 						:key="group.task"
 						class="gallery-group"
 						:aria-labelledby="group.label ? `gallery-group-${group.task}` : undefined">
-						<h2 v-if="group.label" :id="`gallery-group-${group.task}`" class="gallery-group__title">
-							{{ group.label }} <span>{{ group.items.length }}</span>
-						</h2>
+						<div v-if="group.label" class="gallery-group__head">
+							<h2 :id="`gallery-group-${group.task}`" class="gallery-group__title">
+								{{ group.label }} <span>{{ group.items.length }}</span>
+							</h2>
+							<!-- The same task across several galleries is handled at once through the bulk bar. -->
+							<NcButton v-if="group.items.length > 1" variant="tertiary" @click="selectedIds = [...new Set([...selectedIds, ...group.items.map(item => item.id)])]">
+								{{ t('proofing_gallery', 'Select all {count}', { count: group.items.length }) }}
+							</NcButton>
+						</div>
 						<GalleryList
 							:galleries="group.items"
 							:archived="archived"
-							:view="dashboardView"
+							:view="group.task === 'source' && group.items.length > 2 ? 'list' : dashboardView"
 							:selected="selectedIds"
 							:sort="gallerySort"
 							@select="selectGallery"

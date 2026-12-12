@@ -161,9 +161,9 @@
 	padding-top: 24px;
 }
 
+/* Every workspace tab uses the same content width as the header and tabs above it, so nothing jumps between tabs. */
 .settings-section {
 	display: grid;
-	max-width: 820px;
 	gap: 20px;
 	padding: clamp(20px, 3vw, 30px);
 	border: 1px solid var(--studio-line, var(--color-border));
@@ -172,7 +172,7 @@
 	box-shadow: 0 1px 0 color-mix(in srgb, var(--studio-ink) 4%, transparent);
 }
 
-.deliver-workspace { max-width: 1040px; }
+.deliver-workspace { max-width: none; }
 
 .deliver-workspace > .link-manager { margin-block: 8px 0; border-block-start: 1px solid var(--color-border); }
 
@@ -678,7 +678,7 @@
 	.settings-header { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 10px; padding-block-end: 8px; }
 	.settings-header__identity { display: contents; }
 	.settings-header__identity > .back-button { display: none; }
-	.settings-header h1 { grid-column: 1 / -1; overflow: hidden; font-size: 22px; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+	.settings-header h1 { display: -webkit-box; grid-column: 1 / -1; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 22px; line-height: 1.2; overflow-wrap: anywhere; }
 	.settings-header .project-meta { grid-column: 1; margin-top: 0; }
 	.settings-header__actions { grid-column: 2; width: auto; flex-flow: row nowrap; justify-content: flex-end; gap: 6px; }
 	#proofing_gallery .settings-header__actions .save-indicator { flex-basis: auto; min-height: 32px; order: -1; }

@@ -65,7 +65,7 @@ const settings = defineModel<GallerySettings>('settings', { required: true })
 </template>
 
 <style scoped>
-.share-stack { display: grid; max-width: 1040px; gap: 16px; }
+.share-stack { display: grid; gap: 16px; }
 
 .share-stack > * { max-width: none; }
 

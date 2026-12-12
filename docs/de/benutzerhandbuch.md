@@ -149,6 +149,9 @@ Der Arbeitsbereich ist nach Aufgaben gegliedert:
 
 - **Übersicht** ist das Cockpit der Galerie: Galeriephase, Kundenlink, offene
   Kundenergebnisse, Quelle und Medienübersicht sowie der Aktivitätsverlauf.
+  Die Aktivität ist nach Besuchen gruppiert: Die Aktionen eines Gastes innerhalb
+  einer halben Stunde bilden einen Block, wiederholte Aktionen eine Zeile mit
+  ihren Dateien.
 - **Fotos** verwaltet Ordnerinhalt, Uploads, Metadaten und Sammlungen.
   Ein Klick auf ein Foto zeigt es groß; mit den Pfeiltasten blätterst du durch
   den Ordner. Bleiben aussortierte Fotos für Kunden verborgen, bietet das
@@ -175,7 +178,9 @@ Der Arbeitsbereich ist nach Aufgaben gegliedert:
   zeigen hier **Event-Auslieferung**; eine Fotobox zeigt **Kiosk & Live Push**
   mit QR-Code, Verbindungskonfiguration, Live-Status der Kiosk-Uploads und
   Kamera-Uploads.
-- **Prüfung** enthält Feedback, Kundenauswahlen, Kundenkommentare (je Foto,
+- **Einstellungen** verweist auf **Downloads und Wasserzeichen**, die unter
+  **Teilen** bei den Kundenlinks liegen.
+- **Kundenergebnisse** enthält Prüfrunden, Kundenauswahlen, Kundenkommentare (je Foto,
   neuestes zuerst), Exporte und Upload-Prüfung. Auswahlen lassen sich nach
   **Offen** (vom Kunden geschickt und von dir noch nicht abgeschlossen;
   Auswahlen aus einer Prüfrunde tragen **Zur Entscheidung eingereicht** und stehen
@@ -197,7 +202,9 @@ Auswahlen, zu prüfende Uploads, eingereichte oder überfällige Prüfrunden und
 Links, die innerhalb einer Woche ablaufen. Der Filter **Status** der
 Galerieliste verwendet dieselben Phasen. **Braucht Aufmerksamkeit** in der
 Navigation listet genau diese Galerien; das Badge zählt sie. Abgeschlossene und
-archivierte Galerien erscheinen dort nie.
+archivierte Galerien erscheinen dort nie. Eine Gruppe mit mehreren Galerien
+bietet **Alle auswählen**, damit dieselbe Aufgabe, etwa das Archivieren von
+Galerien ohne Quellordner, einmal über die Auswahlleiste erledigt wird.
 
 Kunden sehen dieselbe Phase: Eine abgeschlossene Galerie zeigt **Ihre Fotos
 sind fertig** mit Download-Knopf, wenn Downloads erlaubt sind, sonst **Diese
@@ -464,7 +471,7 @@ erneut öffnen. Dies ist eine
 Workflow-Entscheidung, keine elektronische Signatur oder rechtlich fixierte
 Momentaufnahme.
 
-Unter **Prüfung** zeigt jede Runde Kunde, Status, Frist und die eingereichten
+Unter **Kundenergebnisse → Prüfrunden** zeigt jede Runde Kunde, Status, Frist und die eingereichten
 Fotos (ein Klick zeigt sie groß), nach dem
 Einreichen mit **Freigeben** und **Änderungen anfordern**. Weitere Schritte
 liegen im ⋯-Menü der Runde: Sind die jeweiligen Apps verfügbar, lässt sich die

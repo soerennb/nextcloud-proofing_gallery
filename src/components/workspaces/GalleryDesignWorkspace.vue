@@ -61,7 +61,14 @@ watch(() => props.previewOpen, async (open, previous) => {
 const logoInput = ref<HTMLInputElement | null>(null)
 const logoAssets = computed(() => props.assets.filter(asset => asset.kind === 'logo'))
 const effectiveHeroFileId = computed(() => galleryHeroFileId(settings.value.presentation))
+const heroMissing = computed(() => settings.value.presentation.heroSource === 'none' || (settings.value.presentation.heroSource === 'custom' && !settings.value.presentation.heroFileId))
 const artworkKind = ref<'coverFileId' | 'heroFileId' | 'logoFileId' | null>(null)
+// Cinematic needs a picture; choosing it without one goes straight to the image picker instead of silently opening compactly.
+watch(() => settings.value.presentation.openerStyle, (style, previous) => {
+	if (style !== 'cinematic' || previous === undefined || !heroMissing.value) return
+	settings.value.presentation.heroSource = 'custom'
+	artworkKind.value = 'heroFileId'
+})
 const eventScopeQuery = ref('')
 const visibleEventScopes = computed(() => {
 	const query = eventScopeQuery.value.trim().toLocaleLowerCase()
@@ -184,7 +191,7 @@ function previewUrl(fileId: number, width = 560, height = 360): string {
 				<label class="studio-field">
 					<span class="studio-field__label">{{ t('proofing_gallery', 'Public title image') }}</span>
 					<select v-model="settings.presentation.heroSource" name="heroSource"><option value="cover">{{ t('proofing_gallery', 'Use preview image') }}</option><option value="custom">{{ t('proofing_gallery', 'Choose a different image') }}</option><option value="none">{{ t('proofing_gallery', 'No title image') }}</option></select>
-					<small v-if="settings.presentation.openerStyle === 'cinematic' && settings.presentation.heroSource === 'none'" class="studio-field__help">{{ t('proofing_gallery', 'Choose a title image for the cinematic opening. Without one, the gallery opens compactly.') }}</small>
+					<small v-if="settings.presentation.openerStyle === 'cinematic' && heroMissing" class="studio-field__help">{{ t('proofing_gallery', 'Choose a title image for the cinematic opening. Without one, the gallery opens compactly.') }}</small>
 					<small v-else-if="settings.presentation.heroSource === 'cover'" class="studio-field__help">{{ t('proofing_gallery', 'Follows the gallery preview image below.') }}</small>
 				</label>
 				<div v-if="settings.presentation.heroSource === 'custom'" class="asset-fields">

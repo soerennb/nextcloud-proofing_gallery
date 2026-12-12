@@ -2,6 +2,7 @@
 import { t } from '../../l10n.ts'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import ArchiveOutlineIcon from 'vue-material-design-icons/ArchiveOutline.vue'
+import ArrowRightIcon from 'vue-material-design-icons/ArrowRight.vue'
 import { computed } from 'vue'
 import type { GallerySettings } from '../../domain/gallerySettings.ts'
 import { availableGallerySettingsSections, normalizeGallerySettingsSection } from '../../domain/gallerySettingsOptions.ts'
@@ -51,6 +52,10 @@ const active = computed(() => normalizeGallerySettingsSection(props.gallery, pro
 				@click="emit('select', item.id)">
 				{{ item.label }}
 			</button>
+			<!-- Download sizes and the watermark belong to client access, so they live under Share; this keeps them findable from here. -->
+			<a v-if="!gallery.photoBooth" class="settings-workspace__elsewhere" :href="`#gallery/${gallery.id}/share`">
+				{{ t('proofing_gallery', 'Downloads and watermark') }}<ArrowRightIcon :size="16" aria-hidden="true" />
+			</a>
 		</nav>
 		<div class="settings-workspace__content">
 			<GallerySettingsGeneral v-if="active === 'general'"
@@ -112,6 +117,10 @@ const active = computed(() => normalizeGallerySettingsSection(props.gallery, pro
 
 .settings-workspace__nav .settings-workspace__danger { color: var(--color-error-text); }
 
+.settings-workspace__elsewhere { display: flex; min-height: 44px; align-items: center; gap: 6px; margin-block-start: 10px; padding: 10px 12px 0; border-block-start: 1px solid var(--studio-line); color: var(--studio-accent); font-weight: 600; text-decoration: none; }
+
+.settings-workspace__elsewhere:hover { text-decoration: underline; }
+
 .settings-workspace__content { display: grid; min-width: 0; gap: 16px; }
 
 @media (max-width: 900px) {
@@ -119,5 +128,6 @@ const active = computed(() => normalizeGallerySettingsSection(props.gallery, pro
 	/* The sections wrap into rows instead of scrolling sideways, so none hides past the edge. */
 	.settings-workspace__nav { position: static; display: flex; flex-wrap: wrap; gap: 6px; }
 	.settings-workspace__nav button { flex: none; min-height: 40px; border: 1px solid var(--studio-line); border-radius: 999px; }
+	.settings-workspace__elsewhere { min-height: 40px; margin: 0; padding: 0 4px; border: 0; }
 }
 </style>

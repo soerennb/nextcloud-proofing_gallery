@@ -179,6 +179,13 @@ async function copyPreview() {
 }
 
 onMounted(load)
+// Guests who never named their selection all send "My selection" in their language; the guest's name tells them apart.
+const defaultSelectionNames = new Set(['My selection', 'Meine Auswahl', t('proofing_gallery', 'My selection')])
+function selectionTitle(selection: { name: string; author: string }) {
+	return defaultSelectionNames.has(selection.name.trim()) && selection.author
+		? t('proofing_gallery', 'Selection by {name}', { name: selection.author })
+		: selection.name
+}
 </script>
 
 <template>
@@ -245,7 +252,7 @@ onMounted(load)
 							</NcButton>
 						</form>
 						<h3 v-else>
-							{{ selection.name }}
+							{{ selectionTitle(selection) }}
 						</h3>
 						<p class="selection-manager__meta">
 							<span class="selection-card__status">{{ statusLabel(selection.status) }}</span>
