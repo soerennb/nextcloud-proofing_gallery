@@ -350,10 +350,14 @@ onBeforeUnmount(() => {
 						<label>{{ t('proofing_gallery', 'Image corners') }}<select v-model="defaults.presentation.tileRadius"><option value="square">{{ t('proofing_gallery', 'Square') }}</option><option value="soft">{{ t('proofing_gallery', 'Soft') }}</option></select></label>
 					</div>
 				</NcSettingsSection>
-				<NcSettingsSection :name="t('proofing_gallery', 'Studio branding')" :description="t('proofing_gallery', 'Accent color, studio name and logo for new galleries.')">
+				<NcSettingsSection :name="t('proofing_gallery', 'Studio branding')" :description="t('proofing_gallery', 'Accent color, studio name, contact and logo for client galleries.')">
 					<div class="admin-field-grid">
 						<label class="admin-accent-field">{{ t('proofing_gallery', 'Accent color') }}<span><input v-model="settings.branding.accentColor" type="color"><input v-model="settings.branding.accentColor" type="text" maxlength="7"></span></label>
 						<NcTextField v-model="settings.branding.studioName" :label="t('proofing_gallery', 'Studio name')" />
+						<NcTextField v-model="settings.branding.contact"
+							:label="t('proofing_gallery', 'Studio contact')"
+							:helper-text="t('proofing_gallery', 'Email address or web address. Clients see it when a link no longer works or when they need their personal link.')"
+							maxlength="200" />
 					</div>
 					<div class="admin-brand-logo">
 						<img v-if="logoUrl" :src="logoUrl" :alt="t('proofing_gallery', 'Studio logo')">

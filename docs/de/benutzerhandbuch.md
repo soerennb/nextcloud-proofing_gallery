@@ -224,6 +224,15 @@ und Vorgaben fest, Eigentümer konfigurieren die Galerie, jeder öffentliche Lin
 kann Rechte weiter einschränken und eine Event-Auslieferungswelle kann ihre
 Empfängerlinks nochmals begrenzen. Es gilt immer die strengste wirksame Regel.
 
+Unter **Studio branding** kann die Administration einen **Studio contact**
+hinterlegen: eine E-Mail-Adresse oder eine Webadresse, die mit `https://`
+beginnt. Kunden sehen ihn als Kontakt-Schaltfläche auf der Seite eines Links,
+der nicht mehr funktioniert, und auf dem Hauptlink eines Events, wenn Gäste ihren
+persönlichen Link brauchen. Ohne Kontakt nennen diese Seiten nur das Studio.
+
+Die Suche in einer Kundengalerie berücksichtigt nur Dateinamen; das Suchfeld
+sagt das auch.
+
 Lädt ein Eigentümer Dateien hoch, deren Namen bereits vorhanden sind, öffnet
 Proofing Gallery vor der Übertragung den üblichen Nextcloud-Konfliktdialog. Jede
 eingehende Datei kann die vorhandene ersetzen, unter nummeriertem Namen erhalten

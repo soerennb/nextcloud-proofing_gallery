@@ -2,13 +2,24 @@
 
 declare(strict_types=1);
 
-/** @var array{reason: string, title: ?string, studioName: string, accent: string, theme: string, l: \OCP\IL10N} $_ */
+/** @var array{reason: string, title: ?string, studioName: string, accent: string, theme: string, contactHref: ?string, l: \OCP\IL10N} $_ */
 $l10n = $_['l'];
+$studio = $_['studioName'];
+// The text names the studio when it has one, so the client knows whom to ask.
 $copy = match ($_['reason']) {
-	'archived' => [$l10n->t('This gallery has been archived'), $l10n->t('The photographer has archived this gallery. If you still need your photos, please get in touch with them.')],
-	'ended' => [$l10n->t('This link is no longer available'), $l10n->t('This gallery link has expired or been closed. If you still need your photos, please ask the photographer for a new link.')],
-	'withdrawn' => [$l10n->t('This link is no longer active'), $l10n->t('The photographer has paused or withdrawn this link. Ask them for a new link if you still need access.')],
-	default => [$l10n->t('This gallery is not available right now'), $l10n->t('The photos cannot be shown at the moment. Please try again later or contact the photographer.')],
+	'archived' => [$l10n->t('This gallery has been archived'), $studio !== ''
+		? $l10n->t('%s has archived this gallery. If you still need your photos, please get in touch with them.', [$studio])
+		: $l10n->t('The photographer has archived this gallery. If you still need your photos, please get in touch with them.')],
+	// Ended covers an expired link, a closed share and removed photos: the page cannot tell which.
+	'ended' => [$l10n->t('This link is no longer available'), $studio !== ''
+		? $l10n->t('This gallery link has ended. If you still need your photos, please ask %s for a new link.', [$studio])
+		: $l10n->t('This gallery link has ended. If you still need your photos, please ask the photographer for a new link.')],
+	'withdrawn' => [$l10n->t('This link is no longer active'), $studio !== ''
+		? $l10n->t('%s has paused or withdrawn this link. Ask them for a new link if you still need access.', [$studio])
+		: $l10n->t('The photographer has paused or withdrawn this link. Ask them for a new link if you still need access.')],
+	default => [$l10n->t('This gallery is not available right now'), $studio !== ''
+		? $l10n->t('The photos cannot be shown at the moment. Please try again later or contact %s.', [$studio])
+		: $l10n->t('The photos cannot be shown at the moment. Please try again later or contact the photographer.')],
 };
 $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES);
 ?>
@@ -28,6 +39,9 @@ $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES);
 	.proofing-unavailable__title { margin: 0 0 6px; color: var(--muted); font: italic 400 18px/1.4 Georgia, serif; }
 	.proofing-unavailable h1 { margin: 0 0 16px; font-size: clamp(28px, 6vw, 40px); font-weight: 400; line-height: 1.15; letter-spacing: -.01em; text-wrap: balance; }
 	.proofing-unavailable p.proofing-unavailable__text { margin: 0 auto; max-width: 30rem; color: var(--muted); font: 400 16px/1.6 system-ui, sans-serif; text-wrap: pretty; }
+	.proofing-unavailable__contact { display: inline-flex; align-items: center; min-height: 44px; margin-top: 24px; padding: 0 20px; border: 1px solid var(--accent); border-radius: 999px; color: var(--text); font: 600 15px/1.2 system-ui, sans-serif; text-decoration: none; overflow-wrap: anywhere; }
+	.proofing-unavailable__contact:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+	.proofing-unavailable__contact:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 </style>
 <main class="proofing-unavailable proofing-unavailable--<?= $e($_['theme']) ?>" data-reason="<?= $e($_['reason']) ?>">
 	<div class="proofing-unavailable__card">
@@ -36,5 +50,6 @@ $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES);
 		<?php if ($_['title'] !== null) { ?><p class="proofing-unavailable__title"><?= $e($_['title']) ?></p><?php } ?>
 		<h1><?= $e($copy[0]) ?></h1>
 		<p class="proofing-unavailable__text"><?= $e($copy[1]) ?></p>
+		<?php if ($_['contactHref'] !== null) { ?><a class="proofing-unavailable__contact" href="<?= $e($_['contactHref']) ?>"><?= $e($studio !== '' ? $l10n->t('Contact %s', [$studio]) : $l10n->t('Contact the photographer')) ?></a><?php } ?>
 	</div>
 </main>

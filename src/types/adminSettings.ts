@@ -2,7 +2,7 @@ export interface AdminInstanceSettings {
 	access: Record<string, string[]>
 	features: Record<string, boolean>
 	workflow: { defaultPurpose: string }
-	branding: { studioName: string; accentColor: string; logoAssetId: string | null }
+	branding: { studioName: string; accentColor: string; logoAssetId: string | null; contact: string }
 	media: { videoTranscoding: boolean; ffmpegPath: string; transcodeConcurrency: number; transcodePreset: string }
 	semantic: { provider: string; endpoint: string; model: string; scope: string; externalTransfer: boolean }
 	livePush: { enabled: boolean }

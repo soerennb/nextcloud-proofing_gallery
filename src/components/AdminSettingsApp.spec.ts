@@ -28,7 +28,7 @@ function state(): AdminSettingsState {
 	return {
 		instanceSettings: {
 			access: {}, features: {}, workflow: { defaultPurpose: 'proofing' },
-			branding: { studioName: '', accentColor: '', logoAssetId: null },
+			branding: { studioName: '', accentColor: '', logoAssetId: null, contact: '' },
 			media: { videoTranscoding: false, ffmpegPath: '', transcodeConcurrency: 1, transcodePreset: 'medium' },
 			semantic: { provider: 'disabled', endpoint: '', model: '', scope: '', externalTransfer: false },
 			livePush: { enabled: false }, customDomains: { enabled: true }, retention: { enabled: false, systemTagId: '' },

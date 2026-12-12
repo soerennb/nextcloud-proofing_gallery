@@ -118,8 +118,8 @@ const menuButtons = computed(() => props.selectedCount > 0
 	: [
 			...(props.canSelect ? [{ text: t('proofing_gallery', 'Select photos'), icon: checkmarkCircleOutline, handler: () => emit('start-selection') }] : []),
 			...(!props.albumRoot ? [{ text: t('proofing_gallery', 'Display'), icon: eyeOutline, handler: () => emit('update:panel', 'view') }] : []),
-			...(props.downloadScope === 'all' ? [{ text: t('proofing_gallery', 'Download entire gallery'), icon: downloadOutline, handler: () => emit('download-gallery') }] : []),
-			...(props.downloadScope !== 'none' ? [{ text: props.downloadScope === 'all' ? t('proofing_gallery', 'More download options') : t('proofing_gallery', 'Download'), icon: optionsOutline, handler: () => emit('update:panel', 'download') }] : []),
+			// One download entry: its sheet offers the whole gallery first, then sizes and the watermark.
+			...(props.downloadScope !== 'none' ? [{ text: t('proofing_gallery', 'Download'), icon: downloadOutline, handler: () => emit('update:panel', 'download') }] : []),
 			...(props.canShare ? [{ text: t('proofing_gallery', 'Share gallery'), icon: shareOutline, handler: () => emit('share') }] : []),
 			{ text: t('proofing_gallery', 'Appearance'), icon: props.theme === 'dark' ? moonOutline : sunnyOutline, handler: () => emit('appearance') },
 			{ text: t('proofing_gallery', 'Cancel'), role: 'cancel' },
@@ -185,7 +185,7 @@ function dismissMenu() {
 			<div v-if="panel === 'search'" class="gallery-sheet__section">
 				<IonSearchbar ref="searchInput"
 					v-model="search"
-					:placeholder="t('proofing_gallery', 'Search photos')"
+					:placeholder="t('proofing_gallery', 'Search by file name')"
 					@ion-input="emit('search')" />
 			</div>
 

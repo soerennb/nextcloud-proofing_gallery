@@ -27,6 +27,7 @@ import { usePublicGalleryPage } from './composables/usePublicGalleryPage.ts'
 import { usePublicGalleryScroll } from './composables/usePublicGalleryScroll.ts'
 import { usePublicCollaboration } from './composables/usePublicCollaboration.ts'
 import { usePublicLiveUpdates } from './composables/usePublicLiveUpdates.ts'
+import PublicEmptyMessage from './components/PublicEmptyMessage.vue'
 import PublicKioskPhotoNotice from './components/PublicKioskPhotoNotice.vue'
 import { usePublicAppearance } from './composables/usePublicAppearance.ts'
 import { usePublicDownloads } from './composables/usePublicDownloads.ts'
@@ -424,6 +425,7 @@ function closeLightbox() {
 				:selection-mode="selectionMode"
 				:selected-count="selectedIds.length"
 				:can-download="downloadScope !== 'none' && !galleryEmpty"
+				:delivery-leads="galleryStatus?.tone === 'delivery'"
 				:can-search="!galleryEmpty"
 				:can-compare="settings.mode === 'collaboration' && selectedIds.length >= 2"
 				:collaboration="settings.mode === 'collaboration'"
@@ -550,14 +552,13 @@ function closeLightbox() {
 							</button>
 						</div>
 
-						<div v-else-if="items.length === 0" class="public-gallery__message">
-							<span v-if="liveUpdates" class="public-gallery__live">{{ t('proofing_gallery', 'Live') }}</span>
-							<h2>{{ emptyState.title }}</h2>
-							<p>{{ emptyState.text }}</p>
-							<button v-if="search.trim()" type="button" @click="clearSearch">
-								{{ t('proofing_gallery', 'Clear search') }}
-							</button>
-						</div>
+						<PublicEmptyMessage v-else-if="items.length === 0"
+							v-bind="emptyState"
+							:live="liveUpdates"
+							:searching="!!search.trim()"
+							:contact-href="deliveryMode === 'event' ? gallery.studioContact : null"
+							:studio="settings.presentation.instanceStudioName"
+							@clear-search="clearSearch" />
 
 						<PublicEventAlbumGrid v-else-if="eventAlbumRoot"
 							:items="items"

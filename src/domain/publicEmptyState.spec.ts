@@ -23,7 +23,7 @@ describe('public empty state', () => {
 		expect(publicEmptyState({ event: false }).title).toBe('This gallery is empty')
 	})
 	it('answers a search without results instead of calling the gallery empty', () => {
-		expect(publicEmptyState({ event: false, search: ' zzz ' })).toEqual({ title: 'No photos match “zzz”', text: 'Try another word, or clear the search to see all photos again.' })
+		expect(publicEmptyState({ event: false, search: ' zzz ' })).toEqual({ title: 'No photos match “zzz”', text: 'The search looks at file names only. Try part of a file name, or clear the search to see all photos again.' })
 		expect(publicEmptyState({ event: false, folder: true, search: 'beach' }).title).toBe('No photos match “beach”')
 		expect(publicEmptyState({ event: false, search: '  ' }).title).toBe('This gallery is empty')
 	})

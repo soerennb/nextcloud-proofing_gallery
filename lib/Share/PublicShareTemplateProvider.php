@@ -27,6 +27,7 @@ final class PublicShareTemplateProvider implements IPublicShareTemplateProvider 
 		private \OCA\ProofingGallery\Service\PublicShareMetadataService $metadata,
 		private \OCA\ProofingGallery\Service\GalleryArtworkService $artwork,
 		private PublicUnavailablePage $unavailable,
+		private \OCA\ProofingGallery\Service\PolicyService $policies,
 	) {
 	}
 
@@ -71,6 +72,7 @@ final class PublicShareTemplateProvider implements IPublicShareTemplateProvider 
 			'path' => $path,
 			'initialPage' => $initialPage,
 			'review' => $this->reviews->publicState($context->gallery, $context->link),
+			'studioContact' => \OCA\ProofingGallery\Domain\StudioContact::href((string)$this->policies->instanceSettings()['branding']['contact']),
 			'viewer' => $user === null ? null : [
 				'displayName' => $user->getDisplayName(),
 				'email' => $user->getEMailAddress(),

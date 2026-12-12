@@ -8,6 +8,7 @@ use OCA\ProofingGallery\Db\Gallery;
 use OCA\ProofingGallery\Db\GalleryMapper;
 use OCA\ProofingGallery\Db\PublicLink;
 use OCA\ProofingGallery\Db\PublicLinkMapper;
+use OCA\ProofingGallery\Domain\StudioContact;
 use OCA\ProofingGallery\Domain\GalleryStatus;
 use OCA\ProofingGallery\Dto\GallerySettings;
 
@@ -17,9 +18,13 @@ use OCA\ProofingGallery\Dto\GallerySettings;
  * A link has ended when Nextcloud no longer knows its share: it expired, or its folder or share was deleted.
  */
 final class PublicUnavailableState {
-	public function __construct(private PublicLinkMapper $links, private GalleryMapper $galleries) {}
+	public function __construct(private PublicLinkMapper $links, private GalleryMapper $galleries, private PolicyService $policies) {}
 
-	/** @return array{reason: 'archived'|'withdrawn'|'ended'|'unavailable', title: ?string, studioName: string, accent: string, theme: string, language: ?string} */
+	/**
+	 * The page names the studio and links its public contact, so a client knows whom to ask.
+	 *
+	 * @return array{reason: 'archived'|'withdrawn'|'ended'|'unavailable', title: ?string, studioName: string, accent: string, theme: string, language: ?string, contactHref: ?string}
+	 */
 	public function forToken(string $token, bool $shareGone = false): array {
 		try {
 			$link = $this->links->findByToken($token);
@@ -27,14 +32,19 @@ final class PublicUnavailableState {
 		} catch (\Throwable) {
 			$state = self::NEUTRAL;
 		}
+		$branding = $this->policies->instanceSettings()['branding'];
+		if ($state['studioName'] === '') $state['studioName'] = trim((string)$branding['studioName']);
+		$contact = (string)$branding['contact'];
+		$state += ['contactHref' => StudioContact::href($contact)];
 		return $shareGone ? self::shareGone($state) : $state;
 	}
 
 	/**
 	 * An otherwise healthy link whose Nextcloud share vanished has ended; archived or withdrawn keep their reason.
 	 *
-	 * @param array{reason: 'archived'|'withdrawn'|'ended'|'unavailable', title: ?string, studioName: string, accent: string, theme: string, language: ?string} $state
-	 * @return array{reason: 'archived'|'withdrawn'|'ended'|'unavailable', title: ?string, studioName: string, accent: string, theme: string, language: ?string}
+	 * @template T of array{reason: 'archived'|'withdrawn'|'ended'|'unavailable'}
+	 * @param T $state
+	 * @return T
 	 */
 	public static function shareGone(array $state): array {
 		return $state['reason'] === 'unavailable' ? ['reason' => 'ended'] + $state : $state;

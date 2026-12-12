@@ -934,13 +934,15 @@ test('public gallery remains usable on a narrow viewport', async ({ page, reques
 	// A feedback gallery keeps "Feedback" as its one header action; downloads live in the options menu.
 	await expect(page.getByRole('button', { name: 'Your feedback', exact: true })).toBeVisible()
 	await page.getByRole('button', { name: 'More options', exact: true }).click()
-	await page.locator('ion-action-sheet.gallery-action-sheet').last().getByRole('button', { name: 'More download options' }).click()
+	// One download entry; its sheet starts with the whole gallery.
+	await page.locator('ion-action-sheet.gallery-action-sheet').last().getByRole('button', { name: 'Download', exact: true }).click()
 	await expect(page.getByText('File size', { exact: true })).toBeVisible()
+	await expect(page.getByRole('button', { name: /Download entire gallery/ })).toBeVisible()
 	expect(await publicRoot.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1)
 	await page.getByRole('button', { name: 'Close', exact: true }).click()
 	await page.getByRole('button', { name: 'More options', exact: true }).click()
 	const galleryActions = page.locator('ion-action-sheet.gallery-action-sheet').last()
-	await expect(galleryActions.getByRole('button', { name: 'Download entire gallery' })).toBeVisible()
+	await expect(galleryActions.getByRole('button', { name: 'More download options' })).toHaveCount(0)
 	expect(await galleryActions.evaluate(element => ({
 		hoverBackground: getComputedStyle(element).getPropertyValue('--button-background-hover').trim(),
 		hoverColor: getComputedStyle(element).getPropertyValue('--button-color-hover').trim(),

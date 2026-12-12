@@ -204,6 +204,14 @@ access, and an event release wave can restrict its own recipient links again.
 The most restrictive applicable policy wins; a client cannot use a capability
 that is disabled at an earlier layer.
 
+Under **Studio branding**, administrators can set a **Studio contact**: an email
+address or a web address starting with `https://`. Clients see it as a contact
+button on the page of a link that no longer works and on an event's main link,
+where guests need their personal link. Without a contact, these pages only name
+the studio.
+
+The search in a client gallery looks at file names only; its field says so.
+
 When an owner uploads files whose names already exist, Proofing Gallery opens
 the standard Nextcloud conflict dialog before transferring them. Each incoming
 file can replace the existing file, be kept under a numbered name, or be

@@ -104,14 +104,15 @@ const focus = computed(() => props.heroFocus ?? { x: props.settings.presentation
 				{{ settings.presentation.welcomeMessage }}
 			</p>
 		</div>
-		<section v-if="status?.tone === 'delivery' || status?.tone === 'complete'" class="gallery-delivery" aria-labelledby="gallery-delivery-title">
+		<!-- With a hero the cover already carries the message and its download; the card would repeat both. -->
+		<section v-if="deliveryStatus && !heroShown" class="gallery-delivery" aria-labelledby="gallery-delivery-title">
 			<div>
 				<h2 id="gallery-delivery-title">
-					{{ status.title }}
+					{{ deliveryStatus.title }}
 				</h2>
-				<p>{{ status.text }}</p>
+				<p>{{ deliveryStatus.text }}</p>
 			</div>
-			<button v-if="status.tone === 'delivery' && !heroShown"
+			<button v-if="deliveryStatus.tone === 'delivery'"
 				type="button"
 				class="gallery-delivery__download"
 				@click="emit('download')">
