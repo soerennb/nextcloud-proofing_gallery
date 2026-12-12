@@ -123,3 +123,33 @@ test('folders and hidden files do not allow publishing; count batches respect ga
 		await cleanup(request, fixture)
 	}
 })
+
+test('a video without a poster opens centred inside the lightbox on desktop and phone', async ({ browser, request, baseURL }) => {
+	test.setTimeout(90_000)
+	const fixture = await setup(request)
+	try {
+		const published = await checked<{ gallery: { shareToken: string } }>(await request.post(`${api}/${fixture.gallery.id}/publish?format=json`, { headers, data: {} }))
+		for (const viewport of [{ width: 1280, height: 860 }, { width: 390, height: 844 }, { width: 844, height: 390 }]) {
+			const context = await browser.newContext({ baseURL, viewport })
+			try {
+				const page = await context.newPage()
+				await page.goto(`/s/${published.gallery.shareToken}`)
+				await page.getByRole('button', { name: /Album/ }).first().click()
+				const tile = page.locator('[data-media-name="clip.mp4"]').first()
+				await tile.scrollIntoViewIfNeeded()
+				await tile.click()
+				const video = page.locator('video.proofing-pswp-video')
+				await expect(video).toBeVisible()
+				const box = await video.evaluate(element => {
+					const rect = element.getBoundingClientRect()
+					return { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right, height: rect.height, width: innerWidth, viewport: innerHeight }
+				})
+				expect(box.top).toBeGreaterThanOrEqual(0)
+				expect(box.bottom).toBeLessThanOrEqual(box.viewport)
+				expect(box.height).toBeGreaterThan(150)
+				expect(box.left).toBeGreaterThanOrEqual(0)
+				expect(box.right).toBeLessThanOrEqual(box.width)
+			} finally { await context.close() }
+		}
+	} finally { await cleanup(request, fixture) }
+})

@@ -320,8 +320,10 @@ work when client ratings are disabled.
 Proofing mode lets guests identify themselves and, when enabled, like, rate,
 pick, reject, label, comment, annotate, and save named selections. A bar at the
 bottom of the gallery offers **Choose photos**; while selecting, it shows the
-count, the selection rules and the due date, and **Send selection** saves the
-chosen photos under a prefilled name. Guests do
+count, the selection rules and the due date, and **Send selection** opens one
+form: an optional message and, for a guest who has not given a name yet, the
+name and an optional email address. The selection is saved as “Selection by”
+followed by the guest’s name; the studio can rename it. Guests do
 not need Nextcloud accounts. Their identity and mutation token are stored in a
 private browser session; clearing site data ends access to private feedback.
 

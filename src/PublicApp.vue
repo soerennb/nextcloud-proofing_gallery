@@ -127,7 +127,7 @@ const reviewMedia = computed(() => {
 const { guest, collaboration, nonce, requestAsGuest, clearIdentity, joining, collaborationError, guestDialogOpen, initializeCollaboration, loadCollaboration, joinCollaboration, mutateCollaboration, cancelPendingMutation } = usePublicCollaboration({
 	token: props.gallery.token, enabled: !isStaticPreview, settings, mediaItems: reviewMedia, endpoint: publicEndpoint, reloadPage: () => loadPage(currentPage.value),
 })
-const { discardedCount, keepCompared, sentMoment, selectedIds, selectionMode, discardedIds, undoDiscardSelection, discardSelection, forgetDiscardedSelection, compareOpen, compareItems, selectionName, selectionMessage, savingSelection, saveSelection, prepareSave, toggleSelection, startSelectionMode, finishSelectionMode, openSelectionCompare, toggleCompare } = usePublicSelection({
+const { discardedCount, keepCompared, sentMoment, selectedIds, selectionMode, discardedIds, undoDiscardSelection, discardSelection, forgetDiscardedSelection, compareOpen, compareItems, selectionMessage, savingSelection, saveSelection, toggleSelection, startSelectionMode, finishSelectionMode, openSelectionCompare, toggleCompare } = usePublicSelection({
 	token: props.gallery.token, preview: isStaticPreview, settings, mediaItems, mutate: mutateCollaboration, closePanel: () => { activePanel.value = null },
 })
 const { filter: galleryFilter, counts: filterCounts, apply: applyFilter } = usePublicGalleryFilter({ collaboration }), shownGridItems = computed(() => applyFilter(gridItems.value))
@@ -172,7 +172,7 @@ const viewportWidth = ref(window.innerWidth)
 const contentRef = ref<HTMLElement | null>(null)
 const scrollElement = null
 const pageSwipe = usePublicPageSwipe({ page: currentPage, pageCount, blocked: () => continuousScroll.value || loading.value || activeIndex.value !== null || compareOpen.value || activePanel.value !== null, navigate: page => void navigateToPage(page) })
-const { openSendSelection, lastSentSelection } = usePublicSelectionSending({ preview: isStaticPreview, guest, guestDialogOpen, collaboration, prepareSave, openForm: () => setPanel('selection') })
+const { openSendSelection, sendSelection, lastSentSelection } = usePublicSelectionSending({ guest, collaboration, selectedCount: computed(() => selectedIds.value.length), openForm: () => setPanel('selection'), join: joinCollaboration, save: saveSelection })
 const { append, prepend, hasMore, hasPrevious, appending, appendError, prependError, mediaOffset, mediaTotal } = pageState
 const { continuation, continueVisible, rememberPosition, onContentScroll, restoreBatches, restoring } = usePublicGalleryScroll({
 	token: props.gallery.token, preview: isStaticPreview, enabled: continuousScroll, pageState,
@@ -218,11 +218,6 @@ const { selectionBar, lightboxSelection, guestUploadBar, guestDialogPurpose, ide
 const galleryEmpty = computed(() => total.value === 0 && currentPath.value === '' && search.value.trim() === '')
 const liveUpdates = computed(() => !!props.gallery.initialPage?.gallery.liveUpdates)
 const emptyState = computed(() => publicEmptyState({ event: deliveryMode.value === 'event', eventDelivery: props.gallery.initialPage?.gallery.eventDelivery, live: liveUpdates.value, folder: currentPath.value !== '', studio: settings.value.presentation.instanceStudioName, search: search.value }))
-// The name prompt before sending asks about the selection, not about feedback in general.
-function sendSelection() {
-	if (!guest.value) guestDialogPurpose.value = 'selection'
-	openSendSelection()
-}
 const galleryControls = usePublicGalleryControls({ total, currentPage, visiblePageCount, mobileViewport, activePanel, scope, sortOverride, settings, galleryEmpty, downloadScope, selectedIds, savingSelection, effectiveTheme, eventAlbumRoot, delivered })
 const { tileGap, tileMinWidth, targetRowHeight, gridPlaceholderStyle } = usePublicGridGeometry({ settings, mobile: mobileViewport, width: viewportWidth, items: gridItems, layout: gridLayout, resolved: virtualGridResolved, ratio: itemRatio })
 const leadPhotoId = computed(() => mediaItems.value[0]?.id)
@@ -494,11 +489,13 @@ function closeLightbox() {
 							v-model:sort-direction="sortDirection"
 							v-model:group-by="groupBy"
 							v-model:layout="layout"
-							v-model:selection-name="selectionName"
 							v-model:selection-message="selectionMessage"
 							v-model:download-preset="downloadPreset"
 							v-model:download-watermark="downloadWatermark"
 							v-bind="galleryControls"
+							:ask-identity="!guest && !isStaticPreview"
+							:saving-selection="savingSelection || joining"
+							:viewer="gallery.viewer"
 							:selection-previews="selectedIds.slice(0, mobileViewport ? 5 : 8).map(id => previewUrl({ id }, 160, 160))"
 							:menu-event="menuEvent"
 							:hide-chrome="activeIndex !== null || compareOpen"
@@ -513,7 +510,7 @@ function closeLightbox() {
 							@download-selection="downloadSelection(selectionUrl('download/selection'))"
 							@contact-sheet="startDownload(selectionUrl('contact-sheet'), true)"
 							@compare-selection="openSelectionCompare"
-							@save-selection="saveSelection"
+							@save-selection="sendSelection"
 							@share="shareGallery"
 							@appearance="galleryHeader?.openAppearance()" />
 
@@ -690,7 +687,7 @@ function closeLightbox() {
 			<PublicSelectionBar v-if="activeIndex === null && !compareOpen && !eventAlbumRoot"
 				v-bind="selectionBar"
 				@start="startSelectionMode"
-				@save="sendSelection"
+				@save="openSendSelection"
 				@download="downloadSelection(selectionUrl('download/selection'))" />
 			<PublicGuestUploadBar v-if="guestUploadBar"
 				v-bind="guestUploadBar"

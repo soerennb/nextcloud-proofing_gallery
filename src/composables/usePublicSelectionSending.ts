@@ -1,38 +1,30 @@
 import { t } from '../l10n.ts'
-import { computed, watch } from 'vue'
+import { computed } from 'vue'
 import type { Ref } from 'vue'
-import type { CollaborationState } from '../publicTypes.ts'
+import type { CollaborationState, GuestIdentity } from '../publicTypes.ts'
 
 export interface SentSelection { name: string; count: number; status: 'open' | 'completed'; sentAt: number }
 
-// Sending a selection asks who is sending first, so the identity dialog never covers a filled-in form,
-// and the guest's latest selection stays visible after it was sent.
+// Sending is one step: the send form asks for the sender's name itself when the guest is unknown, and the
+// selection is named after its sender. The guest's latest selection stays visible after it was sent.
 export function usePublicSelectionSending(options: {
-	preview: boolean
-	guest: Ref<unknown>
-	guestDialogOpen: Ref<boolean>
+	guest: Ref<GuestIdentity | null>
 	collaboration: Ref<CollaborationState | null>
-	prepareSave(defaultName: string): boolean
+	selectedCount: Ref<number>
 	openForm(): void
+	join(identity: { displayName: string; email: string }): Promise<void>
+	save(name: string): Promise<void>
 }) {
-	let awaitingIdentity = false
-
 	function openSendSelection() {
-		if (!options.prepareSave(t('proofing_gallery', 'My selection'))) return
-		if (options.guest.value || options.preview) {
-			options.openForm()
-			return
-		}
-		awaitingIdentity = true
-		options.guestDialogOpen.value = true
+		if (options.selectedCount.value > 0) options.openForm()
 	}
 
-	watch(options.guest, identity => {
-		if (identity && awaitingIdentity) options.openForm()
-		if (identity) awaitingIdentity = false
-	})
-	watch(options.guestDialogOpen, open => { if (!open && !options.guest.value) awaitingIdentity = false })
-
+	async function sendSelection(identity: { displayName: string; email: string } | null) {
+		if (identity) await options.join(identity)
+		const sender = options.guest.value?.displayName
+		if (identity && !sender) return
+		await options.save(sender ? t('proofing_gallery', 'Selection by {name}', { name: sender }) : t('proofing_gallery', 'My selection'))
+	}
 	const lastSentSelection = computed<SentSelection | null>(() => {
 		let latest: CollaborationState['selections'][number] | null = null
 		for (const selection of options.collaboration.value?.selections ?? []) {
@@ -41,5 +33,5 @@ export function usePublicSelectionSending(options: {
 		return latest === null ? null : { name: latest.name, count: latest.fileIds.length, status: latest.status, sentAt: latest.updatedAt }
 	})
 
-	return { openSendSelection, lastSentSelection }
+	return { openSendSelection, sendSelection, lastSentSelection }
 }

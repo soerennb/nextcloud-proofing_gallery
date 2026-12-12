@@ -349,7 +349,9 @@ Im Abstimmungsmodus können Gäste sich benennen und – sofern freigegeben – 
 Bewertungen, Picks, Ablehnungen, Farben, Kommentare, Markierungen und benannte
 Auswahlen speichern. Eine Leiste am unteren Rand bietet **Fotos auswählen**;
 während der Auswahl zeigt sie Anzahl, Auswahlregeln und Frist, und **Auswahl
-abschicken** speichert die Fotos unter einem vorbelegten Namen. Ein Nextcloud-Konto
+abschicken** öffnet ein einziges Formular: eine optionale Nachricht und, wenn der
+Gast sich noch nicht benannt hat, Name und optionale E-Mail-Adresse. Die Auswahl
+heißt danach „Auswahl von“ und dem Namen des Gastes; im Studio lässt sie sich umbenennen. Ein Nextcloud-Konto
 ist nicht nötig. Identität und
 Änderungstoken liegen in einer privaten Browsersitzung; gelöschte Website-Daten
 beenden den Zugriff auf privates Feedback.

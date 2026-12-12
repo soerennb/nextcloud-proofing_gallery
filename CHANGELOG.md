@@ -5,6 +5,13 @@
 Upgrade note: this version raises the app version to 0.14.1 so instances on
 0.14.0 apply the share-audit migration.
 
+- sending a selection is one step: the send form asks a new guest for their
+  name next to the message, and the selection is named after its sender
+  instead of asking for a **Selection name**
+- the page for an ended or withdrawn link uses the gallery's typefaces; a
+  video without a poster opens inside the lightbox instead of running past
+  its bottom edge; the sticky gallery title on phones uses the room beside the
+  icons and wraps once instead of stopping after a few letters
 - the public gallery uses one verb for choosing photos (**Choose photos**,
   **Done choosing**; uploads say **Add photos**), the layout option reads
   **Mosaic**, and the selection header names **Compare** in words

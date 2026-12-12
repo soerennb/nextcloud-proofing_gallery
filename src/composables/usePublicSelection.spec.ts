@@ -81,8 +81,7 @@ describe('usePublicSelection', () => {
 		const selection = setup()
 		selection.startSelectionMode()
 		selection.toggleSelection(item(4))
-		selection.selectionName.value = 'Ours'
-		await selection.saveSelection()
+		await selection.saveSelection('Ours')
 		await flushPromises()
 		expect(localStorage.getItem(key)).toBeNull()
 		expect(selection.discardedIds.value).toEqual([])
