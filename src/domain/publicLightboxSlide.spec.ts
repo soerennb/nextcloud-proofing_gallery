@@ -42,11 +42,8 @@ describe('public lightbox slides', () => {
 			previewUrl: (media, width) => versionedPreviewUrl(`/preview/${media.id}?x=${width}`, media.etag),
 			streamUrl: () => '',
 		})
-		const container = document.createElement('div')
-		container.innerHTML = slide.html!
-		const images = [...container.querySelectorAll('img')].map(image => new URL(image.getAttribute('src')!, 'https://example.test'))
-		expect(images.map(url => url.searchParams.get('x'))).toEqual(['900', '2400'])
-		expect(images.map(url => url.searchParams.get('v'))).toEqual([current.etag, current.etag])
+		expect(slide.html).toContain('class="proofing-zoom-placeholder" src="/preview/7?x=900&amp;v=version%20%2F%3F%26"')
+		expect(slide.html).toContain('class="pswp__img proofing-zoom-image" src="/preview/7?x=2400&amp;v=version%20%2F%3F%26"')
 	})
 
 })
