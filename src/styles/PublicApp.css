@@ -89,6 +89,8 @@
 }
 
 .public-gallery-app {
+	/* One edge for photos and text, so the grid and the words above it start on the same line. */
+	--gallery-edge: clamp(12px, 1.6vw, 24px);
 	--ion-font-family: "Geist Variable", sans-serif;
 	--gallery-accent-on-dark: color-mix(in srgb, var(--gallery-accent) 45%, white);
 	--gallery-accent-on-light: color-mix(in srgb, var(--gallery-accent) 40%, black);
@@ -210,7 +212,7 @@
 .public-gallery__content {
 	width: min(100%, 1600px);
 	margin-inline: auto;
-	padding: 0 clamp(4px, 1vw, 16px) 48px;
+	padding: 0 var(--gallery-edge) 48px;
 }
 
 .gallery-toolbar {
@@ -584,7 +586,7 @@
 
 @media (max-width: 640px) {
 	.public-gallery__content {
-		padding: 0 3px 32px;
+		padding: 0 var(--gallery-edge) 32px;
 	}
 
 	.gallery-toolbar {

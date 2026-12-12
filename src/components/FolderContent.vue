@@ -389,7 +389,7 @@ onBeforeUnmount(() => {
 					:options="mediaSortOptions(gallery.sourceType === 'collection')"
 					:label="t('proofing_gallery', 'Sort files')"
 					:direction-labels="{ asc: sortDirectionLabel(sortBy, 'asc'), desc: sortDirectionLabel(sortBy, 'desc') }"
-					:hint="t('proofing_gallery', 'Only your view')" />
+					:hint="t('proofing_gallery', 'This order is only for you. Guests see the order chosen under “Order for guests”.')" />
 				<NcButton variant="tertiary" :aria-expanded="metadataFiltersOpen" @click="metadataFiltersOpen = !metadataFiltersOpen">
 					{{ t('proofing_gallery', 'Metadata filters') }}
 				</NcButton>
@@ -451,6 +451,7 @@ onBeforeUnmount(() => {
 		</NcEmptyContent>
 		<VirtualMediaGrid v-else
 			class="file-grid"
+			:class="{ 'file-grid--selecting': selectedIds.length > 0 }"
 			:items="items"
 			contained
 			:min-item-width="minItemWidth"

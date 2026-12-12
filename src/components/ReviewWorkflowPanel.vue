@@ -9,7 +9,7 @@ import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import { computed, onMounted, ref, watch } from 'vue'
-import RefreshIcon from 'vue-material-design-icons/Refresh.vue'
+import { useLiveRefresh } from '../composables/useLiveRefresh.ts'
 
 import { createReviewCalendarEvent, createReviewTalkConversation, deleteReviewTalkConversation, fetchReviewOverview, ownerPreviewUrl, registerReviewDeckCard, transitionReview } from '../services/galleryApi.ts'
 import { useReviewIntegrationTargets } from '../composables/useReviewIntegrationTargets.ts'
@@ -51,6 +51,13 @@ const labels = computed(() => ({
 	changes_requested: t('proofing_gallery', 'Changes requested'),
 	approved: t('proofing_gallery', 'Approved'),
 }))
+
+// Client decisions arrive on their own; a failed quiet refresh keeps what is on screen.
+async function refreshQuietly() {
+	if (loading.value || loadFailed.value || busyLink.value !== null) return
+	try { overview.value = await fetchReviewOverview(props.galleryId) } catch { /* the next tick tries again */ }
+}
+useLiveRefresh(refreshQuietly)
 
 async function load() {
 	loading.value = true
@@ -148,15 +155,6 @@ onMounted(load)
 			</div>
 			<div class="review-panel__toolbar">
 				<GalleryHelpTopic topic="review" />
-				<NcButton variant="tertiary"
-					:aria-label="t('proofing_gallery', 'Refresh')"
-					:title="t('proofing_gallery', 'Refresh')"
-					:disabled="loading"
-					@click="load">
-					<template #icon>
-						<RefreshIcon :size="20" />
-					</template>
-				</NcButton>
 			</div>
 		</header>
 		<p v-if="loading" role="status">

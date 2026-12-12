@@ -197,7 +197,7 @@ test('a public search without results says so, Escape closes it, and closed shee
 
 		// A sheet opened from the options menu returns the focus to the menu button.
 		await page.getByRole('button', { name: 'More options' }).click()
-		await page.getByRole('button', { name: 'Display', exact: true }).click()
+		await page.getByRole('button', { name: 'View and order', exact: true }).click()
 		await expect(page.getByText('Layout', { exact: true })).toBeVisible()
 		await page.keyboard.press('Escape')
 		await expect(page.getByText('Layout', { exact: true })).toBeHidden()

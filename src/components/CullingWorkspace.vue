@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import CullingSaveStatus from './CullingSaveStatus.vue'
+import CullingUndoButton from './CullingUndoButton.vue'
 import { useRecentlySaved } from '../composables/useRecentlySaved.ts'
 import { useCullProgress } from '../composables/useCullProgress.ts'
+import { useCullUndo } from '../composables/useCullUndo.ts'
 import { confirmXmpApply, promptViewName } from '../services/cullingDialogs.ts'
 import GalleryHelpTopic from './GalleryHelpTopic.vue'
 import { cancelledRequest, fetchCullingPage } from '../services/cullingPage.ts'
@@ -64,7 +66,7 @@ const xmpWorking = ref(false)
 const xmpReport = ref<CullingXmpReport | null>(null)
 const xmpChoices = ref<Record<'rating' | 'color' | 'pick', 'app' | 'xmp'>>({ rating: 'app', color: 'app', pick: 'app' })
 const guestOpen = panelFlag('guest')
-const undoStack = ref<Array<Record<number, MediaCull>>>([])
+const undoSteps = useCullUndo(fileId => items.value.find(item => item.id === fileId)?.name)
 const semanticQuery = ref('')
 const semanticMatches = ref<number[] | null>(null)
 const semanticWorking = ref(false)
@@ -283,7 +285,7 @@ async function mutate(changes: Partial<Pick<MediaCull, 'rating' | 'color' | 'pic
 	if (!ids.length || saving.value) return
 	failedChange.value = null
 	const before = Object.fromEntries(ids.map(id => [id, structuredClone(stateFor(id))]))
-	undoStack.value = [...undoStack.value.slice(-19), before]
+	undoSteps.remember(before, ids, changes)
 	for (const id of ids) states.value[id] = { ...stateFor(id), ...changes }
 	saving.value = true
 	try {
@@ -296,7 +298,7 @@ async function mutate(changes: Partial<Pick<MediaCull, 'rating' | 'color' | 'pic
 		if (hasFilters()) await loadPage(true)
 	} catch {
 		states.value = { ...states.value, ...before }
-		undoStack.value = undoStack.value.slice(0, -1)
+		undoSteps.take()
 		failure.value = true
 		failedChange.value = { ids, changes }
 		showError(t('proofing_gallery', 'The rating changed elsewhere or could not be saved. The latest saved values were restored.'))
@@ -315,17 +317,13 @@ async function reloadStates(ids: number[]) {
 }
 
 async function undo() {
-	const before = undoStack.value.at(-1)
-	if (!before || saving.value) return
-	undoStack.value = undoStack.value.slice(0, -1)
+	const before = saving.value ? undefined : undoSteps.take()
+	if (!before) return
 	const current = Object.fromEntries(Object.keys(before).map(key => [Number(key), stateFor(Number(key))]))
 	states.value = { ...states.value, ...before }
 	saving.value = true
 	try {
-		const updated = await updateMediaCulling(props.gallery.id, Object.values(before).map(state => ({
-			...state,
-			expectedRevision: current[state.fileId].revision,
-		})))
+		const updated = await updateMediaCulling(props.gallery.id, Object.values(before).map(state => ({ ...state, expectedRevision: current[state.fileId].revision })))
 		states.value = { ...states.value, ...Object.fromEntries(updated.map(state => [state.fileId, state])) }
 		if (hasFilters()) await loadPage(true)
 		showSuccess(t('proofing_gallery', 'Last culling change undone.'))
@@ -446,13 +444,10 @@ onBeforeUnmount(() => {
 
 		<div class="culling-toolbar" :aria-label="t('proofing_gallery', 'Culling tools')">
 			<div class="culling-toolbar__primary">
-				<NcButton variant="tertiary"
-					:disabled="!undoStack.length || saving"
-					:title="t('proofing_gallery', 'Undo (Ctrl/⌘ Z)')"
-					aria-keyshortcuts="Control+Z Meta+Z"
-					@click="undo">
-					{{ t('proofing_gallery', 'Undo') }}
-				</NcButton>
+				<CullingUndoButton :step="undoSteps.label.value"
+					:title="undoSteps.title.value"
+					:disabled="!undoSteps.label.value || saving"
+					@undo="undo" />
 				<OwnerSortControl v-model="sortBy"
 					v-model:direction="sortDirection"
 					:options="mediaSortOptions()"

@@ -953,7 +953,7 @@ test('public gallery remains usable on a narrow viewport', async ({ page, reques
 		hoverBackground: getComputedStyle(element).getPropertyValue('--button-background-hover').trim(),
 		hoverColor: getComputedStyle(element).getPropertyValue('--button-color-hover').trim(),
 	}))).toEqual({ hoverBackground: '#ece8e1', hoverColor: '#1c1a17' })
-	await page.getByRole('button', { name: 'Display', exact: true }).click()
+	await page.getByRole('button', { name: 'View and order', exact: true }).click()
 	await expect(page.getByText('Group', { exact: true })).toBeVisible()
 	await page.getByRole('button', { name: 'Close', exact: true }).click()
 	const firstMediaButton = page.getByRole('button', { name: /^Open (?!folder)/ }).first()
@@ -1111,7 +1111,7 @@ test('large mobile masonry stays reachable and responds to a touch swipe', async
 	const openViewOptions = async () => {
 		await page.getByRole('button', { name: 'More options', exact: true }).click()
 		const scrollBefore = await page.evaluate(() => window.scrollY)
-		await page.getByRole('button', { name: 'Display', exact: true }).click()
+		await page.getByRole('button', { name: 'View and order', exact: true }).click()
 		await expect(page.getByText('Layout', { exact: true })).toBeVisible()
 		// The document scrolls, so the sheet must still open inside the viewport without moving the page.
 		await expect.poll(() => page.locator('#gallery-sheet-title').evaluate((title) => {

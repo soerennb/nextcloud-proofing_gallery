@@ -129,7 +129,7 @@ const menuButtons = computed(() => props.selectedCount > 0
 		]
 	: [
 			...(props.canSelect ? [{ text: t('proofing_gallery', 'Choose photos'), icon: checkmarkCircleOutline, handler: () => emit('start-selection') }] : []),
-			...(!props.albumRoot ? [{ text: t('proofing_gallery', 'Display'), icon: eyeOutline, handler: () => emit('update:panel', 'view') }] : []),
+			...(!props.albumRoot ? [{ text: t('proofing_gallery', 'View and order'), icon: eyeOutline, handler: () => emit('update:panel', 'view') }] : []),
 			// One download entry: its sheet offers the whole gallery first, then sizes and the watermark.
 			...(props.downloadScope !== 'none' ? [{ text: t('proofing_gallery', 'Download'), icon: downloadOutline, handler: () => emit('update:panel', 'download') }] : []),
 			...(props.canShare ? [{ text: t('proofing_gallery', 'Share gallery'), icon: shareOutline, handler: () => emit('share') }] : []),
@@ -148,7 +148,7 @@ function navigateToInputPage() {
 const sheetPanel = ref(props.panel)
 watch(() => props.panel, panel => { if (panel && panel !== 'menu') sheetPanel.value = panel })
 const sheetTitle = computed(() => ({
-	view: t('proofing_gallery', 'Display'),
+	view: t('proofing_gallery', 'View and order'),
 	pages: t('proofing_gallery', 'Choose page'),
 	selection: t('proofing_gallery', 'Send selection'),
 })[sheetPanel.value as 'view' | 'pages' | 'selection'] ?? t('proofing_gallery', 'Download'))

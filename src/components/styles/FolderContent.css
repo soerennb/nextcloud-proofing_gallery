@@ -197,3 +197,17 @@
 
 /* An open menu may reach into the next row; its grid cell (a stacking context) stays above the neighbours. */
 :deep(.virtual-media__cell:has(.file-card__actions[open])) { z-index: 4; }
+
+/* The photo leads: checkbox and menu appear on hover or keyboard focus, stay while a selection is
+   running or the menu is open, and remain visible on touch screens, which have no hover. */
+@media (hover: hover) {
+	.file-card__select, .file-card__actions { opacity: 0; transition: opacity 120ms ease; }
+	.file-card:is(:hover, :focus-within) :is(.file-card__select, .file-card__actions),
+	.file-grid--selecting .file-card__select,
+	.file-card__select:has(input:checked),
+	.file-card__actions[open] { opacity: 1; }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: reduce) {
+	.file-card__select, .file-card__actions { transition: none; }
+}

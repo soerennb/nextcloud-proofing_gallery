@@ -5,6 +5,7 @@ import { computed } from 'vue'
 import ArrowRightIcon from 'vue-material-design-icons/ArrowRight.vue'
 import CalendarClockIcon from 'vue-material-design-icons/CalendarClock.vue'
 import ContentCopyIcon from 'vue-material-design-icons/ContentCopy.vue'
+import ClientLinkAddress from './ClientLinkAddress.vue'
 import DownloadIcon from 'vue-material-design-icons/Download.vue'
 import LockOutlineIcon from 'vue-material-design-icons/LockOutline.vue'
 import PencilIcon from 'vue-material-design-icons/Pencil.vue'
@@ -46,8 +47,6 @@ const stateLabel = computed(() => ({
 	revoked: t('proofing_gallery', 'Revoked'),
 })[state.value])
 
-/** The part of the address that tells links apart: the path with its token, never a bare host. */
-const tokenPath = computed(() => props.link.url.replace(/^https?:\/\/[^/]+/, '').replace(/^\/index\.php/, '').replace(/\/$/, '') || props.link.url)
 // A link already named "Primary link" keeps only the pin; the word stays for screen readers.
 const primaryNamed = computed(() => props.link.name.toLocaleLowerCase().includes(t('proofing_gallery', 'Primary').toLocaleLowerCase()))
 const reachable = computed(() => props.link.status === 'active' && !props.link.expired && !props.link.shareMissing)
@@ -85,12 +84,7 @@ const reviewOverdue = computed(() => (props.link.review.current?.status ?? 'awai
 				{{ scope }}
 			</p>
 		</div>
-		<a v-if="link.status !== 'revoked'"
-			class="link-row__token"
-			:href="link.url"
-			:title="link.url"
-			target="_blank"
-			rel="noopener noreferrer"><bdi>{{ tokenPath }}</bdi></a>
+		<ClientLinkAddress v-if="link.status !== 'revoked'" class="link-row__token" :url="link.url" />
 		<span v-else class="link-row__token link-row__token--gone" />
 		<ul class="link-row__guards" :aria-label="t('proofing_gallery', 'Access for this link')">
 			<li v-if="link.passwordProtected" :title="t('proofing_gallery', 'Password protected')">

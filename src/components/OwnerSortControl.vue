@@ -1,4 +1,5 @@
 <script setup lang="ts" generic="T extends string">
+import { useId } from 'vue'
 import { t } from '../l10n.ts'
 import SortVariantIcon from 'vue-material-design-icons/SortVariant.vue'
 
@@ -13,6 +14,7 @@ defineProps<{
 const value = defineModel<T>({ required: true })
 const direction = defineModel<'asc' | 'desc'>('direction')
 const emit = defineEmits<{ change: [] }>()
+const hintId = useId()
 </script>
 
 <template>
@@ -23,6 +25,7 @@ const emit = defineEmits<{ change: [] }>()
 			<select v-model="value"
 				:name="name"
 				:aria-label="label"
+				:aria-describedby="hint ? hintId : undefined"
 				@change="emit('change')">
 				<option v-for="option in options" :key="option.value" :value="option.value">{{ option.label }}</option>
 			</select>
@@ -40,7 +43,8 @@ const emit = defineEmits<{ change: [] }>()
 				{{ directionLabels?.desc ?? t('proofing_gallery', 'Descending') }}
 			</option>
 		</select>
-		<small v-if="hint" class="owner-sort__hint">{{ hint }}</small>
+		<!-- The hint sits under the field it explains and is read with it. -->
+		<small v-if="hint" :id="hintId" class="owner-sort__hint">{{ hint }}</small>
 	</div>
 </template>
 
@@ -51,7 +55,7 @@ const emit = defineEmits<{ change: [] }>()
 
 .owner-sort__choice > span { font-size: 13px; font-weight: 650; }
 
-.owner-sort__hint { color: var(--studio-muted, var(--color-text-maxcontrast)); font-size: 12px; }
+.owner-sort__hint { flex: 1 0 100%; max-width: 46ch; color: var(--studio-muted, var(--color-text-maxcontrast)); font-size: 12.5px; line-height: 1.4; }
 
 .owner-sort__choice :deep(.material-design-icon) { flex: none; color: var(--studio-accent); }
 

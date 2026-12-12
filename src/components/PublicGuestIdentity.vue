@@ -2,6 +2,7 @@
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { t } from '../l10n.ts'
 import { generateUrl } from '@nextcloud/router'
+import { alertController } from '@ionic/vue'
 import { defineAsyncComponent } from 'vue'
 
 import type { GuestIdentity } from '../publicTypes.ts'
@@ -21,8 +22,24 @@ function endpoint(path: string): string {
 	return generateUrl(`/apps/proofing_gallery/public/${props.token}/${path}`)
 }
 
+// The gallery's own dialog, not the browser's: it keeps the gallery's look and names both choices.
+async function confirmDelete(): Promise<boolean> {
+	const alert = await alertController.create({
+		cssClass: 'proofing-public-overlay public-gallery-alert',
+		header: t('proofing_gallery', 'Delete your review data?'),
+		message: t('proofing_gallery', 'Your choices, comments and name are removed from this gallery. This cannot be undone.'),
+		buttons: [
+			{ text: t('proofing_gallery', 'Keep my data'), role: 'cancel' },
+			{ text: t('proofing_gallery', 'Delete my data'), role: 'destructive' },
+		],
+	})
+	await alert.present()
+	const { role } = await alert.onDidDismiss()
+	return role === 'destructive'
+}
+
 async function deleteData() {
-	if (!window.confirm(t('proofing_gallery', 'Delete your review data from this gallery? This cannot be undone.'))) return
+	if (!await confirmDelete()) return
 	try {
 		const response = await props.request('privacy', { method: 'DELETE' }, false)
 		if (!response.ok) {

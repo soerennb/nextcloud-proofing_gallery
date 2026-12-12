@@ -119,11 +119,10 @@
 
 .project-meta { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
 
-.project-status { color: var(--studio-ink); }
+.project-status { color: var(--studio-muted, var(--color-text-maxcontrast)); }
 
-.project-status[data-phase='responded'] { color: var(--studio-accent); font-weight: 650; }
+.project-status:is([data-phase='shared'], [data-phase='responded']) { color: var(--studio-accent); font-weight: 650; }
 
-.project-status[data-phase='shared'],
 .project-status[data-phase='completed'] { color: var(--studio-success); }
 
 .readiness-popover { position: relative; }

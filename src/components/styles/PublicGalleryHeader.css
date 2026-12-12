@@ -66,9 +66,10 @@
 /* Over a cinematic cover the header floats on the photograph and settles into its solid form after scrolling. */
 .gallery-app-header ion-toolbar { transition: --background .2s ease; }
 
-.gallery-app-header--over-hero ion-toolbar { --background: transparent; --border-color: transparent; --color: #fff; }
+/* A soft shade from the top keeps the white icons readable over a bright sky or a white wall. */
+.gallery-app-header--over-hero ion-toolbar { --background: linear-gradient(to bottom, rgb(0 0 0 / 48%), rgb(0 0 0 / 22%) 55%, transparent); --border-color: transparent; --color: #fff; }
 
-.gallery-app-header--over-hero ion-button { --color: #fff; }
+.gallery-app-header--over-hero ion-button { --color: #fff; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 45%)); }
 
 .gallery-app-header--over-hero .gallery-app-header__identity { visibility: hidden; }
 

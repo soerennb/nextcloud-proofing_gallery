@@ -9,7 +9,7 @@ import {
 	IonTitle,
 	IonToolbar,
 } from '@ionic/vue'
-import { n, t } from '../l10n.ts'
+import { t } from '../l10n.ts'
 import {
 	chatbubblesOutline,
 	chevronBackOutline,
@@ -109,7 +109,8 @@ defineExpose({ openAppearance })
 					<IonIcon slot="icon-only" aria-hidden="true" :icon="closeOutline" />
 				</IonButton>
 			</IonButtons>
-			<IonTitle>{{ n('proofing_gallery', '%n selected', '%n selected', selectedCount) }}</IonTitle>
+			<!-- The bar at the bottom counts the photos; the header names the mode, so the count appears once. -->
+			<IonTitle>{{ t('proofing_gallery', 'Choose photos') }}</IonTitle>
 			<IonButtons slot="end">
 				<IonButton v-if="selectedCount > 0" :aria-label="t('proofing_gallery', 'Clear selection')" @click="emit('clear-selection')">
 					<IonIcon slot="icon-only" aria-hidden="true" :icon="trashOutline" />

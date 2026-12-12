@@ -5,8 +5,9 @@
 Upgrade note: this version raises the app version to 0.14.1 so instances on
 0.14.0 apply the share-audit migration.
 
-- Studio: sorting in Photos and Cull photos is marked **Only your view** and
-  uses the same direction words as the client order; **Saved** appears only
+- Studio: sorting in Photos explains under the field that the order is only
+  yours and points to **Order for guests**, and uses the same direction words
+  as the client order; **Saved** appears only
   briefly after a real save, and a failed culling change offers **Not saved ·
   Try again**; culling progress counts the whole gallery while a filter is
   active; the filmstrip selects with an empty box instead of a plus, and the
@@ -20,6 +21,20 @@ Upgrade note: this version raises the app version to 0.14.1 so instances on
   watermark; choosing **Cinematic** without a title image opens the image
   picker. Culling on phones gets 44 px targets, and “no stars” and “no color”
   look like the resting state.
+- Studio: status words follow one scheme (muted while in progress, accent with
+  the client, green only when complete); the gallery list filter is **Photos
+  from**, the meaningless **Custom setup** chip is gone, dates no longer wrap,
+  and galleries without photos get a tinted placeholder with a solid count.
+  Cull undo is an icon whose tooltip names the change it takes back; photo
+  tiles show their checkbox and menu on hover or focus (always on touch);
+  **Review rounds** and **Client selections** refresh on their own instead of
+  through a refresh button; the overview and **Share** show the client link
+  the same way.
+- Public gallery: the **Display** menu is now **View and order**; empty
+  selection circles are white rings and the count appears once, in the bottom
+  bar; deleting your review data asks in the gallery's own dialog; a soft
+  shade keeps the header icons readable over a bright title image; photos and
+  text share one edge on phones and desktops.
 - Public gallery: small galleries show larger rows on wide screens, story
   photos keep their own shape, and a video without a poster shows a dark
   **Video** tile. Publishing readiness warns when clients would see no studio
