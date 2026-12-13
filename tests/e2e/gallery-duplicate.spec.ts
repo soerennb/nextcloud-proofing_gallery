@@ -50,7 +50,7 @@ test('a duplicate is a draft with the same settings and inactive copies of the c
 	const original = await source(request, `Duplicate source ${Date.now()}`)
 	const ids = [original.id]
 	try {
-		const family = await createLink(request, original.id, { name: 'Family', password: 'Family-Secret-2026', publicLocale: 'de', policy: { ...viewOnly, likes: true, comments: true } })
+		const family = await createLink(request, original.id, { name: 'Family', password: 'Family-Secret-2026', publicLocale: 'de', policy: { ...viewOnly, likes: true, comments: true } }) // gitleaks:allow -- E2E test password
 		await createLink(request, original.id, { name: 'Press' })
 		const before = await links(request, original.id)
 
