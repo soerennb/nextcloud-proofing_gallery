@@ -18,11 +18,23 @@ class CommentReadRepository {
 		return hash('sha256', $actor->isGuest() ? 'guest:' . $actor->guestId() : 'user:' . $actor->userUid());
 	}
 
+	/** Whether the media index holds a completed scan, so its paths can narrow folder summaries. */
+	public function pathIndexReady(int $galleryId): bool {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('status')->from('proofing_media_scans')
+			->where($qb->expr()->eq('gallery_id', $qb->createNamedParameter($galleryId, IQueryBuilder::PARAM_INT)));
+		return QueryResult::value($qb->executeQuery()) === 'ready';
+	}
+
 	/** One row per image; no comment bodies or per-comment filesystem work.
+	 * Folder prefixes are index paths: requested files and indexed images below any prefix remain;
+	 * the empty prefix stands for every indexed image.
 	 * @param list<int>|null $fileIds
+	 * @param list<string>|null $folderPrefixes
 	 * @return list<array<string, mixed>> */
-	public function summaries(int $galleryId, ?CollaborationActor $viewer, bool $private, ?array $fileIds): array {
-		if (($private && $viewer === null) || $fileIds === []) return [];
+	public function summaries(int $galleryId, ?CollaborationActor $viewer, bool $private, ?array $fileIds, ?array $folderPrefixes = null): array {
+		if ($folderPrefixes === []) $folderPrefixes = null;
+		if (($private && $viewer === null) || ($fileIds === [] && $folderPrefixes === null)) return [];
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('c.file_id')->selectAlias($qb->createFunction('COUNT(c.id)'), 'count')
 			->from('proofing_comments', 'c')
@@ -30,7 +42,21 @@ class CommentReadRepository {
 			->where($qb->expr()->eq('c.gallery_id', $qb->createNamedParameter($galleryId, IQueryBuilder::PARAM_INT)))
 			->andWhere($qb->expr()->isNull('c.deleted_at'))
 			->andWhere($qb->expr()->isNull('root.resolved_at'));
-		if ($fileIds !== null) $qb->andWhere($qb->expr()->in('c.file_id', $qb->createNamedParameter($fileIds, IQueryBuilder::PARAM_INT_ARRAY)));
+		if ($folderPrefixes !== null) {
+			$qb->leftJoin('c', 'proofing_media_index', 'm', $qb->expr()->andX(
+				$qb->expr()->eq('m.gallery_id', 'c.gallery_id'),
+				$qb->expr()->eq('m.file_id', 'c.file_id'),
+			));
+			$paths = [];
+			foreach (array_unique($folderPrefixes) as $prefix) {
+				$paths[] = $prefix === ''
+					? $qb->expr()->isNotNull('m.id')
+					: $qb->expr()->like('m.relative_path', $qb->createNamedParameter($this->db->escapeLikeParameter($prefix) . '/%'));
+			}
+			$matches = [$qb->expr()->andX($qb->expr()->like('m.mime_type', $qb->createNamedParameter('image/%')), $qb->expr()->orX(...$paths))];
+			if ($fileIds !== null && $fileIds !== []) $matches[] = $qb->expr()->in('c.file_id', $qb->createNamedParameter($fileIds, IQueryBuilder::PARAM_INT_ARRAY));
+			$qb->andWhere($qb->expr()->orX(...$matches));
+		} elseif ($fileIds !== null) $qb->andWhere($qb->expr()->in('c.file_id', $qb->createNamedParameter($fileIds, IQueryBuilder::PARAM_INT_ARRAY)));
 		if ($viewer === null) {
 			$qb->selectAlias($qb->createFunction('0'), 'unread');
 		} else {

@@ -89,6 +89,32 @@ final class CommentBadgeServiceTest extends TestCase {
 		self::assertSame([100, 101, 10, 999, 10, 11, 12, 13, 999], $calls);
 	}
 
+	public function testCompletedIndexNarrowsFolderSummariesToRequestedFolders(): void {
+		$reads = $this->createMock(CommentReadRepository::class);
+		$reads->method('pathIndexReady')->with(7)->willReturn(true);
+		// Only images below the requested folders, plus requested files, come back from the aggregate.
+		$reads->expects(self::once())->method('summaries')->with(7, null, false, [10], ['album', 'album/sub'])->willReturn([
+			['file_id' => 10, 'count' => 4, 'unread' => 1],
+			['file_id' => 11, 'count' => 2, 'unread' => 0],
+		]);
+		$calls = [];
+		[$service, $context] = $this->fixture($reads, [100 => 'album/', 101 => 'album/sub/', 10 => 'album/sub/a.jpg', 11 => 'album/b.jpg', 12 => 'other/c.jpg'], resolved: function ($id) use (&$calls): void { $calls[] = $id; });
+		$result = $service->summaries($context->gallery, null, [100, 101, 10], $context);
+		self::assertSame(['count' => 2, 'hasUnread' => true], $result[100]);
+		self::assertSame(['count' => 1, 'hasUnread' => true], $result[101]);
+		self::assertSame(['count' => 4, 'hasUnread' => true], $result[10]);
+		// Commented files outside the requested folders are never resolved.
+		self::assertSame([100, 101, 10, 10, 11], $calls);
+	}
+
+	public function testRunningIndexScanKeepsTheGalleryWideFolderSummary(): void {
+		$reads = $this->createMock(CommentReadRepository::class);
+		$reads->method('pathIndexReady')->willReturn(false);
+		$reads->expects(self::once())->method('summaries')->with(7, null, false, null)->willReturn([]);
+		[$service, $context] = $this->fixture($reads, [100 => 'album/']);
+		self::assertSame([100 => ['count' => 0, 'hasUnread' => false]], $service->summaries($context->gallery, null, [100], $context));
+	}
+
 	public function testImageRequestsAreBoundedAndPrivateActorIsPassedToTheAggregate(): void {
 		$actor = $this->actor();
 		$reads = $this->createMock(CommentReadRepository::class);

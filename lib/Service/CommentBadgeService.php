@@ -35,6 +35,7 @@ class CommentBadgeService {
 		if (!$this->feedback->effective($settings, $context?->policy)['comments']) return $result;
 		$root = $gallery->getSourceType() === 'collection' ? null : ($context !== null ? $context->root : $this->folders->resolveFolder($gallery->getOwnerUid(), $gallery->getFolderId()));
 		$targets = [];
+		$indexPaths = [];
 		if ($root === null) {
 			$targets = $this->collections->resolveMediaMany($gallery, $ids);
 		} else {
@@ -45,6 +46,7 @@ class CommentBadgeService {
 					$relative = ltrim(substr($node->getPath(), strlen(rtrim($root->getPath(), '/'))), '/');
 					if (!MediaTypePolicy::visiblePath($relative) || ($context !== null && $context->scope->multiRoot && !$context->scope->visiblePath($relative))) continue;
 					$targets[(int)$node->getId()] = $node;
+					if ($node instanceof Folder) $indexPaths[(int)$node->getId()] = $context !== null ? $context->scope->indexPath($relative) : $relative;
 				}
 			}
 		}
@@ -52,7 +54,13 @@ class CommentBadgeService {
 		$hasFolders = array_filter($targets, static fn ($node): bool => $node instanceof Folder) !== [];
 		$private = $context !== null && $settings->review->visibility === FeedbackVisibility::Private;
 		$byFile = [];
-		foreach ($this->reads->summaries($gallery->getId(), $viewer, $private, $hasFolders ? null : array_keys($targets)) as $row) {
+		if (!$hasFolders) $rows = $this->reads->summaries($gallery->getId(), $viewer, $private, array_keys($targets));
+		elseif ($indexPaths !== [] && $this->reads->pathIndexReady($gallery->getId())) {
+			// A completed index narrows folder badges to images below the requested folders.
+			$requestedFiles = array_keys(array_filter($targets, static fn ($node): bool => !$node instanceof Folder));
+			$rows = $this->reads->summaries($gallery->getId(), $viewer, $private, $requestedFiles, array_values($indexPaths));
+		} else $rows = $this->reads->summaries($gallery->getId(), $viewer, $private, null);
+		foreach ($rows as $row) {
 			$byFile[(int)$row['file_id']] = ['count' => (int)$row['count'], 'hasUnread' => (bool)$row['unread']];
 		}
 		$fileIds = array_keys($byFile);
