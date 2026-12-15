@@ -42,6 +42,29 @@ try {
 	if (count($summary) !== 1 || (int)$summary[0]['count'] !== 2 || (int)$summary[0]['unread'] !== 0) throw new RuntimeException('Aggregated count or own-author exclusion failed');
 	$anonymous = $reads->summaries($galleryId, null, false, [$fileId]);
 	if ((int)$anonymous[0]['count'] !== 2 || (int)$anonymous[0]['unread'] !== 0) throw new RuntimeException('Anonymous aggregate failed');
+	// Folder summaries narrowed by index paths: images below a requested folder or requested files only.
+	$index = \OCP\Server::get(\OCA\ProofingGallery\Db\MediaIndexMapper::class);
+	$scans = \OCP\Server::get(\OCA\ProofingGallery\Db\MediaIndexScanRepository::class);
+	$indexed = ['Album/a.jpg' => [$fileId, 'image/jpeg'], 'Album/Nested/b.jpg' => [700002, 'image/jpeg'], 'Album/clip.mp4' => [700003, 'video/mp4'], 'Albums/c.jpg' => [700004, 'image/jpeg'], 'Other/d.jpg' => [700005, 'image/jpeg'], 'Al_um/e.jpg' => [700006, 'image/jpeg']];
+	foreach ($indexed as $path => [$id, $mime]) {
+		$index->upsert($galleryId, $id, 1, $path, substr_count($path, '/'), 'smoke', time(), ['name' => basename($path), 'mimeType' => $mime, 'size' => 1, 'mtime' => 1, 'etag' => 'smoke']);
+		if ($id !== $fileId) $comments->insertComment($galleryId, $bob->guestId(), null, $id, 'Indexed', null, time());
+	}
+	$comments->insertComment($galleryId, $bob->guestId(), null, 700007, 'Not indexed', null, time());
+	if ($reads->pathIndexReady($galleryId)) throw new RuntimeException('Index without a completed scan was ready');
+	$scans->start($galleryId, 'smoke', 1, 1, time());
+	if ($reads->pathIndexReady($galleryId)) throw new RuntimeException('Running scan was ready');
+	$scans->finish($galleryId, false, time());
+	if (!$reads->pathIndexReady($galleryId)) throw new RuntimeException('Completed scan was not ready');
+	$fileIdsOf = static fn (array $rows): array => array_map('intval', array_column($rows, 'file_id'));
+	$narrowed = $fileIdsOf($reads->summaries($galleryId, $alice, false, [700005], ['Album']));
+	sort($narrowed);
+	if ($narrowed !== [$fileId, 700002, 700005]) throw new RuntimeException('Folder prefix did not narrow the aggregate: ' . json_encode($narrowed));
+	$escaped = $fileIdsOf($reads->summaries($galleryId, $alice, false, [], ['Al_um']));
+	if ($escaped !== [700006]) throw new RuntimeException('Folder prefix wildcard was not escaped: ' . json_encode($escaped));
+	$everything = $fileIdsOf($reads->summaries($galleryId, $alice, false, null, ['']));
+	sort($everything);
+	if ($everything !== [$fileId, 700002, 700004, 700005, 700006]) throw new RuntimeException('Root prefix did not cover every indexed image: ' . json_encode($everything));
 	$byId = static fn (array $rows): array => array_column($rows, null, 'id');
 	$forAlice = $byId($reads->comments($galleryId, $alice, false, $fileId, [$first, $second, $later ?? $first]));
 	$forBob = $byId($reads->comments($galleryId, $bob, false, $fileId, [$first, $second]));
@@ -91,7 +114,7 @@ try {
 
 	echo "Aggregated counts, individual receipts, private visibility, transactional idempotence, guest/gallery export, later arrivals, erasure and retention passed.\n";
 } finally {
-	foreach (['proofing_comment_reads', 'proofing_comments', 'proofing_guests', 'proofing_events'] as $table) {
+	foreach (['proofing_comment_reads', 'proofing_comments', 'proofing_guests', 'proofing_events', 'proofing_media_index', 'proofing_media_scans', 'proofing_media_scan_queue'] as $table) {
 		$qb = $db->getQueryBuilder();
 		$qb->delete($table)->where($qb->expr()->eq('gallery_id', $qb->createNamedParameter($galleryId, IQueryBuilder::PARAM_INT)))->executeStatement();
 	}
