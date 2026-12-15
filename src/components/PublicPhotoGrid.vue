@@ -53,7 +53,9 @@ function photoName(item: MediaItem, verb: 'open' | 'choose'): string {
 }
 function mediaAccessibleName(item: MediaItem): string {
 	// In selection mode a tap toggles the photo, so the button says so.
-	const action = item.folder ? t('proofing_gallery', 'Open folder {name}', { name: item.name }) : photoName(item, props.selecting ? 'choose' : 'open')
+	const opening = item.folder ? t('proofing_gallery', 'Open folder {name}', { name: item.name }) : photoName(item, props.selecting ? 'choose' : 'open')
+	// A video without a poster shows the word "Video", so its name starts with it too.
+	const action = missingPosters.has(item.id) ? `${t('proofing_gallery', 'Video')}: ${opening}` : opening
 	const count = props.likes?.[item.id]?.count ?? 0
 	const likes = count ? `${action}. ${n('proofing_gallery', '%n like', '%n likes', count)}` : action
 	const comments = props.commentBadges?.[item.id]
