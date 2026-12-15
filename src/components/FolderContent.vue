@@ -58,6 +58,10 @@ const { feedback, loadFeedback } = useOwnerMediaFeedback(() => props.gallery.id)
 const review = useOwnerCommentReview(toRef(props, 'gallery'), items, fileId => {
 	void loadFeedback([fileId], false, true)
 })
+// Comment badges cover images only; other media keep the plain comment count.
+function showsCommentChip(item: MediaItem): boolean {
+	return !!feedback.value[item.id]?.comments && (!review.enabled.value || !item.mimeType.startsWith('image/'))
+}
 const badgeOffsets = new WeakMap<HTMLElement, { observer: ResizeObserver; place(): void }>()
 const vCommentBadgeOffset: ObjectDirective<HTMLElement> = {
 	mounted(chips) {
@@ -527,11 +531,11 @@ onBeforeUnmount(() => {
 					<div class="file-card__meta" :class="{ 'file-card__meta--always': item.folder }">
 						<strong :title="item.folder ? item.name : `${item.name} · ${formatSize(item.size)}`"><span class="file-card__stem">{{ fileNameParts(item.name)[0] }}</span>{{ fileNameParts(item.name)[1] }}</strong>
 					</div>
-					<span v-if="feedback[item.id] && (feedback[item.id]!.likes || feedback[item.id]!.selections || (!review.enabled.value && feedback[item.id]!.comments))" v-comment-badge-offset class="file-card__feedback">
+					<span v-if="feedback[item.id] && (feedback[item.id]!.likes || feedback[item.id]!.selections || showsCommentChip(item))" v-comment-badge-offset class="file-card__feedback">
 						<!-- The visible numbers stay terse; screen readers hear what each one counts. -->
 						<span v-if="feedback[item.id]!.likes" :title="n('proofing_gallery', '%n like', '%n likes', feedback[item.id]!.likes)"><HeartOutlineIcon :size="13" aria-hidden="true" /><span aria-hidden="true">{{ feedback[item.id]!.likes }}</span><span class="hidden-visually">{{ n('proofing_gallery', '%n like', '%n likes', feedback[item.id]!.likes) }}</span></span>
 						<span v-if="feedback[item.id]!.selections" :title="n('proofing_gallery', 'In %n selection', 'In %n selections', feedback[item.id]!.selections)"><CheckCircleOutlineIcon :size="13" aria-hidden="true" /><span aria-hidden="true">{{ feedback[item.id]!.selections }}</span><span class="hidden-visually">{{ n('proofing_gallery', 'In %n selection', 'In %n selections', feedback[item.id]!.selections) }}</span></span>
-						<span v-if="!review.enabled.value && feedback[item.id]!.comments" :title="n('proofing_gallery', '%n comment', '%n comments', feedback[item.id]!.comments)"><CommentOutlineIcon :size="13" aria-hidden="true" /><span aria-hidden="true">{{ feedback[item.id]!.comments }}</span><span class="hidden-visually">{{ n('proofing_gallery', '%n comment', '%n comments', feedback[item.id]!.comments) }}</span></span>
+						<span v-if="showsCommentChip(item)" :title="n('proofing_gallery', '%n comment', '%n comments', feedback[item.id]!.comments)"><CommentOutlineIcon :size="13" aria-hidden="true" /><span aria-hidden="true">{{ feedback[item.id]!.comments }}</span><span class="hidden-visually">{{ n('proofing_gallery', '%n comment', '%n comments', feedback[item.id]!.comments) }}</span></span>
 					</span>
 					<details class="file-card__actions" @toggle="($event.target as HTMLDetailsElement).open && !item.folder && gallery.settings.security.hideRejectedInPresentation && visibility.load(item.id)">
 						<summary role="button" :aria-label="t('proofing_gallery', 'Actions for {name}', { name: item.name })">

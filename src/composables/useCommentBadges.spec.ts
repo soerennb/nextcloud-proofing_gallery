@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, ref } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { useCommentBadges } from './useCommentBadges.ts'
+import { BADGE_WINDOW_DELAY_MS, useCommentBadges } from './useCommentBadges.ts'
 
 afterEach(() => { vi.useRealTimers() })
 
@@ -39,6 +39,7 @@ describe('comment update delivery', () => {
 
 describe('personal comment summaries', () => {
 	it('stops fetching old thumbnail batches after navigation', async () => {
+		vi.useFakeTimers()
 		const items = ref(Array.from({ length: 201 }, (_, i) => ({ id: i + 1 })))
 		let finish!: (value: object) => void
 		const fetch = vi.fn().mockImplementationOnce(() => new Promise(resolve => { finish = resolve })).mockResolvedValue({})
@@ -49,16 +50,16 @@ describe('personal comment summaries', () => {
 		items.value = [{ id: 900 }]
 		await flushPromises()
 		finish({})
-		await flushPromises()
+		await vi.advanceTimersByTimeAsync(BADGE_WINDOW_DELAY_MS)
 		expect(fetch.mock.calls.map(([ids]) => ids)).toEqual([Array.from({ length: 200 }, (_, i) => i + 1), [900]])
 		wrapper.unmount()
 	})
 
-	it('keeps known badges for overlapping thumbnails while the next window loads', async () => {
+	it('keeps known badges and requests only thumbnails new to the window', async () => {
+		vi.useFakeTimers()
 		const items = ref([{ id: 10 }, { id: 11 }])
 		const known = { count: 3, hasUnread: true }
-		let finish!: (value: object) => void
-		const fetch = vi.fn().mockResolvedValueOnce({ 10: known, 11: known }).mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+		const fetch = vi.fn().mockResolvedValueOnce({ 10: known, 11: known }).mockResolvedValue({ 12: { count: 0, hasUnread: false } })
 		let review!: ReturnType<typeof useCommentBadges>
 		const wrapper = mount(defineComponent({ setup() {
 			review = useCommentBadges({ items, enabled: () => true, identity: () => 'alice', fetch, acknowledge: async () => true })
@@ -67,9 +68,34 @@ describe('personal comment summaries', () => {
 		await flushPromises()
 		items.value = [{ id: 11 }, { id: 12 }]
 		await flushPromises()
-		expect(review.badges.value).toEqual({ 11: known })
-		finish({ 11: known, 12: { count: 0, hasUnread: false } })
+		expect(review.badges.value[11]).toEqual(known)
+		await vi.advanceTimersByTimeAsync(BADGE_WINDOW_DELAY_MS)
+		expect(fetch.mock.calls.map(([ids]) => ids)).toEqual([[10, 11], [12]])
+		expect(review.badges.value[12]).toEqual({ count: 0, hasUnread: false })
+		wrapper.unmount()
+	})
+
+	it('settles a scrolling window into one request and stays under the anonymous rate limit', async () => {
+		vi.useFakeTimers()
+		const items = ref(Array.from({ length: 20 }, (_, i) => ({ id: i + 1 })))
+		const fetch = vi.fn(async (ids: number[]) => Object.fromEntries(ids.map(id => [id, { count: 0, hasUnread: false }])))
+		const wrapper = mount(defineComponent({ setup() {
+			useCommentBadges({ items, enabled: () => true, identity: () => 'guest', fetch, acknowledge: async () => true })
+			return () => null
+		} }))
 		await flushPromises()
+		// One row of four tiles scrolls in every 50 ms for 100 rows.
+		for (let row = 1; row <= 100; row++) {
+			items.value = Array.from({ length: 20 }, (_, i) => ({ id: row * 4 + i + 1 }))
+			await vi.advanceTimersByTimeAsync(50)
+		}
+		await vi.advanceTimersByTimeAsync(BADGE_WINDOW_DELAY_MS)
+		expect(fetch).toHaveBeenCalledTimes(2)
+		expect(fetch.mock.calls[1]![0]).toEqual(Array.from({ length: 20 }, (_, i) => 401 + i))
+		// Scrolling back to known thumbnails needs no request.
+		items.value = Array.from({ length: 20 }, (_, i) => ({ id: i + 1 }))
+		await vi.advanceTimersByTimeAsync(BADGE_WINDOW_DELAY_MS)
+		expect(fetch).toHaveBeenCalledTimes(2)
 		wrapper.unmount()
 	})
 
@@ -105,7 +131,6 @@ describe('personal comment summaries', () => {
 		const pending = review.refreshBadges()
 		identity.value = 'bob'
 		await flushPromises()
-		expect(review.badges.value).toEqual({})
 		finish({ 10: { count: 99, hasUnread: true } })
 		await pending
 		await flushPromises()

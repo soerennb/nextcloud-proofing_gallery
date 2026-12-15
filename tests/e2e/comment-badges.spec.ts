@@ -17,6 +17,7 @@ test('comment badges count descendant images and acknowledge only displayed mess
 		for (const path of ['', '/Album', '/Album/Nested']) expect((await owner.fetch(dav + path, { method: 'MKCOL' })).status()).toBe(201)
 		const image = await readFile('tests/e2e/fixtures/kiosk.jpg')
 		for (const path of ['/Album/a.jpg', '/Album/Nested/b.jpg']) expect((await owner.put(dav + path, { data: image })).status()).toBe(201)
+		expect((await owner.put(`${dav}/clip.mp4`, { data: await readFile('tests/e2e/fixtures/count-video.mp4') })).status()).toBe(201)
 		const xml = await owner.fetch(dav, { method: 'PROPFIND', headers: { Depth: '0' }, data: '<d:propfind xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns"><d:prop><oc:fileid/></d:prop></d:propfind>' }).then(r => r.text())
 		const folderId = Number(xml.match(/<(?:oc:)?fileid>(\d+)<\/(?:oc:)?fileid>/)?.[1])
 		const created = await owner.post(`${api}?format=json`, { data: { folderId, title: 'Comment badge acceptance', settings: { mode: 'collaboration', publicLocale: 'en', review: { comments: true, visibility: 'collaborative' }, presentation: { accentColor: '#1676d2', motionPreset: 'off', showFilenames: true } } } })
@@ -33,6 +34,7 @@ test('comment badges count descendant images and acknowledge only displayed mess
 			.trim().split('\n').map(line => JSON.parse(line)).filter(row => row.type === 'proofing_comment_reads').map(row => Number(row.data.comment_id))
 		const folderPage = await author.get(`${endpoint}/gallery`).then(r => r.json())
 		const albumId = folderPage.items.find((item: { name: string }) => item.name === 'Album').id as number
+		const videoId = folderPage.items.find((item: { name: string }) => item.name === 'clip.mp4').id as number
 		const album = await author.get(`${endpoint}/gallery?path=Album`).then(r => r.json())
 		const firstId = album.items.find((item: { name: string }) => item.name === 'a.jpg').id as number
 		const nested = await author.get(`${endpoint}/gallery?path=Album%2FNested`).then(r => r.json())
@@ -43,6 +45,7 @@ test('comment badges count descendant images and acknowledge only displayed mess
 			return (await response.json()).id as number
 		}
 		await add(firstId)
+		await add(videoId)
 		const firstPin = await add(firstId, true)
 		const nestedRoot = await add(secondId, true)
 		const nestedResolution = `${endpoint}/collaboration/media/${secondId}/threads/${nestedRoot}/resolution`
@@ -126,6 +129,10 @@ test('comment badges count descendant images and acknowledge only displayed mess
 		const wizard = ownerPage.locator('#firstrunwizard')
 		if (await wizard.isVisible()) await wizard.getByRole('button', { name: /Close/ }).click()
 		await ownerPage.goto(`/apps/proofing_gallery/#gallery/${galleryId}/photos`)
+		// Badges cover images; a commented video keeps its plain comment count.
+		const videoCard = ownerPage.locator('.file-card').filter({ hasText: 'clip.mp4' })
+		await expect(videoCard.locator('.file-card__feedback')).toContainText('1 comment')
+		await expect(videoCard.locator('.comment-badge')).toHaveCount(0)
 		await ownerPage.locator('.file-card').filter({ hasText: 'Album' }).locator('.comment-badge').click()
 		const ownerThumbnail = ownerPage.getByRole('button', { name: /^Open a\.jpg/ })
 		const card = ownerThumbnail.locator('..')
