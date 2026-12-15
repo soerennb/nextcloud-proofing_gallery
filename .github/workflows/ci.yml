@@ -44,6 +44,9 @@ jobs:
           set -euo pipefail
           if [ "${EVENT_NAME}" = "schedule" ] || [ "${EVENT_NAME}" = "workflow_dispatch" ]; then
             git ls-files | node scripts/classify-ci-changes.mjs --
+          elif [ "${EVENT_NAME}" = "pull_request" ]; then
+            # Compare against the merge base: main may have moved on since the branch was cut.
+            git diff --name-only "${BASE_SHA}...${HEAD_SHA}" | node scripts/classify-ci-changes.mjs --
           else
             git diff --name-only "${BASE_SHA}" "${HEAD_SHA}" | node scripts/classify-ci-changes.mjs --
           fi
