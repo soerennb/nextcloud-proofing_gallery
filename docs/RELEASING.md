@@ -205,6 +205,34 @@ contain one `proofing_gallery` directory, remain below 20 MiB, and contain both
    Store as a stable release.
 6. Verify the version, supported Nextcloud releases, metadata, screenshots, and
    install/update behavior in the App Store and on a clean Nextcloud instance.
+7. Once the App Store lists the new version, post an announcement in the
+   [Announcements](https://github.com/soerennb/nextcloud-proofing_gallery/discussions/categories/announcements)
+   discussion category. See [Release announcement](#release-announcement).
+
+### Release announcement
+
+Every stable release gets one post in the Announcements category, written by
+hand for photographers and administrators rather than copied from the
+changelog. Publish it only after the App Store serves the new version, so the
+update is available to readers immediately.
+
+- Title: `Proofing Gallery X.Y.Z is out — <the main benefit in a few words>`.
+- Open with one or two sentences that name the theme of the release.
+- Use a short `###` section for each notable user-visible change, described in
+  terms of what users can now do; group smaller fixes in one closing
+  paragraph.
+- Add a **Before updating** paragraph with the supported Nextcloud and PHP
+  versions and anything noticeable after the upgrade, such as migrations,
+  background recounts, changed defaults, or required administrator actions.
+- Link the [App Store listing](https://apps.nextcloud.com/apps/proofing_gallery)
+  and the GitHub release (`.../releases/tag/vX.Y.Z`).
+- Thank external contributors by their GitHub handle and invite feedback.
+
+Do not mention private project metadata, internal issue IDs, credentials, or
+personal data of clients or testers. A patch release with only minor fixes may
+get a short post, but it should not be skipped. To post from the command line,
+create the discussion through the GraphQL `createDiscussion` mutation with the
+Announcements category ID, or use the web interface.
 
 ### Screenshot review
 
