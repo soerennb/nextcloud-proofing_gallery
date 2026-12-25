@@ -113,6 +113,24 @@ registry releases. Once an official fixed release passes the same regression,
 consumer and frontend gates, remove the adapter, archive and override together.
 Do not infer security from a green scanner alone.
 
+## HTML parser in the CSS tooling
+
+`postcss-html` 1.8.1 requires `htmlparser2` 8, which pulls in `domutils` 3.2.2.
+That version is affected by
+[GHSA-42h4-gpjh-8xhf](https://github.com/advisories/GHSA-42h4-gpjh-8xhf) and
+[GHSA-67qx-9g9r-35qr](https://github.com/advisories/GHSA-67qx-9g9r-35qr), fixed
+in the 4.x line only. A scoped `postcss-html` override selects `htmlparser2`
+12.0.0 and `domutils` 4.1.2. Both are ES modules; the supported Node 24 line
+loads them through `require()`. They are development-only and never ship with
+the app. After changing the override, confirm that Stylelint still reports an
+invalid property inside a Vue `<style>` block.
+
+Remove the override once `@nextcloud/stylelint-config` accepts a
+`postcss-html` release that resolves a fixed `domutils` by itself.
+
+`@nextcloud/eslint-config` stays on 9.0.x until the list formatting introduced
+by 9.1.0 is applied in a separate change.
+
 ## Declaration tooling and crypto polyfills
 
 Keep the scoped `@nextcloud/vite-config` → `vite-plugin-dts` 5.1.2 override until
