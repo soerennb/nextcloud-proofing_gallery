@@ -12,7 +12,14 @@ import {
 function state(overrides: Partial<CollaborationState> = {}): CollaborationState {
 	return {
 		policy: { enabled: true, visibility: 'collaborative', colorLabels: [], requiresSession: false },
-		guest: null, likes: {}, colors: {}, colorStates: {}, comments: [], selections: [], ratings: [], cursor: 1,
+		guest: null,
+		likes: {},
+		colors: {},
+		colorStates: {},
+		comments: [],
+		selections: [],
+		ratings: [],
+		cursor: 1,
 		...overrides,
 	}
 }
@@ -45,7 +52,14 @@ describe('collaboration rules', () => {
 describe('mergeCollaborationState', () => {
 	it('removes a selection when an owner deletion tombstone arrives', () => {
 		const selection: CollaborationState['selections'][number] = {
-			id: 'selection-1', name: 'Finals', message: '', status: 'open', fileIds: [7], author: 'Guest', mine: true, updatedAt: 1,
+			id: 'selection-1',
+			name: 'Finals',
+			message: '',
+			status: 'open',
+			fileIds: [7],
+			author: 'Guest',
+			mine: true,
+			updatedAt: 1,
 		}
 		const merged = mergeCollaborationState(
 			state({ selections: [selection] }),
@@ -58,7 +72,14 @@ describe('mergeCollaborationState', () => {
 
 	it('replaces an owner-updated selection without losing other selections', () => {
 		const original: CollaborationState['selections'][number] = {
-			id: 'selection-1', name: 'Finals', message: '', status: 'open', fileIds: [7], author: 'Guest', mine: true, updatedAt: 1,
+			id: 'selection-1',
+			name: 'Finals',
+			message: '',
+			status: 'open',
+			fileIds: [7],
+			author: 'Guest',
+			mine: true,
+			updatedAt: 1,
 		}
 		const other = { ...original, id: 'selection-2', name: 'Other' }
 		const updated = { ...original, name: 'Approved', status: 'completed' as const, updatedAt: 2 }

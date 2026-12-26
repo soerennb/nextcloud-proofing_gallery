@@ -162,8 +162,7 @@ function setFeedbackMode(mode: 'inherit' | 'custom') {
 }
 
 function configuredDraft() {
-	return { ...draft.value, ...(draft.value.navigationPolicyMode === 'inherit' ? inheritedLinkNavigation(props.settings) : {}),
-		policy: { ...draft.value.policy, ...feedbackPermissions.value, ...(draft.value.permissionsPolicyMode === 'inherit' ? inheritedLinkPermissions(props.settings) : {}) } }
+	return { ...draft.value, ...(draft.value.navigationPolicyMode === 'inherit' ? inheritedLinkNavigation(props.settings) : {}), policy: { ...draft.value.policy, ...feedbackPermissions.value, ...(draft.value.permissionsPolicyMode === 'inherit' ? inheritedLinkPermissions(props.settings) : {}) } }
 }
 
 async function save(choices?: ShareRecoveryChoices) {
@@ -172,7 +171,11 @@ async function save(choices?: ShareRecoveryChoices) {
 	try {
 		if (props.saveGallerySettings && !await props.saveGallerySettings()) return
 		const link = await savePublicLink(props.gallery.id, editingId.value === 'new' ? null : editingId.value as number, {
-			...configuredDraft(), reviewDueDate: draft.value.reviewDueDate || null, password: draft.value.password || null, expiresAt: draft.value.expiresAt || null, ...choices,
+			...configuredDraft(),
+			reviewDueDate: draft.value.reviewDueDate || null,
+			password: draft.value.password || null,
+			expiresAt: draft.value.expiresAt || null,
+			...choices,
 		})
 		if (activating.value) return await activateCopied(link)
 		links.value = editingId.value === 'new' ? [...links.value, link] : links.value.map(item => item.id === link.id ? link : item)

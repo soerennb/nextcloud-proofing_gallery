@@ -14,8 +14,16 @@ vi.mock('@nextcloud/l10n', () => ({
 
 function comment(id: number, resolvedAt: number | null = null, threadId = id): CollaborationState['comments'][number] {
 	return {
-		id, threadId, fileId: 1, body: `Message ${id}`, author: 'Reviewer', mine: true,
-		createdAt: id, deletedAt: null, resolvedAt, canResolve: true,
+		id,
+		threadId,
+		fileId: 1,
+		body: `Message ${id}`,
+		author: 'Reviewer',
+		mine: true,
+		createdAt: id,
+		deletedAt: null,
+		resolvedAt,
+		canResolve: true,
 		annotations: [{ x: 5000, y: 5000, width: 800, height: 800 }],
 	}
 }
@@ -23,8 +31,11 @@ function comment(id: number, resolvedAt: number | null = null, threadId = id): C
 describe('resolved pins', () => {
 	it('keeps resolved messages read-only when policy hides their annotation coordinates', async () => {
 		const wrapper = mount(PublicLightboxComments, { props: {
-			comments: [{ ...comment(1, 99), annotations: [] }], annotationNumbers: new Map(),
-			selectedCommentId: null, editingCommentId: null, editingCommentBody: 'Draft',
+			comments: [{ ...comment(1, 99), annotations: [] }],
+			annotationNumbers: new Map(),
+			selectedCommentId: null,
+			editingCommentId: null,
+			editingCommentBody: 'Draft',
 		} })
 		expect(wrapper.text()).toContain('Message 1')
 		expect(wrapper.find('.comment-actions').exists()).toBe(false)
@@ -38,8 +49,11 @@ describe('resolved pins', () => {
 		delete legacy.resolvedAt
 		delete legacy.canResolve
 		const wrapper = mount(PublicLightboxComments, { props: {
-			comments: [legacy], annotationNumbers: new Map(), selectedCommentId: null,
-			editingCommentId: null, editingCommentBody: '',
+			comments: [legacy],
+			annotationNumbers: new Map(),
+			selectedCommentId: null,
+			editingCommentId: null,
+			editingCommentBody: '',
 		} })
 		expect(wrapper.find('.comment-actions').exists()).toBe(true)
 		wrapper.unmount()
@@ -68,9 +82,18 @@ describe('resolved pins', () => {
 		const host = document.createElement('div')
 		document.body.append(host)
 		const wrapper = mount(PublicLightboxAnnotations, { attachTo: document.body, props: {
-			host, comments: [comment(1, 99), comment(2)], draft: null, body: '', anchor: null,
-			composerOpen: false, keyboardPositioning: false, submitting: false, error: '',
-			selectedCommentId: null, viewportWidth: 1200, viewportHeight: 900,
+			host,
+			comments: [comment(1, 99), comment(2)],
+			draft: null,
+			body: '',
+			anchor: null,
+			composerOpen: false,
+			keyboardPositioning: false,
+			submitting: false,
+			error: '',
+			selectedCommentId: null,
+			viewportWidth: 1200,
+			viewportHeight: 900,
 		} })
 		expect(host.querySelectorAll('.annotation-marker')).toHaveLength(1)
 		expect(host.querySelector('.annotation-marker')?.textContent).toBe('2')

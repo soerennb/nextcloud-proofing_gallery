@@ -128,8 +128,8 @@ invalid property inside a Vue `<style>` block.
 Remove the override once `@nextcloud/stylelint-config` accepts a
 `postcss-html` release that resolves a fixed `domutils` by itself.
 
-`@nextcloud/eslint-config` stays on 9.0.x until the list formatting introduced
-by 9.1.0 is applied in a separate change.
+`@nextcloud/eslint-config` 9.1 enforces `@stylistic/list-style`: a list that
+spans several lines has one entry per line. `npx eslint src --fix` applies it.
 
 ## Declaration tooling and crypto polyfills
 

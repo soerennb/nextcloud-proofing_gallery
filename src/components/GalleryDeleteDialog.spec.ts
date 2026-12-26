@@ -46,8 +46,14 @@ import GalleryDeleteDialog from './GalleryDeleteDialog.vue'
 
 function preview(source: { available: boolean; reason: string | null; path: string; bytes: number } = { available: true, reason: null, path: '/Shoots/Anna', bytes: 5 * 1024 * 1024 }) {
 	return {
-		galleryId: 4, title: 'Anna & Ben', categories: { feedback: 3, access: 2, operations: 0, processing: 7 },
-		totalAppRows: 12, graceDays: 30, originalFilesAffected: false, source, activeRequest: null,
+		galleryId: 4,
+		title: 'Anna & Ben',
+		categories: { feedback: 3, access: 2, operations: 0, processing: 7 },
+		totalAppRows: 12,
+		graceDays: 30,
+		originalFilesAffected: false,
+		source,
+		activeRequest: null,
 	}
 }
 

@@ -14,8 +14,8 @@ export function galleryRelativePath(root: string, picked: string): string | null
 	return picked.slice(base.length).replace(/^\/+/, '')
 }
 
-export type GalleryFolderPick
-	= | { status: 'picked', path: string }
+export type GalleryFolderPick =
+	| { status: 'picked', path: string }
 	| { status: 'cancelled' }
 	| { status: 'outside' }
 	| { status: 'unavailable' }

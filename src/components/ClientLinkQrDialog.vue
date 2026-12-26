@@ -6,7 +6,7 @@ import { ref, watch } from 'vue'
 
 import { t } from '../l10n.ts'
 import { downloadClientLinkQr, generateClientLinkQr } from '../services/qrCode.ts'
-import type {ClientLinkQr} from '../services/qrCode.ts'
+import type { ClientLinkQr } from '../services/qrCode.ts'
 import ClientLinkAddress from './ClientLinkAddress.vue'
 
 // The one QR dialog for a client link: from the gallery list, the gallery overview and Share.

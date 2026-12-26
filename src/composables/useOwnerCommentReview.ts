@@ -12,7 +12,9 @@ export function useOwnerCommentReview(gallery: Ref<Gallery>, items: Ref<MediaIte
 	const enabled = computed(() => gallery.value.permissions.role === 'owner' && gallery.value.settings.mode === 'collaboration'
 		&& gallery.value.settings.review.comments && gallery.value.availableCapabilities?.comments?.allowed !== false)
 	const { badges, refreshBadges, markCommentsRead } = useCommentBadges({
-		items, enabled: () => enabled.value, identity: () => String(gallery.value.id),
+		items,
+		enabled: () => enabled.value,
+		identity: () => String(gallery.value.id),
 		fetch: ids => fetchOwnerCommentBadges(gallery.value.id, ids),
 		acknowledge: (fileId, commentIds) => markOwnerCommentsRead(gallery.value.id, fileId, commentIds),
 	})

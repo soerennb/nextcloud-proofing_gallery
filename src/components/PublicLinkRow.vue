@@ -20,7 +20,15 @@ import GalleryActionsMenu from './GalleryActionsMenu.vue'
 
 const props = defineProps<{ link: GalleryPublicLink; gallery: Gallery; collaboration: boolean }>()
 const emit = defineEmits<{
-	copy: []; edit: []; activate: []; qr: []; 'add-domain': []; 'remove-domain': []; 'copy-domain': []; 'make-primary': []; revoke: []
+	copy: [];
+	edit: [];
+	activate: [];
+	qr: [];
+	'add-domain': [];
+	'remove-domain': [];
+	'copy-domain': [];
+	'make-primary': [];
+	revoke: []
 	navigate: [workspace: GalleryWorkspace, linkId?: number, area?: GalleryReviewArea]
 }>()
 

@@ -74,7 +74,9 @@ export function usePublicCollaboration(options: PublicCollaborationOptions) {
 	}
 
 	const { badges: commentBadges, refreshBadges } = usePublicCommentReview({
-		items: options.badgeItems ?? options.mediaItems, nonce, request: requestAsGuest,
+		items: options.badgeItems ?? options.mediaItems,
+		nonce,
+		request: requestAsGuest,
 		enabled: () => options.enabled && options.settings.value.mode === 'collaboration' && options.settings.value.review.comments,
 	})
 

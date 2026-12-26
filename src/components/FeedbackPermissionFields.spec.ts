@@ -6,7 +6,8 @@ import FeedbackPermissionFields from './FeedbackPermissionFields.vue'
 
 vi.mock('@nextcloud/l10n', () => ({ t: (_app: string, message: string) => message }))
 vi.mock('@nextcloud/vue/components/NcCheckboxRadioSwitch', () => ({ default: {
-	props: ['modelValue', 'disabled'], emits: ['update:modelValue'],
+	props: ['modelValue', 'disabled'],
+	emits: ['update:modelValue'],
 	template: '<label><input type="checkbox" :checked="modelValue" :disabled="disabled" @change="$emit(\'update:modelValue\', $event.target.checked)"><slot /></label>',
 } }))
 

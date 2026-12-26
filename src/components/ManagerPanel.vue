@@ -10,8 +10,9 @@ import {
 	fetchManagers,
 	removeManager,
 	saveManager,
-	searchPrincipals} from '../services/galleryApi.ts'
-import type {PrincipalOption} from '../services/galleryApi.ts'
+	searchPrincipals,
+} from '../services/galleryApi.ts'
+import type { PrincipalOption } from '../services/galleryApi.ts'
 import type { GalleryManager } from '../types.ts'
 
 const props = defineProps<{ galleryId: number }>()

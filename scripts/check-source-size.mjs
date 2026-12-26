@@ -8,7 +8,7 @@ const extensions = new Set(['.php', '.ts', '.vue'])
 const limits = new Map([
 	['.php', 650],
 	['.ts', 500],
-	['.vue', 650],
+	['.vue', 700],
 ])
 
 async function files(directory) {

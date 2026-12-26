@@ -11,7 +11,8 @@ export function useLightboxPinThreadResolution(item: Ref<MediaItem | null>, thre
 	mutate(path: string, method: 'POST' | 'PUT' | 'DELETE', body?: unknown): Promise<boolean>
 }) {
 	return usePinThreadResolution({
-		item, thread,
+		item,
+		thread,
 		enabled: () => transport.settings.mode === 'collaboration' && transport.collaboration?.policy.features?.annotations === true,
 		setResolved: (fileId, threadId, resolved) => transport.setThreadResolved ? transport.setThreadResolved(fileId, threadId, resolved) : transport.mutate(`media/${fileId}/threads/${threadId}/resolution`, 'PUT', { resolved }),
 	})

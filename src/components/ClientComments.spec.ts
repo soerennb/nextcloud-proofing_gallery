@@ -12,9 +12,17 @@ vi.mock('@nextcloud/vue/components/NcLoadingIcon', () => ({ default: { template:
 
 function comment(id: number, threadId = id): OwnerComment {
 	return {
-		id, threadId, fileId: 7, fileName: 'detail.jpg', reply: id !== threadId,
-		body: `Message ${id}`, author: 'Reviewer', createdAt: id, annotated: true,
-		canResolve: true, resolvedAt: null,
+		id,
+		threadId,
+		fileId: 7,
+		fileName: 'detail.jpg',
+		reply: id !== threadId,
+		body: `Message ${id}`,
+		author: 'Reviewer',
+		createdAt: id,
+		annotated: true,
+		canResolve: true,
+		resolvedAt: null,
 	}
 }
 const options = { props: { galleryId: 1 } }

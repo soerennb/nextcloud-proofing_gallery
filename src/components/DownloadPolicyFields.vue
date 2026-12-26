@@ -15,8 +15,7 @@ const allowsSelection = computed(() => ['selection', 'all'].includes(delivery.va
 
 const lead = computed(() => props.context === 'event'
 	? t('proofing_gallery', 'Choose what clients can download in this delivery round. Folder permissions still limit every client to their assigned content.')
-	: t('proofing_gallery', 'Choose what clients can download from this gallery. Individual links may apply a stricter policy.'),
-)
+	: t('proofing_gallery', 'Choose what clients can download from this gallery. Individual links may apply a stricter policy.'))
 </script>
 
 <template>

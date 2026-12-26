@@ -29,8 +29,11 @@ export function usePublicGridGeometry(options: {
 			containerWidth: Math.max(1, options.width.value - padding),
 			aspectRatios: options.items.value.map(options.ratio),
 			mode: options.layout.value === 'story' ? 'grid' : options.layout.value,
-			minItemWidth: tileMinWidth.value, gap: tileGap.value, targetRowHeight: targetRowHeight.value,
-			listRowHeight: options.mobile.value ? 132 : 172, singleColumn: false,
+			minItemWidth: tileMinWidth.value,
+			gap: tileGap.value,
+			targetRowHeight: targetRowHeight.value,
+			listRowHeight: options.mobile.value ? 132 : 172,
+			singleColumn: false,
 		})
 		return { minHeight: `${grid.totalHeight}px` }
 	})

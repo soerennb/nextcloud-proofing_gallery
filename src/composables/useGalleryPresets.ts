@@ -2,10 +2,10 @@ import { confirmAction } from '../services/confirmAction.ts'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { t } from '../l10n.ts'
 import { ref } from 'vue'
-import type {Ref} from 'vue'
+import type { Ref } from 'vue'
 
 import { canonicalGallerySettings } from '../domain/gallerySettings.ts'
-import type {GallerySettings} from '../domain/gallerySettings.ts'
+import type { GallerySettings } from '../domain/gallerySettings.ts'
 import { applyPreset, createPreset, deletePreset, fetchPresets, updatePreset } from '../services/galleryApi.ts'
 import type { Gallery, GalleryPreset } from '../types.ts'
 

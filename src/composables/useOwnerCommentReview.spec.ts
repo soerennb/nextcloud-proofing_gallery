@@ -13,10 +13,15 @@ vi.mock('../services/galleryApi.ts', () => ({ fetchOwnerImageComments: vi.fn(), 
 function comments(fileId = 10, resolvedAt: number | null = null): OwnerImageComments {
 	return {
 		policy: { enabled: true, visibility: 'private', colorLabels: [], requiresSession: false },
-		guest: null, likes: {}, colors: {}, colorStates: {}, selections: [], ratings: [], cursor: 0,
+		guest: null,
+		likes: {},
+		colors: {},
+		colorStates: {},
+		selections: [],
+		ratings: [],
+		cursor: 0,
 		nextCursor: null,
-		comments: [{ id: 1, threadId: 1, fileId, body: 'Detail', author: 'Reviewer', mine: false, createdAt: 1,
-			deletedAt: null, canResolve: true, resolvedAt, annotations: [{ x: 5000, y: 5000, width: 800, height: 800 }] }],
+		comments: [{ id: 1, threadId: 1, fileId, body: 'Detail', author: 'Reviewer', mine: false, createdAt: 1, deletedAt: null, canResolve: true, resolvedAt, annotations: [{ x: 5000, y: 5000, width: 800, height: 800 }] }],
 	}
 }
 

@@ -55,7 +55,10 @@ function addSection() {
 	if (props.modelValue.sections.length >= 20) return
 	update({ sections: [...props.modelValue.sections, {
 		id: `story_${crypto.randomUUID().replaceAll('-', '')}`,
-		title: '', body: '', style: 'full', mediaIds: [],
+		title: '',
+		body: '',
+		style: 'full',
+		mediaIds: [],
 	}] })
 }
 

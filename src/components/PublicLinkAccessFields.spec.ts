@@ -7,8 +7,7 @@ vi.mock('@nextcloud/l10n', () => ({ t: (_app: string, message: string) => messag
 function fixture() {
 	const settings = createDefaultGallerySettings()
 	settings.delivery.downloadScope = 'all'; settings.navigation.recursive = true; settings.navigation.groupDepth = 3
-	return { settings, primary: true, multiRoot: false, permissionsMode: 'inherit' as const, navigationMode: 'inherit' as const, viewMode: 'folder' as const, groupDepth: 1,
-		policy: { view: true, likes: false, colors: false, comments: false, annotations: false, selections: false, ratings: false, pick: false, upload: false, export: false, metadata: false, downloadScope: 'none' } as PublicLinkPolicy }
+	return { settings, primary: true, multiRoot: false, permissionsMode: 'inherit' as const, navigationMode: 'inherit' as const, viewMode: 'folder' as const, groupDepth: 1, policy: { view: true, likes: false, colors: false, comments: false, annotations: false, selections: false, ratings: false, pick: false, upload: false, export: false, metadata: false, downloadScope: 'none' } as PublicLinkPolicy }
 }
 describe('PublicLinkAccessFields', () => {
 	it('shows live inherited values and copies only permissions when separating them', async () => {

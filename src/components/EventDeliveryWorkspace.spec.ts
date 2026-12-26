@@ -28,11 +28,32 @@ import EventDeliveryWorkspace from './EventDeliveryWorkspace.vue'
 
 function gallery(): Gallery {
 	return {
-		id: 7, ownerUid: 'owner', folderId: 10, sourceType: 'folder', deliveryMode: 'event', title: 'Large event', slug: 'large-event', status: 'published',
-		settings: createDefaultGallerySettings(), shareToken: 'token', createdAt: 1, updatedAt: 1, archivedAt: null, revision: 1, purpose: 'delivery', workflowState: 'live',
-		publishedAt: 1, completedAt: null, revokedAt: null, lifecycleRevokeAt: null, lifecycleArchiveAt: null, lifecycleNextAt: null,
-		source: { type: 'folder', folderId: 10, displayPath: '/Large event', state: 'readable' }, mediaSummary: { total: 1000, coverFileId: null, coverMimeType: null },
-		permissions: { role: 'owner', canEdit: true, canManageAccess: true, canArchive: true }, effectiveCapabilities: {} as Gallery['effectiveCapabilities'],
+		id: 7,
+		ownerUid: 'owner',
+		folderId: 10,
+		sourceType: 'folder',
+		deliveryMode: 'event',
+		title: 'Large event',
+		slug: 'large-event',
+		status: 'published',
+		settings: createDefaultGallerySettings(),
+		shareToken: 'token',
+		createdAt: 1,
+		updatedAt: 1,
+		archivedAt: null,
+		revision: 1,
+		purpose: 'delivery',
+		workflowState: 'live',
+		publishedAt: 1,
+		completedAt: null,
+		revokedAt: null,
+		lifecycleRevokeAt: null,
+		lifecycleArchiveAt: null,
+		lifecycleNextAt: null,
+		source: { type: 'folder', folderId: 10, displayPath: '/Large event', state: 'readable' },
+		mediaSummary: { total: 1000, coverFileId: null, coverMimeType: null },
+		permissions: { role: 'owner', canEdit: true, canManageAccess: true, canArchive: true },
+		effectiveCapabilities: {} as Gallery['effectiveCapabilities'],
 		availableCapabilities: {} as Gallery['availableCapabilities'],
 		retention: { available: false, configuredTagId: '', assigned: false, lastAction: null },
 	}
@@ -40,13 +61,26 @@ function gallery(): Gallery {
 
 function setup(currentStep: EventSetupStep): EventSetup {
 	const folders = Array.from({ length: 1000 }, (_, index) => ({
-		id: index + 1, parentId: null, parentPath: '', depth: 0, path: `Client ${index + 1}`, name: `Client ${index + 1}`,
-		directMediaCount: 1, totalMediaCount: 1, mediaCount: 1, suggestion: 'private' as const,
+		id: index + 1,
+		parentId: null,
+		parentPath: '',
+		depth: 0,
+		path: `Client ${index + 1}`,
+		name: `Client ${index + 1}`,
+		directMediaCount: 1,
+		totalMediaCount: 1,
+		mediaCount: 1,
+		suggestion: 'private' as const,
 	}))
 	return {
-		revision: 1, currentStep, folders, folderAssignments: folders.map(folder => ({ folderId: folder.id, role: 'private' })),
+		revision: 1,
+		currentStep,
+		folders,
+		folderAssignments: folders.map(folder => ({ folderId: folder.id, role: 'private' })),
 		recipients: folders.map(folder => ({ key: `recipient${folder.id}`, folderId: folder.id, groupFolderIds: [], name: folder.name, email: '', locale: null, pin: '' })),
-		delivery: { pinMode: 'none', expiresAt: '', releaseMode: 'draft', releaseAt: '', sendInvitations: false }, readiness: { ready: true, checks: [] }, capacity: 1000,
+		delivery: { pinMode: 'none', expiresAt: '', releaseMode: 'draft', releaseAt: '', sendInvitations: false },
+		readiness: { ready: true, checks: [] },
+		capacity: 1000,
 	}
 }
 

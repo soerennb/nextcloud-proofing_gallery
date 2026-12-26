@@ -78,8 +78,12 @@ export function usePublicAppearance(configuredTheme: Ref<'auto' | 'light' | 'dar
 		media.removeEventListener('change', syncSystemTheme)
 		delete document.body.dataset.proofingPublicTheme
 		for (const property of [
-			'--proofing-public-accent', '--proofing-public-accent-rgb', '--proofing-public-accent-contrast',
-			'--proofing-public-accent-contrast-rgb', '--proofing-public-accent-shade', '--proofing-public-accent-tint',
+			'--proofing-public-accent',
+			'--proofing-public-accent-rgb',
+			'--proofing-public-accent-contrast',
+			'--proofing-public-accent-contrast-rgb',
+			'--proofing-public-accent-shade',
+			'--proofing-public-accent-tint',
 		]) document.body.style.removeProperty(property)
 	})
 

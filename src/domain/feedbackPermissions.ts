@@ -8,8 +8,13 @@ export type FeedbackPermissions = Pick<GallerySettings['review'], FeedbackFeatur
 export type FeedbackBlock = 'administrator' | 'mode' | 'gallery' | 'comments' | 'link' | null
 
 const capabilityNames: Record<FeedbackFeature, CapabilityName> = {
-	likes: 'likes', colors: 'colors', comments: 'comments', annotations: 'annotations',
-	selections: 'selections', ratings: 'guestRatings', pick: 'guestRatings',
+	likes: 'likes',
+	colors: 'colors',
+	comments: 'comments',
+	annotations: 'annotations',
+	selections: 'selections',
+	ratings: 'guestRatings',
+	pick: 'guestRatings',
 }
 
 export function isFeedbackFeature(value: string): value is FeedbackFeature {
@@ -18,9 +23,12 @@ export function isFeedbackFeature(value: string): value is FeedbackFeature {
 
 export function feedbackLabels(): Record<FeedbackFeature, string> {
 	return {
-		likes: t('proofing_gallery', 'Likes'), colors: t('proofing_gallery', 'Color labels'),
-		comments: t('proofing_gallery', 'Comments'), annotations: t('proofing_gallery', 'Image annotations'),
-		selections: t('proofing_gallery', 'Saved selections'), ratings: t('proofing_gallery', 'Star ratings'),
+		likes: t('proofing_gallery', 'Likes'),
+		colors: t('proofing_gallery', 'Color labels'),
+		comments: t('proofing_gallery', 'Comments'),
+		annotations: t('proofing_gallery', 'Image annotations'),
+		selections: t('proofing_gallery', 'Saved selections'),
+		ratings: t('proofing_gallery', 'Star ratings'),
 		pick: t('proofing_gallery', 'Pick or reject'),
 	}
 }

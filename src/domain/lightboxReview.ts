@@ -56,8 +56,7 @@ export function annotationThreadPanelLayout({
 	const leftRoom = annotationPoint.x - margin - gap
 	const rightRoom = rightEdge - annotationPoint.x - gap
 	const opensRight = rightRoom >= panelWidth || (rightRoom >= leftRoom && rightRoom > 0)
-	const modalLeft = Math.max(margin, Math.min(rightEdge - panelWidth,
-		opensRight ? annotationPoint.x + gap : annotationPoint.x - gap - panelWidth))
+	const modalLeft = Math.max(margin, Math.min(rightEdge - panelWidth, opensRight ? annotationPoint.x + gap : annotationPoint.x - gap - panelWidth))
 	const maxTop = Math.max(topEdge, viewportHeight - bottomReserve - panelHeight)
 	const modalTop = Math.max(topEdge, Math.min(maxTop, annotationPoint.y - panelHeight / 2))
 	return { placement: opensRight ? 'right' : 'left', modalLeft, modalTop, modalHeight: panelHeight }

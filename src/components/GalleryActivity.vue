@@ -11,8 +11,9 @@ import {
 	acceptUpload,
 	fetchActivityPage,
 	fetchInboxPage,
-	rejectUpload} from '../services/galleryApi.ts'
-import type {GalleryActivity, InboxUpload} from '../services/galleryApi.ts'
+	rejectUpload,
+} from '../services/galleryApi.ts'
+import type { GalleryActivity, InboxUpload } from '../services/galleryApi.ts'
 import { formatDateTime, formatTime } from '../domain/dateFormat.ts'
 import { groupActivity } from '../domain/activityGroups.ts'
 

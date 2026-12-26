@@ -23,7 +23,8 @@ export default [
 			curly: ['error', 'multi-line'],
 			'import-extensions/extensions': 'off',
 			'jsdoc/require-jsdoc': 'off',
-			'max-lines-per-function': ['error', { max: 100, skipBlankLines: true, skipComments: true }],
+			// One property per line (list-style) counts towards this limit.
+			'max-lines-per-function': ['error', { max: 110, skipBlankLines: true, skipComments: true }],
 			'perfectionist/sort-imports': 'off',
 			'vue/attribute-hyphenation': ['error', 'always'],
 			'vue/custom-event-name-casing': ['error', 'kebab-case'],

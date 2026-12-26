@@ -16,7 +16,9 @@ export function usePublicGalleryPage(options: {
 	let controller: AbortController | undefined
 	let disposed = false
 	const { cancel, reset, ...batches } = usePublicGalleryBatches({
-		snapshot, url: options.url, isReady: () => !disposed && status.value === 'ready',
+		snapshot,
+		url: options.url,
+		isReady: () => !disposed && status.value === 'ready',
 	})
 
 	async function load(page: number, focusId: number | null = null) {
@@ -169,7 +171,19 @@ function usePublicGalleryBatches(options: { snapshot: Ref<PublicGalleryPage | un
 	}
 
 	return {
-		cancel, reset, append: () => extend(1), prepend: () => extend(-1), appendedItems, prependedItems,
-		lastPage, hasMore, hasPrevious, appending, appendError, prependError, mediaTotal, mediaOffset,
+		cancel,
+		reset,
+		append: () => extend(1),
+		prepend: () => extend(-1),
+		appendedItems,
+		prependedItems,
+		lastPage,
+		hasMore,
+		hasPrevious,
+		appending,
+		appendError,
+		prependError,
+		mediaTotal,
+		mediaOffset,
 	}
 }

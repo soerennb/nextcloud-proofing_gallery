@@ -49,8 +49,12 @@ const galleries = [{ id: 1, title: 'Anna' }, { id: 2, title: 'Ben' }, { id: 3, t
 
 function preview(id: number, movable: boolean, scheduled = false) {
 	return {
-		galleryId: id, title: `G${id}`, categories: { feedback: 0, access: 0, operations: 0, processing: 0 },
-		totalAppRows: 10, graceDays: 30, originalFilesAffected: false,
+		galleryId: id,
+		title: `G${id}`,
+		categories: { feedback: 0, access: 0, operations: 0, processing: 0 },
+		totalAppRows: 10,
+		graceDays: 30,
+		originalFilesAffected: false,
 		source: { available: movable, reason: movable ? null : 'in_use', path: movable ? `/G${id}` : null, bytes: 0 },
 		activeRequest: scheduled ? { id: 9, status: 'scheduled', executeAfter: 1, createdAt: 1, stage: 0, immediate: false, deleteSource: false } : null,
 	}
