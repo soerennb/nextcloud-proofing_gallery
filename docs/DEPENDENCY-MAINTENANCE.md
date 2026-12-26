@@ -46,7 +46,7 @@ level-two preprocessing, WebDAV basename filtering, Glob file discovery and
 EditorConfig matching. Full frontend gates additionally exercise ESLint and
 the TypeScript tooling. No advisory exemptions are added.
 
-The app requires PHP 8.2.36 or newer, with Composer resolving against that exact
+The app requires PHP 8.2.37 or newer, with Composer resolving against that exact
 minimum. PHPUnit 11 is the newest major compatible with PHP 8.2. Keep the OCP
 stubs on `dev-stable33` and DBAL on 3.x to continue checking the oldest supported
 Nextcloud API. Refresh Roave advisories without ignoring its PHP conflicts.

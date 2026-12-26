@@ -30,6 +30,9 @@ function focusSetupStep() {
 const kiosk = ref(false)
 const purpose = ref<BuiltInGalleryPurpose>('delivery')
 const defaultPurpose = ref<BuiltInGalleryPurpose>('delivery')
+// Preferences may arrive after the first clicks and must not undo them.
+let purposeChosen = false
+let parentFolderChosen = false
 const sourceMode = ref<ProjectSourceMode>('existing')
 const deliveryMode = ref<ProjectDeliveryMode>('standard')
 const title = ref('')
@@ -113,10 +116,14 @@ onMounted(async () => {
 		options.value = response.projectCreationOptions ?? fallbackProjectCreationOptions()
 		creationAllowed.value = response.effectiveCapabilities.galleryCreation.allowed
 		const preferredPurpose = response.preferences.defaultPurpose ?? response.instanceDefaultPurpose
-		if (preferredPurpose !== 'custom') defaultPurpose.value = purpose.value = preferredPurpose
+		if (preferredPurpose !== 'custom') {
+			defaultPurpose.value = preferredPurpose
+			if (!purposeChosen) purpose.value = preferredPurpose
+		}
 		preferredPresetId.value = response.preferences.designPresetId
 		presetId.value = preferredPresetId.value
 		presets.value = await fetchPresets()
+		if (parentFolderChosen) return
 		if (response.preferences.parentFolder) {
 			parentFolderId.value = response.preferences.parentFolder.id
 			parentFolderName.value = response.preferences.parentFolder.name
@@ -181,6 +188,7 @@ async function chooseFolder(kind: 'source' | 'parent') {
 			folderName.value = folder.displayname
 			if (!title.value) title.value = folder.displayname
 		} else {
+			parentFolderChosen = true
 			parentFolderId.value = folder.fileid
 			parentFolderName.value = folder.displayname
 			updateUserPreferences({ parentFolder: { id: folder.fileid, name: folder.displayname } }).catch(() => undefined)
@@ -189,6 +197,7 @@ async function chooseFolder(kind: 'source' | 'parent') {
 }
 
 function continueToSource() {
+	purposeChosen = true
 	step.value = 2
 	if (parentFolderId.value !== null) return
 	try {
@@ -238,6 +247,7 @@ function selectedDesignPreset(): { mode: 'inherit' | 'instance' } | { mode: 'pre
 }
 
 function reset() {
+	purposeChosen = false
 	kiosk.value = false; step.value = 1; purpose.value = defaultPurpose.value
 	sourceMode.value = options.value[purpose.value].defaults.sourceMode
 	deliveryMode.value = options.value[purpose.value].defaults.deliveryMode
@@ -281,7 +291,7 @@ function reset() {
 					<header class="wizard-intro">
 						<h2>{{ t('proofing_gallery', 'What should happen with these photos?') }}</h2><p>{{ t('proofing_gallery', 'Your choice prepares the right tools. Everything can still be refined inside the gallery.') }}</p>
 					</header>
-					<div class="purpose-list">
+					<div class="purpose-list" @click="purposeChosen = true" @change="purposeChosen = true">
 						<label v-for="option in purposeChoices" :key="option.id" :class="{ selected: !kiosk && purpose === option.id }"><input v-model="purpose"
 							type="radio"
 							name="purpose"

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+Upgrade note: installations on PHP 8.2.36 must upgrade to PHP 8.2.37 or newer
+before updating the app. Nextcloud 33–35 remain supported.
+
+- Studio: the **New gallery** assistant keeps the job and destination folder you
+  chose when your saved preferences arrive late on a slow connection.
+
 ## 0.15.0 — 2026-12-13
 
 Upgrade note: instances on 0.14.0 apply the share-audit migration when they
