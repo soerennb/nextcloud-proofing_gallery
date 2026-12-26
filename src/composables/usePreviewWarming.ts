@@ -1,7 +1,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 
 import { fetchPreviewWarming } from '../services/galleryOverviewApi.ts'
-import type {PreviewWarming} from '../services/galleryOverviewApi.ts'
+import type { PreviewWarming } from '../services/galleryOverviewApi.ts'
 
 // Follows the background preview preparation of a published gallery until it is done.
 export function usePreviewWarming(galleryId: () => number, published: () => boolean) {

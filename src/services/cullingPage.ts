@@ -1,5 +1,5 @@
 import { fetchIndexedMedia } from './galleryApi.ts'
-import type {CullingFilters} from './galleryApi.ts'
+import type { CullingFilters } from './galleryApi.ts'
 import type { GallerySettings } from '../domain/gallerySettings.ts'
 
 export function cancelledRequest(error: unknown): boolean {

@@ -66,7 +66,13 @@ describe('PreviewQueue', () => {
 		await running
 		await Promise.all([normal, ...priorities])
 		expect(request.mock.calls.map(([source]) => source)).toEqual([
-			'/running', '/priority-0', '/priority-1', '/priority-2', '/normal', '/priority-3', '/priority-4',
+			'/running',
+			'/priority-0',
+			'/priority-1',
+			'/priority-2',
+			'/normal',
+			'/priority-3',
+			'/priority-4',
 		])
 	})
 })

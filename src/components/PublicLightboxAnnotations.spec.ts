@@ -8,9 +8,19 @@ vi.mock('@nextcloud/l10n', () => ({ t: (_app: string, message: string, values?: 
 
 function props(overrides: Record<string, unknown> = {}) {
 	return {
-		host: null, comments: [], draft: null, body: '', anchor: null, composerOpen: false,
-		keyboardPositioning: false, submitting: false, error: '', selectedCommentId: null,
-		viewportWidth: 1200, viewportHeight: 800, ...overrides,
+		host: null,
+		comments: [],
+		draft: null,
+		body: '',
+		anchor: null,
+		composerOpen: false,
+		keyboardPositioning: false,
+		submitting: false,
+		error: '',
+		selectedCommentId: null,
+		viewportWidth: 1200,
+		viewportHeight: 800,
+		...overrides,
 	}
 }
 

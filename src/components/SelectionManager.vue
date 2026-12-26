@@ -58,12 +58,18 @@ const exportFields = ref(['filename', 'path', 'ownerRating', 'ownerPick', 'guest
 const exportPreview = ref('')
 const exportWorking = ref(false)
 const exportOptions = [
-	['filename', t('proofing_gallery', 'Filename')], ['path', t('proofing_gallery', 'Relative path')],
-	['mimeType', t('proofing_gallery', 'Media type')], ['size', t('proofing_gallery', 'File size')],
-	['modifiedAt', t('proofing_gallery', 'Last modified')], ['ownerRating', t('proofing_gallery', 'Owner rating')],
-	['ownerPick', t('proofing_gallery', 'Owner decision')], ['ownerColor', t('proofing_gallery', 'Owner color')],
-	['guestAverage', t('proofing_gallery', 'Client average')], ['guestCount', t('proofing_gallery', 'Client rating count')],
-	['selection', t('proofing_gallery', 'Selection name')], ['comments', t('proofing_gallery', 'Client comments')],
+	['filename', t('proofing_gallery', 'Filename')],
+	['path', t('proofing_gallery', 'Relative path')],
+	['mimeType', t('proofing_gallery', 'Media type')],
+	['size', t('proofing_gallery', 'File size')],
+	['modifiedAt', t('proofing_gallery', 'Last modified')],
+	['ownerRating', t('proofing_gallery', 'Owner rating')],
+	['ownerPick', t('proofing_gallery', 'Owner decision')],
+	['ownerColor', t('proofing_gallery', 'Owner color')],
+	['guestAverage', t('proofing_gallery', 'Client average')],
+	['guestCount', t('proofing_gallery', 'Client rating count')],
+	['selection', t('proofing_gallery', 'Selection name')],
+	['comments', t('proofing_gallery', 'Client comments')],
 ] as const
 const availableExportOptions = computed(() => exportOptions.filter(([field]) => props.ratingsAvailable !== false || !['guestAverage', 'guestCount'].includes(field)))
 const activeExportFields = computed(() => exportFields.value.filter(field => availableExportOptions.value.some(([allowed]) => allowed === field)))

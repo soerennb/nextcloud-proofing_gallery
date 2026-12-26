@@ -13,8 +13,17 @@ vi.mock('@nextcloud/l10n', () => ({
 }))
 
 const comments: CollaborationState['comments'] = [{
-	id: 1, threadId: 1, fileId: 10, body: 'Owner-authored detail', author: 'Owner', mine: true, createdAt: 1,
-	deletedAt: null, resolvedAt: null, canResolve: true, annotations: [{ x: 5000, y: 5000, width: 800, height: 800 }],
+	id: 1,
+	threadId: 1,
+	fileId: 10,
+	body: 'Owner-authored detail',
+	author: 'Owner',
+	mine: true,
+	createdAt: 1,
+	deletedAt: null,
+	resolvedAt: null,
+	canResolve: true,
+	annotations: [{ x: 5000, y: 5000, width: 800, height: 800 }],
 }]
 const shared = { comments, annotationNumbers: new Map([[1, [1]]]), editingCommentId: null, editingCommentBody: '' }
 
@@ -36,8 +45,14 @@ describe('owner lightbox read-only comments', () => {
 		settings.mode = 'collaboration'
 		settings.review.comments = true
 		const wrapper = mount(PublicLightboxGeneralFeedback, { props: {
-			...shared, comments: [{ ...comments[0]!, annotations: [] }], readOnly: true, settings,
-			item: { id: 10 } as MediaItem, collaboration: null, activeGuestRating: { rating: 0, pick: 'none' }, commentBody: '',
+			...shared,
+			comments: [{ ...comments[0]!, annotations: [] }],
+			readOnly: true,
+			settings,
+			item: { id: 10 } as MediaItem,
+			collaboration: null,
+			activeGuestRating: { rating: 0, pick: 'none' },
+			commentBody: '',
 		} })
 		expect(wrapper.text()).toContain('Owner-authored detail')
 		expect(wrapper.find('.comment-form').exists()).toBe(false)

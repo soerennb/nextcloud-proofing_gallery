@@ -214,11 +214,14 @@ async function submit() {
 	saving.value = true
 	try {
 		const gallery = await createProject({
-			title: title.value.trim(), purpose: purpose.value, sourceMode: sourceMode.value,
+			title: title.value.trim(),
+			purpose: purpose.value,
+			sourceMode: sourceMode.value,
 			folderId: usesExistingFolder.value ? folderId.value : null,
 			parentFolderId: sourceMode.value === 'new' ? parentFolderId.value : null,
 			folderName: sourceMode.value === 'new' ? newFolderName.value.trim() : undefined,
-			deliveryMode: deliveryMode.value, designPreset: selectedDesignPreset(),
+			deliveryMode: deliveryMode.value,
+			designPreset: selectedDesignPreset(),
 		})
 		if (rememberPreset.value && presetMode.value !== 'inherit') {
 			await updateUserPreferences({ designPresetId: presetMode.value === 'preset' ? presetId.value : null }).catch(() => undefined)

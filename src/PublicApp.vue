@@ -88,8 +88,16 @@ const pageStyle = computed(() => publicGalleryThemeStyle(settings.value))
 
 const pageCount = computed(() => pageState.snapshot.value?.pageCount ?? Math.max(1, Math.ceil(total.value / PUBLIC_GALLERY_PAGE_SIZE)))
 const navigation = usePublicGalleryNavigation({
-	token: props.gallery.token, settings, preview: isStaticPreview, collection: props.gallery.initialPage?.scope.viewMode === 'collection', pageCount, loadPage,
-	openPhoto: openPhotoFromLocation, closePhoto: () => { activeIndex.value = null; activeOpener.value = null }, closePanel: () => { activePanel.value = null }, scrollToGrid,
+	token: props.gallery.token,
+	settings,
+	preview: isStaticPreview,
+	collection: props.gallery.initialPage?.scope.viewMode === 'collection',
+	pageCount,
+	loadPage,
+	openPhoto: openPhotoFromLocation,
+	closePhoto: () => { activeIndex.value = null; activeOpener.value = null },
+	closePanel: () => { activePanel.value = null },
+	scrollToGrid,
 	clearContinuation: () => { continuation.value = null; continueVisible.value = false },
 })
 const { currentPath, currentPage, search, sortBy, sortDirection, sortOverride, groupBy, layout, initialLocation, updateLocation, changeSort, resetSort, queueSearch, navigateToPage, upOneLevel, applyView, locationState } = navigation
@@ -125,10 +133,21 @@ const reviewMedia = computed(() => {
 	return active ? [active, ...visible.filter(item => item.id !== active.id)] : visible
 })
 const { guest, collaboration, commentBadges, nonce, requestAsGuest, clearIdentity, joining, collaborationError, guestDialogOpen, initializeCollaboration, loadCollaboration, joinCollaboration, mutateCollaboration, cancelPendingMutation } = usePublicCollaboration({
-	token: props.gallery.token, enabled: !isStaticPreview, settings, mediaItems: reviewMedia, badgeItems: computed(() => continuousScroll.value && renderedMedia.value.length ? renderedMedia.value : items.value.slice(0, 200)), endpoint: publicEndpoint, reloadPage: () => loadPage(currentPage.value),
+	token: props.gallery.token,
+	enabled: !isStaticPreview,
+	settings,
+	mediaItems: reviewMedia,
+	badgeItems: computed(() => continuousScroll.value && renderedMedia.value.length ? renderedMedia.value : items.value.slice(0, 200)),
+	endpoint: publicEndpoint,
+	reloadPage: () => loadPage(currentPage.value),
 })
 const { discardedCount, keepCompared, sentMoment, selectedIds, selectionMode, discardedIds, undoDiscardSelection, discardSelection, forgetDiscardedSelection, compareOpen, compareItems, selectionMessage, savingSelection, saveSelection, toggleSelection, startSelectionMode, finishSelectionMode, openSelectionCompare, toggleCompare } = usePublicSelection({
-	token: props.gallery.token, preview: isStaticPreview, settings, mediaItems, mutate: mutateCollaboration, closePanel: () => { activePanel.value = null },
+	token: props.gallery.token,
+	preview: isStaticPreview,
+	settings,
+	mediaItems,
+	mutate: mutateCollaboration,
+	closePanel: () => { activePanel.value = null },
 })
 const { filter: galleryFilter, counts: filterCounts, apply: applyFilter } = usePublicGalleryFilter({ collaboration }), shownGridItems = computed(() => applyFilter(gridItems.value))
 const { busy: galleryDownloadBusy, error: galleryDownloadError, preset: downloadPreset, watermark: downloadWatermark, gallerySummary, loadGallerySummary, downloadUrl, selectionUrl, startDownload, downloadSelection, downloadEntireGallery } = usePublicDownloads({ endpoint: publicEndpoint, selectedIds, closePanel: () => { activePanel.value = null } })
@@ -175,7 +194,10 @@ const pageSwipe = usePublicPageSwipe({ page: currentPage, pageCount, blocked: ()
 const { openSendSelection, sendSelection, lastSentSelection } = usePublicSelectionSending({ guest, collaboration, selectedCount: computed(() => selectedIds.value.length), openForm: () => setPanel('selection'), join: joinCollaboration, save: saveSelection })
 const { append, prepend, hasMore, hasPrevious, appending, appendError, prependError, mediaOffset, mediaTotal } = pageState
 const { continuation, continueVisible, rememberPosition, onContentScroll, restoreBatches, restoring } = usePublicGalleryScroll({
-	token: props.gallery.token, preview: isStaticPreview, enabled: continuousScroll, pageState,
+	token: props.gallery.token,
+	preview: isStaticPreview,
+	enabled: continuousScroll,
+	pageState,
 	location: () => locationState(activeIndex.value === null ? null : lightboxMediaItems.value[activeIndex.value]?.id ?? null),
 })
 const showLoadMore = computed(() => continuousScroll.value && hasMore.value && (layout.value !== 'story' || settings.value.presentation.story.showAllMedia || eventAlbumRoot.value))
@@ -184,8 +206,11 @@ const canLoadMore = computed(() => showLoadMore.value && currentView.value && ac
 const lightboxPaging = computed(() => {
 	if (!continuousScroll.value || (layout.value === 'story' && !settings.value.presentation.story.showAllMedia)) return undefined
 	return {
-		before: hasPrevious.value, after: hasMore.value, busy: appending.value,
-		failedBefore: prependError.value, failedAfter: appendError.value,
+		before: hasPrevious.value,
+		after: hasMore.value,
+		busy: appending.value,
+		failedBefore: prependError.value,
+		failedAfter: appendError.value,
 		offset: storyCollection.value ? 0 : mediaOffset.value,
 		total: storyCollection.value ? null : mediaTotal.value ?? null,
 		load: (direction: -1 | 1) => currentView.value ? (direction === -1 ? prepend() : append()) : Promise.resolve(false),
@@ -212,7 +237,19 @@ function focusSelectionBar() {
 	document.getElementById('public-selection-bar')?.focus()
 }
 const { selectionBar, lightboxSelection, guestUploadBar, guestDialogPurpose, identifyForUpload } = usePublicBottomBars({
-	preview: isStaticPreview, token: props.gallery.token, settings, downloadScope, selectionMode, selectedIds, savingSelection, review, status: galleryStatus, guest, nonce, guestDialogOpen, request: requestAsGuest,
+	preview: isStaticPreview,
+	token: props.gallery.token,
+	settings,
+	downloadScope,
+	selectionMode,
+	selectedIds,
+	savingSelection,
+	review,
+	status: galleryStatus,
+	guest,
+	nonce,
+	guestDialogOpen,
+	request: requestAsGuest,
 	hidden: computed(() => activeIndex.value !== null || compareOpen.value || eventAlbumRoot.value),
 })
 // An event's main link only lists shared albums; an empty one means guests need their personal link.

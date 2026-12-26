@@ -6,9 +6,21 @@ import type { GallerySettings } from '../domain/gallerySettings.ts'
 function controls(delivered: boolean, downloadScope: GallerySettings['delivery']['downloadScope'] = 'none') {
 	const settings = ref({ mode: 'collaboration', review: { selections: true }, delivery: { downloadScope }, presentation: { story: { sections: [] } } } as unknown as GallerySettings)
 	return usePublicGalleryControls({
-		total: ref(3), currentPage: ref(1), visiblePageCount: ref(1), mobileViewport: ref(false), activePanel: ref(null), scope: ref(null),
-		sortOverride: ref(false), settings, galleryEmpty: ref(false), downloadScope: ref(downloadScope), selectedIds: ref([]), savingSelection: ref(false),
-		effectiveTheme: ref('light'), eventAlbumRoot: ref(false), delivered: ref(delivered),
+		total: ref(3),
+		currentPage: ref(1),
+		visiblePageCount: ref(1),
+		mobileViewport: ref(false),
+		activePanel: ref(null),
+		scope: ref(null),
+		sortOverride: ref(false),
+		settings,
+		galleryEmpty: ref(false),
+		downloadScope: ref(downloadScope),
+		selectedIds: ref([]),
+		savingSelection: ref(false),
+		effectiveTheme: ref('light'),
+		eventAlbumRoot: ref(false),
+		delivered: ref(delivered),
 	} as unknown as Parameters<typeof usePublicGalleryControls>[0]).value
 }
 

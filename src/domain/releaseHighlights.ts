@@ -69,8 +69,8 @@ export function compareReleaseLines(left: string, right: string): number {
 	return leftMajor - rightMajor || leftMinor - rightMinor
 }
 
-export type ReleaseHighlightDecision
-	= | { action: 'none' }
+export type ReleaseHighlightDecision =
+	| { action: 'none' }
 	/** Remember the current release without showing anything, e.g. for someone who has never used the Studio. */
 	| { action: 'record'; version: string }
 	| { action: 'show'; version: string; release: ReleaseHighlights }

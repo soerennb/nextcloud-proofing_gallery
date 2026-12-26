@@ -106,8 +106,7 @@ export interface GallerySettings {
 	presentation: GalleryPresentation
 }
 
-export type CanonicalGallerySettings = Pick<GallerySettings,
-	'schemaVersion' | 'mode' | 'publicLocale' | 'review' | 'presentation' | 'delivery' | 'navigation' | 'security' | 'metadata' | 'lifecycle'>
+export type CanonicalGallerySettings = Pick<GallerySettings, 'schemaVersion' | 'mode' | 'publicLocale' | 'review' | 'presentation' | 'delivery' | 'navigation' | 'security' | 'metadata' | 'lifecycle'>
 
 export function canonicalGallerySettings(settings: GallerySettings): CanonicalGallerySettings {
 	return {

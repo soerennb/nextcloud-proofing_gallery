@@ -105,7 +105,8 @@ const readinessFixes: Partial<Record<GalleryReadiness['checks'][number]['code'],
 	source_readable: () => props.gallery.permissions.role === 'owner' ? void chooseSource() : undefined,
 	media_available: () => navigateToLink('photos'),
 	collection_complete: () => navigateToLink('photos'),
-	artwork_scoped: () => navigateToLink('design'), brand_visible: () => navigateToLink('design'),
+	artwork_scoped: () => navigateToLink('design'),
+	brand_visible: () => navigateToLink('design'),
 }
 const eventReadinessLabels: Record<string, string> = {
 	folders_classified: t('proofing_gallery', 'Folder visibility is assigned'),

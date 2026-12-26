@@ -291,7 +291,10 @@ function createDraftActions(options: Options, state: AnnotationState, overlay: R
 			return true
 		}
 		const directions: Record<string, [number, number]> = {
-			ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1],
+			ArrowLeft: [-1, 0],
+			ArrowRight: [1, 0],
+			ArrowUp: [0, -1],
+			ArrowDown: [0, 1],
 		}
 		if (!directions[event.key]) return false
 		const [x, y] = directions[event.key]
@@ -306,8 +309,16 @@ function createDraftActions(options: Options, state: AnnotationState, overlay: R
 
 export function usePublicLightboxAnnotations(options: Options) {
 	const state: AnnotationState = {
-		host: ref(null), imageBounds: ref(null), draft: ref(null), anchor: ref(null), body: ref(''), error: ref(''),
-		composerOpen: ref(false), keyboardPositioning: ref(false), submitting: ref(false), selectedCommentId: ref(null),
+		host: ref(null),
+		imageBounds: ref(null),
+		draft: ref(null),
+		anchor: ref(null),
+		body: ref(''),
+		error: ref(''),
+		composerOpen: ref(false),
+		keyboardPositioning: ref(false),
+		submitting: ref(false),
+		selectedCommentId: ref(null),
 		returnFocus: ref(null),
 	}
 	const canAnnotate = computed(() => options.settings().mode === 'collaboration'

@@ -38,7 +38,8 @@ describe('public lightbox slides', () => {
 	it('uses the current source version for both the placeholder and the full image', () => {
 		const current = { ...item, etag: 'version /?&' }
 		const slide = publicLightboxSlide(current, 0, {
-			dimensions: {}, initialIndex: 0,
+			dimensions: {},
+			initialIndex: 0,
 			previewUrl: (media, width) => versionedPreviewUrl(`/preview/${media.id}?x=${width}`, media.etag),
 			streamUrl: () => '',
 		})

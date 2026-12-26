@@ -44,9 +44,13 @@ export function useOwnerMediaMetadata(options: { galleryId(): number; reload(): 
 		metadataSaving.value = true
 		try {
 			const metadata = await updateMediaMetadata(galleryId, item.id, {
-				title: draft.title ?? null, description: draft.description ?? null,
-				creator: draft.creator ?? null, copyright: draft.copyright ?? null,
-				keywords: draft.keywords ?? [], rating: draft.rating ?? null, label: draft.label ?? null,
+				title: draft.title ?? null,
+				description: draft.description ?? null,
+				creator: draft.creator ?? null,
+				copyright: draft.copyright ?? null,
+				keywords: draft.keywords ?? [],
+				rating: draft.rating ?? null,
+				label: draft.label ?? null,
 			}, item.etag, draft.sidecar?.etag)
 			if (!current(id, galleryId, item)) return
 			metadataDraft.value = metadata

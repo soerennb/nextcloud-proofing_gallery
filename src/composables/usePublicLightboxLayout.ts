@@ -116,7 +116,16 @@ export function usePublicLightboxLayout(shell: Ref<HTMLElement | null>, onViewpo
 	})
 
 	return {
-		controls, compactLayout, viewportWidth, viewportHeight, viewportTop, viewportBottom,
-		observe, updateCompactPadding, compactPadding: () => padding, fitImageSlide, trapFocus,
+		controls,
+		compactLayout,
+		viewportWidth,
+		viewportHeight,
+		viewportTop,
+		viewportBottom,
+		observe,
+		updateCompactPadding,
+		compactPadding: () => padding,
+		fitImageSlide,
+		trapFocus,
 	}
 }

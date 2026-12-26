@@ -21,7 +21,12 @@ export async function fetchKioskSetup(): Promise<KioskSetup> {
 	return (await axios.get<Ocs<KioskSetup>>(`${kioskUrl}/setup`, { params: { format: 'json' } })).data.ocs.data
 }
 export async function createKioskGallery(payload: {
-	eventId: string; title: string; parentFolderId: number; designPresetId: number | null; password: string; expiresAt: string
+	eventId: string;
+	title: string;
+	parentFolderId: number;
+	designPresetId: number | null;
+	password: string;
+	expiresAt: string
 }): Promise<KioskConnection> {
 	return (await axios.post<Ocs<KioskConnection>>(`${kioskUrl}/galleries`, payload, { params: { format: 'json' } })).data.ocs.data
 }

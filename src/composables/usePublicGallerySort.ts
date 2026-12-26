@@ -1,10 +1,10 @@
 import { ref } from 'vue'
-import type {Ref} from 'vue'
+import type { Ref } from 'vue'
 import type { GallerySettings } from '../domain/gallerySettings.ts'
 import type { PublicGalleryLocation } from '../domain/publicGalleryNavigation.ts'
 import { readPublicGalleryLocation } from '../domain/publicGalleryNavigation.ts'
 import { continuationStorageKey, loadPublicGallerySavedView, loadPublicGallerySessionLayout, safelyStore } from '../domain/publicGalleryPreferences.ts'
-import type {PublicGallerySavedView} from '../domain/publicGalleryPreferences.ts'
+import type { PublicGallerySavedView } from '../domain/publicGalleryPreferences.ts'
 import type { PublicGalleryPage } from '../publicTypes.ts'
 
 function savedGrouping(settings: GallerySettings, saved: PublicGallerySavedView | null) {

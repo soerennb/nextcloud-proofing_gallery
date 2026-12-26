@@ -10,8 +10,15 @@ import { attentionItems, clientActivityLabel, galleryPhase } from './galleryPhas
 import type { GalleryAttention } from '../types.ts'
 
 const quiet: GalleryAttention = {
-	openSelections: 0, uploadsAwaitingReview: 0, submittedReviews: 0, overdueReviews: 0,
-	recentComments: 0, expiringLinks: 0, nextLinkExpiryAt: null, lastClientActivityAt: null, needsAttention: false,
+	openSelections: 0,
+	uploadsAwaitingReview: 0,
+	submittedReviews: 0,
+	overdueReviews: 0,
+	recentComments: 0,
+	expiringLinks: 0,
+	nextLinkExpiryAt: null,
+	lastClientActivityAt: null,
+	needsAttention: false,
 }
 
 describe('gallery phase', () => {

@@ -27,18 +27,24 @@ import AdminSettingsApp from './AdminSettingsApp.vue'
 function state(): AdminSettingsState {
 	return {
 		instanceSettings: {
-			access: {}, features: {}, workflow: { defaultPurpose: 'proofing' },
+			access: {},
+			features: {},
+			workflow: { defaultPurpose: 'proofing' },
 			branding: { studioName: '', accentColor: '', logoAssetId: null, contact: '' },
 			media: { videoTranscoding: false, ffmpegPath: '', transcodeConcurrency: 1, transcodePreset: 'medium' },
 			semantic: { provider: 'disabled', endpoint: '', model: '', scope: '', externalTransfer: false },
-			livePush: { enabled: false }, customDomains: { enabled: true }, retention: { enabled: false, systemTagId: '' },
+			livePush: { enabled: false },
+			customDomains: { enabled: true },
+			retention: { enabled: false, systemTagId: '' },
 		},
 		policies: {},
 		galleryDefaults: canonicalGallerySettings(createDefaultGallerySettings()),
 		coreSharing: {},
 		health: {
-			cleanup: { state: 'healthy', lastRunAt: 1 }, integrations: { outbox: { pending: 0 } },
-			mediaIndex: { running: 0, stalled: 0, lastCompletedAt: 1 }, retention: { assigned: 0, failed: 0 },
+			cleanup: { state: 'healthy', lastRunAt: 1 },
+			integrations: { outbox: { pending: 0 } },
+			mediaIndex: { running: 0, stalled: 0, lastCompletedAt: 1 },
+			retention: { assigned: 0, failed: 0 },
 			backlogs: { purges: { scheduled: 0, running: 0, due: 0, oldestExecuteAfter: null }, lifecycleDue: 0, expiredGuests: 0, mediaFolders: 0 },
 		},
 		retentionConfiguration: { enabled: false, systemTagId: '', availableTags: [] },
@@ -47,8 +53,12 @@ function state(): AdminSettingsState {
 
 function domain(id: number) {
 	return {
-		id, domain: `gallery-${id}.example.com`, galleryTitle: 'Wedding', linkName: 'Client',
-		verificationName: `_proofing-gallery.gallery-${id}.example.com`, verificationValue: `proofing-gallery-verification=${id}`,
+		id,
+		domain: `gallery-${id}.example.com`,
+		galleryTitle: 'Wedding',
+		linkName: 'Client',
+		verificationName: `_proofing-gallery.gallery-${id}.example.com`,
+		verificationValue: `proofing-gallery-verification=${id}`,
 		status: 'pending' as const,
 	}
 }

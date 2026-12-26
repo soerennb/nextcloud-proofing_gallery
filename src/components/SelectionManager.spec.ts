@@ -4,8 +4,12 @@ import SelectionManager from './SelectionManager.vue'
 
 const api = vi.hoisted(() => ({
 	fetchOwnerSelections: vi.fn(),
-	deleteOwnerSelection: vi.fn(), exportOwnerSelectionXmp: vi.fn(), fetchOwnerSelectionExportPreview: vi.fn(),
-	ownerPreviewUrl: vi.fn(() => ''), ownerSelectionExportUrl: vi.fn(() => ''), updateOwnerSelection: vi.fn(),
+	deleteOwnerSelection: vi.fn(),
+	exportOwnerSelectionXmp: vi.fn(),
+	fetchOwnerSelectionExportPreview: vi.fn(),
+	ownerPreviewUrl: vi.fn(() => ''),
+	ownerSelectionExportUrl: vi.fn(() => ''),
+	updateOwnerSelection: vi.fn(),
 	fetchStoryMedia: vi.fn(async () => ({ items: [], missingIds: [] })),
 }))
 vi.mock('../services/galleryApi.ts', () => api)

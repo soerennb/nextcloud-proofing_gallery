@@ -97,7 +97,8 @@ const autoHideChrome = computed(() => shouldAutoHideLightboxChrome(
 	props.settings.presentation?.lightboxChromeBehavior ?? 'autoHide',
 ))
 const { chromeHidden, wakeChrome, toggleChrome, showChrome, setZoomFocus } = usePublicLightboxChrome({
-	autoHide: autoHideChrome, compact: compactLayout,
+	autoHide: autoHideChrome,
+	compact: compactLayout,
 	delay: computed(() => compactLayout.value ? 4500 : 2200),
 	blocked: () => overlayOpen.value
 		|| !!shell.value?.querySelector('.lightbox-bar :focus-visible, .lightbox-controls :focus-visible'),
@@ -128,20 +129,31 @@ const actionSheetButtons = computed(() => lightboxActionSheetButtons({
 
 let pswp: PhotoSwipe | null = null
 const { loop, canStepPrevious, canStepNext, step, startTouch, endTouch, waitingForPhoto, retryDirection } = usePublicLightboxNavigation({
-	items: () => props.mediaItems, paging: () => props.paging, activeIndex, viewer: () => pswp,
+	items: () => props.mediaItems,
+	paging: () => props.paging,
+	activeIndex,
+	viewer: () => pswp,
 	isZoomed: () => (zoomSurface?.markerScale() ?? 1) < 1,
 })
 const displayPosition = computed(() => activeIndex.value + (props.paging?.offset ?? 0) + 1)
 const displayCount = computed(() => props.paging && (props.paging.before || props.paging.after) ? props.paging.total : props.mediaItems.length)
 const { slideshow, slideshowSuspended, slideshowCycle, slideshowDuration, fullscreen, scheduleSlideshow, setSlideshow, toggleFullscreen } = usePublicLightboxPlayback({
-	shell, preview: () => !!props.previewScene, initialSlideshow: props.previewScene === 'slideshow',
+	shell,
+	preview: () => !!props.previewScene,
+	initialSlideshow: props.previewScene === 'slideshow',
 	interval: () => props.settings.presentation.slideshowInterval,
 	busy: () => overlayOpen.value,
-	canNext: () => canStepNext.value, next: async () => { await step(1); scheduleSlideshow() },
+	canNext: () => canStepNext.value,
+	next: async () => { await step(1); scheduleSlideshow() },
 })
 const mediaUpdates = usePublicLightboxLiveMedia({
-	items: () => props.mediaItems, activeIndex, viewer: () => pswp, toSlide: toSlideData, loop: () => loop.value,
-	changed: item => emit('active-change', item), close: () => emit('close'),
+	items: () => props.mediaItems,
+	activeIndex,
+	viewer: () => pswp,
+	toSlide: toSlideData,
+	loop: () => loop.value,
+	changed: item => emit('active-change', item),
+	close: () => emit('close'),
 })
 let unbindZoomSurface: (() => void) | null = null
 let zoomSurface: ReturnType<typeof usePublicLightboxZoomSurface> | null = null
