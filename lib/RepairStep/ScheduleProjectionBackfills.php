@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace OCA\ProofingGallery\RepairStep;
 
 use OCA\ProofingGallery\BackgroundJob\BackfillGalleryListProjectionJob;
+use OCA\ProofingGallery\BackgroundJob\BackfillGalleryMediaCountsJob;
 use OCA\ProofingGallery\BackgroundJob\BackfillLifecycleScheduleJob;
+use OCA\ProofingGallery\BackgroundJob\BackfillMediaSortJob;
 use OCA\ProofingGallery\Service\ProjectionBackfillState;
 use OCP\BackgroundJob\IJobList;
 use OCP\Migration\IOutput;
@@ -13,6 +15,14 @@ use OCP\Migration\IRepairStep;
 
 /** Starts schema-dependent projection work only after migrations have completed. */
 final class ScheduleProjectionBackfills implements IRepairStep {
+	/** @var array<class-string, string> */
+	public const BACKFILLS = [
+		BackfillGalleryMediaCountsJob::class => ProjectionBackfillState::MEDIA_COUNTS,
+		BackfillMediaSortJob::class => ProjectionBackfillState::MEDIA_SORT,
+		BackfillLifecycleScheduleJob::class => ProjectionBackfillState::LIFECYCLE,
+		BackfillGalleryListProjectionJob::class => ProjectionBackfillState::GALLERY_LIST,
+	];
+
 	public function __construct(
 		private IJobList $jobs,
 		private ProjectionBackfillState $state,
@@ -24,10 +34,7 @@ final class ScheduleProjectionBackfills implements IRepairStep {
 	}
 
 	public function run(IOutput $output): void {
-		$this->schedule(\OCA\ProofingGallery\BackgroundJob\BackfillGalleryMediaCountsJob::class, ProjectionBackfillState::MEDIA_COUNTS);
-		$this->schedule(\OCA\ProofingGallery\BackgroundJob\BackfillMediaSortJob::class, ProjectionBackfillState::MEDIA_SORT);
-		$this->schedule(BackfillLifecycleScheduleJob::class, ProjectionBackfillState::LIFECYCLE);
-		$this->schedule(BackfillGalleryListProjectionJob::class, ProjectionBackfillState::GALLERY_LIST);
+		foreach (self::BACKFILLS as $job => $projection) $this->schedule($job, $projection);
 	}
 
 	/** @param class-string $job */

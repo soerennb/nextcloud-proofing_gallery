@@ -228,6 +228,10 @@ den Abschnitt **Systemstatus** der App. Er zeigt begrenzte Betriebskennzahlen zu
 Bereinigung, Uploads, Video, Suche, Benachrichtigungen und Vorschauen, aber keine
 Zugangsdaten oder Benutzerpfade.
 
+Wird die App aktiviert, während ein Cronlauf aktiv ist, kann Nextcloud die
+Hintergrundaufträge der App wieder entfernen. Der nächste Cronlauf stellt sie
+wieder her und schreibt eine Warnung ins Log; du musst nichts tun.
+
 Beim fortlaufenden Scrollen gelten der vorhandene Galerie-Endpunkt und
 die Rechte des öffentlichen Links. Die Gästeansicht lädt bis zu 48 Einträge
 pro Block und stellt höchstens eine Blockanfrage gleichzeitig. Das virtuelle

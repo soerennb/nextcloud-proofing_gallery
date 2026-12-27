@@ -222,6 +222,10 @@ and the app's **System status** section. It reports bounded operational counts,
 cleanup health, upload state, video jobs, semantic indices, notifications, and
 preview storage without revealing credentials or user paths.
 
+If the app is enabled while a cron run is active, Nextcloud can remove the app's
+background jobs again. The next cron run restores them and writes a warning to
+the log; you do not have to do anything.
+
 Continuous scrolling uses the existing public gallery endpoint and its
 link permissions. The viewer loads up to 48 entries at a time, with one
 batch request in flight. The virtual grid requests previews near the visible

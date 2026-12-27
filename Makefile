@@ -48,9 +48,11 @@ test-e2e:
 test-compat:
 	./scripts/compatibility-matrix.sh
 
+# Cron starts last: a cron run that overlaps app:enable deletes the app's jobs.
 dev-up:
-	docker compose up -d
+	docker compose up -d db redis mailpit nextcloud
 	$(MAKE) dev-install
+	docker compose up -d
 
 dev-install:
 	@until docker compose exec -T --user www-data nextcloud php occ status --output=json 2>/dev/null | grep -q '"installed":true'; do sleep 2; done
