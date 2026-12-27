@@ -13,6 +13,7 @@ use OCA\ProofingGallery\Notification\Notifier;
 use OCA\ProofingGallery\Listener\MediaIndexCacheListener;
 use OCA\ProofingGallery\Listener\FilesLoadAdditionalScriptsListener;
 use OCA\ProofingGallery\Listener\GalleryFilesMetadataProvider;
+use OCA\ProofingGallery\Service\BackgroundJobRecovery;
 use OCA\ProofingGallery\Service\CollectionAnchorReferences;
 use OCA\ProofingGallery\Service\CleanupTelemetryService;
 use OCA\ProofingGallery\Service\LifecycleService;
@@ -118,5 +119,6 @@ final class Application extends App implements IBootstrap {
 		$context->injectFn(static function (IProviderManager $providers): void {
 			$providers->registerResourceProvider(GalleryResourceProvider::class);
 		});
+		$context->injectFn(static fn (BackgroundJobRecovery $recovery) => $recovery->recoverOnCron());
 	}
 }

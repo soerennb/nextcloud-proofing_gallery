@@ -41,11 +41,13 @@ show_migration_status() {
 
 case "${action}" in
 	up)
-		run_compose up -d
+		# Cron starts last: a cron run that overlaps app:enable deletes the app's jobs.
+		run_compose up -d db redis mailpit nextcloud
 		wait_for_nextcloud
 		run_compose exec -T --user www-data nextcloud php occ app:enable proofing_gallery
 		run_compose exec -T --user www-data nextcloud php occ app:disable firstrunwizard
 		run_compose exec -T --user www-data nextcloud php occ background:cron
+		run_compose up -d
 		if ! show_migration_status; then
 			echo "Studio schema is not current. Run '$0 migrate' explicitly before using it." >&2
 			exit 3

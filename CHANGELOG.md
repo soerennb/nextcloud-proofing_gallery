@@ -7,6 +7,9 @@ before updating the app. Nextcloud 33–35 remain supported.
 
 - Studio: the **New gallery** assistant keeps the job and destination folder you
   chose when your saved preferences arrive late on a slow connection.
+- Administration: background jobs that Nextcloud removed because the app was
+  enabled during a cron run are restored by the next cron run. Until now they
+  stayed missing until the app was enabled again.
 
 ## 0.15.0 — 2026-12-13
 
