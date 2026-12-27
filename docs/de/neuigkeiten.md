@@ -9,6 +9,34 @@ Nach einem Update zeigt das Studio die Highlights der neuen Version einmal an.
 Das lässt sich direkt im Dialog oder unter **Studio-Einstellungen →
 Aktualisierungen** abschalten.
 
+## 0.16
+
+- **Pin-Unterhaltungen abschließen.** Als erledigt markieren beendet eine
+  Unterhaltung, ohne Nachrichten zu löschen oder Entscheidungen zu ändern. Der
+  Verlauf bleibt unter Erledigt, und Wiederherstellen holt denselben Pin mit
+  seiner Nummer zurück.
+- **Kommentare neben dem Foto.** In Galerien im Zusammenarbeitsmodus mit
+  Kommentaren zeigt ein Bild unter Fotos oder in einer Sammlung seine
+  Kommentare und markierten Stellen direkt daneben.
+- **Sehen, wo Kommentare warten.** Abzeichen zählen Kommentare an Bildern und
+  kommentierte Bilder in Ordnern. Ein hervorgehobenes Abzeichen zeigt, dass
+  etwas für dich ungelesen ist.
+
+## 0.15
+
+- **Galerie duplizieren.** Duplizieren… legt einen neuen Entwurf mit gleicher
+  Quelle, gleichen Einstellungen und gleichem Design an, ohne Kundenfeedback
+  zu übernehmen.
+- **Der QR-Code, wo du ihn brauchst.** Öffne den QR-Code des Kundenlinks aus
+  der Galerieliste oder der Übersicht und lade ihn als PNG oder SVG herunter.
+- **Kundenergebnisse.** Der frühere Reiter Prüfung sammelt Prüfrunden,
+  Auswahlen und Kommentare und benennt Auswahlen nach dem Gast, der sie
+  gesendet hat.
+- **Persönliche Event-Links auf Anfrage.** Eingeladene Gäste können sich ihren
+  persönlichen Link über den Hauptlink des Events erneut senden lassen.
+- **Scharf ab dem ersten Besuch.** Nach dem Veröffentlichen zeigt die
+  Übersicht, wie weit die Vorschauen für Gäste vorbereitet sind.
+
 ## 0.14
 
 ### Im Studio

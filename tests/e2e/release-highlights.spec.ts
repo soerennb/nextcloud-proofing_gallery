@@ -5,6 +5,8 @@ const headers = { Authorization: `Basic ${Buffer.from('admin:admin').toString('b
 const preferencesPath = '/ocs/v2.php/apps/proofing_gallery/api/v1/user/preferences?format=json'
 
 test('release highlights appear once after an update and can be switched off', async ({ browser, request, baseURL }) => {
+	// A timeout would skip the reset below and leave the dialog covering later tests.
+	test.setTimeout(120_000)
 	const appVersion = (JSON.parse(await readFile('package.json', 'utf8')) as { version: string }).version
 	const [major, minor] = appVersion.split('.').map(Number)
 	const releaseLine = `${major}.${minor}`
@@ -30,7 +32,8 @@ test('release highlights appear once after an update and can be switched off', a
 				return
 			}
 			await expect(dialog).toBeVisible()
-			await expect(dialog.getByRole('heading', { level: 3 })).toHaveCount(5)
+			// Unit tests hold every release to three to five highlights.
+			await expect(dialog.getByRole('heading', { level: 3 }).nth(2)).toBeVisible()
 			expect(await dialog.evaluate(element => element.getBoundingClientRect().right)).toBeLessThanOrEqual(viewport.width)
 			if (viewport.width === 1440) {
 				await dialog.getByRole('button', { name: 'Got it' }).click()

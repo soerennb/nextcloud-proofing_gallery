@@ -7,6 +7,31 @@ The full technical list, including upgrade and operations notes, stays in the
 After an update, the Studio shows the highlights of the new release once. You
 can turn this off in the dialog itself or under **Studio settings → Updates**.
 
+## 0.16
+
+- **Finish pin conversations.** Resolve closes a finished conversation without
+  deleting its messages or changing a decision. The history stays under
+  Resolved, and Restore brings back the same pin and number.
+- **Comments beside the photo.** In collaboration galleries with comments,
+  opening an image under Photos or in a collection shows its comments and
+  marked spots next to it.
+- **See where comments are waiting.** Badges count comments on images and
+  commented images in folders. A highlighted badge means there is something
+  you have not read yet.
+
+## 0.15
+
+- **Duplicate a gallery.** Duplicate… starts a new draft with the same source,
+  settings and design, without copying client feedback.
+- **The QR code where you need it.** Open the client link's QR code from the
+  gallery list or the overview and download it as PNG or SVG.
+- **Client results.** The former Review tab gathers review rounds, selections
+  and comments, and names selections after the guest who sent them.
+- **Personal event links on request.** Invited guests can have their personal
+  link sent again from the event's main link.
+- **Sharp from the first visit.** After publishing, the overview shows how far
+  the previews for guests are prepared.
+
 ## 0.14
 
 ### In the Studio

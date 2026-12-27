@@ -22,6 +22,26 @@ export interface ReleaseHighlights {
  */
 export const releaseHighlights: ReleaseHighlights[] = [
 	{
+		version: '0.16',
+		highlights: () => [
+			{
+				icon: 'feedback',
+				title: t('proofing_gallery', 'Finish pin conversations'),
+				text: t('proofing_gallery', 'Mark a pin conversation as resolved once the retouch is done. Its history stays, and Restore brings the same pin back.'),
+			},
+			{
+				icon: 'gallery',
+				title: t('proofing_gallery', 'Comments beside the photo'),
+				text: t('proofing_gallery', 'Open an image in Photos to read its comments and marked spots next to it, without switching to the client gallery.'),
+			},
+			{
+				icon: 'workspace',
+				title: t('proofing_gallery', 'See where comments are waiting'),
+				text: t('proofing_gallery', 'In collaboration galleries, badges show which images and folders have comments. A highlighted badge means there is something you have not read yet.'),
+			},
+		],
+	},
+	{
 		version: '0.14',
 		highlights: () => [
 			{

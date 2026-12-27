@@ -34,10 +34,12 @@ independently or retain their own settings. Review controls explain applicable
 administrator, gallery, and link restrictions.
 
 Clients can like, rate, pick, reject, comment, annotate, and save named
-selections. Owners get culling, review rounds, CSV exports, Adobe-compatible
-XMP sidecars, and explicit promotion of client decisions. Allow individual
-files, saved selections, or complete-gallery downloads with original or
-metadata-free JPEG presets, optional watermarks, and printable contact sheets.
+selections. Finished pin conversations can be resolved and restored, and badges
+show which photos have unread comments. Owners get culling, review rounds, CSV
+exports, Adobe-compatible XMP sidecars, and explicit promotion of client
+decisions. Allow individual files, saved selections, or complete-gallery
+downloads with original or metadata-free JPEG presets, optional watermarks, and
+printable contact sheets.
 
 For schools, sports, and other volume events, release shared, group, and one
 private participant folder per recipient through scoped release waves. Import
@@ -81,12 +83,13 @@ von der Galerie übernehmen oder eigene Einstellungen behalten. Die
 Feedback-Steuerung erklärt geltende Administrations-, Galerie- und Linkregeln.
 
 Kunden können favorisieren, bewerten, auswählen, ablehnen, kommentieren,
-annotieren und benannte Auswahlen speichern. Eigentümer erhalten Culling,
-Prüfrunden, CSV-Exporte, Adobe-kompatible XMP-Sidecars und eine ausdrückliche
-Übernahme von Kundenentscheidungen. Erlaube Downloads einzelner Dateien,
-gespeicherter Auswahlen oder der kompletten Galerie – als Original oder als
-metadatenfreie JPEGs mit Presets, optionalem Wasserzeichen und druckbaren
-Kontaktbögen.
+annotieren und benannte Auswahlen speichern. Abgeschlossene Pin-Unterhaltungen
+lassen sich als erledigt markieren und wiederherstellen; Abzeichen zeigen Bilder
+mit ungelesenen Kommentaren. Eigentümer erhalten Culling, Prüfrunden,
+CSV-Exporte, Adobe-kompatible XMP-Sidecars und eine ausdrückliche Übernahme von
+Kundenentscheidungen. Erlaube Downloads einzelner Dateien, gespeicherter
+Auswahlen oder der kompletten Galerie – als Original oder als metadatenfreie
+JPEGs mit Presets, optionalem Wasserzeichen und druckbaren Kontaktbögen.
 
 Für Schulen, Sportveranstaltungen und andere große Events lassen sich
 gemeinsame, Gruppen- und genau ein privater Teilnehmerordner pro Empfänger
@@ -102,7 +105,7 @@ Vorlagen und Nextcloud-Integrationen, sofern aktiviert. Administrations-,
 Galerie-, Link- und Event-Wellen-Regeln werden gemeinsam ausgewertet, sodass
 ein öffentlicher Link nur erlauben kann, was alle geltenden Regeln zulassen.
 	]]></description>
-	<version>0.15.0</version>
+	<version>0.16.0</version>
 	<licence>AGPL-3.0-or-later</licence>
 	<author>soerennb</author>
 	<namespace>ProofingGallery</namespace>

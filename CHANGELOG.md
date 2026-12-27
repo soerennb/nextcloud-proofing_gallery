@@ -2,9 +2,32 @@
 
 ## Unreleased
 
-Upgrade note: installations on PHP 8.2.36 must upgrade to PHP 8.2.37 or newer
-before updating the app. Nextcloud 33–35 remain supported.
+## 0.16.0 — 2026-12-27
 
+Upgrade note: installations on PHP 8.2.36 must upgrade to PHP 8.2.37 or newer
+before updating the app. Nextcloud 33–35 remain supported. The update applies
+two migrations, one for resolved pin conversations and one for comment read
+receipts; existing conversations stay open. Read receipts are personal data
+without a reading time; check whether your privacy notice needs to mention them
+(see the administration guide).
+
+- Pin conversations: **Resolve** closes a finished conversation without
+  deleting its messages or changing a decision. Its marker disappears, the
+  history stays under **Resolved**, and **Restore** brings back the same pin
+  and number. Available in the client gallery and in the Studio under **Client
+  results → Client comments** (contributed by @digimbyte, #251).
+- Studio: opening an image under **Photos** or in a collection shows its
+  comments, marked spots and resolved conversations beside the image while
+  comments are enabled for the collaboration gallery; pin conversations can be
+  resolved and restored there (contributed by @digimbyte, #252).
+- Collaboration galleries: images show how many comments they have, folders how
+  many of their images have comments, and a highlighted badge marks comments
+  you have not read yet. A comment counts as read once it was visible in an
+  open conversation (contributed by @digimbyte, #253).
+- Privacy: read receipts are part of guest exports, deletion, expiry and
+  gallery removal.
+- Accessibility: a video tile without a poster includes its visible word
+  **Video** in its accessible name.
 - Studio: the **New gallery** assistant keeps the job and destination folder you
   chose when your saved preferences arrive late on a slow connection.
 - Administration: background jobs that Nextcloud removed because the app was
