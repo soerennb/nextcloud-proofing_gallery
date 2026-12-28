@@ -1,0 +1,66 @@
+/**
+ * Browser suites run by CI. Each suite gets its own runner and Nextcloud, so keep their run times
+ * similar when adding a spec. e2e-suites.test.mjs fails for specs that are missing here.
+ */
+export const e2eSuites = {
+	'e2e-1': [
+		'ecosystem',
+		'feedback-permissions',
+		'gallery-phase-filter',
+		'regression',
+		'review-viewer',
+		'security',
+		'settings-save',
+	],
+	'e2e-2': [
+		'comment-badges',
+		'gallery-counts',
+		'guest-uploads',
+		'pin-resolution',
+		'review-identity',
+		'source-rebinding',
+		'visibility-boundary',
+	],
+	'e2e-3': [
+		'event-link-request',
+		'event',
+		'gallery-cover',
+		'link-inheritance',
+		'public-dialog-stack',
+		'query-budget',
+		'release-highlights',
+	],
+	'e2e-4': [
+		'gallery-duplicate',
+		'gallery-permanent-delete',
+		'gallery',
+		'kiosk',
+		'preview-versions',
+		'public-selection-identity',
+		'sorting',
+	],
+	'e2e-5': [
+		'collection',
+		'gallery-selection',
+		'mutation-recovery',
+		'owner-studio',
+		'public-hero',
+		'share-recovery',
+		'studio-comment-lightbox',
+	],
+}
+
+/** Core flows repeated on the older supported Nextcloud releases. */
+export const compatibilitySpecs = ['ecosystem', 'gallery']
+
+/** Specs that no suite runs, with the reason. */
+export const excludedSpecs = {
+	scaling: 'needs large fixtures and runs in the full-scaling job',
+}
+
+/** @param {string} suite Suite name from the CI matrix. */
+export function specsForSuite(suite) {
+	const specs = suite.startsWith('compatibility-') ? compatibilitySpecs : e2eSuites[suite]
+	if (!specs) throw new Error(`Unknown E2E suite: ${suite}`)
+	return specs.map(spec => `tests/e2e/${spec}.spec.ts`)
+}

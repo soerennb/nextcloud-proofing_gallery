@@ -2,6 +2,11 @@ const severities = new Set(['info', 'low', 'moderate', 'high', 'critical'])
 const blocking = severity => severity === 'high' || severity === 'critical'
 const record = value => value !== null && typeof value === 'object' && !Array.isArray(value)
 
+/** Whether npm returned a request error instead of an audit report. */
+export function isAuditOutage(report) {
+	return record(report) && report.auditReportVersion === undefined && record(report.error)
+}
+
 /** Evaluate the complete npm report without advisory exemptions. */
 export function evaluateNpmAudit(report) {
 	if (report?.auditReportVersion !== 2 || report.error || !record(report.vulnerabilities)

@@ -91,3 +91,9 @@ test('server upgrade harness changes require upgrade and application validation'
 		assert.equal(selected.php, true)
 	}
 })
+
+test('runs the browser suites when their assignment changes', () => {
+	for (const file of ['scripts/e2e-suite.mjs', 'scripts/lib/e2e-suites.mjs']) {
+		assert.equal(classifyCiChanges([file]).integration, true)
+	}
+})
