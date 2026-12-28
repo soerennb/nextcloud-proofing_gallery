@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- API: `PUT …/media/cull` no longer fails with an empty 400 response on some
+  servers, where the request reached the route for renaming a file.
+
 ## 0.16.1 — 2026-12-28
 
 - Settings: administration settings and personal settings can be saved again.

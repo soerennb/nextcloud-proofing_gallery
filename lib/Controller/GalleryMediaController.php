@@ -264,7 +264,7 @@ final class GalleryMediaController extends Controller {
 	}
 
 	#[NoAdminRequired]
-	#[ApiRoute(verb: 'PUT', url: '/api/v1/galleries/{id}/media/{fileId}')]
+	#[ApiRoute(verb: 'PUT', url: '/api/v1/galleries/{id}/media/{fileId}', requirements: ['fileId' => '\d+'])]
 	public function renameMedia(int $id, int $fileId, string $name): DataResponse {
 		try {
 			$gallery = $this->galleries->get($this->userId(), $id);
@@ -279,7 +279,7 @@ final class GalleryMediaController extends Controller {
 	}
 
 	#[NoAdminRequired]
-	#[ApiRoute(verb: 'DELETE', url: '/api/v1/galleries/{id}/media/{fileId}')]
+	#[ApiRoute(verb: 'DELETE', url: '/api/v1/galleries/{id}/media/{fileId}', requirements: ['fileId' => '\d+'])]
 	public function deleteMedia(int $id, int $fileId): DataResponse {
 		try {
 			$gallery = $this->galleries->get($this->userId(), $id);
