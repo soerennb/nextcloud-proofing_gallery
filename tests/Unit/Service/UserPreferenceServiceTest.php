@@ -47,6 +47,18 @@ final class UserPreferenceServiceTest extends TestCase {
 		self::assertSame($saved, $service->get('photographer'));
 	}
 
+	public function testReturnedPreferencesCanBeSavedBackWithoutClientControlOfTheSchemaVersion(): void {
+		$service = new UserPreferenceService($this->createMock(IConfig::class));
+		$document = $service->get('user');
+		$document['publicLocale'] = 'de';
+		$document['schemaVersion'] = 99;
+
+		$saved = $service->save('user', $document);
+
+		self::assertSame('de', $saved['publicLocale']);
+		self::assertSame(4, $saved['schemaVersion']);
+	}
+
 	public function testInvalidPurposeIsRejected(): void {
 		$this->expectException(\InvalidArgumentException::class);
 		(new UserPreferenceService($this->createMock(IConfig::class)))->save('user', ['defaultPurpose' => 'unknown']);

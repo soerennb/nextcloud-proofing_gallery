@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Settings: administration settings and personal settings can be saved again.
+  Every save failed with **Unknown instance setting: schemaVersion** or
+  **Unknown preference: schemaVersion** (reported by @ozidmk, #266).
+
 ## 0.16.0 — 2026-12-27
 
 Upgrade note: installations on PHP 8.2.36 must upgrade to PHP 8.2.37 or newer
