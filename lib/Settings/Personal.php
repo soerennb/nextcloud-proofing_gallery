@@ -7,7 +7,7 @@ namespace OCA\ProofingGallery\Settings;
 use OCA\ProofingGallery\AppInfo\Application;
 use OCA\ProofingGallery\Service\CapabilityPolicyService;
 use OCA\ProofingGallery\Service\PolicyService;
-use OCA\ProofingGallery\Service\UserPreferenceService;
+use OCA\ProofingGallery\Service\PreferenceReferenceService;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\IUserSession;
 use OCP\Settings\ISettings;
@@ -17,7 +17,7 @@ use OCA\ProofingGallery\Db\PresetMapper;
 final class Personal implements ISettings {
 	public function __construct(
 		private IUserSession $userSession,
-		private UserPreferenceService $preferences,
+		private PreferenceReferenceService $preferences,
 		private CapabilityPolicyService $capabilities,
 		private PolicyService $policies,
 		private PresetMapper $presets,

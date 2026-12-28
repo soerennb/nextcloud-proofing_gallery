@@ -51,3 +51,36 @@ test('photographers can save and discard personal settings', async ({ page, requ
 		expect((await request.put(`${api}/user/preferences?format=json`, { headers, data: { preferences } })).status()).toBe(200)
 	}
 })
+
+test('personal settings stay savable after the default folder and preset were deleted', async ({ page, request }) => {
+	const { preferences } = await (await request.get(`${api}/user/preferences?format=json`, { headers })).json()
+	const folder = `/remote.php/dav/files/admin/ProofingGalleryE2EDefault-${Date.now()}`
+	const put = (patch: Record<string, unknown>) => request.put(`${api}/user/preferences?format=json`, { headers, data: { preferences: patch } })
+	expect((await request.fetch(folder, { method: 'MKCOL', headers })).status()).toBe(201)
+	const properties = await request.fetch(folder, { method: 'PROPFIND', headers: { ...headers, Depth: '0', 'Content-Type': 'application/xml' }, data: '<?xml version="1.0"?><d:propfind xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns"><d:prop><oc:fileid/></d:prop></d:propfind>' })
+	const parentFolder = { id: Number((await properties.text()).match(/<oc:fileid>(\d+)</)![1]), name: 'Default' }
+	const created = await request.post(`${api}/presets?format=json`, { headers, data: { name: `Default ${Date.now()}`, settings: {} } })
+	const { id: designPresetId } = await created.json() as { id: number }
+	try {
+		expect((await put({ parentFolder, designPresetId })).status()).toBe(200)
+		await open(page, '/settings/user/proofing_gallery')
+		await expect(page.getByText('Default', { exact: true })).toBeVisible()
+
+		// The form is already open when both disappear.
+		expect((await request.delete(folder, { headers })).status()).toBe(204)
+		expect((await request.delete(`${api}/presets/${designPresetId}?format=json`, { headers })).status()).toBe(204)
+		await page.getByLabel('Client language').selectOption('de')
+		await save(page, '/user/preferences')
+		await page.reload()
+		await expect(page.getByText('No folder selected')).toBeVisible()
+		const current = await (await request.get(`${api}/user/preferences?format=json`, { headers })).json()
+		expect(current.preferences).toMatchObject({ publicLocale: 'de', parentFolder: null, designPresetId: null })
+
+		expect((await put({ parentFolder })).status()).toBe(422)
+		const missingPreset = await put({ designPresetId })
+		expect(missingPreset.status()).toBe(422)
+		expect(await missingPreset.json()).toEqual({ message: 'Design preset was not found' })
+	} finally {
+		expect((await put(preferences)).status()).toBe(200)
+	}
+})

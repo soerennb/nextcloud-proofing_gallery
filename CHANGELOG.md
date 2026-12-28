@@ -7,6 +7,11 @@
 - Settings: administration settings and personal settings can be saved again.
   Every save failed with **Unknown instance setting: schemaVersion** or
   **Unknown preference: schemaVersion** (reported by @ozidmk, #266).
+- Personal settings: a deleted default folder or design preset no longer
+  prevents saving. The setting returns to its default.
+- Event delivery: the setup stays editable after an assigned folder was
+  deleted. Its recipient is kept and left out of the delivery; restoring the
+  folder brings both back.
 
 ## 0.16.0 — 2026-12-27
 
