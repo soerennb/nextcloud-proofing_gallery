@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { evaluateNpmAudit } from './npm-audit.mjs'
+import { evaluateNpmAudit, isAuditOutage } from './npm-audit.mjs'
 
 const advisory = { name: 'braces', severity: 'high', url: 'https://github.com/advisories/GHSA-vfj7-8cjw-p6xm' }
 function fixture() {
@@ -60,4 +60,11 @@ test('does not allow unresolved high-severity dependency cycles', () => {
 	const report = fixture()
 	report.vulnerabilities.braces.via = ['stylelint']
 	assert.ok(evaluateNpmAudit(report).failures.length > 0)
+})
+test('distinguishes an unreachable advisory service from a report', () => {
+	const outage = { message: 'request failed', error: { summary: '', detail: '' } }
+	assert.equal(isAuditOutage(outage), true)
+	assert.equal(isAuditOutage(fixture()), false)
+	assert.equal(isAuditOutage({}), false)
+	assert.throws(() => evaluateNpmAudit(outage))
 })

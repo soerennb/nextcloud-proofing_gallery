@@ -77,9 +77,10 @@ jobs:
       - run: npm run check:docs
       - run: npm run build:docs
 
-  web:
+  # Separate from the web checks, so integration jobs start without waiting for them.
+  build:
     needs: classify
-    if: needs.classify.outputs.web == 'true' && github.event_name != 'push'
+    if: needs.classify.outputs.web == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -87,11 +88,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-node
-      - run: npm run lint
-      - run: npm test
       - run: npm run build
-      - if: needs.classify.outputs.dependencies == 'true'
-        run: npm run audit:dependencies
       - name: Upload frontend build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -102,10 +99,9 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  main_web_smoke:
-    name: main web smoke
+  web:
     needs: classify
-    if: github.event_name == 'push' && needs.classify.outputs.web == 'true'
+    if: needs.classify.outputs.web == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -115,18 +111,19 @@ jobs:
       - uses: ./.github/actions/setup-node
       - run: npm run lint
       - run: npm test
-      - run: npm run build
-      - if: needs.classify.outputs.dependencies == 'true'
-        run: npm run audit:dependencies
-      - name: Upload frontend build
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+
+  # A new advisory or a registry outage must not hide the test results.
+  audit:
+    needs: classify
+    if: needs.classify.outputs.dependencies == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          name: ci-frontend-build-${{ github.run_id }}
-          path: |
-            css
-            js
-          if-no-files-found: error
-          retention-days: 1
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node
+      - run: npm run audit:dependencies
 
   php:
     needs: classify
@@ -224,32 +221,34 @@ jobs:
       - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
 
   e2e:
-    needs: [classify, web, php, main_web_smoke, main_php_smoke]
+    name: e2e (${{ matrix.suite }})
+    needs: [classify, build]
     if: >-
-      always() && github.event_name != 'push' &&
-      (needs.classify.outputs.integration == 'true' || needs.classify.outputs.browser == 'true') &&
-      needs.web.result == 'success' &&
-      (needs.php.result == 'success' || needs.php.result == 'skipped')
+      github.event_name != 'push' &&
+      (needs.classify.outputs.integration == 'true' || needs.classify.outputs.browser == 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
       NEXTCLOUD_IMAGE: nextcloud:${{ matrix.nextcloud || '35' }}-apache
-      E2E_CROSS_BROWSER: ${{ matrix.suite == 'ui' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '1' || '0' }}
+      E2E_CROSS_BROWSER: ${{ matrix.cross_browser && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '1' || '0' }}
+      # The runner is discarded, so removing test data only costs time.
+      E2E_KEEP_DATA: "1"
     strategy:
       fail-fast: false
-      max-parallel: 4
       matrix:
+        # scripts/lib/e2e-suites.mjs assigns the specs to these suites.
         include:
-          - suite: ui
-            specs: tests/e2e/collection.spec.ts tests/e2e/comment-badges.spec.ts tests/e2e/event.spec.ts tests/e2e/gallery-counts.spec.ts tests/e2e/gallery-cover.spec.ts tests/e2e/gallery.spec.ts tests/e2e/gallery-selection.spec.ts tests/e2e/owner-studio.spec.ts tests/e2e/pin-resolution.spec.ts tests/e2e/public-hero.spec.ts tests/e2e/public-selection-identity.spec.ts tests/e2e/release-highlights.spec.ts tests/e2e/review-viewer.spec.ts tests/e2e/sorting.spec.ts tests/e2e/studio-comment-lightbox.spec.ts
+          - suite: e2e-1
+            contracts: true
+            cross_browser: true
+          - suite: e2e-2
+          - suite: e2e-3
+          - suite: e2e-4
+          - suite: e2e-5
           - suite: compatibility-33
             nextcloud: '33'
-            specs: tests/e2e/ecosystem.spec.ts tests/e2e/gallery.spec.ts
           - suite: compatibility-34
             nextcloud: '34'
-            specs: tests/e2e/ecosystem.spec.ts tests/e2e/gallery.spec.ts
-          - suite: api
-            specs: tests/e2e/ecosystem.spec.ts tests/e2e/regression.spec.ts tests/e2e/security.spec.ts tests/e2e/review-identity.spec.ts tests/e2e/share-recovery.spec.ts tests/e2e/source-rebinding.spec.ts tests/e2e/kiosk.spec.ts tests/e2e/feedback-permissions.spec.ts tests/e2e/link-inheritance.spec.ts tests/e2e/mutation-recovery.spec.ts tests/e2e/query-budget.spec.ts
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -260,30 +259,30 @@ jobs:
         with:
           name: ci-frontend-build-${{ github.run_id }}
           path: .
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
-          restore-keys: |
-            ${{ runner.os }}-playwright-
       - uses: ./.github/actions/setup-browsers
       - run: make dev-up
       - run: make occ CMD="app:list --enabled --output=json" | grep -q '"proofing_gallery"'
-      - name: Run ${{ matrix.suite }} browser suite
-        run: npm run test:e2e -- ${{ matrix.specs }}
+      - name: Run browser suite
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: |
+          set -euo pipefail
+          specs="$(node scripts/e2e-suite.mjs "${SUITE}")"
+          mapfile -t files <<< "${specs}"
+          npm run test:e2e -- "${files[@]}"
       - name: Verify Context Agent and user-migration contracts
-        if: matrix.suite == 'api'
+        if: matrix.contracts
         run: |
           ./scripts/test-context-agent.sh
           ./scripts/test-user-migration.sh
           docker compose exec -T --user www-data nextcloud php /var/www/html/custom_apps/proofing_gallery/tests/smoke/CollaborationSelectionSync.php
       - name: Verify gallery media counts and the subtree count cache
-        if: matrix.suite == 'api'
+        if: matrix.contracts
         run: |
           docker compose exec -T --user www-data nextcloud php /var/www/html/custom_apps/proofing_gallery/tests/smoke/GalleryMediaCounts.php
           docker compose exec -T --user www-data nextcloud php /var/www/html/custom_apps/proofing_gallery/tests/smoke/GalleryCountFolderCache.php
       - name: Verify protected public routes
-        if: matrix.suite == 'api'
+        if: matrix.contracts
         env:
           E2E_SECURITY_PROTECTIONS: "1"
         run: npm run test:e2e -- --grep @protected
@@ -296,15 +295,10 @@ jobs:
             playwright-report
           if-no-files-found: warn
           retention-days: 7
-      - if: always()
-        run: docker compose down --volumes --remove-orphans
 
   compatibility:
-    needs: [classify, web, php, main_web_smoke, main_php_smoke]
-    if: >-
-      always() && needs.classify.outputs.compatibility == 'true' &&
-      ((github.event_name == 'push' && needs.main_web_smoke.result == 'success' && needs.main_php_smoke.result == 'success') ||
-      (github.event_name != 'push' && needs.web.result == 'success' && needs.php.result == 'success'))
+    needs: [classify, build]
+    if: needs.classify.outputs.compatibility == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -329,13 +323,10 @@ jobs:
 
   package:
     name: build upgrade package
-    needs: [classify, web, php, main_web_smoke, main_php_smoke]
+    needs: classify
     outputs:
       use_release_baseline: ${{ steps.release_baseline.outputs.use }}
-    if: >-
-      always() && needs.classify.outputs.upgrade == 'true' &&
-      ((github.event_name == 'push' && needs.main_web_smoke.result == 'success' && needs.main_php_smoke.result == 'success') ||
-      (github.event_name != 'push' && needs.web.result == 'success' && needs.php.result == 'success'))
+    if: needs.classify.outputs.upgrade == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -369,7 +360,7 @@ jobs:
 
   upgrade:
     needs: [classify, package]
-    if: always() && needs.classify.outputs.upgrade == 'true' && needs.package.result == 'success'
+    if: needs.classify.outputs.upgrade == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -421,11 +412,12 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-node
-      - run: npx playwright install --with-deps chromium
+      - uses: ./.github/actions/setup-browsers
       - run: npm run build
       - run: make dev-up
       - name: Exercise bounded pagination with larger fixtures
         env:
+          E2E_KEEP_DATA: "1"
           E2E_SCALING: "1"
           E2E_SCALE_GALLERIES: "2500"
           E2E_SCALE_IMAGES: "2000"
@@ -439,13 +431,11 @@ jobs:
             playwright-report
           if-no-files-found: warn
           retention-days: 7
-      - if: always()
-        run: docker compose down --volumes --remove-orphans
 
   ci-gate:
     name: CI Gate
     if: always()
-    needs: [classify, workflow, docs, web, main_web_smoke, php, main_php_smoke, dependency-review, secret-scan, codeql, e2e, compatibility, package, upgrade, server-upgrade]
+    needs: [classify, workflow, docs, build, web, audit, php, main_php_smoke, dependency-review, secret-scan, codeql, e2e, compatibility, package, upgrade, server-upgrade, full-scaling]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -455,6 +445,7 @@ jobs:
           EXPECT_WORKFLOW: ${{ needs.classify.outputs.workflow }}
           EXPECT_DOCS: ${{ github.event_name == 'pull_request' && needs.classify.outputs.docs == 'true' }}
           EXPECT_WEB: ${{ needs.classify.outputs.web }}
+          EXPECT_AUDIT: ${{ needs.classify.outputs.dependencies }}
           EXPECT_PHP: ${{ needs.classify.outputs.php }}
           EXPECT_DEPENDENCY_REVIEW: ${{ github.event_name == 'pull_request' && needs.classify.outputs.dependencies == 'true' }}
           EXPECT_SECRET_SCAN: ${{ github.event_name == 'pull_request' }}
@@ -463,11 +454,14 @@ jobs:
           EXPECT_COMPATIBILITY: ${{ needs.classify.outputs.compatibility }}
           EXPECT_PACKAGE: ${{ needs.classify.outputs.upgrade }}
           EXPECT_UPGRADE: ${{ needs.classify.outputs.upgrade }}
+          EXPECT_FULL_SCALING: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
           EXPECT_SERVER_UPGRADE: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
           WORKFLOW_RESULT: ${{ needs.workflow.result }}
           DOCS_RESULT: ${{ needs.docs.result }}
           WEB_RESULT: ${{ needs.web.result }}
-          MAIN_WEB_RESULT: ${{ needs.main_web_smoke.result }}
+          BUILD_RESULT: ${{ needs.build.result }}
+          AUDIT_RESULT: ${{ needs.audit.result }}
+          FULL_SCALING_RESULT: ${{ needs.full-scaling.result }}
           PHP_RESULT: ${{ needs.php.result }}
           MAIN_PHP_RESULT: ${{ needs.main_php_smoke.result }}
           DEPENDENCY_REVIEW_RESULT: ${{ needs.dependency-review.result }}
@@ -499,11 +493,12 @@ jobs:
 
           require_success workflow "${EXPECT_WORKFLOW}" "${WORKFLOW_RESULT}"
           require_success docs "${EXPECT_DOCS}" "${DOCS_RESULT}"
+          require_success build "${EXPECT_WEB}" "${BUILD_RESULT}"
+          require_success web "${EXPECT_WEB}" "${WEB_RESULT}"
+          require_success audit "${EXPECT_AUDIT}" "${AUDIT_RESULT}"
           if [[ "${EVENT_NAME}" == "push" ]]; then
-            require_success main_web_smoke "${EXPECT_WEB}" "${MAIN_WEB_RESULT}"
             require_success main_php_smoke "${EXPECT_PHP}" "${MAIN_PHP_RESULT}"
           else
-            require_success web "${EXPECT_WEB}" "${WEB_RESULT}"
             require_success php "${EXPECT_PHP}" "${PHP_RESULT}"
           fi
           require_success dependency-review "${EXPECT_DEPENDENCY_REVIEW}" "${DEPENDENCY_REVIEW_RESULT}"
@@ -514,4 +509,5 @@ jobs:
           require_success package "${EXPECT_PACKAGE}" "${PACKAGE_RESULT}"
           require_success upgrade "${EXPECT_UPGRADE}" "${UPGRADE_RESULT}"
           require_success server-upgrade "${EXPECT_SERVER_UPGRADE}" "${SERVER_UPGRADE_RESULT}"
+          require_success full-scaling "${EXPECT_FULL_SCALING}" "${FULL_SCALING_RESULT}"
           echo "All selected CI checks passed."

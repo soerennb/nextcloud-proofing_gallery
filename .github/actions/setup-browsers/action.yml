@@ -3,35 +3,20 @@ description: Install Chromium, or all engines when E2E_CROSS_BROWSER=1, before s
 runs:
   using: composite
   steps:
-    - name: Install system dependencies
+    # Keyed by the Playwright version: the lock file also changes with every release.
+    - name: Resolve browser cache key
+      id: cache-key
       shell: bash
       run: |
         set -euo pipefail
-        # Chromium needs only Ubuntu packages. The runner's Microsoft apt source
-        # can return 403 and fails the whole apt update, so disable it here.
-        sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
-        # Avoid the Azure mirror that has stalled dependency installation.
-        if [ -f /etc/apt/sources.list.d/ubuntu.sources ]; then
-          sudo sed -i 's@azure.archive.ubuntu.com@archive.ubuntu.com@g' /etc/apt/sources.list.d/ubuntu.sources
-        fi
-        node_binary="$(command -v node)"
-        playwright_cli="${PWD}/node_modules/playwright/cli.js"
-        browsers=(chromium)
-        if [ "${E2E_CROSS_BROWSER:-0}" = "1" ]; then browsers+=(firefox webkit); fi
-        dependencies_ready=false
-        for attempt in 1 2; do
-          # Run timeout as root so it can kill APT too. KILL reaches the entire
-          # process group even if the CLI exits before a TERM grace period ends.
-          if sudo -n timeout --signal=KILL 5m "${node_binary}" "${playwright_cli}" install-deps "${browsers[@]}"; then
-            dependencies_ready=true
-            break
-          fi
-          echo "::warning::Browser system dependency installation attempt ${attempt} failed."
-        done
-        if [ "${dependencies_ready}" != true ]; then
-          echo "::error::Browser system dependency installation failed after two bounded attempts."
-          exit 1
-        fi
+        version="$(node -p "require('playwright/package.json').version")"
+        engines=chromium
+        if [ "${E2E_CROSS_BROWSER:-0}" = "1" ]; then engines=all; fi
+        echo "key=${RUNNER_OS}-playwright-${version}-${engines}" >> "${GITHUB_OUTPUT}"
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/ms-playwright
+        key: ${{ steps.cache-key.outputs.key }}
     - name: Install browsers
       shell: bash
       run: |
@@ -49,6 +34,48 @@ runs:
         done
         if [ "${browser_install_ready}" != true ]; then
           echo "::error::Browser installation failed after two bounded attempts."
+          exit 1
+        fi
+    - name: Check whether the runner already provides the system dependencies
+      id: preinstalled
+      shell: bash
+      run: |
+        if node scripts/check-browser-runtimes.mjs > /tmp/browser-runtimes.log 2>&1; then
+          echo "ready=true" >> "${GITHUB_OUTPUT}"
+        else
+          echo "System dependencies are missing and will be installed."
+        fi
+    - name: Install missing system dependencies
+      if: steps.preinstalled.outputs.ready != 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        # Chromium needs only Ubuntu packages. The runner's Microsoft apt source
+        # can return 403 and fails the whole apt update, so disable it here.
+        sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
+        # Avoid the Azure mirror that has stalled dependency installation. The
+        # runner's sources point to a separate mirror list, so change both.
+        for sources in /etc/apt/apt-mirrors.txt /etc/apt/sources.list.d/ubuntu.sources; do
+          if [ -f "${sources}" ]; then
+            sudo sed -i 's@azure.archive.ubuntu.com@archive.ubuntu.com@g' "${sources}"
+          fi
+        done
+        node_binary="$(command -v node)"
+        playwright_cli="${PWD}/node_modules/playwright/cli.js"
+        browsers=(chromium)
+        if [ "${E2E_CROSS_BROWSER:-0}" = "1" ]; then browsers+=(firefox webkit); fi
+        dependencies_ready=false
+        for attempt in 1 2; do
+          # Run timeout as root so it can kill APT too. KILL reaches the entire
+          # process group even if the CLI exits before a TERM grace period ends.
+          if sudo -n timeout --signal=KILL 5m "${node_binary}" "${playwright_cli}" install-deps "${browsers[@]}"; then
+            dependencies_ready=true
+            break
+          fi
+          echo "::warning::Browser system dependency installation attempt ${attempt} failed."
+        done
+        if [ "${dependencies_ready}" != true ]; then
+          echo "::error::Browser system dependency installation failed after two bounded attempts."
           exit 1
         fi
     - name: Verify browser runtimes
