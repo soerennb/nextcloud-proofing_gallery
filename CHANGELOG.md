@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.16.1 — 2026-12-28
+
 - Settings: administration settings and personal settings can be saved again.
   Every save failed with **Unknown instance setting: schemaVersion** or
   **Unknown preference: schemaVersion** (reported by @ozidmk, #266).
