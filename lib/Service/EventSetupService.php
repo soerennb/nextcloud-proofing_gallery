@@ -60,7 +60,8 @@ final class EventSetupService {
 	 */
 	public function save(Gallery $gallery, array $setup, int $expectedRevision): array {
 		$this->assertEvent($gallery);
-		$normalized = $this->normalize($gallery, $setup);
+		$row = $this->repository->find((int)$gallery->getId());
+		$normalized = $this->normalize($gallery, $setup, $row === false ? [] : $this->folderIds($this->decode((string)$row['payload_cipher'])));
 		$revision = $this->repository->save((int)$gallery->getId(), $expectedRevision, $this->crypto->encrypt(json_encode($normalized, JSON_THROW_ON_ERROR)), $this->clock->getTime());
 		return $this->present($gallery, $normalized, $revision);
 	}
@@ -106,10 +107,15 @@ final class EventSetupService {
 		];
 	}
 
-	/** @param array<string, mixed> $setup
+	/**
+	 * Folders can be deleted after they were assigned. Known references are kept, so the setup stays
+	 * editable and a restored folder gets its role and recipient back.
+	 *
+	 * @param array<string, mixed> $setup
+	 * @param array<int, true> $knownFolderIds
 	 * @return array<string, mixed>
 	 */
-	private function normalize(Gallery $gallery, array $setup): array {
+	private function normalize(Gallery $gallery, array $setup, array $knownFolderIds): array {
 		$root = $this->folders->resolveFolder($gallery->getOwnerUid(), $gallery->getFolderId());
 		$requestedStep = is_string($setup['currentStep'] ?? null) ? $setup['currentStep'] : 'photos';
 		$step = $requestedStep === 'review' ? 'delivery' : (in_array($requestedStep, self::STEPS, true) ? $requestedStep : 'photos');
@@ -119,13 +125,13 @@ final class EventSetupService {
 			if (!is_array($assignment)) continue;
 			$id = (int)($assignment['folderId'] ?? 0); $role = (string)($assignment['role'] ?? 'ignored');
 			if ($id < 1 || isset($seen[$id]) || !in_array($role, self::ROLES, true)) continue;
-			$this->folderById($root, $id); $seen[$id] = true;
+			$this->assertFolder($root, $id, $knownFolderIds); $seen[$id] = true;
 			$assignments[] = ['folderId' => $id, 'role' => $role];
 		}
 		$recipients = [];
 		foreach (is_array($setup['recipients'] ?? null) ? $setup['recipients'] : [] as $recipient) {
 			if (!is_array($recipient)) continue;
-			$folderId = (int)($recipient['folderId'] ?? 0); $folder = $this->folderById($root, $folderId);
+			$folderId = (int)($recipient['folderId'] ?? 0); $this->assertFolder($root, $folderId, $knownFolderIds);
 			$name = trim((string)($recipient['name'] ?? '')); $email = mb_strtolower(trim((string)($recipient['email'] ?? ''))); $pin = trim((string)($recipient['pin'] ?? ''));
 			if (mb_strlen($name) > 120) throw new \InvalidArgumentException('Recipient name is too long');
 			if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL) === false) throw new \InvalidArgumentException('Recipient email address is invalid');
@@ -133,11 +139,11 @@ final class EventSetupService {
 			$groups = [];
 			foreach (is_array($recipient['groupFolderIds'] ?? null) ? $recipient['groupFolderIds'] : [] as $groupId) {
 				$groupId = (int)$groupId; if ($groupId < 1 || $groupId === $folderId || in_array($groupId, $groups, true)) continue;
-				$this->folderById($root, $groupId); $groups[] = $groupId;
+				$this->assertFolder($root, $groupId, $knownFolderIds); $groups[] = $groupId;
 			}
 			$locale = in_array($recipient['locale'] ?? null, ['de', 'en'], true) ? $recipient['locale'] : null;
 			$key = preg_match('/^[A-Za-z0-9_-]{8,64}$/', (string)($recipient['key'] ?? '')) === 1 ? (string)$recipient['key'] : bin2hex(random_bytes(12));
-			$recipients[] = ['key' => $key, 'folderId' => (int)$folder->getId(), 'groupFolderIds' => $groups, 'name' => $name, 'email' => $email, 'locale' => $locale, 'pin' => $pin];
+			$recipients[] = ['key' => $key, 'folderId' => $folderId, 'groupFolderIds' => $groups, 'name' => $name, 'email' => $email, 'locale' => $locale, 'pin' => $pin];
 		}
 		$deliveryInput = is_array($setup['delivery'] ?? null) ? $setup['delivery'] : [];
 		$pinMode = in_array($deliveryInput['pinMode'] ?? null, ['none', 'generated', 'manual'], true) ? $deliveryInput['pinMode'] : 'none';
@@ -182,6 +188,8 @@ final class EventSetupService {
 			}
 		}
 		foreach ($payload['recipients'] as $recipient) {
+			// Delivery skips recipients whose folder is gone, so they neither count nor block.
+			if (!isset($paths[(int)$recipient['folderId']])) continue;
 			if (in_array((int)$recipient['folderId'], $private, true) && trim((string)$recipient['name']) !== '') $valid++;
 			if (($payload['delivery']['sendInvitations'] ?? false) && trim((string)$recipient['email']) === '') $emailMissing = true;
 			if (array_diff($recipient['groupFolderIds'], $groups) !== []) $overlap = true;
@@ -206,8 +214,19 @@ final class EventSetupService {
 		return is_array($value) ? array_replace_recursive($this->defaults(), $value) : $this->defaults();
 	}
 
-	private function folderById(Folder $root, int $id): Folder {
-		foreach ($root->getById($id) as $node) if ($node instanceof Folder && $root->isSubNode($node)) return $node;
+	/** @param array<string, mixed> $payload
+	 * @return array<int, true>
+	 */
+	private function folderIds(array $payload): array {
+		$ids = array_column($payload['folderAssignments'], 'folderId');
+		foreach ($payload['recipients'] as $recipient) $ids = [...$ids, $recipient['folderId'], ...$recipient['groupFolderIds']];
+		return array_fill_keys(array_map('intval', $ids), true);
+	}
+
+	/** @param array<int, true> $knownFolderIds */
+	private function assertFolder(Folder $root, int $id, array $knownFolderIds): void {
+		if (isset($knownFolderIds[$id])) return;
+		foreach ($root->getById($id) as $node) if ($node instanceof Folder && $root->isSubNode($node)) return;
 		throw new \InvalidArgumentException('Event folder is unavailable');
 	}
 

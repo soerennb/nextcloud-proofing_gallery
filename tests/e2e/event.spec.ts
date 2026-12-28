@@ -306,3 +306,44 @@ test('guided event setup persists and delivery retries are idempotent', async ({
 	expect(legacyRelease.status()).toBe(202)
 	expect(await legacyRelease.json()).toMatchObject({ id: legacyDraft.wave.id, status: 'releasing' })
 })
+
+test('event setup stays editable after an assigned folder was deleted', async ({ request, baseURL }) => {
+	const rootName = `ProofingGalleryE2EMissing-${Date.now()}`
+	const dav = `${baseURL}/remote.php/dav/files/admin/${rootName}`
+	for (const path of ['', '/Anna', '/Ben']) expect((await request.fetch(`${dav}${path}`, { method: 'MKCOL', headers })).status()).toBe(201)
+	const propfind = { method: 'PROPFIND', headers: { ...headers, Depth: '0', 'Content-Type': 'application/xml' }, data: '<?xml version="1.0"?><d:propfind xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns"><d:prop><oc:fileid/></d:prop></d:propfind>' }
+	const folderId = await fileId(await request.fetch(dav, propfind))
+	const anna = await fileId(await request.fetch(`${dav}/Anna`, propfind))
+	const ben = await fileId(await request.fetch(`${dav}/Ben`, propfind))
+	const created = await request.post(`${baseURL}/ocs/v2.php/apps/proofing_gallery/api/v1/projects?format=json`, { headers, data: { folderId, title: 'Event with a deleted folder', sourceMode: 'existing', deliveryMode: 'event' } })
+	const { id } = await created.json() as { id: number }
+	const url = `${baseURL}/ocs/v2.php/apps/proofing_gallery/api/v2/galleries/${id}/event/setup?format=json`
+	interface Setup { revision: number; currentStep: string; folderAssignments: Array<{ folderId: number; role: string }>; recipients: Array<{ folderId: number }>; readiness: { ready: boolean } }
+	const load = async () => await (await request.get(url, { headers })).json() as Setup
+	const save = (setup: Partial<Setup>, expectedRevision: number) => request.put(url, { headers, data: { setup, expectedRevision } })
+	const recipient = (key: string, folder: number, email: string) => ({ key, folderId: folder, groupFolderIds: [], name: key, email, locale: null, pin: '' })
+	const initial = await save({
+		currentStep: 'recipients',
+		folderAssignments: [{ folderId: anna, role: 'private' }, { folderId: ben, role: 'private' }],
+		recipients: [recipient('recipientanna', anna, 'anna@example.com'), recipient('recipientben', ben, '')],
+		delivery: { pinMode: 'none', expiresAt: '', releaseMode: 'draft', releaseAt: '', sendInvitations: true },
+	} as Partial<Setup>, (await load()).revision)
+	expect(initial.status()).toBe(200)
+	expect((await initial.json() as Setup).readiness.ready).toBe(false)
+
+	expect((await request.delete(`${dav}/Ben`, { headers })).status()).toBe(204)
+	const degraded = await load()
+	const saved = await save({ ...degraded, currentStep: 'delivery' }, degraded.revision)
+	expect(saved.status(), await saved.text()).toBe(200)
+	const current = await saved.json() as Setup
+	expect(current.currentStep).toBe('delivery')
+	expect(current.recipients.map(item => item.folderId)).toEqual([anna, ben])
+	// The missing address of an undeliverable recipient must not block the others.
+	expect(current.readiness.ready).toBe(true)
+
+	const unknown = await save({ ...current, folderAssignments: [...current.folderAssignments, { folderId, role: 'private' }] }, current.revision)
+	expect(unknown.status()).toBe(422)
+
+	expect((await request.delete(`${dav}/Anna`, { headers })).status()).toBe(204)
+	expect((await load()).readiness.ready).toBe(false)
+})
