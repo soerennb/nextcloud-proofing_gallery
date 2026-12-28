@@ -158,6 +158,8 @@ final class PolicyService {
 	 * @return array<string, mixed>
 	 */
 	public function saveInstanceSettings(array $patch): array {
+		// Settings forms send back the whole document they were given; the version stays server-managed.
+		unset($patch['schemaVersion']);
 		$allowedSections = ['access', 'features', 'workflow', 'branding', 'media', 'semantic', 'livePush', 'customDomains', 'retention'];
 		$unknownSections = array_diff(array_keys($patch), $allowedSections);
 		if ($unknownSections !== []) throw new \InvalidArgumentException('Unknown instance setting: ' . reset($unknownSections));

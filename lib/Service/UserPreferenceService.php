@@ -63,6 +63,8 @@ final class UserPreferenceService {
 	 * @return array<string, mixed>
 	 */
 	public function save(string $userId, array $patch): array {
+		// Settings forms send back the whole document they were given; the version stays server-managed.
+		unset($patch['schemaVersion']);
 		$allowed = ['defaultPurpose', 'parentFolder', 'designPresetId', 'publicLocale', 'notifications', 'lifecycle', 'cullingFilmstripPlacement', 'cullingFilmstripSize', 'savedViews', 'releaseHighlights'];
 		$unknown = array_diff(array_keys($patch), $allowed);
 		if ($unknown !== []) throw new \InvalidArgumentException('Unknown preference: ' . reset($unknown));

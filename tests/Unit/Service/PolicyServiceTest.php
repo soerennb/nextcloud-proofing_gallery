@@ -93,6 +93,37 @@ final class PolicyServiceTest extends TestCase {
 		self::assertSame(['enabled' => false, 'systemTagId' => ''], $saved['retention']);
 	}
 
+	public function testReturnedInstanceSettingsCanBeSavedBackWithoutClientControlOfTheSchemaVersion(): void {
+		$stored = '';
+		$config = $this->createMock(IConfig::class);
+		$config->method('getAppValue')->willReturnCallback(
+			static function (string $app, string $key, string $default) use (&$stored): string {
+				return $key === 'instanceSettingsV2' && $stored !== '' ? $stored : $default;
+			},
+		);
+		$config->method('setAppValue')->willReturnCallback(
+			static function (string $app, string $key, string $value) use (&$stored): void {
+				if ($key === 'instanceSettingsV2') $stored = $value;
+			},
+		);
+		$policies = new PolicyService($config);
+
+		$document = $policies->instanceSettings();
+		$document['media']['videoTranscoding'] = false;
+		$document['schemaVersion'] = 99;
+		$saved = $policies->saveInstanceSettings($document);
+
+		self::assertFalse($saved['media']['videoTranscoding']);
+		self::assertSame(2, $saved['schemaVersion']);
+		self::assertSame($saved, $policies->instanceSettings());
+	}
+
+	public function testInstanceSettingsRejectUnknownSection(): void {
+		$policies = new PolicyService($this->createMock(IConfig::class));
+		$this->expectException(\InvalidArgumentException::class);
+		$policies->saveInstanceSettings(['tracking' => []]);
+	}
+
 	public function testExternalSemanticProviderRequiresExplicitHttpsTransfer(): void {
 		$policies = new PolicyService($this->createMock(IConfig::class));
 		$this->expectException(\InvalidArgumentException::class);
