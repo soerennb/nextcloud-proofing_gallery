@@ -13,6 +13,7 @@ use OCA\ProofingGallery\Http\RangedStreamResponse;
 use OCA\ProofingGallery\Service\PolicyService;
 use OCA\ProofingGallery\Service\PublicGalleryDataService;
 use OCA\ProofingGallery\Service\PublicShareContextResolver;
+use OCA\ProofingGallery\Service\SourceSharingRights;
 use OCA\ProofingGallery\Service\WatermarkPreviewService;
 use OCA\ProofingGallery\Service\VideoTranscodeService;
 use OCA\ProofingGallery\Service\CollectionService;
@@ -101,7 +102,7 @@ final class PublicGalleryController extends ResolvedPublicShareController {
 	public function preview(int $fileId, int $x = 1200, int $y = 1200, string $mode = 'cover', string $v = ''): DataDisplayResponse {
 		$file = $this->fileInShare($fileId);
 		if (str_starts_with($file->getMimeType(), 'video/')) {
-			$this->videoTranscodes->request($this->resolvedGallery()->getOwnerUid(), $file);
+			$this->videoTranscodes->request($this->resolvedGallery()->getOwnerUid(), $file, $this->originalAllowed($file));
 			$poster = $this->videoTranscodes->derivative($this->resolvedGallery()->getOwnerUid(), $file, true);
 			if ($poster !== null) return ImageResponse::create($poster->getContent(), 'image/jpeg', ImageResponse::versionedCache($v, $file->getEtag(), self::IMMUTABLE_PREVIEW), $poster->getETag());
 		}
@@ -115,15 +116,17 @@ final class PublicGalleryController extends ResolvedPublicShareController {
 		$file = $this->fileInShare($fileId);
 		if (str_starts_with($file->getMimeType(), 'image/')) return $this->previewResponse($file, 2400, 2400, true, 'fit');
 		if (str_starts_with($file->getMimeType(), 'video/')) {
-			$state = $this->videoTranscodes->request($this->resolvedGallery()->getOwnerUid(), $file);
+			$state = $this->videoTranscodes->request($this->resolvedGallery()->getOwnerUid(), $file, $this->originalAllowed($file));
 			$derivative = $this->videoTranscodes->derivative($this->resolvedGallery()->getOwnerUid(), $file);
 			if ($derivative !== null) return $this->streamResponse(
 				(int)$derivative->getSize(), 'video/mp4', $derivative->getETag(), static fn () => $derivative->read(),
 			);
-			if (!$state['playable']) return new DataDisplayResponse('', Http::STATUS_ACCEPTED, [
+			if (!$state['playable'] && $state['state'] !== 'protected') return new DataDisplayResponse('', Http::STATUS_ACCEPTED, [
 				'Retry-After' => '5', 'Cache-Control' => 'private, no-store', 'X-Proofing-Video-State' => $state['state'],
 			]);
 		}
+		// Never stream an original the link may not hand out, whatever the media type or transcoding state.
+		if (!$this->originalAllowed($file)) return new DataDisplayResponse('', Http::STATUS_FORBIDDEN, ['Cache-Control' => 'private, no-store']);
 		return $this->streamResponse(
 			(int)$file->getSize(), $file->getMimeType(), $file->getEtag(), static fn () => $file->fopen('rb'),
 		);
@@ -144,6 +147,10 @@ final class PublicGalleryController extends ResolvedPublicShareController {
 			return new DataDisplayResponse('', Http::STATUS_FORBIDDEN);
 		}
 		$file = $this->fileInShare($fileId);
+		if (!SourceSharingRights::mayDownload($file)) {
+			$this->shareAudit->record($this->resolvedPublicLink(), 'download', fileId: $fileId, outcome: 'denied', reasonCode: 'policy');
+			return new DataDisplayResponse('', Http::STATUS_FORBIDDEN);
+		}
 		$this->shareAudit->record($this->resolvedPublicLink(), 'download', fileId: $fileId);
 		if ($preset !== 'original') {
 			try {
@@ -179,7 +186,7 @@ final class PublicGalleryController extends ResolvedPublicShareController {
 		if (!$this->downloadAllowed('selection')) {
 			return new DataDisplayResponse('', Http::STATUS_FORBIDDEN);
 		}
-		$files = $this->selectedFiles($fileIds);
+		$files = array_values(array_filter($this->selectedFiles($fileIds), SourceSharingRights::mayDownload(...)));
 		if ($files === []) {
 			return new DataDisplayResponse('', Http::STATUS_UNPROCESSABLE_ENTITY);
 		}
@@ -358,8 +365,9 @@ final class PublicGalleryController extends ResolvedPublicShareController {
 			$file = $gallery->getSourceType() === 'collection'
 				? $this->collections->resolveMedia($gallery, $fileId)
 				: $this->folders->resolveMedia($gallery->getOwnerUid(), $gallery->getFolderId(), $fileId);
-			// The cover asks for the whole photograph (mode=fit) and crops it at its focus point in the browser.
-			if (str_starts_with($file->getMimeType(), 'image/')) return $this->previewResponse($file, $x, $y, false, $kind === 'hero' ? $mode : 'cover');
+			// The cover is a photograph of the gallery and carries the watermark like every other preview; a logo does not.
+			// It asks for the whole photograph (mode=fit) and crops it at its focus point in the browser.
+			if (str_starts_with($file->getMimeType(), 'image/')) return $this->previewResponse($file, $x, $y, $kind === 'hero', $kind === 'hero' ? $mode : 'cover');
 		} catch (\OCA\ProofingGallery\Exception\FolderAccessException|\OCP\Files\NotFoundException) {
 		}
 		return new DataDisplayResponse('', Http::STATUS_NOT_FOUND);
@@ -443,6 +451,10 @@ final class PublicGalleryController extends ResolvedPublicShareController {
 			if ($value <= $bucket) return $bucket;
 		}
 		return self::PREVIEW_BUCKETS[array_key_last(self::PREVIEW_BUCKETS)];
+	}
+
+	private function originalAllowed(File $file): bool {
+		return $this->downloadAllowed('individual') && SourceSharingRights::mayDownload($file);
 	}
 
 	private function downloadAllowed(string $kind): bool {

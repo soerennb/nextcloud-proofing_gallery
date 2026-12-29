@@ -10,6 +10,7 @@ use OCA\ProofingGallery\Db\VideoDerivativeRepository;
 use OCA\ProofingGallery\Dto\GallerySettings;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Files\IAppData;
+use Psr\Log\LoggerInterface;
 
 final class LifecycleService {
 	private const BATCH_SIZE = 1000;
@@ -33,49 +34,50 @@ final class LifecycleService {
 		private FolderService $folders,
 		private PrivateGuestInboxService $privateInbox,
 		private DerivativeCache $derivatives,
+		private LoggerInterface $logger,
 	) {
 	}
 
 	/** @return array<string, int> */
 	public function cleanup(): array {
 		$now = $this->clock->getTime();
-		$events = $this->repository->deleteOldRows(
-			'proofing_events',
-			'created_at',
-			$now - $this->policies->get('eventRetentionDays') * 86400, self::BATCH_SIZE,
-		);
-		$shareAudit = $this->repository->deleteOldRows(
-			'proofing_share_audit',
-			'created_at',
-			$now - $this->policies->get('shareAuditRetentionDays') * 86400, self::BATCH_SIZE,
-		);
-		$notificationQueue = $this->repository->deleteOldRowsWithStatuses(
-			'proofing_notify_queue', 'updated_at', ['sent', 'failed'],
-			$now - $this->policies->get('notificationQueueRetentionDays') * 86400, self::BATCH_SIZE,
-		);
-		$deadLetters = $this->repository->deleteOldRowsWithStatuses(
-			'proofing_int_outbox', 'dead_at', ['dead'],
-			$now - $this->policies->get('deadLetterRetentionDays') * 86400, self::BATCH_SIZE,
-		);
-		$agentRequests = $this->repository->deleteOldRows(
-			'proofing_agent_requests', 'expires_at', $now, self::BATCH_SIZE,
-		);
-		$pinHandoffs = $this->repository->deleteOldRows('proofing_pin_handoffs', 'expires_at', $now, self::BATCH_SIZE);
-		$uploads = $this->privateInbox->cleanup(self::BATCH_SIZE) + $this->cleanupUploads($now) + $this->cleanupOwnerUploads(
-			$now - $this->policies->get('pendingUploadRetentionHours') * 3600,
-		);
-		$previewBefore = $now - $this->policies->get('previewRetentionDays') * 86400;
-		$previews = $this->derivatives->cleanup($previewBefore, self::BATCH_SIZE) + $this->derivatives->removeLegacyFolders();
-		$video = $this->cleanupVideoDerivatives($now - $this->policies->get('videoDerivativeRetentionDays') * 86400);
-		$orphans = $this->cleanupOrphanMetadata();
-		$collectionAnchors = $this->collectionAnchors->reconcile(false)['deleted'];
-		$publicLinkAnchors = $this->publicLinkAnchors->reconcile()['deleted'];
-		$versions = $this->versions->cleanupExpired(self::BATCH_SIZE);
-		$suspended = 0;
-		foreach ($this->galleries->findArchivedWithActiveLinks() as $gallery) {
-			$suspended += $this->shares->reconcileArchived($gallery);
-		}
-		['revoked' => $revoked, 'archived' => $archived, 'processed' => $lifecycleProcessed] = $this->automateGalleries($now);
+		$failure = null;
+		// Every step runs even if another one fails; automatic revoking must never wait for housekeeping.
+		$step = function (callable $run) use (&$failure): int {
+			try {
+				return $run();
+			} catch (\Throwable $exception) {
+				$this->logger->error('A gallery cleanup step failed', ['exception' => $exception]);
+				$failure ??= $exception;
+				return 0;
+			}
+		};
+		$automation = ['revoked' => 0, 'archived' => 0, 'processed' => 0];
+		$step(function () use (&$automation, $now): int {
+			$automation = $this->automateGalleries($now);
+			return $automation['processed'];
+		});
+		['revoked' => $revoked, 'archived' => $archived, 'processed' => $lifecycleProcessed] = $automation;
+		$suspended = $step(fn (): int => $this->suspendArchivedLinks());
+		$days = fn (string $policy): int => $now - $this->policies->get($policy) * 86400;
+		$events = $step(fn (): int => $this->repository->deleteOldRows('proofing_events', 'created_at', $days('eventRetentionDays'), self::BATCH_SIZE));
+		$shareAudit = $step(fn (): int => $this->repository->deleteOldRows('proofing_share_audit', 'created_at', $days('shareAuditRetentionDays'), self::BATCH_SIZE));
+		$notificationQueue = $step(fn (): int => $this->repository->deleteOldRowsWithStatuses('proofing_notify_queue', 'updated_at', ['sent', 'failed'], $days('notificationQueueRetentionDays'), self::BATCH_SIZE));
+		$deadLetters = $step(fn (): int => $this->repository->deleteOldRowsWithStatuses('proofing_int_outbox', 'dead_at', ['dead'], $days('deadLetterRetentionDays'), self::BATCH_SIZE));
+		$agentRequests = $step(fn (): int => $this->repository->deleteOldRows('proofing_agent_requests', 'expires_at', $now, self::BATCH_SIZE));
+		$pinHandoffs = $step(fn (): int => $this->repository->deleteOldRows('proofing_pin_handoffs', 'expires_at', $now, self::BATCH_SIZE));
+		$uploads = $step(fn (): int => $this->privateInbox->cleanup(self::BATCH_SIZE))
+			+ $step(fn (): int => $this->cleanupUploads($now))
+			+ $step(fn (): int => $this->cleanupOwnerUploads($now - $this->policies->get('pendingUploadRetentionHours') * 3600));
+		$previews = $step(fn (): int => $this->derivatives->cleanup($days('previewRetentionDays'), self::BATCH_SIZE))
+			+ $step(fn (): int => $this->derivatives->removeLegacyFolders());
+		$video = $step(fn (): int => $this->cleanupVideoDerivatives($days('videoDerivativeRetentionDays')));
+		$orphans = $step(fn (): int => $this->cleanupOrphanMetadata());
+		$collectionAnchors = $step(fn (): int => $this->collectionAnchors->reconcile(false)['deleted']);
+		$publicLinkAnchors = $step(fn (): int => $this->publicLinkAnchors->reconcile()['deleted']);
+		$versions = $step(fn (): int => $this->versions->cleanupExpired(self::BATCH_SIZE));
+		// The administrator still sees that something failed, but only after all steps ran.
+		if ($failure !== null) throw $failure;
 		$remaining = (int)($events === self::BATCH_SIZE
 			|| $shareAudit === self::BATCH_SIZE
 			|| $notificationQueue === self::BATCH_SIZE
@@ -91,6 +93,18 @@ final class LifecycleService {
 		return compact('events', 'shareAudit', 'notificationQueue', 'deadLetters', 'agentRequests', 'pinHandoffs', 'uploads', 'previews', 'video', 'versions', 'orphans', 'collectionAnchors', 'publicLinkAnchors', 'suspended', 'revoked', 'archived', 'lifecycleProcessed', 'remaining');
 	}
 
+	private function suspendArchivedLinks(): int {
+		$suspended = 0;
+		foreach ($this->galleries->findArchivedWithActiveLinks() as $gallery) {
+			try {
+				$suspended += $this->shares->reconcileArchived($gallery);
+			} catch (\Throwable $exception) {
+				$this->logger->error('Links of archived gallery {gallery} could not be suspended', ['gallery' => $gallery->getId(), 'exception' => $exception]);
+			}
+		}
+		return $suspended;
+	}
+
 	/** @return array{revoked: int, archived: int, processed: int} */
 	private function automateGalleries(int $now): array {
 		if (!$this->capabilities->feature('lifecycleAutomation')) return ['revoked' => 0, 'archived' => 0, 'processed' => 0];
@@ -99,43 +113,48 @@ final class LifecycleService {
 		$processed = 0;
 		foreach ($this->galleries->findLifecycleCandidates($now) as $gallery) {
 			$processed++;
-			$settings = GallerySettings::fromArray(json_decode($gallery->getSettings(), true, flags: JSON_THROW_ON_ERROR));
-			$rule = $settings->lifecycle;
-			if (!$rule->enabled) {
-				$this->lifecycleSchedule->project($gallery, $now, false);
-				$this->galleries->updateLifecycleProjection($gallery);
-				continue;
-			}
+			try {
+				$settings = GallerySettings::fromArray(json_decode($gallery->getSettings(), true, flags: JSON_THROW_ON_ERROR));
+				$rule = $settings->lifecycle;
+				if (!$rule->enabled) {
+					$this->lifecycleSchedule->project($gallery, $now, false);
+					$this->galleries->updateLifecycleProjection($gallery);
+					continue;
+				}
 
-			$revokeAt = $this->lifecycleSchedule->revokeTimestamp($gallery->getCompletedAt(), $rule);
-			if ($gallery->getShareToken() !== null && $revokeAt !== null && $now < $revokeAt) {
-				foreach (array_values(array_unique($rule->reminderDays)) as $days) {
-					if ($now < $revokeAt - $days * 86400) continue;
-					$key = $revokeAt . ':' . $days;
-					if ($this->activity->recordOnce($gallery, 'lifecycle.reminder', $key, ['days' => $days, 'actionAt' => $revokeAt])) {
-						$this->notifications->signalCategory((int)$gallery->getId(), $gallery->getOwnerUid(), 'lifecycle');
+				$revokeAt = $this->lifecycleSchedule->revokeTimestamp($gallery->getCompletedAt(), $rule);
+				if ($gallery->getShareToken() !== null && $revokeAt !== null && $now < $revokeAt) {
+					foreach (array_values(array_unique($rule->reminderDays)) as $days) {
+						if ($now < $revokeAt - $days * 86400) continue;
+						$key = $revokeAt . ':' . $days;
+						if ($this->activity->recordOnce($gallery, 'lifecycle.reminder', $key, ['days' => $days, 'actionAt' => $revokeAt])) {
+							$this->notifications->signalCategory((int)$gallery->getId(), $gallery->getOwnerUid(), 'lifecycle');
+						}
 					}
 				}
+				if ($gallery->getShareToken() !== null && $revokeAt !== null && $revokeAt <= $now) {
+					$this->shares->revoke($gallery);
+					$this->activity->recordOnce($gallery, 'lifecycle.revoked', (string)$revokeAt, ['actionAt' => $revokeAt]);
+					$this->notifications->signalCategory((int)$gallery->getId(), $gallery->getOwnerUid(), 'revoked');
+					$revoked++;
+				}
+				if ($gallery->getShareToken() === null && $gallery->getRevokedAt() !== null
+					&& $gallery->getRevokedAt() + $rule->archiveAfterDays * 86400 <= $now) {
+					$gallery->setStatus('archived');
+					$gallery->setArchivedAt($now);
+					$gallery->setUpdatedAt($now);
+					$gallery->setRevision($gallery->getRevision() + 1);
+					$this->galleries->update($gallery);
+					$this->retention->assignOnArchive($gallery, 'system:lifecycle');
+					$this->activity->recordOnce($gallery, 'lifecycle.archived', (string)$gallery->getArchivedAt(), ['actionAt' => $gallery->getArchivedAt()]);
+					$archived++;
+				}
+				$this->lifecycleSchedule->project($gallery, $now, false);
+				$this->galleries->updateLifecycleProjection($gallery);
+			} catch (\Throwable $exception) {
+				// One broken gallery must not keep the links of all others open.
+				$this->logger->error('Automatic revoking or archiving failed for gallery {gallery}', ['gallery' => $gallery->getId(), 'exception' => $exception]);
 			}
-			if ($gallery->getShareToken() !== null && $revokeAt !== null && $revokeAt <= $now) {
-				$this->shares->revoke($gallery);
-				$this->activity->recordOnce($gallery, 'lifecycle.revoked', (string)$revokeAt, ['actionAt' => $revokeAt]);
-				$this->notifications->signalCategory((int)$gallery->getId(), $gallery->getOwnerUid(), 'revoked');
-				$revoked++;
-			}
-			if ($gallery->getShareToken() === null && $gallery->getRevokedAt() !== null
-				&& $gallery->getRevokedAt() + $rule->archiveAfterDays * 86400 <= $now) {
-				$gallery->setStatus('archived');
-				$gallery->setArchivedAt($now);
-				$gallery->setUpdatedAt($now);
-				$gallery->setRevision($gallery->getRevision() + 1);
-				$this->galleries->update($gallery);
-				$this->retention->assignOnArchive($gallery, 'system:lifecycle');
-				$this->activity->recordOnce($gallery, 'lifecycle.archived', (string)$gallery->getArchivedAt(), ['actionAt' => $gallery->getArchivedAt()]);
-				$archived++;
-			}
-			$this->lifecycleSchedule->project($gallery, $now, false);
-			$this->galleries->updateLifecycleProjection($gallery);
 		}
 		return compact('revoked', 'archived', 'processed');
 	}

@@ -58,6 +58,7 @@ final class PublicFolderVisibilityTest extends TestCase {
 		$cache->method('get')->willReturnCallback(static function (string $key) use (&$store): mixed { return $store[$key] ?? null; });
 		$cache->method('set')->willReturnCallback(static function (string $key, mixed $value) use (&$store): bool { $store[$key] = $value; return true; });
 		$photos = $this->createMock(Folder::class);
+		$photos->method('getStorage')->willReturn($this->createMock(\OCP\Files\Storage\IStorage::class));
 		$photos->expects(self::once())->method('getDirectoryListing')->willReturn([$this->photo(40)]);
 		$photos->method('isReadable')->willReturn(true);
 		$photos->method('getId')->willReturn(7);
@@ -117,6 +118,7 @@ final class PublicFolderVisibilityTest extends TestCase {
 	/** @param list<File|Folder> $children */
 	private function folder(array $children): Folder {
 		$folder = $this->createMock(Folder::class);
+		$folder->method('getStorage')->willReturn($this->createMock(\OCP\Files\Storage\IStorage::class));
 		$folder->method('getDirectoryListing')->willReturn($children);
 		$folder->method('isReadable')->willReturn(true);
 		$folder->method('getName')->willReturn('folder');
@@ -128,6 +130,7 @@ final class PublicFolderVisibilityTest extends TestCase {
 
 	private function photo(int $id): File {
 		$file = $this->createMock(File::class);
+		$file->method('getStorage')->willReturn($this->createMock(\OCP\Files\Storage\IStorage::class));
 		$file->method('getId')->willReturn($id);
 		$file->method('getMimeType')->willReturn('image/jpeg');
 		$file->method('isReadable')->willReturn(true);

@@ -39,6 +39,18 @@ final class UploadRepository {
 		return $row === false ? null : $row;
 	}
 
+	/** Uploads in progress or awaiting review with their declared size, or only those that arrived completely.
+	 * @return array{count: int, bytes: int} */
+	public function openUsage(int $galleryId, ?int $guestId = null, bool $waitingOnly = false): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->selectAlias($qb->func()->count('id'), 'uploads')->selectAlias($qb->func()->sum('size'), 'bytes')->from('proofing_uploads')
+			->where($qb->expr()->eq('gallery_id', $qb->createNamedParameter($galleryId, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->in('status', $qb->createNamedParameter($waitingOnly ? ['awaiting_review'] : ['pending', 'awaiting_review'], IQueryBuilder::PARAM_STR_ARRAY)));
+		if ($guestId !== null) $qb->andWhere($qb->expr()->eq('guest_id', $qb->createNamedParameter($guestId, IQueryBuilder::PARAM_INT)));
+		$row = QueryResult::firstRow($qb->executeQuery());
+		return ['count' => (int)($row['uploads'] ?? 0), 'bytes' => (int)($row['bytes'] ?? 0)];
+	}
+
 	public function touch(string $uploadId, int $now): void {
 		$qb = $this->db->getQueryBuilder();
 		$qb->update('proofing_uploads')->set('updated_at', $qb->createNamedParameter($now, IQueryBuilder::PARAM_INT))

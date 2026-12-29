@@ -45,7 +45,7 @@ final class FolderPublicPageReader {
 			$eventRoots = [];
 			foreach ($rootDetails as $detail) {
 				try { $node = $scopedRoot->get($detail['path']); } catch (\Throwable) { continue; }
-				if (!$node instanceof Folder || !$node->isReadable() || !$scopedRoot->isSubNode($node)) continue;
+				if (!$node instanceof Folder || !self::listable($node) || !$scopedRoot->isSubNode($node)) continue;
 				$nodes[] = $node;
 				$eventRoots[$node->getId()] = $detail;
 			}
@@ -67,7 +67,7 @@ final class FolderPublicPageReader {
 
 		$nodes = array_values(array_filter(
 			$currentFolder->getDirectoryListing(),
-			fn (Node $node): bool => $node->isReadable() && !str_starts_with($node->getName(), '.')
+			fn (Node $node): bool => self::listable($node) && !str_starts_with($node->getName(), '.')
 				&& ($node instanceof Folder || ($node instanceof File && $this->mediaTypes->supports($node)))
 				&& (!$multiRoot || $context->scope->visiblePath(ltrim($path . '/' . $node->getName(), '/'))),
 		));
@@ -76,6 +76,11 @@ final class FolderPublicPageReader {
 		$this->orders->set($key, $entries, self::ORDER_TTL);
 		return $this->page($context, $query, $this->visible($context, self::matching($entries, $query->search), self::nodeMap($ordered)), self::nodeMap($ordered), [], false, $rootDetails, $groupDepth)
 			?? throw new \LogicException('Gallery page unavailable');
+	}
+
+	/** Links limited to several folders point at an empty anchor, so Nextcloud never checked what lies inside those folders. */
+	private static function listable(Node $node): bool {
+		return $node->isReadable() && SourceSharingRights::mayPublish($node);
 	}
 
 	/**
@@ -237,7 +242,7 @@ final class FolderPublicPageReader {
 		$files = [];
 		$folders = [];
 		foreach ($folder->getDirectoryListing() as $node) {
-			if (!$node->isReadable() || str_starts_with($node->getName(), '.')) continue;
+			if (!self::listable($node) || str_starts_with($node->getName(), '.')) continue;
 			if ($node instanceof File && $this->mediaTypes->supports($node)) $files[] = $node->getId();
 			elseif ($node instanceof Folder) $folders[] = $node;
 		}
@@ -344,7 +349,7 @@ final class FolderPublicPageReader {
 		$covers = [];
 		foreach ($folder->getDirectoryListing() as $node) {
 			if ($count >= $remaining) break;
-			if (!$node->isReadable() || str_starts_with($node->getName(), '.')) continue;
+			if (!self::listable($node) || str_starts_with($node->getName(), '.')) continue;
 			if ($node instanceof File && $this->mediaTypes->supports($node) && $this->visibility->allows($context, $node->getId())) {
 				$count++;
 				if (count($covers) < 3) $covers[] = [

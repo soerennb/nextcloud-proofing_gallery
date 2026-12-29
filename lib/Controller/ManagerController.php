@@ -7,6 +7,7 @@ namespace OCA\ProofingGallery\Controller;
 use InvalidArgumentException;
 use OCA\ProofingGallery\AppInfo\Application;
 use OCA\ProofingGallery\Exception\AuthorizationException;
+use OCA\ProofingGallery\Service\IntegrationEventService;
 use OCA\ProofingGallery\Service\ManagerService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -21,6 +22,7 @@ final class ManagerController extends Controller {
 	public function __construct(
 		IRequest $request,
 		private ManagerService $managers,
+		private IntegrationEventService $events,
 		private IUserSession $userSession,
 	) {
 		parent::__construct(Application::APP_ID, $request);
@@ -40,10 +42,10 @@ final class ManagerController extends Controller {
 	#[ApiRoute(verb: 'PUT', url: '/api/v1/galleries/{galleryId}/managers')]
 	public function save(int $galleryId, string $type, string $principalId, string $role): DataResponse {
 		try {
-			return new DataResponse(
-				$this->managers->save($this->userId(), $galleryId, $type, $principalId, $role),
-				Http::STATUS_CREATED,
-			);
+			$manager = $this->managers->save($this->userId(), $galleryId, $type, $principalId, $role);
+			// Search content shared with other apps follows the access list. No actor: this must not start gallery Flows.
+			$this->events->emit('gallery.access_changed', $galleryId);
+			return new DataResponse($manager, Http::STATUS_CREATED);
 		} catch (DoesNotExistException|AuthorizationException) {
 			return new DataResponse(['message' => 'Gallery not found'], Http::STATUS_NOT_FOUND);
 		} catch (InvalidArgumentException $exception) {
@@ -56,6 +58,7 @@ final class ManagerController extends Controller {
 	public function remove(int $galleryId, int $managerId): DataResponse {
 		try {
 			$this->managers->remove($this->userId(), $galleryId, $managerId);
+			$this->events->emit('gallery.access_changed', $galleryId);
 			return new DataResponse([], Http::STATUS_NO_CONTENT);
 		} catch (DoesNotExistException|AuthorizationException) {
 			return new DataResponse(['message' => 'Gallery or manager not found'], Http::STATUS_NOT_FOUND);

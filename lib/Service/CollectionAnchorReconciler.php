@@ -72,36 +72,36 @@ final class CollectionAnchorReconciler {
 					$result['ignored']++;
 					continue;
 				}
+				// One user's unusual folder must neither stop the others nor the rest of the daily cleanup.
+				foreach ($collections->getDirectoryListing() as $anchor) {
+					if ($result['anchors'] >= self::ANCHOR_BATCH_SIZE) {
+						break;
+					}
+					$result['anchors']++;
+					if (!$anchor instanceof Folder || preg_match('/^[a-f0-9]{32}$/', $anchor->getName()) !== 1) {
+						$result['ignored']++;
+						continue;
+					}
+					if ($this->references->isReferenced($anchor->getId())) {
+						$result['referenced']++;
+						continue;
+					}
+					if ($anchor->getMTime() > $cutoff) {
+						$result['recent']++;
+						continue;
+					}
+					if ($anchor->getDirectoryListing() !== []) {
+						$result['nonEmpty']++;
+						continue;
+					}
+					$result['candidates']++;
+					if (!$dryRun) {
+						$anchor->delete();
+						$result['deleted']++;
+					}
+				}
 			} catch (\Throwable) {
 				$result['inaccessibleUsers']++;
-				continue;
-			}
-			foreach ($collections->getDirectoryListing() as $anchor) {
-				if ($result['anchors'] >= self::ANCHOR_BATCH_SIZE) {
-					break;
-				}
-				$result['anchors']++;
-				if (!$anchor instanceof Folder || preg_match('/^[a-f0-9]{32}$/', $anchor->getName()) !== 1) {
-					$result['ignored']++;
-					continue;
-				}
-				if ($this->references->isReferenced($anchor->getId())) {
-					$result['referenced']++;
-					continue;
-				}
-				if ($anchor->getMTime() > $cutoff) {
-					$result['recent']++;
-					continue;
-				}
-				if ($anchor->getDirectoryListing() !== []) {
-					$result['nonEmpty']++;
-					continue;
-				}
-				$result['candidates']++;
-				if (!$dryRun) {
-					$anchor->delete();
-					$result['deleted']++;
-				}
 			}
 		}
 

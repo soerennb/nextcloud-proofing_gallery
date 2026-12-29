@@ -29,6 +29,7 @@ use PHPUnit\Framework\TestCase;
 final class PublicGalleryControllerTest extends TestCase {
 	public function testImageStreamServesAWatermarkedDerivativeWithDownloadsDisabled(): void {
 		$file = $this->createMock(File::class);
+		$file->method('getStorage')->willReturn($this->createMock(\OCP\Files\Storage\IStorage::class));
 		$file->method('getId')->willReturn(91);
 		$file->method('getPath')->willReturn('/root/photo.jpg');
 		$file->method('getMimeType')->willReturn('image/jpeg');

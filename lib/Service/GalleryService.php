@@ -140,6 +140,7 @@ final class GalleryService {
 			}
 			$current = GallerySettings::fromArray(json_decode($gallery->getSettings(), true, flags: JSON_THROW_ON_ERROR));
 			$merged = GallerySettings::merge($current, $settings);
+			if ($gallery->getOwnerUid() !== $ownerUid) $this->input->assertEditorChanges($current, $merged);
 			\OCA\ProofingGallery\Domain\MediaSort::assertValid($merged->navigation->sortBy, $merged->navigation->sortDirection, $gallery->getSourceType() === 'collection');
 			$this->input->assertPresentationAssets($gallery, $merged, $current);
 			$gallery->setSettings(json_encode($merged, JSON_THROW_ON_ERROR));

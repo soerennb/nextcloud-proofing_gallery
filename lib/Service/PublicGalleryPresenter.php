@@ -24,13 +24,17 @@ final class PublicGalleryPresenter {
 		$serialized = $settings->jsonSerialize();
 		$serialized['presentation']['heroFileId'] = $this->artwork->publicHeroFileId($context);
 		$serialized['presentation']['coverFileId'] = null;
-		foreach ($serialized['presentation']['story']['sections'] ?? [] as &$section) {
+		$sections = [];
+		foreach ($serialized['presentation']['story']['sections'] ?? [] as $section) {
+			$hadMedia = ($section['mediaIds'] ?? []) !== [];
 			$section['mediaIds'] = array_values(array_filter(
 				$section['mediaIds'] ?? [],
 				fn (mixed $fileId): bool => is_int($fileId) && $this->publicMedia->allows($context, $fileId),
 			));
+			// The text belongs to photos this link does not show, for example another family's.
+			if (!$hadMedia || $section['mediaIds'] !== []) $sections[] = $section;
 		}
-		unset($section);
+		$serialized['presentation']['story']['sections'] = $sections;
 		$storyItems = $this->storyItems($context, $serialized, $items);
 		if (!$effective['downloads']['allowed']) {
 			$serialized['delivery']['downloadScope'] = 'none';
@@ -130,12 +134,14 @@ final class PublicGalleryPresenter {
 
 	/** @param list<array<string, mixed>> $items */
 	private function addPlayback(PublicShareContext $context, array &$items): void {
+		$originals = $this->capabilities->feature('downloads') && !$context->share->getHideDownload()
+			&& $context->settings->delivery->downloadScope->restrict($context->policy->downloadScope)->allowsIndividual();
 		foreach ($items as &$item) {
 			if (!str_starts_with((string)($item['mimeType'] ?? ''), 'video/')) continue;
 			try {
+				$file = $this->publicMedia->resolve($context, (int)$item['id']);
 				$item['playback'] = $this->videoTranscodes->request(
-					$context->gallery->getOwnerUid(),
-					$this->publicMedia->resolve($context, (int)$item['id']),
+					$context->gallery->getOwnerUid(), $file, $originals && SourceSharingRights::mayDownload($file),
 				);
 			} catch (\Throwable) {
 				$item['playback'] = ['state' => 'unavailable', 'playable' => false];

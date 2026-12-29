@@ -384,23 +384,9 @@ final class GalleryMediaController extends Controller {
 		}
 		try {
 			$gallery = $this->galleries->view($this->userId(), $id);
-			if ($gallery->getSourceType() === 'collection') {
-				try {
-					$file = $this->collections->resolveMedia($gallery, $fileId);
-				} catch (FolderAccessException $exception) {
-					$appearance = GallerySettings::fromArray(json_decode(
-						$gallery->getSettings(),
-						true,
-						flags: JSON_THROW_ON_ERROR,
-					))->presentation;
-					if (!in_array($fileId, [$appearance->heroFileId, $appearance->logoFileId], true)) {
-						throw $exception;
-					}
-					$file = $this->folders->resolveOwnerImage($gallery->getOwnerUid(), $fileId);
-				}
-			} else {
-				$file = $this->folders->resolveMedia($gallery->getOwnerUid(), $gallery->getFolderId(), $fileId);
-			}
+			$file = $gallery->getSourceType() === 'collection'
+				? $this->collections->resolveMedia($gallery, $fileId)
+				: $this->folders->resolveMedia($gallery->getOwnerUid(), $gallery->getFolderId(), $fileId);
 			$x = max(64, min(2400, $x));
 			$y = max(64, min(2400, $y));
 			$preview = $this->preview->getPreview(

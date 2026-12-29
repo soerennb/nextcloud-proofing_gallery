@@ -226,7 +226,7 @@ final class EventWaveService {
 			$hasPins = true;
 			$rows[] = [(string)$recipient['display_name'], (string)$recipient['folder_path'], $this->crypto->decrypt((string)$recipient['pin_cipher']), $links[(int)$recipient['public_link_id']] ?? ''];
 		}
-		if ($hasPins) $this->repository->saveHandoff($waveId, $this->crypto->encrypt($this->csv->encode($rows)), $now + self::HANDOFF_TTL, $now);
+		if ($hasPins) $this->repository->saveHandoff($waveId, $this->crypto->encrypt($this->csv->encode($rows, [2])), $now + self::HANDOFF_TTL, $now);
 	}
 
 	/**

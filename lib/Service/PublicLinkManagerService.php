@@ -110,6 +110,7 @@ final class PublicLinkManagerService {
 			throw new \InvalidArgumentException('Event links are managed by event delivery');
 		}
 		$this->assertLinkManagementAllowed($gallery, $config, true);
+		if ($gallery->getSourceType() === 'folder') SourceSharingRights::assertShareable($this->folders->resolveFolder($gallery->getOwnerUid(), $gallery->getFolderId()));
 		if (!$eventOperation) $this->primaryLinks->assertBelowLimit($gallery);
 		$config = $this->validateScope($gallery, $config);
 		$initial = new PublicLink();
@@ -692,6 +693,7 @@ final class PublicLinkManagerService {
 			if ($path === '') throw new \InvalidArgumentException('Event delivery roots cannot expose the gallery root');
 			$node = $root->get($path);
 			if (!$node instanceof Folder || !$root->isSubNode($node)) throw new \InvalidArgumentException('Allowed event folder not found');
+			SourceSharingRights::assertShareable($node);
 			$allowedRoots[] = $path;
 		}
 		$allowedRoots = array_values(array_unique($allowedRoots));

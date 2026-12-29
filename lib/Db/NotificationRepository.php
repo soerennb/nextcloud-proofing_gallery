@@ -9,6 +9,10 @@ use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
 
 final class NotificationRepository {
+	private const SUBSCRIPTIONS_PER_RUN = 100;
+	private const EVENTS_PER_SUBSCRIPTION = 200;
+	private const MAX_ATTEMPTS = 5;
+
 	public function __construct(private IDBConnection $db) {
 	}
 
@@ -150,15 +154,25 @@ final class NotificationRepository {
 	public function pendingBySubscription(int $now): array {
 		$this->recoverStaleClaims($now);
 		$qb = $this->db->getQueryBuilder();
-		$rows = QueryResult::rows($qb->select('q.id', 'q.subscription_id')->from('proofing_notify_queue', 'q')
+		// Oldest due subscription first and a share for each, so one subscription cannot use up the whole run.
+		$due = QueryResult::rows($qb->select('q.subscription_id')->selectAlias($qb->func()->min('q.available_at'), 'due_at')
+			->from('proofing_notify_queue', 'q')
 			->innerJoin('q', 'proofing_notify_subs', 's', $qb->expr()->eq('q.subscription_id', 's.id'))
 			->where($qb->expr()->eq('q.status', $qb->createNamedParameter('pending')))
 			->andWhere($qb->expr()->lte('q.available_at', $qb->createNamedParameter($now, IQueryBuilder::PARAM_INT)))
 			->andWhere($qb->expr()->eq('s.active', $qb->createNamedParameter(true, IQueryBuilder::PARAM_BOOL)))
 			->andWhere($qb->expr()->eq('s.email_enabled', $qb->createNamedParameter(true, IQueryBuilder::PARAM_BOOL)))
-			->orderBy('q.id')->setMaxResults(200)->executeQuery());
+			->groupBy('q.subscription_id')->orderBy('due_at')->setMaxResults(self::SUBSCRIPTIONS_PER_RUN)->executeQuery());
 		$result = [];
-		foreach ($rows as $row) $result[(int)$row['subscription_id']][] = (int)$row['id'];
+		foreach (array_map(static fn (array $row): int => (int)$row['subscription_id'], $due) as $subscriptionId) {
+			$qb = $this->db->getQueryBuilder();
+			$ids = QueryResult::column($qb->select('id')->from('proofing_notify_queue')
+				->where($qb->expr()->eq('subscription_id', $qb->createNamedParameter($subscriptionId, IQueryBuilder::PARAM_INT)))
+				->andWhere($qb->expr()->eq('status', $qb->createNamedParameter('pending')))
+				->andWhere($qb->expr()->lte('available_at', $qb->createNamedParameter($now, IQueryBuilder::PARAM_INT)))
+				->orderBy('id')->setMaxResults(self::EVENTS_PER_SUBSCRIPTION)->executeQuery());
+			if ($ids !== []) $result[$subscriptionId] = array_map(static fn (mixed $id): int => (int)$id, $ids);
+		}
 		return $result;
 	}
 
@@ -217,13 +231,32 @@ final class NotificationRepository {
 	}
 
 	/** @param list<int> $ids */
+	public function discard(array $ids, int $now): void {
+		$this->updateChunks($ids, function (IQueryBuilder $qb, array $chunk) use ($now): void {
+			$qb->update('proofing_notify_queue')->set('status', $qb->createNamedParameter('failed'))
+				->set('updated_at', $qb->createNamedParameter($now, IQueryBuilder::PARAM_INT))
+				->where($qb->expr()->in('id', $qb->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)))
+				->executeStatement();
+		});
+	}
+
+	/** @param list<int> $ids */
 	public function retry(array $ids, int $now): void {
+		// Give up after a few attempts, for example when the recipient has no address any more.
+		$this->updateChunks($ids, function (IQueryBuilder $qb, array $chunk) use ($now): void {
+			$qb->update('proofing_notify_queue')->set('status', $qb->createNamedParameter('failed'))
+				->set('updated_at', $qb->createNamedParameter($now, IQueryBuilder::PARAM_INT))
+				->where($qb->expr()->in('id', $qb->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)))
+				->andWhere($qb->expr()->gte('attempts', $qb->createNamedParameter(self::MAX_ATTEMPTS - 1, IQueryBuilder::PARAM_INT)))
+				->executeStatement();
+		});
 		$this->updateChunks($ids, function (IQueryBuilder $qb, array $chunk) use ($now): void {
 			$qb->update('proofing_notify_queue')->set('status', $qb->createNamedParameter('pending'))
 				->set('attempts', $qb->createFunction('attempts + 1'))
 				->set('available_at', $qb->createNamedParameter($now + 300, IQueryBuilder::PARAM_INT))
 				->set('updated_at', $qb->createNamedParameter($now, IQueryBuilder::PARAM_INT))
 				->where($qb->expr()->in('id', $qb->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)))
+				->andWhere($qb->expr()->neq('status', $qb->createNamedParameter('failed')))
 				->executeStatement();
 		});
 	}

@@ -12,6 +12,7 @@ use OCA\ProofingGallery\Db\LivePushRepository;
 use OCA\ProofingGallery\Domain\LivePushToken;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJobList;
+use OCP\IUserManager;
 use OCP\Security\ISecureRandom;
 
 final class LivePushService {
@@ -25,6 +26,7 @@ final class LivePushService {
 		private ISecureRandom $random,
 		private ITimeFactory $clock,
 		private IJobList $jobs,
+		private IUserManager $users,
 	) {
 	}
 
@@ -72,6 +74,7 @@ final class LivePushService {
 		if ($row === null || !hash_equals((string)$row['secret_hash'], self::hash($token->secret))) throw new \UnexpectedValueException('Invalid Live Push credentials');
 		$gallery = $this->galleries->find((int)$row['gallery_id']);
 		$this->assertAvailable($gallery);
+		if ($this->users->get($gallery->getOwnerUid())?->isEnabled() !== true) throw new \UnexpectedValueException('Invalid Live Push credentials');
 		return ['credential' => $row, 'gallery' => $gallery];
 	}
 

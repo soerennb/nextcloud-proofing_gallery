@@ -25,7 +25,7 @@ async function setup(request: APIRequestContext, empty = false) {
 	expect((await request.put(`${dav}/notes.txt`, { headers, data: 'Unsupported media' })).status()).toBe(201)
 	const xml = await request.fetch(dav, { method: 'PROPFIND', headers: { ...headers, Depth: '0' }, data: '<d:propfind xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns"><d:prop><oc:fileid/></d:prop></d:propfind>' }).then(response => response.text())
 	const folderId = Number(xml.match(/<(?:oc:)?fileid>(\d+)<\/(?:oc:)?fileid>/)?.[1])
-	const gallery = await checked<Gallery>(await request.post(`${api}?format=json`, { headers, data: { folderId, title: `Media counts ${Date.now()}`, settings: { publicLocale: 'en' } } }), 201)
+	const gallery = await checked<Gallery>(await request.post(`${api}?format=json`, { headers, data: { folderId, title: `Media counts ${Date.now()}`, settings: { publicLocale: 'en', delivery: { downloadScope: 'all' } } } }), 201)
 	return { dav, gallery }
 }
 async function finish(request: APIRequestContext, id: number, baseURL: string | undefined) {

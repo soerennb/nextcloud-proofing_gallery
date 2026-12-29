@@ -143,7 +143,7 @@ export interface MediaItem {
 	sourceGalleryId?: number
 	sourceGalleryTitle?: string
 	metadata?: MediaMetadata
-	playback?: { state: 'source' | 'disabled' | 'pending' | 'processing' | 'ready' | 'failed' | 'unavailable'; playable: boolean }
+	playback?: { state: 'source' | 'disabled' | 'pending' | 'processing' | 'ready' | 'failed' | 'protected' | 'unavailable'; playable: boolean }
 	album?: {
 		role: 'shared' | 'group' | 'private'
 		mediaCount: number

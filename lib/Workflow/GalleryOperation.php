@@ -53,6 +53,9 @@ final class GalleryOperation implements IOperation, ISpecificOperation {
 			try {
 				self::$active[$key] = true;
 				$gallery = $this->galleries->find($event->galleryId);
+				// The operation runs as the person who caused the event. A personal Flow of anyone but the owner must not borrow their rights.
+				if ((int)($flow['scope_type'] ?? IManager::SCOPE_USER) !== IManager::SCOPE_ADMIN
+					&& (string)($flow['scope_actor_id'] ?? '') !== $gallery->getOwnerUid()) continue;
 				if (($operation === 'archive' && $gallery->getStatus() === 'archived')
 					|| ($operation === 'restore' && $gallery->getStatus() !== 'archived')
 					|| ($operation === 'complete' && $gallery->getWorkflowState() === 'completed')

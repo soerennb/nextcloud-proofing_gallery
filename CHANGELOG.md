@@ -2,6 +2,54 @@
 
 ## Unreleased
 
+## 0.16.3 — 2026-12-29
+
+Security note: update as soon as possible, especially if you gave other
+Nextcloud users a role in your galleries. If you share videos without download
+permission, also read the upgrade note.
+
+- Security: an editor of a collection could open previews of any image in the
+  owner's files, including private folders.
+- Security: a viewer or editor could use a personal Nextcloud Flow to publish,
+  revoke, archive or restore the owner's gallery. Personal Flows of other people
+  no longer change a gallery; Flows of the owner and the administration still do.
+- Security: editors could change downloads, the watermark and automatic revoking
+  or archiving through the API. These settings are now reserved for the owner, as
+  in the interface. Viewers and editors no longer receive the client link.
+- Security: a gallery link without download permission could still stream the
+  original file of an MP4 or WebM video. Such links now play only the converted
+  web version.
+- Upgrade note: on servers without `ffmpeg`, or with video conversion turned
+  off, videos no longer play in links without download permission. Set up
+  conversion, or allow individual downloads for the link.
+- Security: converted web videos could still contain the recording location,
+  comments and other metadata of the original. Videos are converted again without
+  them the next time a gallery is opened and show as being prepared until then.
+- Security: the public cover image was delivered without the preview watermark.
+- Security: a folder received from another user without resharing permission
+  could be published through a collection or a link limited to several folders.
+  Such galleries and files are no longer delivered. Originals from view-only
+  shares can no longer be downloaded through a gallery.
+- Security: a link limited to some folders showed the name, message and author
+  of selections made through other links. These now appear only when the link
+  shows all their photos, and never between event recipients.
+- Security: collection links revealed the titles of their source galleries, and
+  links without the metadata permission still delivered the public image
+  information.
+- Security: names, comments and selection titles from guests can no longer run
+  as formulas when an exported CSV file is opened in a spreadsheet.
+- Security: story texts appeared in links that show none of the section's photos.
+- Security: an unusual folder of one user could stop the daily cleanup for the
+  whole server, including automatic revoking of client links. An email address
+  that no longer works could block the gallery emails of all other users.
+- Security: galleries of a deleted user could stay open and keep the data of
+  their guests. They are now always archived and scheduled for deletion.
+- Security: people removed from a gallery no longer receive a waiting summary
+  email, and Live Push stops when the owner's account is disabled.
+- Hardening: open guest uploads are limited to 1,000 files or 20 GB per guest and to
+  5,000 files or 100 GB awaiting review per gallery. Video conversion accepts only real
+  MP4, QuickTime and WebM files, and studio logos follow stricter SVG rules.
+
 ## 0.16.2 — 2026-12-29
 
 Security note: update as soon as possible. The update closes the access
