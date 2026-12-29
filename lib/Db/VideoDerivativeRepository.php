@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\ProofingGallery\Db;
 
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use OCA\ProofingGallery\Service\VideoTranscodeService;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
 
@@ -15,7 +16,7 @@ final class VideoDerivativeRepository {
 	}
 
 	/** @return array<string, mixed>|null */
-	public function find(string $ownerUid, int $fileId, string $profile = 'web-h264'): ?array {
+	public function find(string $ownerUid, int $fileId, string $profile = VideoTranscodeService::PROFILE): ?array {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('*')->from(self::TABLE)
 			->where($qb->expr()->eq('owner_uid', $qb->createNamedParameter($ownerUid)))
@@ -25,7 +26,7 @@ final class VideoDerivativeRepository {
 		return $row === false ? null : $row;
 	}
 
-	public function enqueue(string $ownerUid, int $fileId, string $etag, int $now, string $profile = 'web-h264'): bool {
+	public function enqueue(string $ownerUid, int $fileId, string $etag, int $now, string $profile = VideoTranscodeService::PROFILE): bool {
 		return $this->enqueueFrom($this->find($ownerUid, $fileId, $profile), $ownerUid, $fileId, $etag, $now, $profile);
 	}
 
@@ -35,7 +36,7 @@ final class VideoDerivativeRepository {
 	 *
 	 * @param array<string, mixed>|null $row
 	 */
-	public function enqueueFrom(?array $row, string $ownerUid, int $fileId, string $etag, int $now, string $profile = 'web-h264'): bool {
+	public function enqueueFrom(?array $row, string $ownerUid, int $fileId, string $etag, int $now, string $profile = VideoTranscodeService::PROFILE): bool {
 		if ($row === null) {
 			$qb = $this->db->getQueryBuilder();
 			try {

@@ -15,6 +15,11 @@ use OCP\Security\ISecureRandom;
 
 final class UploadService {
 	public const CHUNK_SIZE = 5 * 1024 * 1024;
+	/** Uploads the photographer has not decided on yet; they occupy storage, so anonymous guests get a ceiling. */
+	private const MAX_OPEN_PER_GUEST = 1000;
+	private const MAX_OPEN_PER_GALLERY = 5000;
+	private const MAX_OPEN_BYTES_PER_GUEST = 20 * 1024 ** 3;
+	private const MAX_WAITING_BYTES_PER_GALLERY = 100 * 1024 ** 3;
 	use \OCP\AppFramework\Db\TTransactional;
 
 	public function __construct(
@@ -43,6 +48,12 @@ final class UploadService {
 		if (!$this->mediaTypes->supports($mimeType)) {
 			throw new InvalidArgumentException('The declared media type is not supported');
 		}
+		$own = $this->repository->openUsage($gallery->getId(), $guest->getId());
+		if ($own['count'] >= self::MAX_OPEN_PER_GUEST || $own['bytes'] + $size > self::MAX_OPEN_BYTES_PER_GUEST
+			|| $this->repository->openUsage($gallery->getId())['count'] >= self::MAX_OPEN_PER_GALLERY) {
+			throw new InvalidArgumentException('Too many uploads are waiting for review; try again later');
+		}
+		$this->assertInboxSpace($gallery, $size);
 		$uploadId = $this->random->generate(40, ISecureRandom::CHAR_ALPHANUMERIC);
 		$now = $this->clock->getTime();
 		$folder = $this->uploadRoot()->newFolder($uploadId);
@@ -115,6 +126,7 @@ final class UploadService {
 		if ($row['status'] !== 'pending') return $this->receipt($row);
 		$expected = (int)ceil((int)$row['size'] / self::CHUNK_SIZE);
 		if ($this->uploadedChunks($uploadId) !== range(0, $expected - 1)) throw new InvalidArgumentException('Upload is incomplete');
+		$this->assertInboxSpace($gallery, (int)$row['size']);
 		$stream = tmpfile();
 		if ($stream === false) throw new \RuntimeException('Temporary upload stream unavailable');
 		try {
@@ -139,6 +151,13 @@ final class UploadService {
 		} finally { if (get_resource_type($stream) !== 'Unknown') fclose($stream); }
 		$this->privateInbox->cleanupChunks($uploadId);
 		return $this->receipt($this->upload($gallery, $guest, $uploadId));
+	}
+
+	/** Only files that really arrived count for the whole gallery; otherwise one guest could block everybody by announcing large files. */
+	private function assertInboxSpace(Gallery $gallery, int $size): void {
+		if ($this->repository->openUsage($gallery->getId(), waitingOnly: true)['bytes'] + $size > self::MAX_WAITING_BYTES_PER_GALLERY) {
+			throw new InvalidArgumentException('Too many uploads are waiting for review; try again later');
+		}
 	}
 
 	/** @param array<string, mixed> $row

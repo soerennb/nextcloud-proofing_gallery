@@ -71,7 +71,7 @@ final class BrandingAssetService {
 	}
 
 	private function safeSvg(string $content): bool {
-		if (!str_contains(mb_strtolower($content), '<svg')) return false;
-		return preg_match('/<!doctype|<!entity|<script|<style|<foreignobject|<iframe|<object|<embed|<image|<use|\sstyle\s*=|\son[a-z]+\s*=|@import|url\s*\(|(?:href|src)\s*=\s*["\']\s*(?:https?:|data:|\/\/)/i', $content) !== 1;
+		if (!mb_check_encoding($content, 'UTF-8') || !str_contains(mb_strtolower($content), '<svg')) return false;
+		return preg_match('/<!doctype|<!entity|<\?xml-stylesheet|<(?:[^\s<>\/:]+:)?(?:script|style|foreignobject|iframe|object|embed|image|use)|\sstyle\s*=|\son[a-z]+\s*=|@import|url\s*\(|(?:href|src)\s*=/i', $content) !== 1;
 	}
 }

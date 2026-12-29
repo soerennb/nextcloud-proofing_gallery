@@ -47,6 +47,7 @@ final class CommentBadgeServiceTest extends TestCase {
 			$node->method('getId')->willReturn($id);
 			$node->method('getPath')->willReturn('/root/' . rtrim($path, '/'));
 			$node->method('isReadable')->willReturn(true);
+			if ($node instanceof File) $node->method('getStorage')->willReturn($this->createMock(\OCP\Files\Storage\IStorage::class));
 			if ($node instanceof File) $node->method('getMimeType')->willReturn(str_ends_with($path, '.mp4') ? 'video/mp4' : 'image/jpeg');
 			$nodes[$id] = $node;
 		}

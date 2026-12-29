@@ -39,8 +39,14 @@ final class PublicCollaborationProjection {
 			foreach ($state['comments'] as &$comment) { $comment['annotations'] = []; $comment['canResolve'] = false; }
 			unset($comment);
 		}
-		$state['selections'] = $features['selections'] ? array_values(array_filter(array_map(function (array $selection) use ($allows): array {
-			$selection['fileIds'] = array_values(array_filter($selection['fileIds'], fn (int $fileId): bool => $allows($fileId)));
+		$state['selections'] = $features['selections'] ? array_values(array_filter(array_map(function (array $selection) use ($allows, $context): array {
+			$visible = array_values(array_filter($selection['fileIds'], fn (int $fileId): bool => $allows($fileId)));
+			// A selection saved through another link names its author and carries a message. It is shown here only when
+			// this link shows the same photos, and never between the recipients of an event delivery.
+			$foreign = !$selection['mine'] && $selection['publicLinkId'] !== (int)$context->link->getId();
+			if ($foreign && ($context->gallery->getDeliveryMode() === 'event' || $visible !== $selection['fileIds'])) $visible = [];
+			$selection['fileIds'] = $visible;
+			unset($selection['publicLinkId']);
 			return $selection;
 		}, $state['selections']), static fn (array $selection): bool => $selection['fileIds'] !== [])) : [];
 		$visibleSelectionIds = array_fill_keys(array_column($state['selections'], 'id'), true);

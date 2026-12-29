@@ -61,6 +61,10 @@ final class PublicShareContextResolver {
 			$shareRoot = $this->anchors->resolve($gallery->getOwnerUid(), $link->getScopeAnchorId());
 		}
 		if (!$expected instanceof Folder || $share->getNodeId() !== $shareRoot->getId()) throw new \InvalidArgumentException('Public link scope does not match its share');
+		// Links limited to several folders and event links share an empty anchor, so the source's own limits are checked here.
+		if (!SourceSharingRights::mayPublish($expected)) throw new \InvalidArgumentException('The gallery source may not be shared');
+		if (!SourceSharingRights::mayDownload($expected)) $settings = GallerySettings::merge($settings, ['delivery' => ['downloadScope' => 'none']]);
+		if (!$policy->allows(PublicLinkCapability::Metadata)) $settings = GallerySettings::merge($settings, ['metadata' => ['publicFields' => []]]);
 		return new PublicShareContext($share, $gallery, $settings, $link, $policy, $expected, $this->scopes->resolve($link));
 	}
 

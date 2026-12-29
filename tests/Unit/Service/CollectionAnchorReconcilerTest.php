@@ -40,6 +40,18 @@ final class CollectionAnchorReconcilerTest extends TestCase {
 		self::assertSame(1, $result['ignored']);
 	}
 
+	public function testFolderThatRefusesDeletionNeitherFailsTheRunNorHoldsTheCursor(): void {
+		$refusing = $this->anchor(1, str_repeat('a', 32), 100_000, []);
+		$refusing->method('delete')->willThrowException(new \OCP\Files\NotPermittedException());
+		$config = $this->createMock(IConfig::class);
+		$config->expects(self::once())->method('setAppValue');
+
+		$result = $this->service([$refusing], [], $config)->reconcile(false);
+
+		self::assertSame(1, $result['inaccessibleUsers']);
+		self::assertSame(0, $result['deleted']);
+	}
+
 	public function testDryRunReportsCandidateWithoutDeletingOrAdvancingCursor(): void {
 		$eligible = $this->anchor(10, str_repeat('e', 32), 100_000, []);
 		$eligible->expects(self::never())->method('delete');

@@ -37,6 +37,7 @@ final class PublicMediaResolverTest extends TestCase {
 	#[DataProvider('mediaCases')]
 	public function testUsesTheSameVisibilityBoundaryForDirectMedia(string $path, bool $readable, bool $contained, bool $allowed): void {
 		$file = $this->createMock(File::class);
+		$file->method('getStorage')->willReturn($this->createMock(\OCP\Files\Storage\IStorage::class));
 		$file->method('getId')->willReturn(91);
 		$file->method('getPath')->willReturn('/root/' . $path);
 		$file->method('getMimeType')->willReturn('image/jpeg');
@@ -58,6 +59,7 @@ final class PublicMediaResolverTest extends TestCase {
 	#[DataProvider('mediaCases')]
 	public function testBatchResolutionRetainsTheDirectMediaBoundary(string $path, bool $readable, bool $contained, bool $allowed): void {
 		$file = $this->createMock(File::class);
+		$file->method('getStorage')->willReturn($this->createMock(\OCP\Files\Storage\IStorage::class));
 		$file->method('getId')->willReturn(91);
 		$file->method('getPath')->willReturn('/root/' . $path);
 		$file->method('getMimeType')->willReturn('image/jpeg');
@@ -77,11 +79,13 @@ final class PublicMediaResolverTest extends TestCase {
 
 	public function testIdLookupsDeduplicateRequestsAndCheckEveryMountPermission(): void {
 		$blocked = $this->createMock(File::class);
+		$blocked->method('getStorage')->willReturn($this->createMock(\OCP\Files\Storage\IStorage::class));
 		$blocked->method('getId')->willReturn(91);
 		$blocked->method('getPath')->willReturn('/root/photo.jpg');
 		$blocked->method('getMimeType')->willReturn('image/jpeg');
 		$blocked->method('isReadable')->willReturn(false);
 		$allowed = $this->createMock(File::class);
+		$allowed->method('getStorage')->willReturn($this->createMock(\OCP\Files\Storage\IStorage::class));
 		$allowed->method('getId')->willReturn(91);
 		$allowed->method('getPath')->willReturn('/root/photo.jpg');
 		$allowed->method('getMimeType')->willReturn('image/jpeg');
@@ -115,6 +119,7 @@ final class PublicMediaResolverTest extends TestCase {
 	#[DataProvider('cullingCases')]
 	public function testOwnerCullingIsAVisibilityBoundaryForDirectMedia(int $minimum, bool $hideRejected, ?array $cull, bool $allowed): void {
 		$file = $this->createMock(File::class);
+		$file->method('getStorage')->willReturn($this->createMock(\OCP\Files\Storage\IStorage::class));
 		$file->method('getId')->willReturn(91);
 		$file->method('getPath')->willReturn('/root/photo.jpg');
 		$file->method('getMimeType')->willReturn('image/jpeg');

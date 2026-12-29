@@ -271,8 +271,9 @@ begrenzt Größe, Dauer, Ausgabehöhe, Parallelität und Laufzeit und schreibt
 H.264/AAC-Derivate in privates Appdata. Originale bleiben schreibgeschützt.
 Fehler werden begrenzt wiederholt und alte Derivate nach Richtlinie entfernt.
 
-Ohne Transkodierung streamen browserfähige MP4-/WebM-Dateien weiterhin; andere
-Formate bleiben bis zur sicheren Verarbeitung gesperrt.
+Ohne Transkodierung streamen browserfähige MP4-/WebM-Dateien weiterhin in Links,
+die Einzeldownloads erlauben. Links ohne Downloadrecht erhalten nie das Original
+und spielen nur die umgewandelte Fassung ab. Andere Formate bleiben bis zur sicheren Verarbeitung gesperrt.
 
 ## Metadaten, XMP und semantische Suche
 

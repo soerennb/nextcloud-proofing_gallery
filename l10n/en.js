@@ -2259,6 +2259,7 @@ OC.L10N.register("proofing_gallery", {
   "This shows the name your likes, picks and comments carry. You can export your feedback or delete it here.": "This shows the name your likes, picks and comments carry. You can export your feedback or delete it here.",
   "This source folder is empty.": "This source folder is empty.",
   "This video cannot be played in this browser.": "This video cannot be played in this browser.",
+  "This video cannot be shown here. Please ask your photographer.": "This video cannot be shown here. Please ask your photographer.",
   "This video is being prepared. Reload the gallery in a moment.": "This video is being prepared. Reload the gallery in a moment.",
   "Thumbnail size": "Thumbnail size",
   "Tight": "Tight",

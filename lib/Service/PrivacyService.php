@@ -180,14 +180,20 @@ final class PrivacyService {
 			try {
 				$now = $this->clock->getTime();
 				$gallery = $this->galleries->find($galleryId);
-				$this->revokeAccess($gallery, 'system:user-deleted');
+				try {
+					$this->revokeAccess($gallery, 'system:user-deleted');
+				} catch (\Throwable $exception) {
+					// The files may already be gone. Archiving closes the links, and the purge must be scheduled in any case.
+					$this->logger?->warning('Links of gallery {gallery} could not be revoked after its owner was deleted', ['gallery' => $galleryId, 'exception' => $exception]);
+				}
 				$gallery->setStatus('archived');
 				$gallery->setArchivedAt($now);
 				$this->galleries->update($gallery);
 				if ($this->repository->active($galleryId) === null) {
 					$this->repository->create($galleryId, $gallery->getTitle(), 'system:user-deleted', $this->preview($gallery), $now, $now + self::GRACE_SECONDS);
 				}
-			} catch (\Throwable) {
+			} catch (\Throwable $exception) {
+				$this->logger?->error('Gallery {gallery} could not be scheduled for deletion after its owner was deleted', ['gallery' => $galleryId, 'exception' => $exception]);
 			}
 		}
 		$this->jobs->add(ProcessPurgeRequestsJob::class);

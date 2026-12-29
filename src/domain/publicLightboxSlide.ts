@@ -13,7 +13,9 @@ export function publicLightboxSlide(item: MediaItem, index: number, options: {
 		if (item.playback && !item.playback.playable) {
 			const message = ['pending', 'processing'].includes(item.playback.state)
 				? t('proofing_gallery', 'This video is being prepared. Reload the gallery in a moment.')
-				: t('proofing_gallery', 'This video cannot be played in this browser.')
+				: item.playback.state === 'protected'
+					? t('proofing_gallery', 'This video cannot be shown here. Please ask your photographer.')
+					: t('proofing_gallery', 'This video cannot be played in this browser.')
 			return {
 				html: `<div class="proofing-video-state" role="status"><span aria-hidden="true"><svg width="42" height="42" viewBox="0 0 24 24"><path fill="currentColor" d="M8,5.14V19.14L19,12.14L8,5.14Z"/></svg></span><p>${escapeHtml(message)}</p></div>`,
 				width: 1280,

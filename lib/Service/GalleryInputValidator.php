@@ -24,9 +24,27 @@ final class GalleryInputValidator {
 		return $title;
 	}
 
+	/** Editors shape the gallery; what clients may download, the watermark and automatic revoking or archiving stay with the owner. */
+	public function assertEditorChanges(GallerySettings $current, GallerySettings $changed): void {
+		if (self::ownerSettings($current) !== self::ownerSettings($changed)) {
+			throw new InvalidArgumentException('Only the gallery owner may change downloads, the watermark or automation');
+		}
+	}
+
+	/** @return array<string, mixed> */
+	private static function ownerSettings(GallerySettings $settings): array {
+		return [
+			'downloadScope' => $settings->delivery->downloadScope->value,
+			'contactSheet' => $settings->delivery->contactSheet,
+			'lifecycle' => $settings->lifecycle->jsonSerialize(),
+			...array_filter($settings->presentation->jsonSerialize(), static fn (string $key): bool => str_starts_with($key, 'watermark'), ARRAY_FILTER_USE_KEY),
+		];
+	}
+
 	public function assertPresentationAssets(Gallery $gallery, GallerySettings $settings, ?GallerySettings $previous = null): void {
-		$ids = [$settings->presentation->coverFileId, GalleryArtworkService::heroFileId($settings->presentation), $settings->presentation->logoFileId];
-		$previousIds = $previous === null ? [] : [$previous->presentation->coverFileId, GalleryArtworkService::heroFileId($previous->presentation), $previous->presentation->logoFileId];
+		// The stored title image is checked even while another source is selected, so no unchecked file ID is ever saved.
+		$ids = [$settings->presentation->coverFileId, GalleryArtworkService::heroFileId($settings->presentation), $settings->presentation->logoFileId, $settings->presentation->heroFileId];
+		$previousIds = $previous === null ? [] : [$previous->presentation->coverFileId, GalleryArtworkService::heroFileId($previous->presentation), $previous->presentation->logoFileId, $previous->presentation->heroFileId];
 		foreach ($ids as $index => $fileId) {
 			if ($fileId === null || ($previous !== null && $previousIds[$index] === $fileId)) continue;
 			if ($gallery->getSourceType() === 'collection' && $gallery->getId() === null) {

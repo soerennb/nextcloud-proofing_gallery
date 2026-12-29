@@ -51,7 +51,9 @@ try {
 
 	if ($mode === 'flow') {
 		$matcher = new class implements IRuleMatcher {
-			public function getFlows(bool $returnFirstMatchingOperationOnly = true): array { return [['id' => 1, 'operation' => 'archive']]; }
+			public int $scope = \OCP\WorkflowEngine\IManager::SCOPE_USER;
+			public string $actor = 'integration-outsider';
+			public function getFlows(bool $returnFirstMatchingOperationOnly = true): array { return [['id' => 1, 'operation' => 'archive', 'scope_type' => $this->scope, 'scope_actor_id' => $this->actor]]; }
 			public function getMatchingOperations(string $class, bool $returnFirstMatchingOperationOnly = true): array { return $this->getFlows(); }
 			public function setOperation(IOperation $operation): void {}
 			public function setEntity(IEntity $entity): void {}
@@ -66,11 +68,16 @@ try {
 		};
 		$flow = new GalleryOperation($get(\OCP\L10N\IFactory::class)->get('proofing_gallery'), $get(\OCP\IURLGenerator::class), $get(GalleryMapper::class), $get(\OCA\ProofingGallery\Service\AgentMutationService::class), $logger);
 		$event = static fn (string $actor) => new GalleryIntegrationEvent('gallery.updated', $id, ['actorUid' => $actor, 'eventId' => bin2hex(random_bytes(8))]);
+		$flow->onEvent(GalleryIntegrationEvent::class, $event($owner), $matcher);
+		$assert($get(GalleryMapper::class)->find($id)->getStatus() === 'draft', 'A personal Flow of someone else used the owner privileges');
+		$matcher->scope = \OCP\WorkflowEngine\IManager::SCOPE_ADMIN;
 		$flow->onEvent(GalleryIntegrationEvent::class, $event('integration-outsider'), $matcher);
 		$unchanged = $get(GalleryMapper::class)->find($id);
 		$assert($unchanged->getStatus() === 'draft' && $unchanged->getRevision() === $gallery->getRevision(), 'Flow used the owner privileges for an unauthorized actor');
 		$assert($logger->failure instanceof \OCA\ProofingGallery\Exception\AuthorizationException, 'Flow did not reach the permission boundary: ' . ($logger->failure?->getMessage() ?? 'no failure'));
 		$logger->failure = null;
+		$matcher->scope = \OCP\WorkflowEngine\IManager::SCOPE_USER;
+		$matcher->actor = $owner;
 		$flow->onEvent(GalleryIntegrationEvent::class, $event($owner), $matcher);
 		if ($logger->failure !== null) throw $logger->failure;
 		$assert($get(GalleryMapper::class)->find($id)->getStatus() === 'archived', 'Authorized Flow did not execute');

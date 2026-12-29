@@ -65,7 +65,7 @@ final class PublicMediaResolver {
 	}
 
 	private function nodeInScope(PublicShareContext $context, File $file): bool {
-		if (!$this->mediaTypes->visibleFile($context->root, $file)) return false;
+		if (!$this->mediaTypes->visibleFile($context->root, $file) || !SourceSharingRights::mayPublish($file)) return false;
 		if (!$context->scope->multiRoot) return true;
 		$prefix = rtrim($context->root->getPath(), '/') . '/';
 		$relative = str_starts_with($file->getPath(), $prefix) ? substr($file->getPath(), strlen($prefix)) : '';

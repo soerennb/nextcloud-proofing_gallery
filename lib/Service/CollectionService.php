@@ -64,7 +64,7 @@ final class CollectionService {
 				throw new InvalidArgumentException('Collection files must be unique and valid');
 			}
 			$source = $this->ownedFolderGallery($collection, $sourceGalleryId);
-			$this->folders->resolveMedia($source->getOwnerUid(), $source->getFolderId(), $fileId);
+			SourceSharingRights::assertShareable($this->folders->resolveMedia($source->getOwnerUid(), $source->getFolderId(), $fileId));
 			$validated[] = ['sourceGalleryId' => $sourceGalleryId, 'fileId' => $fileId];
 			$seen[$fileId] = true;
 		}
@@ -86,7 +86,7 @@ final class CollectionService {
 		foreach ($this->rows($collection->getId()) as $row) {
 			try {
 				$source = $this->ownedFolderGallery($collection, (int)$row['source_gallery_id']);
-				$file = $this->folders->resolveMedia($source->getOwnerUid(), $source->getFolderId(), (int)$row['file_id']);
+				$file = $this->publishable($this->folders->resolveMedia($source->getOwnerUid(), $source->getFolderId(), (int)$row['file_id']));
 				$items[] = [
 					'sourceGalleryId' => $source->getId(),
 					'sourceGalleryTitle' => $source->getTitle(),
@@ -148,7 +148,7 @@ final class CollectionService {
 				$sourceId = (int)$row['source_gallery_id'];
 				$source = $sources[$sourceId] ??= $this->ownedFolderGallery($collection, $sourceId);
 				$folder = $folders[$sourceId] ??= $this->folders->resolveFolder($source->getOwnerUid(), $source->getFolderId());
-				$file = $this->folders->resolveMediaIn($folder, (int)$row['file_id']);
+				$file = $this->publishable($this->folders->resolveMediaIn($folder, (int)$row['file_id']));
 				yield ['item' => [
 					'id' => $file->getId(),
 					'name' => $file->getName(),
@@ -207,7 +207,7 @@ final class CollectionService {
 			throw new FolderAccessException('Media file was not found in the collection');
 		}
 		$source = $this->ownedFolderGallery($collection, $sourceId);
-		return $this->folders->resolveMedia($source->getOwnerUid(), $source->getFolderId(), $fileId);
+		return $this->publishable($this->folders->resolveMedia($source->getOwnerUid(), $source->getFolderId(), $fileId));
 	}
 
 	/** Group membership checks by source and resolve through the public Files API.
@@ -229,7 +229,7 @@ final class CollectionService {
 				$folder = $this->folders->resolveFolder($source->getOwnerUid(), $source->getFolderId());
 				foreach (array_unique($ids) as $fileId) {
 					foreach ($folder->getById($fileId) as $node) {
-						if ($node instanceof File && $mediaTypes->visibleFile($folder, $node)) $files[(int)$node->getId()] = $node;
+						if ($node instanceof File && $mediaTypes->visibleFile($folder, $node) && SourceSharingRights::mayPublish($node)) $files[(int)$node->getId()] = $node;
 					}
 				}
 			} catch (DoesNotExistException|FolderAccessException|\OCP\Files\NotFoundException|InvalidArgumentException) {
@@ -302,6 +302,12 @@ final class CollectionService {
 			throw new InvalidArgumentException('Collections may only use the owner\'s folder galleries');
 		}
 		return $source;
+	}
+
+	/** A collection shares through its own empty folder, so Nextcloud never checks the source file's reshare right. */
+	private function publishable(File $file): File {
+		if (!SourceSharingRights::mayPublish($file)) throw new FolderAccessException('You are not allowed to share this file');
+		return $file;
 	}
 
 	private function assertCollection(Gallery $gallery): void {

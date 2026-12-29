@@ -19,4 +19,23 @@ final class CollaborationExportTest extends TestCase {
 			$content,
 		);
 	}
+
+	public function testCellsFromGuestsNeverRunAsFormulas(): void {
+		$content = (new CsvEncoder())->encode([
+			['=1+1', '+49 170 1', '-2', '@SUM(A1)', ' =1', "\t=1", 'a=b', '-x'],
+		]);
+
+		self::assertSame("\"'=1+1\",\"'+49 170 1\",\"-2\",\"'@SUM(A1)\",\"' =1\",\"'\t'=1\",\"a=b\",\"'-x\"\r\n", $content);
+	}
+
+	public function testFormulasAfterASemicolonStayInertInLocalesThatSplitThere(): void {
+		self::assertSame(
+			"\"x;'=1+1;-) ok\",\"List:\n- one\n'=1\"\r\n",
+			(new CsvEncoder())->encode([['x;=1+1;-) ok', "List:\n- one\n=1"]]),
+		);
+	}
+
+	public function testVerbatimColumnsStayExact(): void {
+		self::assertSame("\"'=a\",\"-Pin\"\r\n", (new CsvEncoder())->encode([['=a', '-Pin']], [1]));
+	}
 }

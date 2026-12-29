@@ -152,6 +152,7 @@ final class GalleryReadService {
 		if ($gallery->getSourceType() === 'collection') {
 			return [
 				...$gallery->jsonSerialize(),
+				'shareToken' => $permissions['role'] === 'owner' ? $gallery->getShareToken() : null,
 				'photoBooth' => $photoBooth,
 				'source' => $this->collections->sourceStatus($gallery),
 				'mediaSummary' => [...$this->collections->summary($gallery), ...$this->mediaCounts->summary((int)$gallery->getId())],
@@ -193,6 +194,7 @@ final class GalleryReadService {
 
 		return [
 			...$gallery->jsonSerialize(),
+			'shareToken' => $permissions['role'] === 'owner' ? $gallery->getShareToken() : null,
 			'photoBooth' => $photoBooth,
 			'source' => $source,
 			'mediaSummary' => $mediaSummary,

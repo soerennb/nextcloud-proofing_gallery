@@ -15,6 +15,13 @@ for (const mode of ['flow', 'files', 'context', 'talk']) {
 	})
 }
 
+for (const mode of ['cleanup', 'mail', 'owner']) {
+	test(`${mode} background work is not stopped by one person's data`, async () => {
+		const { stdout } = await execFileAsync('docker', ['compose', 'exec', '-T', '--user', 'www-data', 'nextcloud', 'php', '/var/www/html/custom_apps/proofing_gallery/tests/smoke/BackgroundBoundaries.php', mode])
+		expect(stdout).toContain(`Background boundary verified: ${mode}.`)
+	})
+}
+
 async function state(): Promise<{ galleryId: number, folderId: number }> {
 	return JSON.parse(await readFile(path.join(process.cwd(), 'test-results-e2e-state.json'), 'utf8'))
 }

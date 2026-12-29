@@ -65,6 +65,10 @@ A folder gallery references one existing folder. A collection combines files
 from several folder galleries without copying them. Collection sources must
 belong to the same owner, and collections cannot accept guest uploads.
 
+If another user shared the source folder with you, their limits apply: without
+resharing permission it cannot be published, and view-only folders never offer
+originals for download.
+
 The wizard keeps three choices separate: the gallery purpose describes the
 workflow, the gallery mode is **Presentation** or **Proofing**, and the delivery
 mode is **Standard** or **Event**. Event delivery is available for the delivery,
@@ -236,8 +240,9 @@ Under **Design → Public title image**, **Use preview image** follows your manu
 selected preview image. **Choose a different image** keeps a separate title image;
 **No title image** disables it. Without a manually selected preview image, **Use
 preview image** shows the automatically chosen one. A portrait title image is
-shown from its upper part until you move the cover focus. Inherited images are only shown within a link's permitted
-folders. Existing title images remain separate on upgrade.
+shown from its upper part until you move the cover focus. Inherited images are
+only shown within a link's permitted folders; a separate title image is shown in
+every client link. Existing title images remain separate on upgrade.
 
 Changes to gallery settings use revision checks. If another browser changed the
 same gallery, reload the current state instead of overwriting it blindly.
@@ -545,8 +550,9 @@ keywords, owner ratings, and workflow labels are never disclosed publicly.
 ## Managers, archive, and recovery
 
 Owners may grant Nextcloud users or groups scoped gallery roles. Viewers inspect
-overview and activity, editors also change permitted gallery settings, and
-owner-level managers can publish, revoke, manage access, archive, and restore.
+overview and activity, and editors also change permitted gallery settings. Only
+the owner can publish, revoke, manage access, archive, and restore, or change
+downloads, the watermark, and automation; only the owner sees the client links.
 These roles do not grant unrelated access to the owner's Files.
 
 Archiving disables active delivery but does not delete source files or feedback.

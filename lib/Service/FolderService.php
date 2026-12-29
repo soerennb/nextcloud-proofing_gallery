@@ -375,16 +375,6 @@ final class FolderService {
 		return count($nodes);
 	}
 
-	public function resolveOwnerImage(string $userId, int $fileId): File {
-		foreach ($this->rootFolder->getUserFolder($userId)->getById($fileId) as $node) {
-			if ($node instanceof File && $node->isReadable() && str_starts_with($node->getMimeType(), 'image/')) {
-				return $node;
-			}
-		}
-
-		throw new FolderAccessException('Image file was not found or is not readable');
-	}
-
 	/** @return list<int> */
 	private function fileIdsForCleanup(Node $node): array {
 		if ($node instanceof File) return $this->isSupported($node) ? [(int)$node->getId()] : [];

@@ -58,6 +58,10 @@ Eine Ordnergalerie verweist auf einen vorhandenen Ordner. Eine Sammlung fasst
 Dateien aus mehreren eigenen Ordnergalerien ohne Kopien zusammen. Sammlungen
 können keine Gast-Uploads empfangen.
 
+Hat eine andere Person den Quellordner mit dir geteilt, gelten deren Grenzen:
+Ohne das Recht zum Weiterteilen lässt er sich nicht veröffentlichen, und Ordner
+„nur zum Ansehen“ bieten nie Originale zum Download an.
+
 Der Assistent hält drei Entscheidungen getrennt: Der Zweck beschreibt den
 Arbeitsablauf, die Kundeninteraktion ist **Nur ansehen** oder **Mit Feedback**,
 und der Auslieferungsmodus ist **Standard** oder **Event**. Event-Auslieferung gibt es
@@ -261,7 +265,8 @@ Titelbild fest; **Kein Titelbild** deaktiviert es. Ohne manuell gewähltes
 Vorschaubild zeigt **Vorschaubild verwenden** das automatisch gewählte. Ein
 Titelbild im Hochformat wird von seinem oberen Teil gezeigt, bis du den Fokus
 verschiebst. Vererbte
-Bilder erscheinen nur innerhalb der erlaubten Ordner eines Links. Bestehende
+Bilder erscheinen nur innerhalb der erlaubten Ordner eines Links; ein separates
+Titelbild erscheint in allen Kundenlinks. Bestehende
 Titelbilder bleiben beim Upgrade separat erhalten.
 
 Änderungen verwenden Revisionsprüfungen. Hat ein anderes Browserfenster die
@@ -584,10 +589,11 @@ GPS, private Stichwörter, Eigentümerbewertungen und Workflow-Label bleiben pri
 ## Manager, Archiv und Wiederherstellung
 
 Eigentümer vergeben abgestufte Rollen an Nextcloud-Benutzer oder Gruppen.
-Betrachter sehen Übersicht und Aktivität, Bearbeiter ändern erlaubte
-Galerieeinstellungen und Manager auf Eigentümerebene veröffentlichen,
-widerrufen, verwalten Zugriffe, archivieren und stellen wieder her. Diese Rollen
-gewähren keinen Zugriff auf andere Dateien des Eigentümers.
+Betrachter sehen Übersicht und Aktivität, Bearbeiter ändern zusätzlich erlaubte
+Galerieeinstellungen. Nur der Eigentümer veröffentlicht, widerruft, verwaltet
+Zugriffe, archiviert, stellt wieder her und ändert Downloads, Wasserzeichen und
+Automatik; nur er sieht die Kundenlinks. Diese Rollen gewähren keinen Zugriff auf
+andere Dateien des Eigentümers.
 
 Archivieren stoppt die Auslieferung, löscht aber weder Quelle noch Feedback.
 Stelle die Galerie über **Archiv** wieder her. Fehlt ein Quellordner, wähle einen

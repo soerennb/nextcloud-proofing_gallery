@@ -15,7 +15,10 @@ use OCP\Files\SimpleFS\ISimpleFile;
 use OCP\Lock\ILockingProvider;
 
 final class VideoTranscodeService {
-	public const PROFILE = 'web-h264';
+	/** Raise the version whenever older files must not be served any more; version 1 still carried the recording location. */
+	public const PROFILE = 'web-h264-v2';
+	/** Only real MP4/QuickTime and WebM containers: playlists disguised as a video could make ffmpeg open other files or addresses. */
+	private const INPUT_LIMITS = ['-protocol_whitelist', 'file', '-format_whitelist', 'mov,matroska,webm'];
 
 	public function __construct(
 		private VideoDerivativeRepository $repository,
@@ -29,11 +32,16 @@ final class VideoTranscodeService {
 	) {
 	}
 
-	/** @return array{state: string, playable: bool} */
-	public function request(string $ownerUid, File $file): array {
+	/**
+	 * Without $allowOriginal only the prepared web version may be played: the original carries the
+	 * full quality and its metadata, so streaming it would be a download.
+	 *
+	 * @return array{state: string, playable: bool}
+	 */
+	public function request(string $ownerUid, File $file, bool $allowOriginal): array {
 		if (!str_starts_with($file->getMimeType(), 'video/')) return ['state' => 'source', 'playable' => false];
-		$sourcePlayable = in_array($file->getMimeType(), ['video/mp4', 'video/webm'], true);
-		if (!$this->policies->videoSettings()['enabled']) return ['state' => 'disabled', 'playable' => $sourcePlayable];
+		$sourcePlayable = $allowOriginal && in_array($file->getMimeType(), ['video/mp4', 'video/webm'], true);
+		if (!$this->policies->videoSettings()['enabled']) return ['state' => $allowOriginal ? 'disabled' : 'protected', 'playable' => $sourcePlayable];
 		// One read per video tile: the row decides whether anything needs queuing, and a queued row is pending.
 		$previous = $this->repository->find($ownerUid, (int)$file->getId());
 		$queued = $this->repository->enqueueFrom($previous, $ownerUid, (int)$file->getId(), $file->getEtag(), $this->clock->getTime());
@@ -45,6 +53,7 @@ final class VideoTranscodeService {
 			$this->queue($ownerUid, (int)$file->getId(), $file->getEtag());
 		}
 		$status = $queued ? 'pending' : (string)($previous['status'] ?? 'pending');
+		if (!$allowOriginal && $status === 'failed') $status = 'protected';
 		return ['state' => $status, 'playable' => $sourcePlayable || $status === 'ready'];
 	}
 
@@ -142,10 +151,13 @@ final class VideoTranscodeService {
 		}
 	}
 
+	/** The web version goes to people without download rights: no recording location, comments or camera data. */
+	private const STRIP_METADATA = ['-map_metadata', '-1', '-map_metadata:s:v', '-1', '-map_metadata:s:a', '-1', '-map_chapters', '-1'];
+
 	private function validateDuration(string $input): void {
 		$settings = $this->policies->videoSettings();
 		$probe = preg_replace('/ffmpeg(?:\.exe)?$/i', 'ffprobe$1', $settings['ffmpegPath']) ?: 'ffprobe';
-		$result = $this->commands->run([$probe, '-v', 'error', '-show_entries', 'format=duration', '-of', 'default=nw=1:nk=1', $input], 20);
+		$result = $this->commands->run([$probe, '-v', 'error', ...self::INPUT_LIMITS, '-show_entries', 'format=duration', '-of', 'default=nw=1:nk=1', $input], 20);
 		if ($result['exitCode'] !== 0 || !is_numeric(trim($result['stdout']))) throw new \RuntimeException('probe_failed');
 		if ((float)trim($result['stdout']) > $this->policies->get('maxVideoDurationSeconds')) throw new \RuntimeException('duration_limit');
 	}
@@ -155,9 +167,9 @@ final class VideoTranscodeService {
 		$height = (string)$this->policies->get('videoMaxHeight');
 		$timeout = $this->policies->get('videoTranscodeTimeoutSeconds');
 		$scale = "scale=w=-2:h='min({$height},ih)':force_original_aspect_ratio=decrease";
-		$result = $this->commands->run([$settings['ffmpegPath'], '-nostdin', '-hide_banner', '-loglevel', 'error', '-y', '-i', $input, '-map', '0:v:0', '-map', '0:a:0?', '-vf', $scale, '-c:v', 'libx264', '-preset', $settings['preset'], '-crf', '23', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-c:a', 'aac', '-b:a', '160k', $output], $timeout);
+		$result = $this->commands->run([$settings['ffmpegPath'], '-nostdin', '-hide_banner', '-loglevel', 'error', '-y', ...self::INPUT_LIMITS, '-i', $input, '-map', '0:v:0', '-map', '0:a:0?', ...self::STRIP_METADATA, '-vf', $scale, '-c:v', 'libx264', '-preset', $settings['preset'], '-crf', '23', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-c:a', 'aac', '-b:a', '160k', $output], $timeout);
 		if ($result['exitCode'] !== 0 || !is_file($output) || filesize($output) === 0) throw new \RuntimeException($result['timedOut'] ? 'timeout' : 'transcode_failed');
-		$thumbnail = $this->commands->run([$settings['ffmpegPath'], '-nostdin', '-hide_banner', '-loglevel', 'error', '-y', '-ss', '0.1', '-i', $input, '-frames:v', '1', '-vf', "scale=w=-2:h='min(1080,ih)'", '-q:v', '3', $poster], min(60, $timeout));
+		$thumbnail = $this->commands->run([$settings['ffmpegPath'], '-nostdin', '-hide_banner', '-loglevel', 'error', '-y', '-ss', '0.1', ...self::INPUT_LIMITS, '-i', $input, '-map_metadata', '-1', '-frames:v', '1', '-vf', "scale=w=-2:h='min(1080,ih)'", '-q:v', '3', $poster], min(60, $timeout));
 		if ($thumbnail['exitCode'] !== 0 || !is_file($poster)) throw new \RuntimeException('poster_failed');
 	}
 

@@ -7,10 +7,10 @@ namespace OCA\ProofingGallery\Service;
 use InvalidArgumentException;
 use OCA\ProofingGallery\AppInfo\Application;
 use OCA\ProofingGallery\Db\Gallery;
-use OCA\ProofingGallery\Db\GalleryMapper;
 use OCA\ProofingGallery\Db\ManagerMapper;
 use OCA\ProofingGallery\Db\NotificationRepository;
 use OCA\ProofingGallery\Dto\GallerySettings;
+use OCA\ProofingGallery\Exception\AuthorizationException;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Activity\IManager as ActivityManager;
@@ -31,7 +31,6 @@ final class NotificationService {
 		private NotificationRepository $repository,
 		private GalleryAccessService $access,
 		private ManagerMapper $managers,
-		private GalleryMapper $galleries,
 		private IUserManager $users,
 		private ITimeFactory $clock,
 		private ISecureRandom $random,
@@ -175,6 +174,9 @@ final class NotificationService {
 				$this->sendDigest($subscriptionId, $claimed);
 				$this->repository->markSent($claimed, $now);
 				$sent++;
+			} catch (AuthorizationException) {
+				// Access was withdrawn after the mail had been queued.
+				$this->repository->discard($claimed, $now);
 			} catch (\Throwable) {
 				$this->repository->retry($claimed, $now);
 			}
@@ -226,7 +228,7 @@ final class NotificationService {
 	private function sendDigest(int $subscriptionId, array $queueIds): void {
 		$row = $this->repository->activeEmailSubscription($subscriptionId);
 		if ($row === null) throw new \RuntimeException('Inactive subscription');
-		$gallery = $this->galleries->find((int)$row['gallery_id']);
+		$gallery = $this->access->view((string)$row['user_uid'], (int)$row['gallery_id']);
 		$user = $this->users->get((string)$row['user_uid']);
 		$email = $user?->getEMailAddress();
 		if ($email === null || !$this->mailer->validateMailAddress($email)) throw new \RuntimeException('Recipient email unavailable');

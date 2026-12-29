@@ -4,6 +4,7 @@
  */
 export const e2eSuites = {
 	'e2e-1': [
+		'delivery-boundary',
 		'ecosystem',
 		'feedback-permissions',
 		'gallery-phase-filter',
@@ -36,6 +37,7 @@ export const e2eSuites = {
 	],
 	'e2e-4': [
 		'gallery-duplicate',
+		'gallery-roles',
 		'gallery-permanent-delete',
 		'gallery',
 		'preview-versions',

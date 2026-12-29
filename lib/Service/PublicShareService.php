@@ -72,6 +72,8 @@ final class PublicShareService {
 			throw new InvalidArgumentException('A collection needs at least one available file before publishing');
 		}
 
+		if ($gallery->getSourceType() === 'folder') SourceSharingRights::assertShareable($this->folders->resolveFolder($gallery->getOwnerUid(), $gallery->getFolderId()));
+
 		$isNewShare = $gallery->getShareToken() === null;
 		$previousToken = $gallery->getShareToken();
 		$existingLink = $isNewShare ? null : $this->publicLinks->ensurePrimary($gallery);

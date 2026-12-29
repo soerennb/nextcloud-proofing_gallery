@@ -87,6 +87,7 @@ final class GallerySourceRebindingService {
 			}
 			$plans[] = ['link' => $link, 'share' => $share, 'node' => $oldNode, 'permissions' => $share?->getPermissions() ?? 0, 'mapping' => $mapping];
 		}
+		if ($plans !== []) SourceSharingRights::assertShareable($newRoot);
 		$changed = []; $createdAnchors = []; $missing = []; $suspended = [];
 		try {
 			$result = $this->atomic(function () use ($gallery, $folderId, $plans, &$changed, &$createdAnchors, &$missing, &$suspended): Gallery {

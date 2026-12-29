@@ -68,6 +68,8 @@ final class CollectionPublicPageReader {
 		}
 		$publicById = $this->metadata->publicItems(array_values($pageFiles), $settings->metadata->publicFields);
 		$pageItems = array_map(static function (array $item) use ($publicById): array {
+			// Titles of the source galleries are internal and often name another client.
+			unset($item['sourceGalleryId'], $item['sourceGalleryTitle']);
 			$public = $publicById[(int)$item['id']] ?? null;
 			if ($public === null) {
 				$item['metadata'] = ['state' => 'unavailable'];

@@ -150,9 +150,6 @@ final class CollaborationService {
 		if ($hasMore) array_pop($rows);
 		$this->repository->decorateSelections($rows);
 		$items = $this->presentSelections($rows, null);
-		foreach ($rows as $index => $row) {
-			$items[$index]['publicLinkId'] = isset($row['public_link_id']) ? (int)$row['public_link_id'] : null;
-		}
 		$last = $rows === [] ? null : $rows[array_key_last($rows)];
 		return ['items' => $items, 'total' => $this->repository->selectionCount($gallery->getId(), $linkId), 'nextCursor' => $hasMore && $last !== null ? $cursors->encode($scope, (int)$last['id']) : null];
 	}
@@ -625,6 +622,7 @@ final class CollaborationService {
 			'status' => $row['status'],
 			'fileIds' => $row['fileIds'],
 			'updatedAt' => (int)$row['updated_at'],
+			'publicLinkId' => isset($row['public_link_id']) ? (int)$row['public_link_id'] : null,
 			'mine' => $viewer !== null && $viewer->owns($row),
 			'author' => (string)$row['author'],
 		], $rows);

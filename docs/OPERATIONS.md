@@ -406,7 +406,8 @@ Install `ffmpeg` and `ffprobe` on every Nextcloud web and cron worker that may
 run Proofing Gallery jobs. The Administration settings page verifies the
 configured executable and reports pending, failed, and completed derivatives.
 Conversion is enabled by default but fails closed: MP4/WebM sources continue to
-stream directly, while camera formats that a browser cannot play show a clear
+stream directly in links that allow individual downloads, links without download
+permission play only a finished derivative, and camera formats that a browser cannot play show a clear
 preparation or unavailable state until a derivative is ready.
 
 Each source is copied to a private temporary file and processed without a shell.

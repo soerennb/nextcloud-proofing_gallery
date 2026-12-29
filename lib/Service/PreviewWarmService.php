@@ -46,7 +46,7 @@ final class PreviewWarmService {
 		if ($heroId !== null) {
 			foreach ($this->rootFolder->getUserFolder($gallery->getOwnerUid())->getById($heroId) as $node) {
 				if ($node instanceof File && str_starts_with($node->getMimeType(), 'image/') && $node->isReadable()) {
-					$this->watermarks->render($node, 1800, 1000, GallerySettings::defaults()->presentation, $gallery->getOwnerUid(), 'cover');
+					$this->watermarks->render($node, 1800, 1000, $settings->presentation, $gallery->getOwnerUid(), 'cover');
 					break;
 				}
 			}

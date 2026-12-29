@@ -263,7 +263,9 @@ read-only. Failed jobs retry a bounded number of times and stale derivatives are
 removed according to retention policy.
 
 If transcoding is disabled or unavailable, browser-compatible MP4/WebM can
-still stream. Other formats fail closed with a preparation or unavailable state.
+still stream in links that allow individual downloads. Links without download
+permission never receive the original and play only the converted version. Other
+formats fail closed with a preparation or unavailable state.
 
 ## Metadata, XMP, and semantic search
 

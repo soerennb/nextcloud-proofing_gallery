@@ -37,6 +37,7 @@ final class PublicGalleryDownloadService {
 		$entries = []; $totalBytes = 0; $reason = null;
 		try {
 			foreach ($stream as $entry) {
+				if (!SourceSharingRights::mayPublish($entry['file']) || !SourceSharingRights::mayDownload($entry['file'])) continue;
 				$entries[] = $entry;
 				$totalBytes += (int)$entry['file']->getSize();
 				if (count($entries) > $this->policies->get('maxGalleryDownloadFiles')) { $reason = 'too_many_files'; break; }
