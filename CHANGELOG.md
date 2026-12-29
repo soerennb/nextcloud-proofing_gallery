@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.16.2 — 2026-12-29
+
 Security note: update as soon as possible. The update closes the access
 described first below for all existing gallery links; addresses, passwords and
 expiry dates stay the same. If downloads were restricted, also check whether
