@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+Security note: update as soon as possible. The update closes the access
+described first below for all existing gallery links; addresses, passwords and
+expiry dates stay the same. If downloads were restricted, also check whether
+federated shares of the gallery folders exist that you did not create.
+
+- Security: anyone with a gallery link, and its password if one is set, could
+  fetch originals and previews without a watermark through Nextcloud's own
+  public endpoints, even when downloads were turned off. Photos hidden by a
+  minimum rating or as rejected were reachable the same way. Gallery links no
+  longer grant native access to files; they are only served by the
+  gallery, which applies its own rules.
+- Studio: exporting a client selection and the privacy export no longer fail
+  with **CSRF check failed**.
+- Watermark: text watermarks keep their size, position and repetition on
+  servers without the DejaVu font or with `open_basedir`. They now use the font
+  shipped with Nextcloud; existing previews are rendered again.
 - API: `PUT …/media/cull` no longer fails with an empty 400 response on some
   servers, where the request reached the route for renaming a file.
 

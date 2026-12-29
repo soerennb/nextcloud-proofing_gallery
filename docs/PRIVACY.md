@@ -115,6 +115,11 @@ folder gallery. Hidden paths are excluded. Public writes additionally require
 the guest cookie and mutation nonce. Authenticated owner endpoints retain
 Nextcloud's session, permission, and CSRF/OCS protections.
 
+The native share carries no read permission. It only provides the token,
+password and expiry, so public WebDAV, native previews, share info and
+federation refuse gallery links, and the app's own routes are the only way to
+a file. The app reverts read permission granted to such a link elsewhere.
+
 Each public link is authorized independently. Link-scoped collaboration state,
 comment edits, selection exports, previews, downloads, and ratings are checked
 against that link's folder boundary or explicit collection membership. Guest

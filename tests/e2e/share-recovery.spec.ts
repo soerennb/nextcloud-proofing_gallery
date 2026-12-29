@@ -141,8 +141,7 @@ test('secondary share recovery preserves its review round and scope and revokes 
 		const historyAfter = (await checked<{ items: Array<{ linkId: number; history: unknown[] }> }>(await request.get(`${api}/${created.id}/reviews?format=json`, { headers }))).items.find(item => item.linkId === link.id)!
 		expect(historyAfter.history).toEqual(historyBefore.history)
 		const dav = await request.fetch(`/public.php/dav/files/${token}/`, { method: 'PROPFIND', headers: { Depth: '1', Authorization: `Basic ${Buffer.from(`${token}:`).toString('base64')}` } })
-		expect(dav.status()).toBe(207)
-		expect(await dav.text()).not.toContain('Other')
+		expect(dav.status()).toBe(405)
 		await removeNative(request, token)
 		const revoked = await checked<{ status: string }>(await request.delete(`${api}/${created.id}/public-links/${link.id}?format=json`, { headers }))
 		expect(revoked.status).toBe('revoked')
@@ -200,8 +199,7 @@ test('promoted multi-folder primary shares keep their empty native anchor during
 		const after = (await links(request, created.id)).find(item => item.id === link.id)!
 		expect(after).toMatchObject({ primary: true, allowedRoots: ['Shared', 'Client'], scopeMode: 'nodes' })
 		const dav = await request.fetch(`/public.php/dav/files/${token}/`, { method: 'PROPFIND', headers: { Depth: '1', Authorization: `Basic ${Buffer.from(`${token}:`).toString('base64')}` } })
-		expect(dav.status()).toBe(207)
-		expect(await dav.text()).not.toContain('proof.png')
+		expect(dav.status()).toBe(405)
 		const denied = await request.get(`/apps/proofing_gallery/public/${token}/gallery?path=Other`)
 		expect([403, 404, 422]).toContain(denied.status())
 	} finally { await cleanup(request, created.id); await request.delete(fixture.dav, { headers }); await restore() }

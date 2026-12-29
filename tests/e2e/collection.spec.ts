@@ -136,8 +136,7 @@ test('collection membership protects originals and rejects stale revisions', asy
 			method: 'PROPFIND',
 			headers: { Depth: '1' },
 		})
-		expect(dav.status()).toBe(207)
-		expect(await dav.text()).not.toContain('proof.png')
+		expect(dav.status()).toBe(405)
 
 		expect((await request.delete(davPath, { headers: apiHeaders })).ok()).toBe(true)
 		const degraded = await request.get(`${galleries}/${collectionId}/collection?format=json`, { headers: apiHeaders })

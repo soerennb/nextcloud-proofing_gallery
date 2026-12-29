@@ -12,7 +12,6 @@ use OCA\ProofingGallery\Dto\GallerySettings;
 use OCA\ProofingGallery\Domain\GalleryStatus;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\AppFramework\Db\TTransactional;
-use OCP\Constants;
 use OCP\Files\NotFoundException;
 use OCP\Share\IManager;
 use OCP\Share\IShare;
@@ -95,7 +94,7 @@ final class PublicShareService {
 		}
 
 		$share->setLabel($this->recovery->label($gallery, $existingLink?->getName() ?? 'Primary link'));
-		$share->setPermissions(Constants::PERMISSION_READ);
+		$share->setPermissions(NativeShareAccess::PERMISSIONS);
 		if (!in_array($downloadScope, ['none', 'individual', 'selection', 'all'], true)) {
 			throw new InvalidArgumentException('Invalid download scope');
 		}
@@ -199,7 +198,7 @@ final class PublicShareService {
 	/**
 	 * Suspend app-managed link shares without changing their tokens or passwords.
 	 * Native permissions are removed before the archived state is committed so
-	 * WebDAV and the default Files Sharing page fail closed as well.
+	 * the default Files Sharing page fails closed as well.
 	 */
 	public function archive(Gallery $gallery): Gallery {
 		return $this->recovery->locked((int)$gallery->getId(), fn (): Gallery => $this->archiveLocked($this->galleries->find((int)$gallery->getId())));
@@ -302,10 +301,10 @@ final class PublicShareService {
 				}
 				$hide = !($this->capabilities->feature('downloads') && $this->linkPolicies->effectiveDownloadScope($settings, $this->linkPolicies->forLink($settings, $link))->allowsIndividual());
 				$permissions = (int)$share->getPermissions();
-				if ($permissions !== Constants::PERMISSION_READ || $share->getHideDownload() !== $hide) {
+				if ($permissions !== NativeShareAccess::PERMISSIONS || $share->getHideDownload() !== $hide) {
 					$changed[] = ['share' => $share, 'permissions' => $permissions, 'hide' => $share->getHideDownload()];
 					$share->setHideDownload($hide);
-					$share->setPermissions(Constants::PERMISSION_READ);
+					$share->setPermissions(NativeShareAccess::PERMISSIONS);
 					$this->shareManager->updateShare($share);
 				}
 			}

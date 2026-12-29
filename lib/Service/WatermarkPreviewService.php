@@ -70,7 +70,8 @@ final class WatermarkPreviewService {
 		$imageIdentity = $imageAsset === null ? '' : self::imageIdentity($imageAsset);
 		$format = function_exists('imagewebp') ? 'webp' : 'png';
 		$cacheKey = hash('sha256', implode('|', [
-			'v4',
+			'v5',
+			$settings->watermarkText === '' ? '' : basename((string)self::font()),
 			(string)$file->getId(),
 			$file->getEtag(),
 			(string)$width,
@@ -129,21 +130,30 @@ final class WatermarkPreviewService {
 		return $asset->getPublicId() . ':' . $asset->getStorageKey() . ':' . (string)$asset->getSize();
 	}
 
+	/** Nextcloud ships this font, so it is readable wherever the server runs, also under open_basedir. */
+	private static function font(): ?string {
+		if (!function_exists('imagettftext')) return null;
+		$font = \OC::$SERVERROOT . '/core/fonts/NotoSans-Regular.ttf';
+		return is_file($font) ? $font : null;
+	}
+
 	private function applyText(\GdImage $image, string $text, int $size, string $position, int $alpha): void {
-		$font = '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf';
-		if (!is_file($font) || !function_exists('imagettftext')) {
-			imagestring($image, 5, 16, 16, $text, imagecolorallocatealpha($image, 255, 255, 255, $alpha));
-			return;
-		}
-		$box = imagettfbbox($size, 0, $font, $text);
-		if (!is_array($box)) return;
-		$textWidth = abs($box[2] - $box[0]); $textHeight = abs($box[7] - $box[1]);
+		$font = self::font();
+		$box = $font === null ? false : imagettfbbox($size, 0, $font, $text);
+		// PHP without FreeType can only draw its fixed-size built-in font.
+		$textWidth = is_array($box) ? abs($box[2] - $box[0]) : imagefontwidth(5) * strlen($text);
+		$textHeight = is_array($box) ? abs($box[7] - $box[1]) : imagefontheight(5);
 		$foreground = imagecolorallocatealpha($image, 255, 255, 255, $alpha);
 		$shadow = imagecolorallocatealpha($image, 0, 0, 0, min(127, $alpha + 24));
 		$points = $position === 'tile'
 			? $this->tilePoints(imagesx($image), imagesy($image), $textWidth, $textHeight)
 			: [$this->position(imagesx($image), imagesy($image), $textWidth, $textHeight, $position)];
 		foreach ($points as [$x, $y]) {
+			if ($font === null || !is_array($box)) {
+				imagestring($image, 5, $x + 1, $y - $textHeight + 1, $text, $shadow);
+				imagestring($image, 5, $x, $y - $textHeight, $text, $foreground);
+				continue;
+			}
 			imagettftext($image, $size, 0, $x + 1, $y + 1, $shadow, $font, $text);
 			imagettftext($image, $size, 0, $x, $y, $foreground, $font, $text);
 		}

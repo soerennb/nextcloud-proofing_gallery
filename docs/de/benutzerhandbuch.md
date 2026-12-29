@@ -362,8 +362,11 @@ lassen sich unabhängig davon übernehmen oder separat speichern. Linkrechte
 umfassen Fotodownloads, Uploads, Auswahl-Exporte und Metadaten; die Navigation
 umfasst Ansichtsmodus und Ordnertiefe. Beim Wechsel zu eigenen Einstellungen
 werden die aktuellen Werte kopiert. Änderungen an Titel oder Design erhalten
-diese Entscheidungen. Fotodownload-Sperren gelten auch für den nativen
-Nextcloud-Share. Startordner und freigegebene Ordner bleiben linkbezogen;
+diese Entscheidungen. Der native Dateizugriff von Nextcloud ist für jeden
+Galerielink gesperrt: Öffentliches WebDAV, Vorschauen und föderierte Freigaben
+umgehen weder Downloadrechte noch Wasserzeichen oder ausgeblendete Fotos.
+Berechtigungen, die du dem Link in den Freigabe-Einstellungen von Dateien gibst,
+bleiben wirkungslos; ändere Downloads stattdessen in der Galerie. Startordner und freigegebene Ordner bleiben linkbezogen;
 Mehrordnerlinks verwenden eine eigene Ordnernavigation. Beim Hauptlink-Wechsel
 werden übernommene Einstellungen des bisherigen Hauptlinks festgeschrieben.
 Zusätzliche Links behalten eigene Rechte;

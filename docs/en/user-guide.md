@@ -340,8 +340,11 @@ The editor also offers **Link permissions** and **Navigation settings** as
 independent inheritance choices. Link permissions include photo downloads,
 uploads, selection exports and metadata. Navigation includes the view mode and
 folder grouping depth. Switching to separate settings copies the current values;
-changing the gallery title or design preserves those choices. Photo download
-restrictions also apply to the native Nextcloud share. Start folders and shared
+changing the gallery title or design preserves those choices. Nextcloud's
+own file access is closed for every gallery link: public WebDAV, previews and
+federated shares never bypass the download permissions, the watermark or hidden
+photos. Granting permissions to the link in the Files sharing settings has no
+effect; change downloads in the gallery instead. Start folders and shared
 folder scopes always belong to the link. Links sharing several folders use their
 own folder navigation. Changing the primary link freezes inherited settings of
 the previous primary link. Additional links retain their own permissions. Restrictions from the

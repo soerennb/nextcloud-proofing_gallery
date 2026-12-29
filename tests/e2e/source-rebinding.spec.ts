@@ -69,7 +69,10 @@ async function assertRestricted(request: APIRequestContext, link: Link) {
 	const dav = `/public.php/dav/files/${token(link)}/`
 	const authorization = `Basic ${Buffer.from(`${token(link)}:`).toString('base64')}`
 	const listing = await request.fetch(dav, { method: 'PROPFIND', headers: { Depth: '1', Authorization: authorization } })
-	expect(listing.status()).toBe(207); expect(await listing.text()).not.toContain('Other')
+	// Nextcloud's own WebDAV never serves gallery links; the gallery lists only the link's folders.
+	expect(listing.status()).toBe(405)
+	const visible = await checked<{ items: Array<{ name: string }> }>(await request.get(`/apps/proofing_gallery/public/${token(link)}/gallery`))
+	expect(visible.items.map(item => item.name)).not.toContain('Other')
 	expect((await request.get(`${dav}../Other/proof.png`, { headers: { Authorization: authorization } })).ok()).toBe(false)
 	expect([403, 404, 422]).toContain((await request.get(`/apps/proofing_gallery/public/${token(link)}/gallery?path=Other`)).status())
 }
@@ -145,7 +148,7 @@ test('zero matches disable access through archive/restore and policy updates unt
 		for (const link of [single, multi]) expect(await nativeById(request, nativeIds.get(link.id)!)).toMatchObject({ permissions: 0 })
 		const repaired = await checked<Link>(await request.put(`${api}/${fixture.id}/public-links/${multi.id}?format=json`, { headers, data: { name: multi.name, policy, allowedRoots: ['Other'] } }))
 		expect(repaired).toMatchObject({ id: multi.id, url: multi.url, status: 'active', allowedRoots: ['Other'] })
-		expect(await nativeById(request, nativeIds.get(multi.id)!)).toMatchObject({ permissions: 1 })
+		expect(await nativeById(request, nativeIds.get(multi.id)!)).toMatchObject({ permissions: 16 })
 		expect((await request.get(`/apps/proofing_gallery/public/${token(multi)}/gallery?path=Other`)).ok()).toBe(true)
 		await checked(await request.delete(`${api}/${fixture.id}/public-links/${single.id}?format=json`, { headers }))
 		expect((await links(request, fixture.id)).find(item => item.id === single.id)).toMatchObject({ status: 'revoked' })
@@ -171,7 +174,7 @@ test('suspended links are mapped without activation and revoked links are left u
 		expect((await links(request, fixture.id)).find(item => item.id === revoked.id)).toEqual(historical)
 		expect(await nativeById(request, revokedNative!.id)).toBeUndefined()
 		await checked(await request.post(`${api}/${fixture.id}/restore?format=json`, { headers }))
-		expect(await nativeById(request, original!.id)).toMatchObject({ permissions: 1 })
+		expect(await nativeById(request, original!.id)).toMatchObject({ permissions: 16 })
 		await assertRestricted(request, active)
 	} finally { await cleanup(request, fixture) }
 })
@@ -235,7 +238,7 @@ test('source rebinding retains the native password and expiry', async ({ request
 		await rebind(request, fixture.id, fixture.replacement.folderId)
 		expect(await native(request, link)).toMatchObject({ id: before!.id, expiration: before!.expiration })
 		const dav = `/public.php/dav/files/${token(link)}/`
-		for (const [credential, expectedStatus] of [['Wrong-password!', 401], [password, 207]] as const) {
+		for (const [credential, expectedStatus] of [['Wrong-password!', 401], [password, 405]] as const) {
 			expect((await request.fetch(dav, { method: 'PROPFIND', headers: { Depth: '1', Authorization: `Basic ${Buffer.from(`${token(link)}:${credential}`).toString('base64')}` } })).status()).toBe(expectedStatus)
 		}
 	} finally { await cleanup(request, fixture) }
