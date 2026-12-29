@@ -13,6 +13,7 @@ use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\ApiRoute;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
+use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\DataResponse;
 use OCP\AppFramework\Http\Response;
 use OCP\IRequest;
@@ -31,6 +32,7 @@ final class PrivacyController extends Controller {
 	}
 
 	#[NoAdminRequired]
+	#[NoCSRFRequired] // Opened as a plain download link; read-only and owner-checked.
 	#[ApiRoute(verb: 'GET', url: '/api/v1/galleries/{id}/privacy/export')]
 	public function export(int $id): Response {
 		try { return $this->privacy->export($this->galleries->get($this->userId(), $id)); }

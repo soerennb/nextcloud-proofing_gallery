@@ -177,6 +177,7 @@ ein öffentlicher Link nur erlauben kann, was alle geltenden Regeln zulassen.
 			<step>OCA\ProofingGallery\RepairStep\ScheduleProjectionBackfills</step>
 		</install>
 		<post-migration>
+			<step>OCA\ProofingGallery\RepairStep\CloseNativeShareAccess</step>
 			<step>OCA\ProofingGallery\RepairStep\PrivatizeGuestInbox</step>
 			<step>OCA\ProofingGallery\RepairStep\InitFilesMetadata</step>
 			<step>OCA\ProofingGallery\RepairStep\NormalizeBackgroundJobs</step>

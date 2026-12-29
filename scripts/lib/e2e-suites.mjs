@@ -9,6 +9,8 @@ export const e2eSuites = {
 		'gallery-phase-filter',
 		'regression',
 		'review-viewer',
+		'native-share-access',
+		'owner-exports',
 		'security',
 		'settings-save',
 	],
@@ -51,7 +53,7 @@ export const e2eSuites = {
 }
 
 /** Core flows repeated on the older supported Nextcloud releases. */
-export const compatibilitySpecs = ['ecosystem', 'gallery']
+export const compatibilitySpecs = ['ecosystem', 'gallery', 'native-share-access']
 
 /** Specs that no suite runs, with the reason. */
 export const excludedSpecs = {

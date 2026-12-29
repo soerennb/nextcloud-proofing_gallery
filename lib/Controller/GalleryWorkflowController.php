@@ -27,6 +27,7 @@ use OCP\AppFramework\Http\DataResponse;
 use OCP\AppFramework\Http\Response;
 use OCP\AppFramework\Http\Attribute\ApiRoute;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
+use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\Files\File;
 use OCP\IRequest;
 use OCP\IUserSession;
@@ -130,6 +131,7 @@ final class GalleryWorkflowController extends Controller {
 	}
 
 	#[NoAdminRequired]
+	#[NoCSRFRequired] // Opened as a plain download link; read-only and owner-checked.
 	#[ApiRoute(verb: 'GET', url: '/api/v1/galleries/{id}/selections/{selectionId}/export')]
 	public function exportSelection(int $id, string $selectionId, string $format = 'csv', string $fields = ''): Response {
 		try {

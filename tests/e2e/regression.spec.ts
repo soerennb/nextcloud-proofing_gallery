@@ -201,7 +201,7 @@ test('archiving suspends native and app access and restore keeps the token', asy
 	expect((await request.fetch(`${baseURL}/public.php/dav/files/${token}/`, {
 		method: 'PROPFIND',
 		headers: publicDavHeaders,
-	})).status()).toBe(207)
+	})).status()).toBe(405)
 
 	const archived = await request.delete(`${galleries}/${galleryId}?format=json`, { headers: apiHeaders })
 	expect(archived.status()).toBe(200)

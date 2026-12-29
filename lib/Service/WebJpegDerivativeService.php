@@ -33,7 +33,7 @@ final class WebJpegDerivativeService {
 		$config = self::PRESETS[$preset] ?? throw new \InvalidArgumentException('Unknown download preset');
 		if (!str_starts_with($source->getMimeType(), 'image/')) throw new \InvalidArgumentException('Web JPEG downloads require an image');
 		$settingsHash = $watermark ? hash('sha256', json_encode($settings, JSON_THROW_ON_ERROR)) : 'none';
-		$key = hash('sha256', implode('|', ['web-jpeg-v1', (string)$source->getId(), $source->getEtag(), $preset, $watermark ? '1' : '0', $settingsHash]));
+		$key = hash('sha256', implode('|', [$watermark ? 'web-jpeg-v2' : 'web-jpeg-v1', (string)$source->getId(), $source->getEtag(), $preset, $watermark ? '1' : '0', $settingsHash]));
 		return $this->derivatives->remember('web-jpeg', $key, 'jpg', fn (): string => $this->encode($source, $config['size'], $config['quality'], $watermark, $settings, $ownerUid), null, $source->getId())['file'];
 	}
 

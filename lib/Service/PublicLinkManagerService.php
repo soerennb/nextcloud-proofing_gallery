@@ -18,7 +18,6 @@ use OCA\ProofingGallery\Dto\PublicLinkConfiguration;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Db\TTransactional;
 use OCP\AppFramework\Utility\ITimeFactory;
-use OCP\Constants;
 use OCP\Files\Folder;
 use OCP\IURLGenerator;
 use OCP\IDBConnection;
@@ -736,7 +735,7 @@ final class PublicLinkManagerService {
 		if ($config->allowedRoots !== [] && $anchor === null) throw new \LogicException('Multi-folder links require a native share anchor');
 		$share->setNode($config->allowedRoots !== [] ? $anchor : ($config->startPath === '' ? $root : $root->get($config->startPath)));
 		$share->setLabel($this->recovery->label($gallery, $config->name));
-		$share->setPermissions(Constants::PERMISSION_READ);
+		$share->setPermissions(NativeShareAccess::PERMISSIONS);
 		$settings = \OCA\ProofingGallery\Dto\GallerySettings::fromArray(json_decode($gallery->getSettings(), true, flags: JSON_THROW_ON_ERROR));
 		$share->setHideDownload(!($this->capabilities->feature('downloads') && $this->policies->effectiveDownloadScope($settings, $config->policy)->allowsIndividual()));
 		if ($creating || $config->password !== null) $share->setPassword($config->password === '' ? null : $config->password);

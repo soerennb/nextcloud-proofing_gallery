@@ -159,11 +159,7 @@ test('event delivery exposes shared and assigned folders but rejects siblings', 
 		method: 'PROPFIND',
 		headers: { Depth: '1', Authorization: `Basic ${Buffer.from(`${token}:`).toString('base64')}` },
 	})
-	expect(publicDav.status()).toBe(207)
-	const publicDavListing = await publicDav.text()
-	expect(publicDavListing).not.toContain('Allgemein')
-	expect(publicDavListing).not.toContain('Anna')
-	expect(publicDavListing).not.toContain('Ben')
+	expect(publicDav.status()).toBe(405)
 
 	expect((await request.fetch(`${dav}/Anna`, { method: 'MOVE', headers: { ...headers, Destination: `${dav}/Anna-Renamed` } })).status()).toBe(201)
 	const renamedRoot = await request.get(`${publicEndpoint}/gallery`).then((response) => response.json()) as { items: Array<{ name: string }> }

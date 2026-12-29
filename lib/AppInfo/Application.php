@@ -17,6 +17,7 @@ use OCA\ProofingGallery\Service\BackgroundJobRecovery;
 use OCA\ProofingGallery\Service\CollectionAnchorReferences;
 use OCA\ProofingGallery\Service\CleanupTelemetryService;
 use OCA\ProofingGallery\Service\LifecycleService;
+use OCA\ProofingGallery\Service\NativeShareAccess;
 use OCA\ProofingGallery\Service\PublicLinkAnchorReferences;
 use OCA\ProofingGallery\Db\PublicLinkRootRepository;
 use OCA\ProofingGallery\Capabilities;
@@ -119,6 +120,7 @@ final class Application extends App implements IBootstrap {
 		$context->injectFn(static function (IProviderManager $providers): void {
 			$providers->registerResourceProvider(GalleryResourceProvider::class);
 		});
+		\OCP\Util::connectHook('OCP\Share', 'post_update_permissions', NativeShareAccess::class, 'permissionsUpdated');
 		$context->injectFn(static fn (BackgroundJobRecovery $recovery) => $recovery->recoverOnCron());
 	}
 }

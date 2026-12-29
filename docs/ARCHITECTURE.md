@@ -12,7 +12,10 @@ the native share, app link, gallery, validated settings, effective link policy,
 and scoped root through `PublicShareContextResolver`. The context is valid only
 while the link is active and the native share node still matches its configured
 start folder. Password verification remains delegated to Nextcloud's public-share
-controller.
+controller. Native shares are stored without read permission (`NativeShareAccess`),
+because every native token endpoint requires read permission while the share page
+does not; "hide download" and the download attribute do not block those endpoints.
+A repair step closes older links and a share hook reverts later permission changes.
 
 `GalleryCreationService` owns validation and initial persistence,
 `GalleryReadService` owns owner projections and pagination, and

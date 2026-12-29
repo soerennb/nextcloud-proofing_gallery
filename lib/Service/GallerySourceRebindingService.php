@@ -101,7 +101,7 @@ final class GallerySourceRebindingService {
 						// Register before update: a native API can throw after writing.
 						$changed[] = ['link' => clone $link, 'share' => $share, 'node' => $plan['node'], 'permissions' => $plan['permissions']];
 						$share->setNode($target);
-						if ($mapping->unavailable() || $link->getStatus() === 'suspended') $share->setPermissions(0);
+						$share->setPermissions($mapping->unavailable() || $link->getStatus() === 'suspended' ? NativeShareAccess::SUSPENDED : NativeShareAccess::PERMISSIONS);
 						$this->shares->updateShare($share, onlyValid: false);
 					}
 					$this->applyMapping($link, $mapping);
