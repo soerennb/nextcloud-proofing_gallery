@@ -7,10 +7,12 @@ namespace OCA\ProofingGallery\Service;
 use OCA\ProofingGallery\Db\EventAuditRepository;
 use OCA\ProofingGallery\Db\EventWaveRepository;
 use OCA\ProofingGallery\Db\Gallery;
+use OCA\ProofingGallery\Dto\EventRecipientChange;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Files\Folder;
 use OCP\Security\ICrypto;
 
+/** @phpstan-import-type BatchResult from EventDownloadPolicyBatch */
 final class EventRecipientService {
 	public function __construct(
 		private EventWaveRepository $repository,
@@ -68,7 +70,19 @@ final class EventRecipientService {
 				$this->repository->updateRecipient((int)$row['wave_id'], $recipientId, $prepared['folderId'], $prepared['folderPath'], $prepared['groupRoots'], $prepared['name'], $prepared['emailCipher'], $prepared['locale'], $this->clock->getTime());
 			};
 			if ($row['public_link_id'] !== null) {
-				$updatedLink = $this->links->updateEventRecipient($gallery, (int)$row['public_link_id'], $prepared['name'], [...$prepared['sharedRoots'], ...array_column($prepared['groupRoots'], 'path'), $prepared['folderPath']], $prepared['folderPath'], $prepared['locale'], $password, groupRoots: array_column($prepared['groupRoots'], 'path'), recoverMissingShare: $recoverMissingShare, expiresAt: $expiresAt, persistRecipient: $persistRecipient);
+				$groups = array_column($prepared['groupRoots'], 'path');
+				$change = new EventRecipientChange(
+					linkId: (int)$row['public_link_id'],
+					name: $prepared['name'],
+					allowedRoots: [...$prepared['sharedRoots'], ...$groups, $prepared['folderPath']],
+					privateRoot: $prepared['folderPath'],
+					groupRoots: $groups,
+					locale: $prepared['locale'],
+					password: $password,
+					recoverMissingShare: $recoverMissingShare,
+					expiresAt: $expiresAt,
+				);
+				$updatedLink = $this->links->updateEventRecipient($gallery, $change, $persistRecipient);
 				$recovery = $updatedLink['recovery'] ?? null;
 			} else $persistRecipient();
 			$this->record($gallery, $row, $actorUid, 'recipient_edit', 'success');
@@ -103,11 +117,20 @@ final class EventRecipientService {
 		$pin = $this->strongPin();
 		try {
 			$roots = $this->recipientRoots($gallery, $row);
+			$change = new EventRecipientChange(
+				linkId: (int)$row['public_link_id'],
+				name: (string)$row['display_name'],
+				allowedRoots: $roots['all'],
+				privateRoot: $roots['private'],
+				groupRoots: $roots['groups'],
+				locale: is_string($row['locale']) ? $row['locale'] : null,
+				password: $pin,
+			);
 			if ($mode === 'pin') {
-				$link = $this->links->updateEventRecipient($gallery, (int)$row['public_link_id'], (string)$row['display_name'], $roots['all'], $roots['private'], is_string($row['locale']) ? $row['locale'] : null, $pin, $roots['groups']);
+				$link = $this->links->updateEventRecipient($gallery, $change);
 			} else {
-				$oldLinkId = (int)$row['public_link_id'];
-				$link = $this->links->createEventRecipientReplacement($gallery, $oldLinkId, (string)$row['display_name'], $roots['all'], $roots['private'], is_string($row['locale']) ? $row['locale'] : null, $pin, $roots['groups']);
+				$oldLinkId = $change->linkId;
+				$link = $this->links->createEventRecipientReplacement($gallery, $change);
 				try {
 					$this->repository->replaceLink($recipientId, (int)$link['id'], $this->clock->getTime());
 					$this->links->revoke($gallery, $oldLinkId, $actorUid);
@@ -169,17 +192,21 @@ final class EventRecipientService {
 		return compact('processed', 'failed', 'results');
 	}
 
-	/** @return array{updated: int, skipped: int} */
-	public function applyDownloadPolicy(Gallery $gallery, string $downloadScope, string $actorUid): array {
+	/** @param list<int>|null $linkIds
+	 * @return BatchResult */
+	public function applyDownloadPolicy(Gallery $gallery, string $downloadScope, string $actorUid, ?array $linkIds = null): array {
 		$this->assertEvent($gallery);
 		try {
-			$result = $this->links->applyEventDownloadPolicy($gallery, $downloadScope);
-			$this->audit->record((int)$gallery->getId(), null, null, $actorUid, 'download_policy_apply', 'success', null, $this->clock->getTime());
-			return $result;
+			$result = $this->links->applyEventDownloadPolicy($gallery, $downloadScope, $linkIds);
 		} catch (\Throwable $exception) {
 			$this->audit->record((int)$gallery->getId(), null, null, $actorUid, 'download_policy_apply', 'failed', 'operation_failed', $this->clock->getTime());
 			throw $exception;
 		}
+		foreach ($result['results'] as $item) {
+			$this->audit->record((int)$gallery->getId(), null, $item['linkId'], $actorUid, 'download_policy_apply',
+				$item['error'] === null ? 'success' : 'failed', $item['error'], $this->clock->getTime());
+		}
+		return $result;
 	}
 
 	public function statusCsv(Gallery $gallery, string $actorUid): string {

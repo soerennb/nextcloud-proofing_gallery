@@ -222,8 +222,15 @@ export async function deliverEventSetup(id: number, setupRevision: number, reque
 	return (await axios.post(`${galleriesV2Url}/${id}/event/deliver`, { setupRevision, requestKey })).data
 }
 
-export async function applyEventDownloadPolicy(id: number, downloadScope: GallerySettings['delivery']['downloadScope']): Promise<{ updated: number; skipped: number }> {
-	return (await axios.post(`${galleriesV2Url}/${id}/event/download-policy`, { downloadScope })).data
+export interface EventDownloadResult {
+	updated: number
+	skipped: number
+	failed: number
+	results: Array<{ linkId: number; name: string; error: string | null }>
+}
+
+export async function applyEventDownloadPolicy(id: number, downloadScope: GallerySettings['delivery']['downloadScope'], linkIds?: number[]): Promise<EventDownloadResult> {
+	return (await axios.post(`${galleriesV2Url}/${id}/event/download-policy`, { downloadScope, linkIds })).data
 }
 
 export async function createEventRecipients(id: number, payload: {

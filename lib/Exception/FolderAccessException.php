@@ -6,5 +6,5 @@ namespace OCA\ProofingGallery\Exception;
 
 use RuntimeException;
 
-final class FolderAccessException extends RuntimeException {
+class FolderAccessException extends RuntimeException {
 }

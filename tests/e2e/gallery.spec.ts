@@ -3,7 +3,7 @@ import type { BrowserContext, Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import { execFile } from 'node:child_process'
-import { readFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { promisify } from 'node:util'
 
@@ -317,6 +317,67 @@ test('upload feedback remains accessible with Dialogs 8 on desktop and mobile', 
 		}
 	}
 })
+
+for (const event of [false, true]) {
+	test(`refreshing a failed ${event ? 'event' : 'folder'} view never resends an uploaded file`, async ({ page, request, baseURL }, testInfo) => {
+		test.setTimeout(90_000)
+		const headers = { Authorization: `Basic ${Buffer.from('admin:admin').toString('base64')}`, 'OCS-APIRequest': 'true' }
+		const api = '/ocs/v2.php/apps/proofing_gallery/api/v1'
+		const { folderId, galleryId } = await state()
+		const name = `refresh-${Date.now()}.png`
+		const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64')
+		let id = galleryId
+		const folder = `Refresh-${Date.now()}`
+		if (event) {
+			const created = await request.post(`${api}/projects?format=json`, { headers, data: { folderId, title: 'E2E event upload refresh', sourceMode: 'existing', deliveryMode: 'event' } })
+			expect(created.status(), await created.text()).toBe(201)
+			id = (await created.json()).id
+		}
+		try {
+			await login(page, baseURL)
+			if (event) {
+				await page.setViewportSize({ width: 390, height: 844 })
+				await page.goto(`/apps/proofing_gallery/#gallery/${id}/share`)
+				await expect(page.locator('.directory-drop')).toBeVisible()
+			} else {
+				await page.locator('.gallery-row').filter({ has: page.locator('strong', { hasText: /^E2E Gallery$/ }) }).locator('.gallery-row__main').click()
+				await page.getByRole('button', { name: 'Photos', exact: true }).click()
+				await expect(page.getByRole('button', { name: 'Actions for proof.png' })).toBeVisible()
+			}
+			let transfers = 0
+			let failed = false
+			page.on('request', req => {
+				if (/owner-uploads\/[^/]+\/(content|finalize)/.test(req.url())) transfers++
+			})
+			await page.route(event ? '**/event/setup*' : '**/media?*', route => {
+				if (!failed && transfers && route.request().method() === 'GET' && (event || route.request().url().includes('limit=200'))) {
+					failed = true
+					return route.fulfill({ status: 503, json: {} })
+				}
+				return route.continue()
+			})
+			if (event) {
+				const directory = testInfo.outputPath('event-upload')
+				await mkdir(path.join(directory, folder), { recursive: true })
+				await writeFile(path.join(directory, folder, name), png)
+				await page.locator('.directory-drop input').setInputFiles(directory)
+			} else {
+				await page.getByLabel('Choose files to upload').setInputFiles({ name, mimeType: 'image/png', buffer: png })
+			}
+			const refresh = page.getByRole('button', { name: 'Refresh view' })
+			await expect(refresh).toBeVisible()
+			if (!event) await expect(page.locator('.owner-upload-queue')).toContainText('Uploaded')
+			await refresh.click()
+			await expect(refresh).toHaveCount(0)
+			expect(transfers).toBe(1)
+			const file = await request.get(`/remote.php/dav/files/admin/ProofingGalleryE2E/${event ? folder + '/' : ''}${name}`, { headers })
+			expect(file.status()).toBe(200)
+		} finally {
+			if (event) await request.delete(`${api}/galleries/${id}?format=json`, { headers })
+			await request.delete(`/remote.php/dav/files/admin/ProofingGalleryE2E/${event ? folder : name}`, { headers })
+		}
+	})
+}
 
 test('owner duplicate uploads open the native conflict dialog on desktop and mobile', async ({ browser, baseURL }) => {
 	const context = await browser.newContext({ viewport: { width: 1280, height: 900 } })
@@ -1424,5 +1485,37 @@ test('native upload picker applies rename, replacement and skip decisions', asyn
 	} finally {
 		if (galleryId) await request.delete(`${baseURL}/ocs/v2.php/apps/proofing_gallery/api/v1/galleries/${galleryId}?format=json`, { headers })
 		await request.delete(dav, { headers })
+	}
+})
+
+test('folder prompt cancels with Escape and creates once with Enter', async ({ page, request, baseURL }) => {
+	const headers = { Authorization: `Basic ${Buffer.from('admin:admin').toString('base64')}` }
+	const folder = `Keyboard-${Date.now()}`
+	let creations = 0
+	page.on('request', req => {
+		if (req.method() === 'POST' && new URL(req.url()).pathname.endsWith('/folders')) creations++
+	})
+	await login(page, baseURL)
+	await page.locator('.gallery-row').filter({ has: page.locator('strong', { hasText: /^E2E Gallery$/ }) }).locator('.gallery-row__main').click()
+	await page.getByRole('button', { name: 'Photos', exact: true }).click()
+	const input = page.getByRole('textbox', { name: 'Folder name' })
+	const open = async () => {
+		await page.getByRole('button', { name: 'More file actions' }).click()
+		await page.getByRole('menuitem', { name: 'New folder' }).click()
+		await input.fill(folder)
+	}
+	await open()
+	await input.press('Escape')
+	await expect(input).toHaveCount(0)
+	const path = `/remote.php/dav/files/admin/ProofingGalleryE2E/${folder}`
+	try {
+		expect(creations).toBe(0)
+		await open()
+		await input.press('Enter')
+		await expect(input).toHaveCount(0)
+		await expect.poll(async () => (await request.fetch(path, { method: 'PROPFIND', headers })).status()).toBe(207)
+		expect(creations).toBe(1)
+	} finally {
+		await request.delete(path, { headers })
 	}
 })

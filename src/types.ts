@@ -257,6 +257,9 @@ export interface MediaVersion {
 	createdAt: number
 }
 
+export type SelectionFilter = 'open' | 'completed' | 'all'
+export type SelectionPage = { items: OwnerSelection[]; total: number; counts: Record<SelectionFilter, number>; nextCursor: string | null }
+
 export interface OwnerSelection {
 	reviewLocked: boolean
 	id: string

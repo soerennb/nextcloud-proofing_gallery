@@ -135,7 +135,7 @@ final class CollaborationRepository {
 	}
 
 	/** @return list<array<string, mixed>> */
-	public function selectionPage(int $galleryId, ?int $guestId, ?string $actorUid, ?int $beforeId, int $limit, ?int $linkId = null): array {
+	public function selectionPage(int $galleryId, ?int $guestId, ?string $actorUid, ?int $beforeId, int $limit, ?int $linkId = null, ?string $status = null): array {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('*')->from('proofing_selections')
 			->where($qb->expr()->eq('gallery_id', $qb->createNamedParameter($galleryId, IQueryBuilder::PARAM_INT)))
@@ -143,15 +143,21 @@ final class CollaborationRepository {
 		$this->actorCondition($qb, $guestId, $actorUid);
 		if ($beforeId !== null) $qb->andWhere($qb->expr()->lt('id', $qb->createNamedParameter($beforeId, IQueryBuilder::PARAM_INT)));
 		if ($linkId !== null) $qb->andWhere($qb->expr()->eq('public_link_id', $qb->createNamedParameter($linkId, IQueryBuilder::PARAM_INT)));
+		if ($status !== null) $qb->andWhere($qb->expr()->eq('status', $qb->createNamedParameter($status)));
 		return QueryResult::rows($qb->executeQuery());
 	}
 
-	public function selectionCount(int $galleryId, ?int $linkId = null): int {
+	/** @return array{open:int, completed:int, all:int} */
+	public function selectionCounts(int $galleryId, ?int $linkId): array {
 		$qb = $this->db->getQueryBuilder();
-		$qb->select($qb->func()->count())->from('proofing_selections')
-			->where($qb->expr()->eq('gallery_id', $qb->createNamedParameter($galleryId, IQueryBuilder::PARAM_INT)));
+		$qb->select('status')->selectAlias($qb->func()->count('id'), 'item_count')->from('proofing_selections')
+			->where($qb->expr()->eq('gallery_id', $qb->createNamedParameter($galleryId, IQueryBuilder::PARAM_INT)))
+			->groupBy('status');
 		if ($linkId !== null) $qb->andWhere($qb->expr()->eq('public_link_id', $qb->createNamedParameter($linkId, IQueryBuilder::PARAM_INT)));
-		return (int)QueryResult::value($qb->executeQuery());
+		$groups = array_column(QueryResult::rows($qb->executeQuery()), 'item_count', 'status');
+		$open = (int)($groups['open'] ?? 0) + (int)($groups['submitted'] ?? 0);
+		$completed = (int)($groups['completed'] ?? 0);
+		return ['open' => $open, 'completed' => $completed, 'all' => $open + $completed];
 	}
 
 	/** @param list<array<string, mixed>> $selections */

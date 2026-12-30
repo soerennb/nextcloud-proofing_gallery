@@ -54,6 +54,25 @@ final class PublicMediaResolverTest extends TestCase {
 		$resolver = new PublicMediaResolver($collections, new MediaTypePolicy(), new \OCA\ProofingGallery\Service\PublicMediaVisibility($this->createMock(\OCA\ProofingGallery\Db\OwnerCullReader::class)));
 		self::assertSame($allowed, $resolver->allows($context, 91));
 		self::assertSame($allowed ? [91 => $file] : [], $resolver->resolveMany($context, [91]));
+		if (!$allowed) $this->expectException(\InvalidArgumentException::class);
+		self::assertSame($file, $resolver->resolveForExport($context, 91));
+	}
+
+	public function testExportSkipsMissingFileButPropagatesStorageFailure(): void {
+		$root = $this->createMock(Folder::class);
+		$root->expects(self::exactly(2))->method('getById')->willReturnCallback(static function (int $id): array {
+			if ($id === 1) return [];
+			throw new \RuntimeException('Offline');
+		});
+		$gallery = new Gallery();
+		$gallery->setSourceType('folder');
+		$context = new PublicShareContext($this->createStub(IShare::class), $gallery, GallerySettings::fromArray([]), new PublicLink(), PublicLinkPolicy::fromArray([]), $root);
+		$collections = (new \ReflectionClass(CollectionService::class))->newInstanceWithoutConstructor();
+		$resolver = new PublicMediaResolver($collections, new MediaTypePolicy(), new PublicMediaVisibility($this->createStub(OwnerCullReader::class)));
+		self::assertNull($resolver->resolveForExport($context, 1));
+		$this->expectException(\RuntimeException::class);
+		$this->expectExceptionMessage('Offline');
+		$resolver->resolveForExport($context, 2);
 	}
 
 	#[DataProvider('mediaCases')]

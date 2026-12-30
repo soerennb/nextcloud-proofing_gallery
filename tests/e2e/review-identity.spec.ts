@@ -94,11 +94,25 @@ test('accounts and guests retain thread ownership, private feedback and export b
 		}
 		for (let i = 0; i < actors.length; i++) expect((await read(i, privateGallery)).ratings.map(r => r.rating)).toEqual([i + 1])
 		const selection = await accounts[0].post(`${privateGallery}/collaboration/selections`, { headers: privateHeaders[0], data: { name: 'Private selection', fileIds: [fileId] } }).then(r => r.json())
-		const exportPath = `${privateGallery}/collaboration/selections/${selection.id}/export?format=csv&fields=filename,rating,pick`
-		const ownExport = await accounts[0].get(exportPath)
-		expect(ownExport.ok()).toBe(true)
-		expect(await ownExport.text()).toContain('proof.png')
-		expect((await accounts[1].get(exportPath)).ok()).toBe(false)
+		const guestSelection = await guests[0].post(`${privateGallery}/collaboration/selections`, { headers: privateHeaders[2], data: { name: 'Guest selection', fileIds: [fileId] } }).then(r => r.json())
+		for (const [client, path, expected] of [
+			[accounts[0], `${privateGallery}/collaboration/selections/${selection.id}`, '"proof.png","1","pick"'],
+			[guests[0], `${privateGallery}/collaboration/selections/${guestSelection.id}`, '"proof.png","3","pick"'],
+			[owner, `${api}/${galleryIds[1]}/selections/${selection.id}`, '"proof.png","Private selection"'],
+		] as const) {
+			for (const format of ['csv', 'preview', 'plain', 'search']) {
+				const response = await client.get(`${path}/export?format=${format}&fields=filename,rating,pick,selection`)
+				expect(response.ok(), await response.text()).toBe(true)
+				if (format === 'csv' || format === 'preview') {
+					expect((await response.body()).subarray(0, 3)).toEqual(Buffer.from([239, 187, 191]))
+					expect((await response.text()).trim().split('\r\n')[1]).toBe(expected)
+					expect(response.headers()['content-disposition']).toContain(format === 'preview' ? '-preview.csv' : '.csv')
+				} else expect(await response.text()).toBe(format === 'plain' ? 'proof.png\n' : 'name:"proof.png"')
+			}
+		}
+		for (const id of [selection.id, guestSelection.id]) {
+			expect((await accounts[1].get(`${privateGallery}/collaboration/selections/${id}/export?format=csv`)).status()).toBe(404)
+		}
 		const linksApi = `${api}/${galleryIds[1]}/public-links`
 		const link = (await owner.get(`${linksApi}?format=json`).then(r => r.json())).items[0]
 		expect((await owner.put(`${linksApi}/${link.id}?format=json`, { data: { name: link.name, policy: link.policy, reviewEnabled: true, reviewSelectionMinimum: 1, reviewSelectionMaximum: 1 } })).ok()).toBe(true)
@@ -235,6 +249,74 @@ test('review decisions stay bound to the submitted photos when another guest sav
 		const stale = await owner.post(`${linkUrl}/review/approve?format=json`, { data: { expectedSelection: previous.selectionId } })
 		expect(stale.status()).toBe(409)
 		expect((await overview('approve')).progress.count).toBe(winner === 0 ? 5 : 12)
+	} finally {
+		if (gallery) await owner.delete(`${gallery}?format=json`)
+		await Promise.all([...guests, owner].map(actor => actor.dispose()))
+	}
+})
+
+test('selection filters count the entire link and page submissions ahead of newer drafts', async ({ baseURL, page }) => {
+	test.setTimeout(240_000)
+	const owner = await requests.newContext({ baseURL, extraHTTPHeaders: adminHeaders })
+	const guests = await Promise.all([requests.newContext({ baseURL }), requests.newContext({ baseURL })])
+	const api = '/ocs/v2.php/apps/proofing_gallery/api/v1/galleries'
+	const { folderId } = JSON.parse(await readFile('test-results-e2e-state.json', 'utf8'))
+	let gallery = ''
+	try {
+		const created = await owner.post(`${api}?format=json`, { data: { folderId, title: 'E2E selection pages', settings: { mode: 'collaboration', review: { selections: true } } } })
+		const { id } = await created.json()
+		gallery = `${api}/${id}`
+		const published = await owner.post(`${gallery}/publish?format=json`, { data: { allowDownloads: true } })
+		const endpoint = `/index.php/apps/proofing_gallery/public/${(await published.json()).gallery.shareToken}`
+		const link = (await owner.get(`${gallery}/public-links?format=json`).then(r => r.json())).items[0]
+		expect((await owner.put(`${gallery}/public-links/${link.id}?format=json`, { data: { name: link.name, policy: link.policy, reviewEnabled: true } })).ok()).toBe(true)
+		const fileId = (await guests[0].get(`${endpoint}/gallery`).then(r => r.json())).items[0].id
+		const headers = await Promise.all(guests.map(async (guest, i) => {
+			const session = await guest.post(`${endpoint}/session`, { data: { displayName: `Guest ${i}` } })
+			return { 'X-Proofing-Nonce': (await session.json()).nonce as string }
+		}))
+		const save = async (i: number, name: string) => {
+			const result = await guests[i].post(`${endpoint}/collaboration/selections`, { headers: headers[i], data: { name, fileIds: [fileId] } })
+			expect(result.status(), await result.text()).toBe(201)
+			return (await result.json()).id as string
+		}
+		const first = await save(0, 'First submitted')
+		expect((await guests[0].post(`${endpoint}/review/submit`, { headers: headers[0] })).ok()).toBe(true)
+		const drafts: string[] = []
+		for (let i = 0; i < 50; i++) drafts.push(await save(1, `Draft ${i}`))
+		const done: string[] = []
+		for (let i = 0; i < 50; i++) done.push(await save(1, `Completed ${i}`))
+		for (const key of done) {
+			const result = await owner.put(`${gallery}/selections/${key}?format=json`, { data: { status: 'completed' } })
+			expect(result.ok(), await result.text()).toBe(true)
+		}
+		const url = `${gallery.replace('/v1/', '/v2/')}/selections?format=json`
+		const open = `${url}&filter=open&linkId=${link.id}`
+		const list = await owner.get(open).then(r => r.json())
+		expect(list).toMatchObject({ total: 51, counts: { open: 51, completed: 50, all: 101 } })
+		expect(list.items).toHaveLength(50)
+		const last = await owner.get(`${open}&cursor=${list.nextCursor}`).then(r => r.json())
+		expect(last.nextCursor).toBeNull()
+		expect([...list.items, ...last.items].map(item => item.id)).toEqual([first, ...drafts.reverse()])
+		const boundary = await owner.get(`${open}&limit=1`).then(r => r.json())
+		expect((await owner.get(`${open}&cursor=${boundary.nextCursor}`).then(r => r.json())).items[0].id).toBe(drafts[0])
+		for (const filter of ['filter=open', `filter=completed&linkId=${link.id}`, 'filter=bad']) {
+			expect((await owner.get(`${url}&${filter}&cursor=${list.nextCursor}`)).status()).toBe(422)
+		}
+		expect(await owner.get(`${url}&linkId=${link.id + 1}&filter=open`).then(r => r.json())).toMatchObject({ total: 0, items: [], counts: { all: 0 } })
+		await page.goto('/apps/proofing_gallery/')
+		await page.getByRole('textbox', { name: /Account name/ }).fill('admin')
+		await page.getByRole('textbox', { name: 'Password' }).fill('admin')
+		await page.getByRole('button', { name: 'Log in', exact: true }).click()
+		await expect(page.getByRole('heading', { name: 'Galleries', level: 1 })).toBeVisible()
+		await page.goto(`/apps/proofing_gallery/#gallery/${id}/review`)
+		const manager = page.locator('.selection-manager')
+		await expect(manager.locator('h3').first()).toHaveText('First submitted')
+		await manager.getByRole('button', { name: 'Load more' }).click()
+		await expect(manager.locator('h3')).toHaveCount(51)
+		await manager.getByRole('button', { name: 'Completed 50', exact: true }).click()
+		await expect(manager.locator('h3').first()).toHaveText('Completed 49')
+		await expect(manager.locator('h3')).toHaveCount(50)
 	} finally {
 		if (gallery) await owner.delete(`${gallery}?format=json`)
 		await Promise.all([...guests, owner].map(actor => actor.dispose()))

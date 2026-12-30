@@ -84,7 +84,7 @@ final class SettingsRolloutService {
 			$this->lifecycleSchedule->project($gallery, $this->clock->getTime());
 			$this->listProjection->project($gallery);
 			try {
-				$updated = $this->galleries->updateDocument($gallery, $expected);
+				$updated = $this->shares->updateGallery($gallery, $expected, syncDownloads: false);
 				$applied[] = ['id' => $updated->getId(), 'revision' => $updated->getRevision()];
 			} catch (GalleryConflictException) {
 				$conflicts[] = ['id' => $gallery->getId(), 'revision' => $this->galleries->find($gallery->getId())->getRevision()];

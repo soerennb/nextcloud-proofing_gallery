@@ -51,12 +51,36 @@ final class ReviewRoundRepository {
 		])->executeStatement();
 	}
 
-	public function updateDueDate(int $id, ?string $dueDate, int $now): void {
+	/** Called under the gallery lock. Only the latest round inherits future deadline changes. */
+	public function synchronizeInheritedDates(int $galleryId, ?string $dueDate, int $now): void {
+		$qb = $this->db->getQueryBuilder();
+		$expr = $qb->expr();
+		$ids = QueryResult::column($qb->select('r.id')->from('proofing_review_rounds', 'r')
+			->innerJoin('r', 'proofing_public_links', 'l', $expr->eq('l.id', 'r.public_link_id'))
+			->leftJoin('r', 'proofing_review_rounds', 'newer', $expr->andX(
+				$expr->eq('newer.public_link_id', 'r.public_link_id'),
+				$expr->gt('newer.round_number', 'r.round_number'),
+			))
+			->where($expr->eq('r.gallery_id', $qb->createNamedParameter($galleryId, IQueryBuilder::PARAM_INT)))
+			->andWhere($expr->isNull('newer.id'))
+			->andWhere($expr->eq('l.review_enabled', $qb->createNamedParameter(true, IQueryBuilder::PARAM_BOOL)))
+			->andWhere($expr->isNull('l.review_due_date'))
+			->andWhere($dueDate === null ? $expr->isNotNull('r.due_date')
+				: $expr->orX($expr->isNull('r.due_date'), $expr->neq('r.due_date', $qb->createNamedParameter($dueDate))))
+			->executeQuery());
+
+		foreach (array_chunk($ids, 500) as $batch) {
+			$this->updateDueDates(array_map(intval(...), $batch), $dueDate, $now);
+		}
+	}
+
+	/** @param list<int> $ids */
+	public function updateDueDates(array $ids, ?string $dueDate, int $now): void {
 		$qb = $this->db->getQueryBuilder();
 		$qb->update('proofing_review_rounds')
 			->set('due_date', $qb->createNamedParameter($dueDate))
 			->set('updated_at', $qb->createNamedParameter($now, IQueryBuilder::PARAM_INT))
-			->where($qb->expr()->eq('id', $qb->createNamedParameter($id, IQueryBuilder::PARAM_INT)))
+			->where($qb->expr()->in('id', $qb->createNamedParameter($ids, IQueryBuilder::PARAM_INT_ARRAY)))
 			->executeStatement();
 	}
 

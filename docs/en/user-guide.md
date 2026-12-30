@@ -135,6 +135,12 @@ individual files, saved selections, or files plus the entire gallery. The
 setting applies to every shared, group, and private folder in the round, while
 each recipient remains restricted to their assigned folders. Existing released
 links are not broadened automatically when a later round uses a wider policy.
+Choose **Apply to active links** to update existing client links. The
+confirmation starts on **Cancel**. Press Tab to move to **Apply to all links**
+and Enter to confirm. Successful
+changes stay in place. If a link fails, check the reason and choose **Retry**
+beside that link. If restoring a share failed, check its download permissions
+in Nextcloud before retrying.
 
 Folder names provide initial recipient names. For large lists, expand the CSV
 import in the recipient step and use `folder`, `name`, `email`, `locale`, `pin`,
@@ -198,7 +204,8 @@ The gallery workspace separates the common tasks:
   newest first), exports, and upload moderation. Selections are filtered by
   **Open** (sent by a client and not yet marked completed by you; selections
   submitted in a review round are labelled **Submitted for decision** and come
-  first), **Completed** and **All**. It appears for galleries that collect decisions (choose photos,
+  first), **Completed** and **All**.
+  Counts cover all pages of the gallery or selected link. It appears for galleries that collect decisions (choose photos,
   review together, collect uploads, custom) and for any gallery whose clients
   are waiting for an answer.
 - **Settings** is divided into **General** (title, client interaction, client
@@ -260,6 +267,10 @@ where guests need their personal link. Without a contact, these pages only name
 the studio.
 
 The search in a client gallery looks at file names only; its field says so.
+
+If the view fails to load after an upload, choose **Refresh view**. This reloads
+the folder or event list without uploading files again. Use **Try again** beside
+a failed file to retry its transfer to the original folder.
 
 When an owner uploads files whose names already exist, Proofing Gallery opens
 the standard Nextcloud conflict dialog before transferring them. Each incoming
@@ -496,7 +507,9 @@ decision. Review the UTF-8 CSV preview before downloading or copying it.
 ## Review rounds and Nextcloud follow-up
 
 Each active client link can inherit or override the gallery's minimum, maximum,
-and due date for selections. **Save draft** lets clients save an incomplete
+and due date for selections. When you change or remove the gallery due date,
+including through a settings rollout, the overview counts and filters follow
+the new date for links that inherit it. **Save draft** lets clients save an incomplete
 selection. The studio can see the draft. Only **Send feedback** submits the
 selection for a decision, checks the photo count and locks it.
 The due date includes the whole day in UTC. Later submissions are accepted

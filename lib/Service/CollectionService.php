@@ -9,6 +9,7 @@ use OCA\ProofingGallery\Db\CollectionRepository;
 use OCA\ProofingGallery\Db\Gallery;
 use OCA\ProofingGallery\Db\GalleryMapper;
 use OCA\ProofingGallery\Exception\FolderAccessException;
+use OCA\ProofingGallery\Exception\MediaNotFoundException;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Files\File;
@@ -204,7 +205,7 @@ final class CollectionService {
 		$this->assertCollection($collection);
 		$sourceId = $this->repository->sourceGalleryId($collection->getId(), $fileId);
 		if ($sourceId === null) {
-			throw new FolderAccessException('Media file was not found in the collection');
+			throw new MediaNotFoundException('Media file was not found in the collection');
 		}
 		$source = $this->ownedFolderGallery($collection, $sourceId);
 		return $this->publishable($this->folders->resolveMedia($source->getOwnerUid(), $source->getFolderId(), $fileId));
@@ -242,7 +243,7 @@ final class CollectionService {
 	public function downloadPath(Gallery $collection, File $file): string {
 		$sourceId = $this->repository->sourceGalleryId($collection->getId(), $file->getId());
 		if ($sourceId === null) {
-			throw new FolderAccessException('Media file was not found in the collection');
+			throw new MediaNotFoundException('Media file was not found in the collection');
 		}
 		$source = $this->ownedFolderGallery($collection, $sourceId);
 		$folder = trim(preg_replace('/[^a-z0-9._-]+/i', '-', $source->getTitle()) ?? '', '-');

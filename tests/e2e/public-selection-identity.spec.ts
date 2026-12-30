@@ -126,6 +126,35 @@ test('review drafts need explicit submission and preserve a late result across d
 			expect(result.ok(), await result.text()).toBe(true)
 		}
 		await configure(null)
+		const details = () => request.get(`${gallery}?format=json`, { headers }).then(r => r.json())
+		const changeDeadline = async (selectionDueDate: string | null) => {
+			const result = await request.put(`${gallery}?format=json`, { headers, data: {
+				expectedRevision: (await details()).revision, settings: { mode: 'collaboration', review: { selections: true, selectionDueDate } },
+			} })
+			expect(result.ok(), await result.text()).toBe(true)
+		}
+		const checkDeadline = async (dueDate: string | null, overdue: boolean) => {
+			const reviews = await request.get(`${gallery}/reviews?format=json`, { headers }).then(r => r.json())
+			expect(reviews.items[0]).toMatchObject({ dueDate, current: { dueDate } })
+			expect((await details()).attention.overdueReviews).toBe(Number(overdue))
+			const list = await request.get(`${api.replace('/v1/', '/v2/')}?format=json&status=attention&search=E2E%20review%20deadline`, { headers }).then(r => r.json())
+			expect(list.items.some((item: { id: number }) => item.id === id)).toBe(overdue)
+		}
+		await checkDeadline('2000-01-01', true)
+		await changeDeadline('2099-12-31')
+		await checkDeadline('2099-12-31', false)
+		await changeDeadline(null)
+		await checkDeadline(null, false)
+		await configure('2099-01-01')
+		await changeDeadline('2000-01-01')
+		await checkDeadline('2099-01-01', false)
+		await configure(null)
+		const rollout = await request.post(`${api.replace('/galleries', '/admin/settings/apply')}?format=json`, { headers, data: {
+			galleryIds: [id], categories: ['review'], expectedRevisions: { [id]: (await details()).revision },
+		} })
+		expect((await rollout.json()).applied).toHaveLength(1)
+		await checkDeadline(null, false)
+		await changeDeadline('2000-01-01')
 		const page = await context.newPage()
 		await page.goto(`/s/${token}`)
 		const bar = page.locator('#public-selection-bar')
@@ -143,7 +172,7 @@ test('review drafts need explicit submission and preserve a late result across d
 		expect(await round.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1)
 		await round.getByRole('button', { name: 'Send feedback' }).click()
 		await expect(round).toContainText('Submitted late')
-		await configure('2099-12-31')
+		await changeDeadline('2099-12-31')
 		await page.reload()
 		await expect(bar).toContainText('Submitted late')
 		await expect(bar.getByRole('button', { name: 'Send another selection' })).toHaveCount(0)

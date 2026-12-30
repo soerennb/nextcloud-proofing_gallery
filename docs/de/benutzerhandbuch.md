@@ -149,6 +149,13 @@ gesamter Galerie. Die Einstellung gilt für gemeinsame, Gruppen- und private
 Ordner der Welle; jeder Empfänger bleibt auf seine Ordner beschränkt. Bereits
 veröffentlichte Links werden durch eine spätere, großzügigere Einstellung nicht
 automatisch erweitert.
+Mit **Auf aktive Links anwenden** aktualisierst du bestehende Kundenlinks.
+Im Dialog ist zuerst **Abbrechen** ausgewählt. Mit der Tabulatortaste wechselst
+du zur Bestätigung und mit der Eingabetaste führst du sie aus.
+Erfolgreiche Änderungen bleiben erhalten. Bei einem Fehler siehst du den Grund
+und kannst beim betroffenen Link **Erneut versuchen** wählen. Falls die
+Wiederherstellung scheitert, prüfe vorher die Downloadrechte der Freigabe
+in Nextcloud.
 
 Ordnernamen dienen als Empfängervorschlag. Für große Listen öffnest du beim
 Empfängerschritt den CSV-Import mit den Spalten `folder`, `name`, `email`,
@@ -219,6 +226,7 @@ Der Arbeitsbereich ist nach Aufgaben gegliedert:
   **Offen** (vom Kunden geschickt und von dir noch nicht abgeschlossen;
   Auswahlen aus einer Prüfrunde tragen **Zur Entscheidung eingereicht** und stehen
   zuerst), **Abgeschlossen** und **Alle** filtern.
+  Die Zahlen gelten für alle Seiten der Galerie oder des gewählten Links.
   Der Bereich erscheint bei Galerien, die Entscheidungen sammeln (Fotos
   auswählen, gemeinsam abstimmen, Uploads sammeln, eigene Einrichtung), und bei
   jeder Galerie, deren Kunden auf eine Antwort warten.
@@ -285,6 +293,11 @@ persönlichen Link brauchen. Ohne Kontakt nennen diese Seiten nur das Studio.
 
 Die Suche in einer Kundengalerie berücksichtigt nur Dateinamen; das Suchfeld
 sagt das auch.
+
+Falls die Ansicht nach einem Upload nicht lädt, wähle **Ansicht aktualisieren**.
+Damit lädst du die Ordner- oder Eventliste neu, ohne Dateien erneut hochzuladen.
+Mit **Erneut versuchen** neben einer fehlgeschlagenen Datei wiederholst du die
+Übertragung in den ursprünglichen Zielordner.
 
 Lädt ein Eigentümer Dateien hoch, deren Namen bereits vorhanden sind, öffnet
 Proofing Gallery vor der Übertragung den üblichen Nextcloud-Konfliktdialog. Jede
@@ -532,7 +545,9 @@ erneut, ohne das Bild zu schließen.
 ## Prüfrunden und Nextcloud-Nachverfolgung
 
 Jeder aktive Kundenlink kann Mindestanzahl, Höchstanzahl und Frist der Galerie
-erben oder überschreiben. Mit **Entwurf speichern** können Gäste eine
+erben oder überschreiben. Änderst oder entfernst du die Galeriefrist, passen
+sich Zähler und Filter in der Übersicht für alle Links mit geerbter Frist an.
+Das gilt auch beim Übernehmen von Vorlagen. Mit **Entwurf speichern** können Gäste eine
 unvollständige Auswahl speichern. Sie ist im Studio sichtbar. Erst **Feedback
 abschicken** reicht die Auswahl zur Entscheidung ein, prüft die Fotoanzahl
 und sperrt die Auswahl. Die Frist umfasst den gesamten angegebenen Tag in UTC.

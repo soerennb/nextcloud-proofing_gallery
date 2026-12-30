@@ -8,6 +8,7 @@ use OCA\ProofingGallery\Dto\MediaItem;
 use OCA\ProofingGallery\Domain\MediaSort;
 use OCA\ProofingGallery\Dto\MediaPage;
 use OCA\ProofingGallery\Exception\FolderAccessException;
+use OCA\ProofingGallery\Exception\MediaNotFoundException;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
@@ -69,7 +70,9 @@ final class FolderService {
 
 	/** Resolves a file in an already validated gallery folder; collection listings reuse the folder per source. */
 	public function resolveMediaIn(Folder $folder, int $fileId): File {
-		foreach ($folder->getById($fileId) as $node) {
+		$nodes = $folder->getById($fileId);
+		if (!$nodes) throw new MediaNotFoundException('Media file was not found in the gallery');
+		foreach ($nodes as $node) {
 			if ($node instanceof File && $this->mediaTypes->visibleFile($folder, $node)) {
 				return $node;
 			}

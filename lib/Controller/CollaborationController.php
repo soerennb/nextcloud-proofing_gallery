@@ -226,17 +226,9 @@ final class CollaborationController extends ResolvedPublicShareController {
 		$actor = $this->optionalActor();
 		if ($actor === null) return new JSONResponse(['message' => 'Collaboration identity required'], Http::STATUS_UNAUTHORIZED);
 		try {
-			foreach ($this->collaboration->actorSelectionFileIds($this->resolvedGallery(), $actor, $selectionId) as $fileId) {
-				if (!$this->allowsFile($fileId)) throw new InvalidArgumentException('Selection not found');
-			}
-			$exportFields = \OCA\ProofingGallery\Domain\SelectionExportFields::reviewer(
-				array_values(array_filter(explode(',', $fields))),
-				$this->feedback->effective($this->publicContext()->settings, $this->publicContext()->policy),
+			$export = $this->collaboration->exportActorSelection(
+				$this->publicContext(), $actor, $selectionId, $format, array_values(array_filter(explode(',', $fields))),
 			);
-			$guest = $actor->isGuest() ? $this->optionalGuest() : null;
-			$export = $guest !== null
-				? $this->collaboration->exportSelection($this->resolvedGallery(), $guest, $selectionId, $format, $exportFields)
-				: $this->collaboration->exportActorSelection($this->resolvedGallery(), $actor, $selectionId, $format, $exportFields);
 			return new DataDownloadResponse(
 				$export['content'],
 				$export['filename'],

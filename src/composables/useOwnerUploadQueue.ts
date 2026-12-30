@@ -23,6 +23,8 @@ export interface OwnerUploadEntry { file: File; path: string; resolution?: Uploa
 class OwnerUploadQueue {
 	readonly items = ref<OwnerUploadQueueItem[]>([])
 	readonly uploading = ref(false)
+	readonly refreshFailed = ref(false)
+	readonly refreshing = ref(false)
 	private controller = new AbortController()
 	private disposed = false
 	constructor(private options: QueueOptions) {}
@@ -35,41 +37,60 @@ class OwnerUploadQueue {
 	}
 
 	async uploadEntries(entries: OwnerUploadEntry[]) {
-		if (!entries.length || this.uploading.value || this.disposed) return
-		const gallery = this.options.gallery()
-		const capturedGallery = Object.freeze({ id: gallery.id, ownerUid: gallery.ownerUid, title: gallery.title })
-		const targets = entries.map(entry => Object.freeze({ gallery: capturedGallery, path: entry.path }))
+		if (!entries.length || this.uploading.value || this.refreshing.value || this.disposed) return
 		this.uploading.value = true
 		try {
-			const resolutions = new Map<File, UploadResolution>()
-			for (const path of new Set(entries.filter(entry => !entry.resolution).map(entry => entry.path))) {
-				const selected = await this.resolveSelection(capturedGallery, path, entries.filter(entry => entry.path === path && !entry.resolution).map(entry => entry.file))
-				if (selected === null || this.disposed) return
-				for (const [file, resolution] of selected) resolutions.set(file, resolution)
-			}
-			this.items.value = entries.map(({ file, resolution }, index) => {
-				const decision = resolution ?? resolutions.get(file) ?? { conflict: 'rename' }
-				return { id: `${file.name}-${file.size}-${file.lastModified}-${index}`, file, progress: 0, state: decision.conflict === 'skip' ? 'skipped' : 'waiting', attempts: 0, resolution: decision, target: targets[index] }
-			})
-			const pending = this.items.value.filter(item => item.state === 'waiting')
-			for (let index = 0; index < pending.length; index += 500) {
-				const batch = pending.slice(index, index + 500)
-				const sessions = await prepareOwnerUploadSessions(capturedGallery.id, batch.map(item => ({ file: item.file, path: item.target.path, resolution: item.resolution })), this.controller.signal)
+			const pending = await this.prepare(entries).catch(() => {
 				if (this.disposed) return
-				batch.forEach((item, sessionIndex) => { item.session = sessions[sessionIndex] })
-			}
+				for (const item of this.items.value) if (item.state === 'waiting') item.state = 'failed'
+				showError(t('proofing_gallery', 'Upload sessions could not be prepared. No pending files were uploaded.'))
+			})
+			if (!pending) return
 			let cursor = 0
 			const worker = async () => { while (!this.disposed && cursor < pending.length) await this.run(pending[cursor++]) }
 			await Promise.all(Array.from({ length: Math.min(ownerUploadConcurrency(), pending.length) }, worker))
 			if (this.disposed) return
 			this.report()
-			this.options.changed()
-			await this.options.reload()
-		} catch {
-			if (this.disposed) return
-			this.items.value.filter(item => !['done', 'skipped'].includes(item.state)).forEach(item => { item.state = 'failed' })
-			showError(t('proofing_gallery', 'Upload sessions could not be prepared. No pending files were uploaded.'))
+			if (pending.some(item => item.state === 'done')) await this.refresh(true)
 		} finally { this.uploading.value = false }
+	}
+
+	private async prepare(entries: OwnerUploadEntry[]) {
+		const gallery = this.options.gallery()
+		const capturedGallery = Object.freeze({ id: gallery.id, ownerUid: gallery.ownerUid, title: gallery.title })
+		const targets = entries.map(entry => Object.freeze({ gallery: capturedGallery, path: entry.path }))
+		const resolutions = new Map<File, UploadResolution>()
+		for (const path of new Set(entries.filter(entry => !entry.resolution).map(entry => entry.path))) {
+			const selected = await this.resolveSelection(capturedGallery, path, entries.filter(entry => entry.path === path && !entry.resolution).map(entry => entry.file))
+			if (selected === null || this.disposed) return
+			for (const [file, resolution] of selected) resolutions.set(file, resolution)
+		}
+		this.items.value = entries.map(({ file, resolution }, index) => {
+			const decision = resolution ?? resolutions.get(file) ?? { conflict: 'rename' }
+			return { id: `${file.name}-${file.size}-${file.lastModified}-${index}`, file, progress: 0, state: decision.conflict === 'skip' ? 'skipped' : 'waiting', attempts: 0, resolution: decision, target: targets[index] }
+		})
+		const pending = this.items.value.filter(item => item.state === 'waiting')
+		for (let index = 0; index < pending.length; index += 500) {
+			const batch = pending.slice(index, index + 500)
+			const sessions = await prepareOwnerUploadSessions(capturedGallery.id, batch.map(item => ({ file: item.file, path: item.target.path, resolution: item.resolution })), this.controller.signal)
+			if (this.disposed) return
+			batch.forEach((item, sessionIndex) => { item.session = sessions[sessionIndex] })
+		}
+		return pending
+	}
+
+	async refresh(notify = false) {
+		if (this.disposed || this.refreshing.value) return
+		this.refreshing.value = true
+		try {
+			if (notify) this.options.changed()
+			await this.options.reload()
+			this.refreshFailed.value = false
+		} catch {
+			if (!this.disposed) this.refreshFailed.value = true
+		} finally {
+			this.refreshing.value = false
+		}
 	}
 
 	private async resolveSelection(gallery: OwnerUploadTarget, path: string, files: File[]) {
@@ -94,7 +115,7 @@ class OwnerUploadQueue {
 				}, item.session, this.controller.signal)
 				item.state = uploaded === null ? 'skipped' : 'done'
 				item.progress = uploaded === null ? 0 : 100
-				return
+				return uploaded !== null
 			} catch (error) {
 				const status = (error as { response?: { status: number } }).response?.status
 				if (this.disposed || (status !== undefined && status !== 423 && status < 500) || item.attempts >= 3) break
@@ -105,13 +126,21 @@ class OwnerUploadQueue {
 	}
 
 	async retry(item: OwnerUploadQueueItem) {
-		if (this.disposed || item.state === 'uploading') return
+		if (this.disposed || this.uploading.value || this.refreshing.value || item.state !== 'failed') return
+		this.uploading.value = true
 		try {
 			item.attempts = 0
-			if (!item.session) item.session = (await prepareOwnerUploadSessions(item.target.gallery.id, [{ file: item.file, path: item.target.path, resolution: item.resolution }], this.controller.signal))[0]
-			await this.run(item)
-			if (!this.disposed) { this.options.changed(); await this.options.reload() }
-		} catch { item.state = 'failed' }
+			if (!item.session) {
+				try {
+					item.session = (await prepareOwnerUploadSessions(item.target.gallery.id, [{ file: item.file, path: item.target.path, resolution: item.resolution }], this.controller.signal))[0]
+				} catch {
+					if (!this.disposed) showError(t('proofing_gallery', 'Upload sessions could not be prepared. No pending files were uploaded.'))
+					return
+				}
+			}
+			const uploaded = await this.run(item)
+			if (uploaded) await this.refresh(true)
+		} finally { this.uploading.value = false }
 	}
 
 	private report() {
@@ -129,5 +158,14 @@ class OwnerUploadQueue {
 export function useOwnerUploadQueue(options: QueueOptions) {
 	const queue = new OwnerUploadQueue(options)
 	onBeforeUnmount(() => queue.dispose())
-	return { uploadQueue: queue.items, uploading: queue.uploading, uploadFiles: (files: File[]) => queue.upload(files), uploadEntries: (entries: OwnerUploadEntry[]) => queue.uploadEntries(entries), retryUpload: (item: OwnerUploadQueueItem) => queue.retry(item) }
+	return {
+		uploadQueue: queue.items,
+		uploading: queue.uploading,
+		refreshFailed: queue.refreshFailed,
+		refreshing: queue.refreshing,
+		retryRefresh: () => queue.refresh(),
+		uploadFiles: (files: File[]) => queue.upload(files),
+		uploadEntries: (entries: OwnerUploadEntry[]) => queue.uploadEntries(entries),
+		retryUpload: (item: OwnerUploadQueueItem) => queue.retry(item),
+	}
 }

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { confirmAction } from '../services/confirmAction.ts'
+import EventDownloadResults from './EventDownloadResults.vue'
+import { useEventDownloads } from '../composables/useEventDownloads.ts'
 import { confirmEventDelivery } from '../services/eventDeliveryConfirm.ts'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { n, t } from '../l10n.ts'
@@ -13,8 +14,9 @@ import { downloadEventBlob, eventWaveLabel as waveLabel } from '../domain/eventD
 import { formatDate, formatDateTime } from '../domain/dateFormat.ts'
 import { createDefaultGallerySettings } from '../domain/gallerySettings.ts'
 import type { GallerySettings } from '../domain/gallerySettings.ts'
-import { applyEventDownloadPolicy, cancelEventWave, deliverEventSetup, downloadEventPins, downloadEventStatus, fetchEventOperations, fetchEventSetup, previewEventImport, reconcileEventRecipients, releaseEventWave, retryEventWave, saveEventSetup } from '../services/eventApi.ts'
+import { cancelEventWave, deliverEventSetup, downloadEventPins, downloadEventStatus, fetchEventOperations, fetchEventSetup, previewEventImport, reconcileEventRecipients, releaseEventWave, retryEventWave, saveEventSetup } from '../services/eventApi.ts'
 import type { EventFolderPreview, EventFolderRole, EventImportPreview, EventOperations, EventSetup, EventSetupRecipient, EventSetupStep, EventWave } from '../services/eventApi.ts'
+import UploadRefreshNotice from './UploadRefreshNotice.vue'
 import { useOwnerUploadQueue } from '../composables/useOwnerUploadQueue.ts'
 import { ensureGalleryFolders } from '../services/galleryApi.ts'
 import type { Gallery } from '../types.ts'
@@ -33,7 +35,7 @@ const activeStep = ref<EventSetupStep>('photos')
 const loading = ref(true)
 const saving = ref(false)
 const delivering = ref(false)
-const { uploading, uploadQueue, uploadEntries } = useOwnerUploadQueue({ gallery: () => props.gallery, path: () => '', changed: () => {}, reload: async () => { if (!disposed) await refreshFolders() } })
+const { uploading, uploadQueue, uploadEntries, retryUpload, refreshFailed, refreshing, retryRefresh } = useOwnerUploadQueue({ gallery: () => props.gallery, path: () => '', changed: () => {}, reload: refreshFolders })
 const uploadProgress = computed(() => ({ completed: uploadQueue.value.filter(item => ['done', 'skipped'].includes(item.state)).length, total: uploadQueue.value.length, current: uploadQueue.value.find(item => item.state === 'uploading')?.file.name ?? '' }))
 const draggingDirectory = ref(false)
 const importPreview = ref<EventImportPreview | null>(null)
@@ -203,23 +205,14 @@ async function actOnWave(wave: EventWave, action: 'release' | 'retry' | 'cancel'
 
 async function exportStatus() { downloadEventBlob(await downloadEventStatus(props.gallery.id), 'event-recipient-status.csv') }
 async function downloadPins(wave: EventWave) { downloadEventBlob(await downloadEventPins(props.gallery.id, wave.id), `event-pins-${wave.id}.csv`) }
-async function applyDownloadPolicy() {
-	if (!await confirmAction({
-		name: t('proofing_gallery', 'Apply downloads to every active link?'),
-		message: t('proofing_gallery', 'All active client links of this event switch to this download setting at once. Links that are already revoked stay unchanged.'),
-		confirmLabel: t('proofing_gallery', 'Apply to all links'),
-	})) return
-	operationBusy.value = true
-	try {
-		if (props.saveGallerySettings && !await props.saveGallerySettings()) {
-			showError(t('proofing_gallery', 'Save the gallery settings before applying this policy.'))
-			return
-		}
-		const result = await applyEventDownloadPolicy(props.gallery.id, settings.value.delivery.downloadScope)
-		showSuccess(t('proofing_gallery', 'Download policy applied to {updated} active links.', { updated: result.updated }))
-		await loadOperations()
-	} catch { showError(t('proofing_gallery', 'The download policy could not be applied to active links.')) } finally { operationBusy.value = false }
-}
+const { result: downloadResult, apply: applyDownloadPolicy } = useEventDownloads({
+	galleryId: () => props.gallery.id,
+	scope: () => settings.value.delivery.downloadScope,
+	busy: operationBusy,
+	save: () => props.saveGallerySettings?.() ?? Promise.resolve(true),
+	refresh: loadOperations,
+})
+
 async function repairLinks() {
 	operationBusy.value = true
 	try { await reconcileEventRecipients(props.gallery.id); await loadOperations(); showSuccess(t('proofing_gallery', 'Recipient links checked and repaired.')) } catch { showError(t('proofing_gallery', 'Recipient links could not be checked.')) } finally { operationBusy.value = false }
@@ -244,7 +237,7 @@ async function uploadFiles(sourceFiles: File[]) {
 	if (!files.length) return
 
 	try {
-		if (setup.value?.revision !== undefined) await persist('photos')
+		if (setup.value?.revision !== undefined && !await persist('photos')) return
 		const entries = files.map(file => {
 			const relative = (file.webkitRelativePath || file.name).split('/').filter(Boolean)
 			const path = relative.slice(1, -1).join('/')
@@ -325,8 +318,13 @@ function applyNewSuggestions() {
 	}
 }
 
+async function scanFolders() {
+	try { await refreshFolders() } catch { if (!disposed) showError(t('proofing_gallery', 'The event folders could not be refreshed.')) }
+}
+
 async function refreshFolders() {
-	if (!await persist(activeStep.value)) return
+	if (!await persist(activeStep.value)) throw new Error('Event setup unavailable')
+	if (disposed) return
 	setup.value = await fetchEventSetup(props.gallery.id)
 	emit('setup-updated', setup.value)
 	applyNewSuggestions()
@@ -410,8 +408,15 @@ onBeforeUnmount(() => { disposed = true; operationRequests.dispose(); clearTimeo
 						</h3><p>{{ t('proofing_gallery', 'Use the selected Nextcloud source or upload an exported event folder. Subfolders are preserved.') }}</p>
 					</header>
 					<div class="source-card">
-						<div><strong>{{ gallery.source.type === 'folder' ? gallery.source.displayPath : gallery.title }}</strong><small>{{ t('proofing_gallery', '{count} folders discovered', { count: setup.folders.length }) }}</small></div><NcButton variant="tertiary" :disabled="saving" @click="refreshFolders">
+						<div><strong>{{ gallery.source.type === 'folder' ? gallery.source.displayPath : gallery.title }}</strong><small>{{ t('proofing_gallery', '{count} folders discovered', { count: setup.folders.length }) }}</small></div><NcButton variant="tertiary" :disabled="saving || uploading || refreshing" @click="refreshFailed ? retryRefresh() : scanFolders()">
 							{{ t('proofing_gallery', 'Scan again') }}
+						</NcButton>
+					</div>
+					<UploadRefreshNotice v-if="refreshFailed" :busy="refreshing || uploading || saving" @refresh="retryRefresh" />
+					<div v-for="item in uploadQueue.filter(entry => entry.state === 'failed')" :key="item.id" class="source-card">
+						<span>{{ item.target.path }} / {{ item.file.name }} · {{ t('proofing_gallery', 'Upload failed') }}</span>
+						<NcButton :disabled="uploading || refreshing" @click="retryUpload(item)">
+							{{ t('proofing_gallery', 'Try again') }}
 						</NcButton>
 					</div>
 					<label class="directory-drop"
@@ -423,7 +428,7 @@ onBeforeUnmount(() => { disposed = true; operationRequests.dispose(); clearTimeo
 							accept="image/*,video/*"
 							multiple
 							webkitdirectory
-							:disabled="uploading"
+							:disabled="uploading || refreshing || saving"
 							@change="uploadDirectory"><strong>{{ uploading ? t('proofing_gallery', 'Uploading event folder…') : draggingDirectory ? t('proofing_gallery', 'Drop the event folder here') : t('proofing_gallery', 'Choose or drop an event folder') }}</strong><span>{{ t('proofing_gallery', 'The first folder level becomes the event root; all folders below it are retained.') }}</span><progress v-if="uploading" :value="uploadProgress.completed" :max="uploadProgress.total" /><small v-if="uploading">{{ uploadProgress.completed }} / {{ uploadProgress.total }} · {{ uploadProgress.current }}</small></label>
 					<div class="task-actions">
 						<span>{{ t('proofing_gallery', 'You can add or replace photos later without recreating existing links.') }}</span><NcButton variant="primary" :disabled="saving || uploading || setup.folders.length === 0" @click="continueFrom('photos')">
@@ -561,10 +566,14 @@ onBeforeUnmount(() => { disposed = true; operationRequests.dispose(); clearTimeo
 							<NcButton v-if="operations?.waves.length"
 								class="download-policy-apply"
 								variant="tertiary"
-								:disabled="operationBusy"
-								@click="applyDownloadPolicy">
+								:aria-disabled="operationBusy"
+								@click="applyDownloadPolicy()">
 								{{ t('proofing_gallery', 'Apply to active links') }}
 							</NcButton>
+							<EventDownloadResults v-if="downloadResult"
+								:result="downloadResult"
+								:busy="operationBusy"
+								@retry="applyDownloadPolicy" />
 							<fieldset class="choice-cards">
 								<legend>{{ t('proofing_gallery', 'Link protection') }}</legend><label v-for="choice in ([['none', t('proofing_gallery', 'No PIN'), t('proofing_gallery', 'Fastest for links you send privately.')], ['generated', t('proofing_gallery', 'Generated PIN'), t('proofing_gallery', 'Create a strong individual PIN for every link.')], ['manual', t('proofing_gallery', 'Manual PIN'), t('proofing_gallery', 'Enter each PIN yourself before release.')]] as const)" :key="choice[0]" :class="{ selected: setup.delivery.pinMode === choice[0] }"><input v-model="setup.delivery.pinMode"
 									name="event-pin-mode"

@@ -44,7 +44,7 @@ final class ReviewWorkflowService {
 			'dueDate' => $rules['dueDate'],
 			'rules' => ['minimum' => $rules['minimum'], 'maximum' => $rules['maximum']],
 			'progress' => $selection === null ? null : ['count' => (int)$selection['item_count'], 'status' => (string)$selection['status']],
-			'current' => $link->getReviewEnabled() && $link->getStatus() !== PublicLink::STATUS_INACTIVE ? $this->present($this->ensure($link)) : null,
+			'current' => $link->getReviewEnabled() && $link->getStatus() !== PublicLink::STATUS_INACTIVE ? $this->present($this->ensure($gallery, $link)) : null,
 		];
 	}
 
@@ -58,7 +58,7 @@ final class ReviewWorkflowService {
 		foreach ($links as $link) {
 			// Inactive links have no client yet, so they have no review round either.
 			if ($link->getStatus() === PublicLink::STATUS_INACTIVE) continue;
-			$current = $link->getReviewEnabled() ? $this->ensure($link) : null;
+			$current = $link->getReviewEnabled() ? $this->ensure($gallery, $link) : null;
 			$rules = $this->rules($gallery, $link);
 			$expiration = $expirations[$link->getCoreShareId()] ?? null;
 			$timestamp = $expiration === null ? false : strtotime($expiration);
@@ -78,10 +78,10 @@ final class ReviewWorkflowService {
 
 	public function synchronize(Gallery $gallery, PublicLink $link): void {
 		if (!$link->getReviewEnabled()) return;
-		$current = $this->ensure($link);
+		$current = $this->ensure($gallery, $link);
 		$dueDate = $this->rules($gallery, $link)['dueDate'];
 		if (($current['due_date'] ?? null) !== $dueDate) {
-			$this->rounds->updateDueDate((int)$current['id'], $dueDate, $this->clock->getTime());
+			$this->rounds->updateDueDates([(int)$current['id']], $dueDate, $this->clock->getTime());
 		}
 	}
 
@@ -89,7 +89,7 @@ final class ReviewWorkflowService {
 	public function submit(Gallery $gallery, PublicLink $link, CollaborationActor $actor): array {
 		$this->assertLink($gallery, $link);
 		if (!$link->getReviewEnabled()) throw new \InvalidArgumentException('Review submission is disabled for this link');
-		$current = $this->ensure($link);
+		$current = $this->ensure($gallery, $link);
 		$rules = $this->rules($gallery, $link);
 		$now = $this->clock->getTime();
 		$selection = $this->collaboration->latestSelectionForLink((int)$gallery->getId(), (int)$link->getId(), $actor->guestId(), $actor->userUid());
@@ -115,7 +115,7 @@ final class ReviewWorkflowService {
 		$gallery = $this->access->edit($userUid, $galleryId);
 		$link = $this->owned($gallery, $linkId);
 		if (!$link->getReviewEnabled()) throw new \InvalidArgumentException('Review workflow is disabled for this link');
-		$current = $this->ensure($link);
+		$current = $this->ensure($gallery, $link);
 		$now = $this->clock->getTime();
 		try {
 			$this->atomic(function () use ($action, $current, $gallery, $now, $linkId, $galleryId, $expectedSelection): void {
@@ -143,11 +143,11 @@ final class ReviewWorkflowService {
 	}
 
 	/** @return array<string, mixed> */
-	private function ensure(PublicLink $link): array {
+	private function ensure(Gallery $gallery, PublicLink $link): array {
 		$current = $this->rounds->current((int)$link->getId());
 		if ($current !== null) return $current;
 		try {
-			$this->rounds->create($link->getGalleryId(), (int)$link->getId(), 1, $link->getReviewDueDate(), $this->clock->getTime());
+			$this->rounds->create($link->getGalleryId(), (int)$link->getId(), 1, $this->rules($gallery, $link)['dueDate'], $this->clock->getTime());
 		} catch (\Throwable) {
 			// A concurrent request may have created the first round.
 		}

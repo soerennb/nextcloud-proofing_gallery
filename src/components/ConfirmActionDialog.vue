@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import StudioTextField from './StudioTextField.vue'
 import { t } from '../l10n.ts'
-import NcButton from '@nextcloud/vue/components/NcButton'
 import NcDialog from '@nextcloud/vue/components/NcDialog'
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 
 /**
  * One in-app dialog for confirmations and short text input, so risky actions
@@ -36,21 +35,31 @@ const emit = defineEmits<{ close: [result: boolean | string | null] }>()
 const value = ref(props.inputValue)
 const asksForInput = computed(() => props.inputLabel !== '')
 const canConfirm = computed(() => !asksForInput.value || props.allowEmpty || value.value.trim() !== '')
-let settled = false
+const content = ref<HTMLElement>()
+const buttons = computed(() => [
+	{ label: props.cancelLabel || t('proofing_gallery', 'Cancel') },
+	{
+		label: props.confirmLabel,
+		variant: props.destructive ? 'error' as const : 'primary' as const,
+		type: 'submit' as const,
+		disabled: !canConfirm.value,
+		callback: () => canConfirm.value && (asksForInput.value ? value.value.trim() : true),
+	},
+])
 
-function finish(result: boolean | string | null) {
-	if (settled) return
-	settled = true
-	emit('close', result)
+function cancelButton() {
+	return content.value?.closest('form')?.querySelector<HTMLButtonElement>('.dialog__actions button')
 }
 
-function confirm() {
-	if (!canConfirm.value) return
-	finish(asksForInput.value ? value.value.trim() : true)
-}
+onMounted(() => {
+	if (!asksForInput.value) cancelButton()?.focus()
+})
 
-function cancel() {
-	finish(asksForInput.value ? null : false)
+// NcDialog hides the modal and deactivates its focus trap before update:open.
+// Unmounting from the submit event races the modal's enter transition.
+let result: boolean | string | null = asksForInput.value ? null : false
+function closing(answer: unknown) {
+	if (answer === true || typeof answer === 'string') result = answer
 }
 </script>
 
@@ -60,10 +69,11 @@ function cancel() {
 		:name="name"
 		size="small"
 		is-form
-		@submit="confirm"
-		@update:open="open => { if (!open) cancel() }">
+		:buttons="buttons"
+		@closing="closing"
+		@update:open="open => { if (!open) emit('close', result) }">
 		<!-- NcModal ignores Escape while a text field has focus, so the dialog handles it itself. -->
-		<div class="confirm-action" @keydown.esc.prevent="cancel">
+		<div ref="content" class="confirm-action" @keydown.esc.stop.prevent="cancelButton()?.click()">
 			<p v-if="message" class="confirm-action__message">
 				{{ message }}
 			</p>
@@ -78,14 +88,6 @@ function cancel() {
 				:placeholder="inputPlaceholder || undefined"
 				autofocus />
 		</div>
-		<template #actions>
-			<NcButton variant="tertiary" @click="cancel">
-				{{ cancelLabel || t('proofing_gallery', 'Cancel') }}
-			</NcButton>
-			<NcButton :variant="destructive ? 'error' : 'primary'" type="submit" :disabled="!canConfirm">
-				{{ confirmLabel }}
-			</NcButton>
-		</template>
 	</NcDialog>
 </template>
 

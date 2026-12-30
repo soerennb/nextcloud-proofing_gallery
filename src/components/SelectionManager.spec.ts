@@ -32,7 +32,7 @@ const selection = (id: string, status: 'open' | 'submitted' | 'completed') => ({
 
 describe('selection manager', () => {
 	it('renames a review submission without sending its status', async () => {
-		api.fetchOwnerSelections.mockResolvedValue({ items: [selection('a', 'submitted')], total: 1, nextCursor: null })
+		api.fetchOwnerSelections.mockResolvedValue({ items: [selection('a', 'submitted')], total: 1, counts: { open: 1, completed: 0, all: 1 }, nextCursor: null })
 		const wrapper = mount(SelectionManager, { props: { galleryId: 1, editable: true } })
 		await flushPromises()
 		await wrapper.findAll('button').find(button => button.text() === 'Rename')!.trigger('click')
@@ -45,7 +45,7 @@ describe('selection manager', () => {
 	})
 
 	it('lists everything a client sent and the photographer has not completed under Open, review submissions first', async () => {
-		api.fetchOwnerSelections.mockResolvedValue({ items: [selection('a', 'open'), selection('b', 'submitted'), selection('c', 'completed')], total: 3, nextCursor: null })
+		api.fetchOwnerSelections.mockResolvedValue({ items: [selection('b', 'submitted'), selection('a', 'open')], total: 2, counts: { open: 2, completed: 1, all: 3 }, nextCursor: null })
 		const wrapper = mount(SelectionManager, { props: { galleryId: 1, editable: true } })
 		await flushPromises()
 		const filters = wrapper.findAll('.selection-manager__filters button').map(button => button.text().replace(/\s+/g, ' '))
@@ -59,4 +59,44 @@ describe('selection manager', () => {
 		expect(open.text()).toContain('Delete')
 		expect(wrapper.findAll('.selection-card__status').map(status => status.text())).toEqual(['Submitted for decision', 'Open'])
 	})
+})
+
+it('uses all-page counts, ignores outdated pages and refreshes the current filter', async () => {
+	const counts = { open: 51, completed: 50, all: 101 }
+	const first = { items: [selection('old', 'submitted')], total: 51, counts, nextCursor: 'next' }
+	api.fetchOwnerSelections.mockResolvedValue(first)
+	const wrapper = mount(SelectionManager, { props: { galleryId: 7, editable: true } })
+	await flushPromises()
+	expect(wrapper.text()).toContain('1 of 51 selections')
+	const filters = () => wrapper.findAll('.selection-manager__filters button')
+	expect(filters()[1].text()).toContain('50')
+	let finish!: (page: typeof first) => void
+	api.fetchOwnerSelections.mockReturnValueOnce(new Promise(resolve => { finish = resolve }))
+	await filters()[1].trigger('click')
+	expect(wrapper.find('h3').exists()).toBe(false)
+	api.fetchOwnerSelections.mockResolvedValueOnce({ ...first, items: [selection('new', 'open')], total: 101 })
+	await filters()[2].trigger('click')
+	await flushPromises()
+	finish(first)
+	await flushPromises()
+	expect(wrapper.find('h3').text()).toBe('Selection new')
+	api.fetchOwnerSelections.mockResolvedValueOnce({ ...first, items: [selection('last', 'completed')], nextCursor: null })
+	await wrapper.findAll('button').find(button => button.text() === 'Load more')!.trigger('click')
+	await flushPromises()
+	expect(api.fetchOwnerSelections).toHaveBeenLastCalledWith(7, 'next', undefined, 'all', expect.anything())
+	expect(wrapper.findAll('h3')).toHaveLength(2)
+	api.fetchOwnerSelections.mockResolvedValueOnce({ items: [], total: 0, counts: { open: 0, all: 50, completed: 50 }, nextCursor: null })
+	await filters()[0].trigger('click')
+	await flushPromises()
+	expect(wrapper.text()).toContain('No open selections')
+	expect(filters()).toHaveLength(3)
+	vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
+	document.dispatchEvent(new Event('visibilitychange'))
+	await flushPromises()
+	expect(wrapper.find('h3').text()).toBe('Selection old')
+	await wrapper.setProps({ linkId: 42 })
+	await flushPromises()
+	expect(api.fetchOwnerSelections).toHaveBeenLastCalledWith(7, null, 42, 'all', expect.anything())
+	wrapper.unmount()
+	vi.restoreAllMocks()
 })

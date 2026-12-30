@@ -5,7 +5,7 @@ import axios from '@nextcloud/axios'
 import { generateOcsUrl, generateUrl } from '@nextcloud/router'
 import { versionedPreviewUrl } from '../domain/mediaPreviewUrl.ts'
 
-import type { CollectionDocument, CullingXmpReport, Gallery, GalleryPage, GalleryPublicLink, GalleryReadiness, GuestRatingAggregate, GuestRatingPromotion, IndexedMediaPage, InvitationTemplate, LivePushCredential, LivePushOverview, MediaCull, MediaItem, MediaMetadata, MediaPage, MediaVersion, OwnerSelection, PublicLinkPolicy, ReviewOverview, ShareAuditItem, SourceRebindReport } from '../types'
+import type { CollectionDocument, CullingXmpReport, Gallery, GalleryPage, GalleryPublicLink, GalleryReadiness, GuestRatingAggregate, GuestRatingPromotion, IndexedMediaPage, InvitationTemplate, LivePushCredential, LivePushOverview, MediaCull, MediaItem, MediaMetadata, MediaPage, MediaVersion, PublicLinkPolicy, ReviewOverview, SelectionFilter, SelectionPage, ShareAuditItem, SourceRebindReport } from '../types'
 import type { CanonicalGallerySettings, GallerySettings } from '../domain/gallerySettings'
 
 export { archiveGallery, fetchGallery, fetchGalleryPage, restoreGallery } from './galleryOverviewApi.ts'
@@ -419,8 +419,8 @@ export function ownerMediaDownloadUrl(id: number, fileIds: number[]): string {
 	return url.toString()
 }
 
-export async function fetchOwnerSelections(id: number, cursor: string | null = null, linkId?: number | null): Promise<{ items: OwnerSelection[]; total: number; nextCursor: string | null }> {
-	const { data } = await axios.get<{ items: OwnerSelection[]; total: number; nextCursor: string | null }>(`${galleriesV2Url}/${id}/selections`, { params: { limit: 50, cursor, linkId } })
+export async function fetchOwnerSelections(id: number, cursor: string | null, linkId: number | null | undefined, filter: SelectionFilter, signal: AbortSignal): Promise<SelectionPage> {
+	const { data } = await axios.get<SelectionPage>(`${galleriesV2Url}/${id}/selections`, { params: { limit: 50, cursor, linkId, filter }, signal })
 	return data
 }
 
