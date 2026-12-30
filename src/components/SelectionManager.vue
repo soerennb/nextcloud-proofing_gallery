@@ -28,6 +28,7 @@ const total = ref(0)
 const workingId = ref('')
 const loadFailed = ref(false)
 const composerId = ref('')
+const editedName = ref('')
 const renamingId = ref('')
 // "Open" means what the overview counts: everything a client sent that the photographer has not
 // completed yet. A selection submitted in a review round is open too and only carries its own label.
@@ -110,7 +111,9 @@ useLiveRefresh(refreshQuietly)
 async function save(selection: OwnerSelection) {
 	workingId.value = selection.id
 	try {
-		await updateOwnerSelection(props.galleryId, selection)
+		const name = editedName.value.trim()
+		await updateOwnerSelection(props.galleryId, selection.id, { name })
+		selection.name = name
 		renamingId.value = ''
 		showSuccess(t('proofing_gallery', 'Selection updated.'))
 	} catch {
@@ -120,15 +123,13 @@ async function save(selection: OwnerSelection) {
 	}
 }
 
-async function setStatus(selection: OwnerSelection, status: OwnerSelection['status']) {
-	const previous = selection.status
-	selection.status = status
+async function setStatus(selection: OwnerSelection, status: 'open' | 'completed') {
 	workingId.value = selection.id
 	try {
-		await updateOwnerSelection(props.galleryId, selection)
+		await updateOwnerSelection(props.galleryId, selection.id, { status })
+		selection.status = status
 		showSuccess(status === 'completed' ? t('proofing_gallery', 'Selection marked as completed.') : t('proofing_gallery', 'Selection reopened.'))
 	} catch {
-		selection.status = previous
 		showError(t('proofing_gallery', 'The selection could not be updated.'))
 	} finally {
 		workingId.value = ''
@@ -280,10 +281,10 @@ function selectionTitle(selection: { name: string; author: string }) {
 				<div class="selection-card__head">
 					<div class="selection-card__identity">
 						<form v-if="renamingId === selection.id" class="selection-card__rename" @submit.prevent="save(selection)">
-							<StudioTextField v-model="selection.name"
+							<StudioTextField v-model="editedName"
 								:disabled="workingId === selection.id"
 								:label="t('proofing_gallery', 'Selection name')" />
-							<NcButton type="submit" :disabled="workingId === selection.id || !selection.name.trim()">
+							<NcButton type="submit" :disabled="workingId === selection.id || !editedName.trim()">
 								{{ t('proofing_gallery', 'Save') }}
 							</NcButton>
 						</form>
@@ -296,7 +297,7 @@ function selectionTitle(selection: { name: string; author: string }) {
 						</p>
 					</div>
 					<div class="selection-manager__actions">
-						<NcButton v-if="editable"
+						<NcButton v-if="editable && !selection.reviewLocked"
 							variant="secondary"
 							:disabled="workingId === selection.id"
 							@click="setStatus(selection, selection.status === 'completed' ? 'open' : 'completed')">
@@ -315,7 +316,7 @@ function selectionTitle(selection: { name: string; author: string }) {
 							<button v-if="editable"
 								role="menuitem"
 								type="button"
-								@click="renamingId = selection.id">
+								@click="editedName = selection.name; renamingId = selection.id">
 								{{ t('proofing_gallery', 'Rename') }}
 							</button>
 							<button role="menuitem" type="button" @click="openComposer(selection)">
@@ -330,7 +331,7 @@ function selectionTitle(selection: { name: string; author: string }) {
 								@click="exportXmp(selection)">
 								{{ t('proofing_gallery', 'Write XMP sidecars') }}
 							</button>
-							<button v-if="editable"
+							<button v-if="editable && !selection.reviewLocked"
 								role="menuitem"
 								type="button"
 								class="selection-card__danger"

@@ -51,10 +51,10 @@ export function formatTime(value: DateInput): string {
 	return date ? new Intl.DateTimeFormat(locale(), { timeStyle: 'short' }).format(date) : ''
 }
 
-// A calendar due date is overdue once the whole due day has passed.
+// Review deadlines use the same UTC calendar day as the server.
 export function isOverdue(dueDate: string | null | undefined, now = new Date()): boolean {
 	if (!dueDate || !/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) return false
-	return new Date(`${dueDate}T23:59:59.999`).getTime() < now.getTime()
+	return now.toISOString().slice(0, 10) > dueDate
 }
 
 // Short relative time such as “2 hours ago”, falling back to the date after a week.

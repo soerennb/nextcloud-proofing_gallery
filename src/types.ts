@@ -258,6 +258,7 @@ export interface MediaVersion {
 }
 
 export interface OwnerSelection {
+	reviewLocked: boolean
 	id: string
 	publicLinkId?: number | null
 	name: string
@@ -337,7 +338,7 @@ export interface ReviewLinkOverview {
 	enabled: boolean
 	dueDate: string | null
 	rules: { minimum: number; maximum: number; dueDate: string | null }
-	progress: { count: number; status: 'open' | 'submitted' | 'completed'; fileIds?: number[] } | null
+	progress: { selectionId: string; count: number; status: 'open' | 'submitted' | 'completed'; fileIds?: number[] } | null
 	current: ReviewRound | null
 	history: ReviewRound[]
 }

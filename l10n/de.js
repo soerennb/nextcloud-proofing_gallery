@@ -231,6 +231,10 @@ OC.L10N.register("proofing_gallery", {
     "%n ausgewähltes Foto herunterladen",
     "%n ausgewählte Fotos herunterladen"
   ],
+  "_Draft saved with %n photo_::_Draft saved with %n photos_": [
+    "Entwurf mit %n Foto gespeichert",
+    "Entwurf mit %n Fotos gespeichert"
+  ],
   "_in %n client selection_::_in %n client selections_": [
     "in %n Kundenauswahl",
     "in %n Kundenauswahlen"
@@ -1278,6 +1282,7 @@ OC.L10N.register("proofing_gallery", {
   "Mark a spot": "Stelle markieren",
   "Mark gallery as complete": "Galerie als abgeschlossen markieren",
   "Mark selection completed": "Auswahl abschließen",
+  "Mark your favourites, then save a draft.": "Markieren Sie Ihre Favoriten und speichern Sie einen Entwurf.",
   "Mark your favourites, then send them.": "Markieren Sie Ihre Favoriten und senden Sie sie dann.",
   "Marked spot": "Markierte Stelle",
   "Marked spots": "Markierte Stellen",
@@ -1839,6 +1844,7 @@ OC.L10N.register("proofing_gallery", {
   "Save this access token now": "Dieses Zugriffstoken jetzt speichern",
   "Save view": "Ansicht speichern",
   "Save XMP sidecar": "XMP-Sidecar speichern",
+  "Save your draft first. Then choose “Send feedback” to submit it for review.": "Speichern Sie zuerst Ihren Entwurf. Wählen Sie dann „Feedback abschicken“, um ihn zur Prüfung einzureichen.",
   "Saved": "Gespeichert",
   "saved design": "gespeichertes Design",
   "Saved design": "Gespeichertes Design",
@@ -2057,6 +2063,8 @@ OC.L10N.register("proofing_gallery", {
   "Studio settings": "Studio-Einstellungen",
   "Submitted by {name}": "Eingereicht von {name}",
   "Submitted for decision": "Zur Entscheidung eingereicht",
+  "Submitted late": "Verspätet eingereicht",
+  "Submitted late on {date}": "Verspätet eingereicht am {date}",
   "Subscribe": "Abonnieren",
   "Subtle": "Dezent",
   "Suggest lifecycle automation for new galleries": "Lebenszyklus-Automatisierung für neue Galerien vorschlagen",
@@ -2213,6 +2221,7 @@ OC.L10N.register("proofing_gallery", {
   "The studio logo could not be removed.": "Das Studio-Logo konnte nicht entfernt werden.",
   "The studio logo could not be uploaded.": "Das Studio-Logo konnte nicht hochgeladen werden.",
   "The Studio uses your Nextcloud colour, dark mode and high contrast.": "Das Studio übernimmt Farbe, dunkles Design und hohen Kontrast von Nextcloud.",
+  "The submitted photos could not be identified. Ask the client to submit again using a new review link.": "Die eingereichten Fotos lassen sich nicht eindeutig zuordnen. Bitte den Kunden, die Auswahl über einen neuen Prüflink erneut einzureichen.",
   "The Talk room could not be changed.": "Der Talk-Raum konnte nicht geändert werden.",
   "The title, interaction and language your clients see.": "Titel, Interaktion und Sprache, die Ihre Kunden sehen.",
   "The workspace needs another try.": "Der Bereich muss erneut geladen werden.",

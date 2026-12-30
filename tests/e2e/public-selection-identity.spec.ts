@@ -103,3 +103,65 @@ test('the lightbox offers Feedback only when the gallery collects some', async (
 		await request.delete(`${api}/${id}?format=json`, { headers })
 	}
 })
+
+test('review drafts need explicit submission and preserve a late result across deadline changes', async ({ browser, request }) => {
+	test.setTimeout(120_000)
+	const { folderId } = JSON.parse(await readFile('test-results-e2e-state.json', 'utf8'))
+	const created = await request.post(`${api}?format=json`, {
+		headers, data: { folderId, title: 'E2E review deadline', settings: { mode: 'collaboration', publicLocale: 'en', review: { selections: true, selectionDueDate: '2000-01-01' } } },
+	})
+	expect(created.ok(), await created.text()).toBe(true)
+	const { id } = await created.json()
+	const gallery = `${api}/${id}`
+	const context = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'Pacific/Honolulu' })
+	try {
+		const published = await request.post(`${gallery}/publish?format=json`, { headers, data: {} })
+		const token = (await published.json()).gallery.shareToken
+		const link = (await request.get(`${gallery}/public-links?format=json`, { headers }).then(r => r.json())).items[0]
+		const linkUrl = `${gallery}/public-links/${link.id}`
+		const configure = async (reviewDueDate: string | null) => {
+			const result = await request.put(`${linkUrl}?format=json`, {
+				headers, data: { name: link.name, policy: link.policy, reviewEnabled: true, reviewDueDate, reviewSelectionMinimum: 1, reviewSelectionMaximum: 1 },
+			})
+			expect(result.ok(), await result.text()).toBe(true)
+		}
+		await configure(null)
+		const page = await context.newPage()
+		await page.goto(`/s/${token}`)
+		const bar = page.locator('#public-selection-bar')
+		await expect(bar).toContainText('was due')
+		await bar.getByRole('button', { name: 'Choose photos' }).click()
+		await page.getByRole('checkbox', { name: /^Choose / }).first().click()
+		await bar.getByRole('button', { name: 'Save draft' }).click()
+		const sheet = page.locator('ion-modal.show-modal')
+		await sheet.getByRole('textbox', { name: 'Your name' }).fill('Review guest')
+		await sheet.getByRole('button', { name: 'Save draft' }).click()
+		const round = page.locator('.public-review-bar')
+		await expect(round).toContainText('Draft saved with 1 photo')
+		await expect(page.getByRole('dialog', { name: 'Thank you for your selection' })).toHaveCount(0)
+		await expect(bar).not.toContainText('Sent on')
+		expect(await round.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1)
+		await round.getByRole('button', { name: 'Send feedback' }).click()
+		await expect(round).toContainText('Submitted late')
+		await configure('2099-12-31')
+		await page.reload()
+		await expect(bar).toContainText('Submitted late')
+		await expect(bar.getByRole('button', { name: 'Send another selection' })).toHaveCount(0)
+		const overview = await request.get(`${gallery}/reviews?format=json`, { headers }).then(r => r.json())
+		expect(overview.items[0].current).toMatchObject({ status: 'submitted', submittedLate: true })
+		const changed = await request.post(`${linkUrl}/review/request-changes?format=json`, { headers })
+		expect((await changed.json()).items[0].current).toMatchObject({ status: 'changes_requested', submittedLate: false })
+		await page.setViewportSize({ width: 1280, height: 860 })
+		await page.reload()
+		await expect(bar).toContainText('asked for changes')
+		await page.getByRole('button', { name: 'Your feedback' }).click()
+		await round.getByRole('button', { name: 'Send feedback' }).click()
+		await expect(round).toContainText('Sent to your photographer')
+		await expect(round).not.toContainText('Submitted late')
+		const approved = await request.post(`${linkUrl}/review/approve?format=json`, { headers })
+		expect((await approved.json()).items[0].current).toMatchObject({ status: 'approved', submittedLate: false })
+	} finally {
+		await context.close()
+		await request.delete(`${gallery}?format=json`, { headers })
+	}
+})

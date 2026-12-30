@@ -231,6 +231,10 @@ OC.L10N.register("proofing_gallery", {
     "Download %n selected photo",
     "Download %n selected photos"
   ],
+  "_Draft saved with %n photo_::_Draft saved with %n photos_": [
+    "Draft saved with %n photo",
+    "Draft saved with %n photos"
+  ],
   "_in %n client selection_::_in %n client selections_": [
     "in %n client selection",
     "in %n client selections"
@@ -1278,6 +1282,7 @@ OC.L10N.register("proofing_gallery", {
   "Mark a spot": "Mark a spot",
   "Mark gallery as complete": "Mark gallery as complete",
   "Mark selection completed": "Mark selection completed",
+  "Mark your favourites, then save a draft.": "Mark your favourites, then save a draft.",
   "Mark your favourites, then send them.": "Mark your favourites, then send them.",
   "Marked spot": "Marked spot",
   "Marked spots": "Marked spots",
@@ -1839,6 +1844,7 @@ OC.L10N.register("proofing_gallery", {
   "Save this access token now": "Save this access token now",
   "Save view": "Save view",
   "Save XMP sidecar": "Save XMP sidecar",
+  "Save your draft first. Then choose “Send feedback” to submit it for review.": "Save your draft first. Then choose “Send feedback” to submit it for review.",
   "Saved": "Saved",
   "saved design": "saved design",
   "Saved design": "Saved design",
@@ -2057,6 +2063,8 @@ OC.L10N.register("proofing_gallery", {
   "Studio settings": "Studio settings",
   "Submitted by {name}": "Submitted by {name}",
   "Submitted for decision": "Submitted for decision",
+  "Submitted late": "Submitted late",
+  "Submitted late on {date}": "Submitted late on {date}",
   "Subscribe": "Subscribe",
   "Subtle": "Subtle",
   "Suggest lifecycle automation for new galleries": "Suggest lifecycle automation for new galleries",
@@ -2213,6 +2221,7 @@ OC.L10N.register("proofing_gallery", {
   "The studio logo could not be removed.": "The studio logo could not be removed.",
   "The studio logo could not be uploaded.": "The studio logo could not be uploaded.",
   "The Studio uses your Nextcloud colour, dark mode and high contrast.": "The Studio uses your Nextcloud colour, dark mode and high contrast.",
+  "The submitted photos could not be identified. Ask the client to submit again using a new review link.": "The submitted photos could not be identified. Ask the client to submit again using a new review link.",
   "The Talk room could not be changed.": "The Talk room could not be changed.",
   "The title, interaction and language your clients see.": "The title, interaction and language your clients see.",
   "The workspace needs another try.": "The workspace needs another try.",

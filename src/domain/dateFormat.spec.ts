@@ -23,8 +23,8 @@ describe('date formatting', () => {
 	})
 
 	it('treats a due date as overdue only after the whole day passed', () => {
-		expect(isOverdue('2026-10-15', new Date('2026-10-15T20:00:00'))).toBe(false)
-		expect(isOverdue('2026-10-15', new Date('2026-10-16T00:00:01'))).toBe(true)
+		expect(isOverdue('2026-10-15', new Date('2026-10-16T01:59:59+02:00'))).toBe(false)
+		expect(isOverdue('2026-10-15', new Date('2026-10-15T17:00:00-07:00'))).toBe(true)
 		expect(isOverdue(null)).toBe(false)
 	})
 

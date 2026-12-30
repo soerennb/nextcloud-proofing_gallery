@@ -157,8 +157,8 @@ export async function fetchReviewOverview(id: number): Promise<ReviewOverview> {
 	return data
 }
 
-export async function transitionReview(id: number, linkId: number, action: 'approve' | 'request-changes' | 'reopen'): Promise<ReviewOverview> {
-	const { data } = await axios.post<ReviewOverview>(`${galleriesUrl}/${id}/public-links/${linkId}/review/${action}`)
+export async function transitionReview(id: number, linkId: number, action: 'approve' | 'request-changes' | 'reopen', expectedSelection: string): Promise<ReviewOverview> {
+	const { data } = await axios.post<ReviewOverview>(`${galleriesUrl}/${id}/public-links/${linkId}/review/${action}`, { expectedSelection })
 	return data
 }
 
@@ -455,8 +455,8 @@ export async function fetchOwnerImageComments(galleryId: number, fileId: number,
 	return data
 }
 
-export async function updateOwnerSelection(galleryId: number, selection: OwnerSelection): Promise<void> {
-	await axios.put(`${galleriesUrl}/${galleryId}/selections/${selection.id}`, { name: selection.name, status: selection.status })
+export async function updateOwnerSelection(galleryId: number, id: string, change: { name: string } | { status: 'open' | 'completed' }): Promise<void> {
+	await axios.put(`${galleriesUrl}/${galleryId}/selections/${id}`, change)
 }
 
 export async function deleteOwnerSelection(galleryId: number, selectionId: string): Promise<void> {

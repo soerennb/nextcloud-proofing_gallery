@@ -420,8 +420,9 @@ Im Abstimmungsmodus können Gäste sich benennen und – sofern freigegeben – 
 Bewertungen, Picks, Ablehnungen, Farben, Kommentare, Markierungen und benannte
 Auswahlen speichern. Eine Leiste am unteren Rand bietet **Fotos auswählen**;
 während der Auswahl zeigt sie Anzahl, Auswahlregeln und Frist, und **Auswahl
-abschicken** öffnet ein einziges Formular: eine optionale Nachricht und, wenn der
-Gast sich noch nicht benannt hat, Name und optionale E-Mail-Adresse. Die Auswahl
+abschicken** (in einer Prüfrunde **Entwurf speichern**) öffnet ein Formular für
+eine optionale Nachricht. Wer sich noch nicht benannt hat, gibt dort auch den Namen
+und auf Wunsch eine E-Mail-Adresse an. Die Auswahl
 heißt danach „Auswahl von“ und dem Namen des Gastes; im Studio lässt sie sich umbenennen. Ein Nextcloud-Konto
 ist nicht nötig. Identität und
 Änderungstoken liegen in einer privaten Browsersitzung; gelöschte Website-Daten
@@ -531,12 +532,21 @@ erneut, ohne das Bild zu schließen.
 ## Prüfrunden und Nextcloud-Nachverfolgung
 
 Jeder aktive Kundenlink kann Mindestanzahl, Höchstanzahl und Frist der Galerie
-erben oder überschreiben. Gäste dürfen unvollständige Entwürfe speichern; bei
-der Abgabe werden die Regeln geprüft und die Auswahl gesperrt. Der Eigentümer
-kann freigeben, Änderungen anfordern oder die Freigabe in derselben Runde
-erneut öffnen. Dies ist eine
+erben oder überschreiben. Mit **Entwurf speichern** können Gäste eine
+unvollständige Auswahl speichern. Sie ist im Studio sichtbar. Erst **Feedback
+abschicken** reicht die Auswahl zur Entscheidung ein, prüft die Fotoanzahl
+und sperrt die Auswahl. Die Frist umfasst den gesamten angegebenen Tag in UTC.
+Spätere Einreichungen sind möglich und tragen in Galerie und Studio den Hinweis
+**Verspätet eingereicht**. Eine nachträgliche Friständerung ändert diese
+Kennzeichnung nicht. Wenn du Änderungen anforderst, können Gäste einen neuen
+Entwurf speichern und erneut einreichen. Eine Freigabe kannst du in derselben
+Runde wieder öffnen. Dies ist eine
 Workflow-Entscheidung, keine elektronische Signatur oder rechtlich fixierte
 Momentaufnahme.
+
+Eingereichte und freigegebene Auswahlen kannst du umbenennen. Den Status änderst du in der Prüfrunde. Solange die Auswahl an die Runde gebunden ist, bleibt das Löschen gesperrt.
+
+Vorschau und Freigabe beziehen sich auf dieselbe Einreichung, auch wenn ein anderer Gast später einen Entwurf speichert. Lässt sich eine ältere Einreichung nicht eindeutig zuordnen, sperrt das Studio die Entscheidung. Erstelle einen neuen Prüflink und bitte den Kunden, die Auswahl erneut einzureichen.
 
 Unter **Kundenergebnisse → Prüfrunden** zeigt jede Runde Kunde, Status, Frist und die eingereichten
 Fotos (ein Klick zeigt sie groß), nach dem

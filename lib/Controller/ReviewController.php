@@ -38,9 +38,9 @@ final class ReviewController extends Controller {
 
 	#[NoAdminRequired]
 	#[ApiRoute(verb: 'POST', url: '/api/v1/galleries/{galleryId}/public-links/{linkId}/review/{transition}')]
-	public function transition(int $galleryId, int $linkId, string $transition): DataResponse {
+	public function transition(int $galleryId, int $linkId, string $transition, ?string $expectedSelection = null): DataResponse {
 		try {
-			return new DataResponse($this->reviews->transition($this->userId(), $galleryId, $linkId, $transition));
+			return new DataResponse($this->reviews->transition($this->userId(), $galleryId, $linkId, $transition, $expectedSelection));
 		} catch (DoesNotExistException|AuthorizationException) {
 			return new DataResponse(['message' => 'Gallery not found'], Http::STATUS_NOT_FOUND);
 		} catch (ReviewConflictException $exception) {

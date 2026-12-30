@@ -1,7 +1,11 @@
 import { t } from '../l10n.ts'
 
 import { formatDate, isOverdue } from './dateFormat.ts'
-import type { PublicReviewState } from '../publicTypes.ts'
+import type { PublicReviewState, ReviewRound } from '../publicTypes.ts'
+
+export function reviewIsOpen(round: ReviewRound | null): boolean {
+	return round?.status === 'awaiting_feedback' || round?.status === 'changes_requested'
+}
 
 export type PublicGalleryStatusTone = 'delivery' | 'complete' | 'due' | 'overdue' | 'sent' | 'changes' | 'approved'
 
@@ -23,24 +27,33 @@ export interface PublicGalleryStatus {
  */
 export function publicGalleryStatus(state: { delivered: boolean; canDownload: boolean; review: PublicReviewState; sentAt: number | null }): PublicGalleryStatus | null {
 	if (state.delivered) return deliveredStatus(state.canDownload)
-	const round = state.review.enabled ? state.review.current : null
-	const due = state.review.dueDate
-	if (round?.status === 'approved') {
-		return { tone: 'approved', title: t('proofing_gallery', 'Your selection is approved'), text: t('proofing_gallery', 'Your photographer is now finishing your photos.') }
+	if (!state.review.enabled) return sentStatus(state.sentAt, false)
+	const { current: round, dueDate: due } = state.review
+	switch (round?.status) {
+		case 'submitted':
+			return sentStatus(round.submittedAt, round.submittedLate)
+		case 'approved':
+			return { tone: 'approved', title: t('proofing_gallery', 'Your selection is approved'), text: round.submittedLate ? t('proofing_gallery', 'Submitted late') : t('proofing_gallery', 'Your photographer is now finishing your photos.') }
+		case 'changes_requested':
+			return { tone: 'changes', title: t('proofing_gallery', 'Your photographer asked for changes'), text: due && !isOverdue(due) ? t('proofing_gallery', 'Please update your selection by {date}', { date: formatDate(due) }) : t('proofing_gallery', 'Please update your selection.') }
+		case 'awaiting_feedback':
+			if (!due) return null
+			return isOverdue(due)
+				? { tone: 'overdue', title: t('proofing_gallery', 'Your selection was due {date}', { date: formatDate(due) }), text: t('proofing_gallery', 'You can still choose and send your photos.') }
+				: { tone: 'due', title: t('proofing_gallery', 'Please choose by {date}', { date: formatDate(due) }), text: '' }
+		default:
+			return null
 	}
-	if (round?.status === 'changes_requested') {
-		return { tone: 'changes', title: t('proofing_gallery', 'Your photographer asked for changes'), text: due ? t('proofing_gallery', 'Please update your selection by {date}', { date: formatDate(due) }) : t('proofing_gallery', 'Please update your selection.') }
+}
+
+function sentStatus(submittedAt: number | null, late: boolean): PublicGalleryStatus | null {
+	if (submittedAt === null) return null
+	const date = formatDate(submittedAt)
+	return {
+		tone: 'sent',
+		title: late ? t('proofing_gallery', 'Submitted late on {date}', { date }) : t('proofing_gallery', 'Sent on {date}, thank you', { date }),
+		text: t('proofing_gallery', 'Your photographer will get back to you.'),
 	}
-	const submittedAt = round?.status === 'submitted' ? round.submittedAt : state.sentAt
-	if (submittedAt) {
-		return { tone: 'sent', title: t('proofing_gallery', 'Sent on {date}, thank you', { date: formatDate(submittedAt) }), text: t('proofing_gallery', 'Your photographer will get back to you.') }
-	}
-	if (round?.status === 'awaiting_feedback' && due) {
-		return isOverdue(due)
-			? { tone: 'overdue', title: t('proofing_gallery', 'Your selection was due {date}', { date: formatDate(due) }), text: t('proofing_gallery', 'You can still choose and send your photos.') }
-			: { tone: 'due', title: t('proofing_gallery', 'Please choose by {date}', { date: formatDate(due) }), text: '' }
-	}
-	return null
 }
 
 // A completed gallery offers its downloads; without them it only stops inviting guests to choose.

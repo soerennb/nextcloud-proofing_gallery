@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OCA\ProofingGallery\Db;
 
+use OCA\ProofingGallery\Domain\ReviewRound;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
 
@@ -63,7 +64,7 @@ class GalleryAttentionRepository {
 	 */
 	public function overdueReviews(array $galleryIds, string $today): array {
 		return $this->grouped('proofing_review_rounds', $galleryIds, 'updated_at', fn (IQueryBuilder $qb) => $qb
-			->andWhere($qb->expr()->eq('status', $qb->createNamedParameter('awaiting_feedback')))
+			->andWhere($qb->expr()->in('status', $qb->createNamedParameter(ReviewRound::OPEN, IQueryBuilder::PARAM_STR_ARRAY)))
 			->andWhere($qb->expr()->isNotNull('due_date'))
 			->andWhere($qb->expr()->neq('due_date', $qb->createNamedParameter('')))
 			->andWhere($qb->expr()->lt('due_date', $qb->createNamedParameter($today))), 'due_date');

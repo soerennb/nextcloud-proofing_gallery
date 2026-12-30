@@ -12,6 +12,7 @@ import PencilIcon from 'vue-material-design-icons/Pencil.vue'
 import PinIcon from 'vue-material-design-icons/Pin.vue'
 import UploadIcon from 'vue-material-design-icons/Upload.vue'
 
+import { reviewIsOpen } from '../domain/publicGalleryStatus.ts'
 import { formatDate, isOverdue } from '../domain/dateFormat.ts'
 import { downloadScopeLabels as scopeLabels } from '../domain/downloadScopeLabels.ts'
 import type { GalleryReviewArea, GalleryWorkspace } from '../domain/gallerySettingsOptions.ts'
@@ -77,7 +78,7 @@ const scope = computed(() => {
 const expiryLabel = computed(() => props.link.expiresAt
 	? (props.link.expired ? t('proofing_gallery', 'Expired {date}', { date: formatDate(props.link.expiresAt) }) : t('proofing_gallery', 'Expires {date}', { date: formatDate(props.link.expiresAt) }))
 	: '')
-const reviewOverdue = computed(() => (props.link.review.current?.status ?? 'awaiting_feedback') === 'awaiting_feedback' && isOverdue(props.link.reviewDueDate))
+const reviewOverdue = computed(() => reviewIsOpen(props.link.review.current) && isOverdue(props.link.review.dueDate))
 </script>
 
 <template>
@@ -168,8 +169,10 @@ const reviewOverdue = computed(() => (props.link.review.current?.status ?? 'awai
 		</div>
 		<div v-if="link.reviewEnabled || (collaboration && (link.policy.selections || link.policy.upload))" class="link-row__extra">
 			<p v-if="link.reviewEnabled" class="link-card__review">
-				{{ t('proofing_gallery', 'Review round {round}: {status}', { round: link.review.current?.round ?? 1, status: reviewStatusLabels[link.review.current?.status ?? 'awaiting_feedback'] ?? link.review.current?.status ?? '' }) }}<template v-if="link.reviewDueDate">
-					· {{ t('proofing_gallery', 'Due {date}', { date: formatDate(link.reviewDueDate) }) }}<strong v-if="reviewOverdue" class="link-card__overdue"> · {{ t('proofing_gallery', 'Overdue') }}</strong>
+				{{ t('proofing_gallery', 'Review round {round}: {status}', { round: link.review.current?.round ?? 1, status: reviewStatusLabels[link.review.current?.status ?? 'awaiting_feedback'] ?? link.review.current?.status ?? '' }) }}
+				<strong v-if="link.review.current?.submittedLate"> · {{ t('proofing_gallery', 'Submitted late') }}</strong>
+				<template v-if="link.review.dueDate && reviewIsOpen(link.review.current)">
+					· {{ t('proofing_gallery', 'Due {date}', { date: formatDate(link.review.dueDate) }) }}<strong v-if="reviewOverdue" class="link-card__overdue"> · {{ t('proofing_gallery', 'Overdue') }}</strong>
 				</template>
 			</p>
 			<nav v-if="collaboration && (link.reviewEnabled || link.policy.selections || link.policy.upload)" class="link-card__jumps" :aria-label="t('proofing_gallery', 'Results from this link')">

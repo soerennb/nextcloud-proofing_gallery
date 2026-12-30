@@ -833,9 +833,9 @@ test('guest and owner complete a link-scoped review round', async ({ page, reque
 			const empty = await fetch(`/apps/proofing_gallery/public/${token}/collaboration/selections`, { method: 'POST', headers, body: JSON.stringify({ name: 'Empty draft', fileIds: [] }) })
 			const belowMinimum = await fetch(`/apps/proofing_gallery/public/${token}/review/submit`, { method: 'POST', headers })
 			const valid = await fetch(`/apps/proofing_gallery/public/${token}/collaboration/selections`, { method: 'POST', headers, body: JSON.stringify({ name: 'Final pick', fileIds: [fileId] }) })
-			return { empty: empty.status, belowMinimum: belowMinimum.status, valid: valid.status }
+			return { empty: empty.status, belowMinimum: belowMinimum.status, valid: valid.status, selectionId: (await valid.json()).id }
 		}, { token, nonce, fileId: proof!.id })
-		expect(draftChecks).toEqual({ empty: 201, belowMinimum: 422, valid: 201 })
+		expect(draftChecks).toEqual({ empty: 201, belowMinimum: 422, valid: 201, selectionId: expect.any(String) })
 		const allowedAnnotation = await page.evaluate(async ({ token, nonce, fileId }) => {
 			const response = await fetch(`/apps/proofing_gallery/public/${token}/collaboration/media/${fileId}/comments`, {
 				method: 'POST',
@@ -880,8 +880,8 @@ test('guest and owner complete a link-scoped review round', async ({ page, reque
 
 		const approved = await request.post(`${galleries.replace('?format=json', '')}/${gallery.id}/public-links/${link.id}/review/approve?format=json`, { headers: apiHeaders })
 		expect(approved.ok()).toBe(true)
-		const approvedOverview = await approved.json() as { items: Array<{ linkId: number; progress: { count: number; status: string; fileIds: number[] } | null }> }
-		expect(approvedOverview.items.find(item => item.linkId === link.id)?.progress).toEqual({ count: 1, status: 'completed', fileIds: [proof!.id] })
+		const approvedOverview = await approved.json() as { items: Array<{ linkId: number; progress: { selectionId: string; count: number; status: string; fileIds: number[] } | null }> }
+		expect(approvedOverview.items.find(item => item.linkId === link.id)?.progress).toEqual({ selectionId: draftChecks.selectionId, count: 1, status: 'completed', fileIds: [proof!.id] })
 		await page.reload()
 		await page.getByRole('button', { name: 'Your feedback' }).click()
 		await expect(page.getByText('Confirmed by your photographer', { exact: true })).toBeVisible()

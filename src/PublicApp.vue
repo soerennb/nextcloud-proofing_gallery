@@ -141,17 +141,23 @@ const { guest, collaboration, commentBadges, nonce, requestAsGuest, clearIdentit
 	endpoint: publicEndpoint,
 	reloadPage: () => loadPage(currentPage.value),
 })
+const review = ref(props.gallery.review ?? { enabled: false, dueDate: null, rules: { minimum: 0, maximum: 0 }, progress: null, current: null })
 const { discardedCount, keepCompared, sentMoment, selectedIds, selectionMode, discardedIds, undoDiscardSelection, discardSelection, forgetDiscardedSelection, compareOpen, compareItems, selectionMessage, savingSelection, saveSelection, toggleSelection, startSelectionMode, finishSelectionMode, openSelectionCompare, toggleCompare } = usePublicSelection({
 	token: props.gallery.token,
 	preview: isStaticPreview,
 	settings,
 	mediaItems,
 	mutate: mutateCollaboration,
+	onDraftSaved: review.value.enabled
+		? count => {
+			review.value.progress = { count, status: 'open' }
+			collaborationSheetOpen.value = true
+		}
+		: undefined,
 	closePanel: () => { activePanel.value = null },
 })
-const { filter: galleryFilter, counts: filterCounts, apply: applyFilter } = usePublicGalleryFilter({ collaboration }), shownGridItems = computed(() => applyFilter(gridItems.value))
+const { filter: galleryFilter, counts: filterCounts, apply: applyFilter, latestSelection } = usePublicGalleryFilter({ collaboration }), shownGridItems = computed(() => applyFilter(gridItems.value))
 const { busy: galleryDownloadBusy, error: galleryDownloadError, preset: downloadPreset, watermark: downloadWatermark, gallerySummary, loadGallerySummary, downloadUrl, selectionUrl, startDownload, downloadSelection, downloadEntireGallery } = usePublicDownloads({ endpoint: publicEndpoint, selectedIds, closePanel: () => { activePanel.value = null } })
-const review = ref(props.gallery.review ?? { enabled: false, dueDate: null, rules: { minimum: 0, maximum: 0 }, progress: null, current: null })
 const lightboxMediaItems = computed(() => {
 	if (layout.value !== 'story') return mediaItems.value
 	const loadedIds = new Set(mediaItems.value.map(item => item.id))
@@ -191,7 +197,7 @@ const viewportWidth = ref(window.innerWidth)
 const contentRef = ref<HTMLElement | null>(null)
 const scrollElement = null
 const pageSwipe = usePublicPageSwipe({ page: currentPage, pageCount, blocked: () => continuousScroll.value || loading.value || activeIndex.value !== null || compareOpen.value || activePanel.value !== null, navigate: page => void navigateToPage(page) })
-const { openSendSelection, sendSelection, lastSentSelection } = usePublicSelectionSending({ guest, collaboration, selectedCount: computed(() => selectedIds.value.length), openForm: () => setPanel('selection'), join: joinCollaboration, save: saveSelection })
+const { openSendSelection, sendSelection } = usePublicSelectionSending({ guest, selectedCount: computed(() => selectedIds.value.length), openForm: () => setPanel('selection'), join: joinCollaboration, save: saveSelection })
 const { append, prepend, hasMore, hasPrevious, appending, appendError, prependError, mediaOffset, mediaTotal } = pageState
 const { continuation, continueVisible, rememberPosition, onContentScroll, restoreBatches, restoring } = usePublicGalleryScroll({
 	token: props.gallery.token,
@@ -225,7 +231,7 @@ const gridLikes = computed(() => {
 	return Object.fromEntries(Object.entries(likes).filter(([, like]) => like.mine).map(([id]) => [id, { count: 1, mine: true }]))
 })
 const delivered = computed(() => !!(pageState.snapshot.value?.gallery ?? props.gallery.initialPage?.gallery)?.delivered)
-const galleryStatus = computed(() => publicGalleryStatus({ delivered: delivered.value, canDownload: downloadScope.value !== 'none', review: review.value, sentAt: lastSentSelection.value?.sentAt ?? null }))
+const galleryStatus = computed(() => publicGalleryStatus({ delivered: delivered.value, canDownload: downloadScope.value !== 'none', review: review.value, sentAt: latestSelection.value?.createdAt ?? null }))
 usePublicFocusReturn(searchOpen, activePanel)
 
 function clearSearch() {
@@ -256,7 +262,7 @@ const { selectionBar, lightboxSelection, guestUploadBar, guestDialogPurpose, ide
 const galleryEmpty = computed(() => total.value === 0 && currentPath.value === '' && search.value.trim() === '')
 const liveUpdates = computed(() => !!props.gallery.initialPage?.gallery.liveUpdates)
 const emptyState = computed(() => publicEmptyState({ event: deliveryMode.value === 'event', eventDelivery: props.gallery.initialPage?.gallery.eventDelivery, live: liveUpdates.value, folder: currentPath.value !== '', studio: settings.value.presentation.instanceStudioName, search: search.value }))
-const galleryControls = usePublicGalleryControls({ total, currentPage, visiblePageCount, mobileViewport, activePanel, scope, sortOverride, settings, galleryEmpty, downloadScope, selectedIds, savingSelection, effectiveTheme, eventAlbumRoot, delivered })
+const galleryControls = usePublicGalleryControls({ total, currentPage, visiblePageCount, mobileViewport, activePanel, scope, sortOverride, settings, galleryEmpty, downloadScope, selectedIds, savingSelection, effectiveTheme, eventAlbumRoot, delivered, review })
 const { tileGap, tileMinWidth, targetRowHeight, gridPlaceholderStyle } = usePublicGridGeometry({ settings, mobile: mobileViewport, width: viewportWidth, items: gridItems, layout: gridLayout, resolved: virtualGridResolved, ratio: itemRatio })
 const leadPhotoId = computed(() => mediaItems.value[0]?.id)
 const galleryHeader = useTemplateRef<{ openAppearance(): void }>('galleryHeader'), menuEvent = shallowRef<Event | null>(null)

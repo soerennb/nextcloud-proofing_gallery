@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OCA\ProofingGallery\Db;
 
+use OCA\ProofingGallery\Domain\ReviewRound;
 use OCA\ProofingGallery\Exception\GalleryConflictException;
 use OCA\ProofingGallery\Service\CollectionAnchorReferences;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -232,10 +233,10 @@ final class GalleryMapper extends QBMapper implements CollectionAnchorReferences
 				$exists('proofing_uploads', fn (IQueryBuilder $sub) => $sub->andWhere($sub->expr()->eq('a.status', $qb->createNamedParameter('awaiting_review')))),
 				$exists('proofing_review_rounds', fn (IQueryBuilder $sub) => $sub->andWhere($sub->expr()->eq('a.status', $qb->createNamedParameter('submitted')))),
 				$exists('proofing_review_rounds', fn (IQueryBuilder $sub) => $sub
-					->andWhere($sub->expr()->eq('a.status', $qb->createNamedParameter('awaiting_feedback')))
+					->andWhere($sub->expr()->in('a.status', $qb->createNamedParameter(ReviewRound::OPEN, IQueryBuilder::PARAM_STR_ARRAY)))
 					->andWhere($sub->expr()->isNotNull('a.due_date'))
 					->andWhere($sub->expr()->neq('a.due_date', $qb->createNamedParameter('')))
-					->andWhere($sub->expr()->lt('a.due_date', $qb->createNamedParameter($now->format('Y-m-d'))))),
+					->andWhere($sub->expr()->lt('a.due_date', $qb->createNamedParameter(gmdate('Y-m-d', $now->getTimestamp()))))),
 				$exists('proofing_public_links', fn (IQueryBuilder $sub) => $sub
 					->innerJoin('a', 'share', 's', $sub->expr()->eq('s.id', 'a.core_share_id'))
 					->andWhere($sub->expr()->eq('a.status', $qb->createNamedParameter('active')))

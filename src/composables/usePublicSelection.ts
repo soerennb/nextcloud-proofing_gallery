@@ -10,6 +10,7 @@ export function usePublicSelection(options: {
 	settings: Ref<GallerySettings>
 	mediaItems: Ref<MediaItem[]>
 	closePanel(): void
+	onDraftSaved?(count: number): void
 	mutate(path: string, method: 'POST' | 'PUT' | 'DELETE', body?: unknown): Promise<boolean>
 }) {
 	const { settings, mediaItems } = options
@@ -44,7 +45,8 @@ export function usePublicSelection(options: {
 			message: selectionMessage.value,
 			fileIds: selectedIds.value,
 		})) {
-			sentMoment.value = { count: selectedIds.value.length, coverId: selectedIds.value[0] }
+			if (options.onDraftSaved) options.onDraftSaved(selectedIds.value.length)
+			else sentMoment.value = { count: selectedIds.value.length, coverId: selectedIds.value[0] }
 			selectionMessage.value = ''
 			selectedIds.value = []
 			discardedIds.value = []

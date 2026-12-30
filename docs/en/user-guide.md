@@ -386,7 +386,7 @@ work when client ratings are disabled.
 Proofing mode lets guests identify themselves and, when enabled, like, rate,
 pick, reject, label, comment, annotate, and save named selections. A bar at the
 bottom of the gallery offers **Choose photos**; while selecting, it shows the
-count, the selection rules and the due date, and **Send selection** opens one
+count, the selection rules and the due date, and **Send selection** (or **Save draft** in a review round) opens one
 form: an optional message and, for a guest who has not given a name yet, the
 name and an optional email address. The selection is saved as “Selection by”
 followed by the guest’s name; the studio can rename it. Guests do
@@ -496,11 +496,20 @@ decision. Review the UTF-8 CSV preview before downloading or copying it.
 ## Review rounds and Nextcloud follow-up
 
 Each active client link can inherit or override the gallery's minimum, maximum,
-and due date for selections. Guests may save incomplete drafts, but submission
-enforces those rules and locks the submitted selection. The gallery owner can
-approve it, request changes, or reopen an approved result in the same round.
+and due date for selections. **Save draft** lets clients save an incomplete
+selection. The studio can see the draft. Only **Send feedback** submits the
+selection for a decision, checks the photo count and locks it.
+The due date includes the whole day in UTC. Later submissions are accepted
+and marked **Submitted late** in the gallery and studio. Changing the due
+date later does not change this mark. When you request changes, clients
+can save a revised draft and submit it again. You can also reopen an approved
+selection in the same round.
 This is a workflow decision, not an electronic
 signature or a frozen legal snapshot.
+
+You can rename a submitted or approved selection. Use the review round to change its status. Deletion is locked while the selection belongs to the round.
+
+The preview and approval refer to the same submission, even if another guest saves a draft later. If an older submission cannot be identified, the Studio blocks decisions. Create a new review link and ask the client to resubmit.
 
 Under **Client results → Review rounds**, each round shows its client, status and due date, the
 submitted photos (click one to see it large), with

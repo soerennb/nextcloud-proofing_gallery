@@ -104,7 +104,7 @@ final class GalleryWorkflowController extends Controller {
 
 	#[NoAdminRequired]
 	#[ApiRoute(verb: 'PUT', url: '/api/v1/galleries/{id}/selections/{selectionId}')]
-	public function updateSelection(int $id, string $selectionId, string $name, string $status): DataResponse {
+	public function updateSelection(int $id, string $selectionId, ?string $name = null, ?string $status = null): DataResponse {
 		try {
 			$gallery = $this->galleries->get($this->userId(), $id);
 			$this->collaboration->updateOwnerSelection($gallery, $selectionId, $name, $status);

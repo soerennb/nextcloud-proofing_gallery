@@ -149,7 +149,7 @@ final class CollaborationService {
 		$hasMore = count($rows) > $limit;
 		if ($hasMore) array_pop($rows);
 		$this->repository->decorateSelections($rows);
-		$items = $this->presentSelections($rows, null);
+		$items = $this->presentOwnerSelections($rows);
 		$last = $rows === [] ? null : $rows[array_key_last($rows)];
 		return ['items' => $items, 'total' => $this->repository->selectionCount($gallery->getId(), $linkId), 'nextCursor' => $hasMore && $last !== null ? $cursors->encode($scope, (int)$last['id']) : null];
 	}
@@ -500,7 +500,7 @@ final class CollaborationService {
 
 	/** @return list<array<string, mixed>> */
 	public function ownerSelections(Gallery $gallery): array {
-		return array_reverse($this->presentSelections($this->repository->selections($gallery->getId(), null), null));
+		return array_reverse($this->presentOwnerSelections($this->repository->selections($gallery->getId(), null)));
 	}
 
 	/**
@@ -511,17 +511,22 @@ final class CollaborationService {
 		return $this->exportSelection($gallery, null, $publicId, $format, $fields);
 	}
 
-	public function updateOwnerSelection(Gallery $gallery, string $publicId, string $name, string $status): void {
+	public function updateOwnerSelection(Gallery $gallery, string $publicId, ?string $name, ?string $status): void {
 		$this->atomic(function () use ($gallery, $publicId, $name, $status): void {
-			$name = trim($name);
-			if ($name === '' || mb_strlen($name) > 120 || !in_array($status, ['open', 'completed'], true)) {
-				throw new InvalidArgumentException('Invalid selection name or status');
-			}
 			$selection = $this->repository->selection($gallery->getId(), $publicId);
 			if ($selection === null) throw new InvalidArgumentException('Selection not found');
+			if ($name === null && $status === null) throw new InvalidArgumentException('Missing selection change');
+			if ($name !== null) {
+				$name = trim($name);
+				if ($name === '' || mb_strlen($name) > 120) throw new InvalidArgumentException('Invalid selection name');
+			}
+			// Older clients echo the current status when renaming a selection.
+			if ($status === $selection['status']) $status = null;
+			if ($status !== null && !in_array($status, ['open', 'completed'], true)) throw new InvalidArgumentException('Invalid selection status');
+			if ($status === null && ($name === null || $name === $selection['name'])) return;
 			$now = $this->clock->getTime();
-			if (!$this->repository->updateSelection($gallery->getId(), $publicId, $name, $status, $now)) {
-				throw new InvalidArgumentException('Selection not found');
+			if (!$this->repository->updateSelection((int)$selection['id'], $selection['status'], $name, $status, $now)) {
+				throw new InvalidArgumentException('Selection is locked or has changed');
 			}
 			$this->repository->insertOwnerEvent(
 				$gallery->getId(), $selection['guest_id'] === null ? null : (int)$selection['guest_id'], $gallery->getOwnerUid(),
@@ -534,7 +539,7 @@ final class CollaborationService {
 		$this->atomic(function () use ($gallery, $publicId): void {
 			$selection = $this->repository->selection($gallery->getId(), $publicId);
 			if ($selection === null) throw new InvalidArgumentException('Selection not found');
-			if (!$this->repository->deleteSelection($gallery->getId(), $publicId)) throw new InvalidArgumentException('Selection not found');
+			if (!$this->repository->deleteSelection((int)$selection['id'], $selection['status'])) throw new InvalidArgumentException('Selection is locked or has changed');
 			$this->repository->insertOwnerEvent(
 				$gallery->getId(), $selection['guest_id'] === null ? null : (int)$selection['guest_id'], $gallery->getOwnerUid(),
 				'selection.deleted', ['selectionId' => $publicId, 'deleted' => true], $this->clock->getTime(), $selection['actor_uid'],
@@ -614,6 +619,18 @@ final class CollaborationService {
 	/** @param list<array<string, mixed>> $rows
 	 * @return list<array<string, mixed>>
 	 */
+	private function presentOwnerSelections(array $rows): array {
+		$bound = $this->repository->boundSelections(array_map(static fn (array $row): int => (int)$row['id'], $rows));
+		$items = $this->presentSelections($rows, null);
+		foreach ($rows as $index => $row) {
+			$items[$index]['reviewLocked'] = $row['status'] === 'submitted' || isset($bound[(int)$row['id']]);
+		}
+		return $items;
+	}
+
+	/** @param list<array<string, mixed>> $rows
+	 * @return list<array<string, mixed>>
+	 */
 	private function presentSelections(array $rows, ?CollaborationActor $viewer): array {
 		return array_map(static fn (array $row): array => [
 			'id' => $row['public_id'],
@@ -621,6 +638,7 @@ final class CollaborationService {
 			'message' => $row['message'],
 			'status' => $row['status'],
 			'fileIds' => $row['fileIds'],
+			'createdAt' => (int)$row['created_at'],
 			'updatedAt' => (int)$row['updated_at'],
 			'publicLinkId' => isset($row['public_link_id']) ? (int)$row['public_link_id'] : null,
 			'mine' => $viewer !== null && $viewer->owns($row),

@@ -138,3 +138,105 @@ test('accounts and guests retain thread ownership, private feedback and export b
 		await Promise.all(contexts.map(context => context.close()))
 	}
 })
+
+test('review decisions stay bound to the submitted photos when another guest saves a draft', async ({ baseURL, page }) => {
+	test.setTimeout(120_000)
+	const owner = await requests.newContext({ baseURL, extraHTTPHeaders: adminHeaders })
+	const guests = await Promise.all([requests.newContext({ baseURL }), requests.newContext({ baseURL })])
+	const api = '/ocs/v2.php/apps/proofing_gallery/api/v1/galleries'
+	const { largeFolderId } = JSON.parse(await readFile('test-results-e2e-state.json', 'utf8'))
+	let gallery = ''
+	try {
+		const created = await owner.post(`${api}?format=json`, { data: { folderId: largeFolderId, title: 'E2E review binding', settings: { mode: 'collaboration', review: { selections: true } } } })
+		expect(created.ok(), await created.text()).toBe(true)
+		const { id } = await created.json()
+		gallery = `${api}/${id}`
+		const published = await owner.post(`${gallery}/publish?format=json`, { data: { allowDownloads: true } })
+		const endpoint = `/index.php/apps/proofing_gallery/public/${(await published.json()).gallery.shareToken}`
+		const link = (await owner.get(`${gallery}/public-links?format=json`).then(r => r.json())).items[0]
+		const linkUrl = `${gallery}/public-links/${link.id}`
+		expect((await owner.put(`${linkUrl}?format=json`, { data: { name: link.name, policy: link.policy, reviewEnabled: true, reviewDueDate: '2000-01-01', reviewSelectionMaximum: 12 } })).ok()).toBe(true)
+		const files = (await guests[0].get(`${endpoint}/gallery`).then(r => r.json())).items.map((item: { id: number }) => item.id)
+		expect(files.length).toBeGreaterThanOrEqual(17)
+		const headers = await Promise.all(guests.map(async (guest, i) => {
+			const session = await guest.post(`${endpoint}/session`, { data: { displayName: `Reviewer ${i}` } })
+			return { 'X-Proofing-Nonce': (await session.json()).nonce as string }
+		}))
+		const save = async (i: number, fileIds: number[]) => {
+			const result = await guests[i].post(`${endpoint}/collaboration/selections`, { headers: headers[i], data: { name: `Draft ${i}`, fileIds } })
+			expect(result.status(), await result.text()).toBe(201)
+			return (await result.json()).id as string
+		}
+		const submit = (i: number) => guests[i].post(`${endpoint}/review/submit`, { headers: headers[i] })
+		const overview = async (action?: string) => {
+			const result = action ? await owner.post(`${linkUrl}/review/${action}?format=json`) : await owner.get(`${gallery}/reviews?format=json`)
+			expect(result.ok(), await result.text()).toBe(true)
+			return (await result.json()).items.find((item: { linkId: number }) => item.linkId === link.id)
+		}
+		const oversized = await guests[0].post(`${endpoint}/collaboration/selections`, { headers: headers[0], data: { name: 'Too many', fileIds: files.slice(0, 13) } })
+		expect(oversized.status(), await oversized.text()).toBe(422)
+		const older = await save(0, files.slice(0, 2))
+		const newest = await save(0, files.slice(0, 12))
+		const rename = await owner.put(`${gallery}/selections/${older}?format=json`, { data: { name: 'Earlier draft' } })
+		expect(rename.ok(), await rename.text()).toBe(true)
+		expect((await overview()).progress.selectionId).toBe(newest)
+		expect((await submit(0)).ok()).toBe(true)
+		await save(1, files.slice(12, 17))
+		const submitted = await overview()
+		expect(submitted.progress).toMatchObject({ count: 12, status: 'submitted', fileIds: files.slice(0, 6) })
+		const selectionUrl = `${gallery}/selections/${submitted.progress.selectionId}?format=json`
+		expect((await owner.put(selectionUrl, { data: { name: 'New title' } })).ok()).toBe(true)
+		expect((await owner.put(selectionUrl, { data: { name: 'Legacy rename', status: 'submitted' } })).ok()).toBe(true)
+		for (const status of ['completed', 'open']) {
+			expect((await owner.put(selectionUrl, { data: { name: 'Stale title', status } })).status()).toBe(422)
+		}
+		expect((await owner.delete(selectionUrl)).status()).toBe(422)
+		expect((await overview()).current.submittedAt).toBe(submitted.current.submittedAt)
+		await page.goto('/apps/proofing_gallery/')
+		await page.getByRole('textbox', { name: /Account name/ }).fill('admin')
+		await page.getByRole('textbox', { name: 'Password' }).fill('admin')
+		await page.getByRole('button', { name: 'Log in', exact: true }).click()
+		await expect(page.getByRole('heading', { name: 'Galleries', level: 1 })).toBeVisible()
+		await page.goto(`/apps/proofing_gallery/#gallery/${id}/review`)
+		const round = page.locator(`[data-review-link-id="${link.id}"]`)
+		const card = page.locator('.selection-card__head').filter({ hasText: 'Legacy rename' })
+		await expect(card).toBeVisible()
+		await expect(card.getByRole('button', { name: 'Mark selection completed' })).toHaveCount(0)
+		await expect(round).toContainText('Reviewer 0')
+		await expect(round).toContainText('Submitted late')
+		await expect(round).toContainText('12 photos')
+		await expect(round.locator('.review-round__photos button')).toHaveCount(6)
+		await expect(round.getByRole('button', { name: 'Approve', exact: true })).toBeVisible()
+		// Simulate the API response for unresolved pre-migration submissions.
+		await page.route(`**/galleries/${id}/reviews*`, async route => {
+			const response = await route.fetch()
+			const data = await response.json()
+			for (const item of data.items) item.progress = null
+			await route.fulfill({ response, json: data })
+		})
+		await page.reload()
+		await expect(round).toContainText('The submitted photos could not be identified')
+		await expect(round.getByRole('button', { name: 'Approve', exact: true })).toHaveCount(0)
+		await page.setViewportSize({ width: 390, height: 844 })
+		await expect(round).toBeVisible()
+		expect(await round.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1)
+		await page.goto('about:blank')
+		expect((await overview('approve')).progress).toMatchObject({ count: 12, status: 'completed' })
+		expect((await owner.put(selectionUrl, { data: { status: 'open' } })).status()).toBe(422)
+		expect((await owner.delete(selectionUrl)).status()).toBe(422)
+		expect((await overview('reopen')).current.status).toBe('awaiting_feedback')
+		const results = await Promise.all([submit(0), submit(1)])
+		expect(results.map(r => r.status()).sort()).toEqual([200, 409])
+		const winner = results.findIndex(r => r.ok())
+		const previous = (await overview()).progress
+		expect(previous.count).toBe(winner === 0 ? 12 : 5)
+		await overview('request-changes')
+		expect((await submit(1 - winner)).ok()).toBe(true)
+		const stale = await owner.post(`${linkUrl}/review/approve?format=json`, { data: { expectedSelection: previous.selectionId } })
+		expect(stale.status()).toBe(409)
+		expect((await overview('approve')).progress.count).toBe(winner === 0 ? 5 : 12)
+	} finally {
+		if (gallery) await owner.delete(`${gallery}?format=json`)
+		await Promise.all([...guests, owner].map(actor => actor.dispose()))
+	}
+})

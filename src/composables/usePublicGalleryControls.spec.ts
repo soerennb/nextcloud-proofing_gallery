@@ -21,6 +21,7 @@ function controls(delivered: boolean, downloadScope: GallerySettings['delivery']
 		effectiveTheme: ref('light'),
 		eventAlbumRoot: ref(false),
 		delivered: ref(delivered),
+		review: ref({ enabled: false }),
 	} as unknown as Parameters<typeof usePublicGalleryControls>[0]).value
 }
 
