@@ -20,6 +20,7 @@ export const e2eSuites = {
 		'gallery-counts',
 		'guest-uploads',
 		'owner-studio',
+		'workflow-continuity',
 		'pin-resolution',
 		'review-identity',
 		'source-rebinding',

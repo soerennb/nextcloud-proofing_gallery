@@ -75,7 +75,9 @@
 
 .collection-thumbnail img { display: block; }
 
-.collection-thumbnail:focus-visible { outline: 2px solid var(--color-primary-element); outline-offset: 2px; }
+.collection-thumbnail > button:first-child { width: 100%; height: 100%; padding: 0; border: 0; background: none; }
+
+.collection-thumbnail > button:focus-visible { outline: 2px solid var(--color-primary-element); outline-offset: 2px; }
 
 .collection-placeholder {
 	display: grid;

@@ -93,12 +93,78 @@ const workflowFeatures = [
 const limitFields = [
 	['maxUploadBytes', t('proofing_gallery', 'Maximum guest upload (MiB)'), 1048576, 1, 20480],
 	['maxSelectionFiles', t('proofing_gallery', 'Maximum files per delivery'), 1, 1, 1000],
+	['maxGuestSessionsPerGallery', t('proofing_gallery', 'Maximum active guest sessions per gallery'), 1, 1, 100000],
 	['maxGalleryDownloadFiles', t('proofing_gallery', 'Maximum files per gallery download'), 1, 1, 1000],
 	['maxSelectionBytes', t('proofing_gallery', 'Maximum delivery size (MiB)'), 1048576, 1, 20480],
 	['eventRetentionDays', t('proofing_gallery', 'Activity history (days)'), 1, 7, 3650],
 	['previewRetentionDays', t('proofing_gallery', 'Watermarked previews (days)'), 1, 1, 365],
 	['shareAuditRetentionDays', t('proofing_gallery', 'Share audit retention (days)'), 1, 7, 3650],
 ] as const
+
+interface PendingField { category: Category; key: string; label: string }
+
+const pendingFields = computed(() => {
+	const fields: PendingField[] = []
+	function compare(section: Category, key: string, label: string, read: (state: AdminSettingsState) => unknown) {
+		if (JSON.stringify(read(saved.value)) !== JSON.stringify(read(draft.value))) fields.push({ category: section, key, label })
+	}
+	for (const [key, label] of [...mainFeatures, ...workflowFeatures]) compare('general', key, label, state => state.instanceSettings.features[key])
+	for (const [key, label] of limitFields) compare('security', key, label, state => state.policies[key])
+	compare('general', 'access.creatorGroups', t('proofing_gallery', 'Who can create galleries'), state => state.instanceSettings.access.creatorGroups)
+	compare('general', 'access.publisherGroups', t('proofing_gallery', 'Who can share galleries with clients'), state => state.instanceSettings.access.publisherGroups)
+	compare('defaults', 'workflow.defaultPurpose', t('proofing_gallery', 'Purpose'), state => state.instanceSettings.workflow.defaultPurpose)
+	compare('defaults', 'publicLocale', t('proofing_gallery', 'Client language'), state => state.galleryDefaults.publicLocale)
+	compare('defaults', 'presentation.theme', t('proofing_gallery', 'Theme'), state => state.galleryDefaults.presentation.theme)
+	compare('defaults', 'presentation.layout', t('proofing_gallery', 'Layout'), state => state.galleryDefaults.presentation.layout)
+	compare('defaults', 'navigation.sortBy', t('proofing_gallery', 'Default sort'), state => state.galleryDefaults.navigation.sortBy)
+	compare('defaults', 'navigation.sortDirection', t('proofing_gallery', 'Sort direction'), state => state.galleryDefaults.navigation.sortDirection)
+	compare('defaults', 'presentation.tileSize', t('proofing_gallery', 'Thumbnail size'), state => state.galleryDefaults.presentation.tileSize)
+	compare('defaults', 'presentation.tileGap', t('proofing_gallery', 'Spacing'), state => state.galleryDefaults.presentation.tileGap)
+	compare('defaults', 'presentation.tileRadius', t('proofing_gallery', 'Image corners'), state => state.galleryDefaults.presentation.tileRadius)
+	compare('defaults', 'branding.accentColor', t('proofing_gallery', 'Accent color'), state => state.instanceSettings.branding.accentColor)
+	compare('defaults', 'branding.studioName', t('proofing_gallery', 'Studio name'), state => state.instanceSettings.branding.studioName)
+	compare('defaults', 'branding.contact', t('proofing_gallery', 'Studio contact'), state => state.instanceSettings.branding.contact)
+	compare('media', 'media.videoTranscoding', t('proofing_gallery', 'FFmpeg transcoding'), state => state.instanceSettings.media.videoTranscoding)
+	compare('media', 'media.ffmpegPath', t('proofing_gallery', 'FFmpeg executable'), state => state.instanceSettings.media.ffmpegPath)
+	compare('media', 'media.transcodeConcurrency', t('proofing_gallery', 'Parallel transcodes'), state => state.instanceSettings.media.transcodeConcurrency)
+	compare('media', 'media.transcodePreset', t('proofing_gallery', 'Encoding preset'), state => state.instanceSettings.media.transcodePreset)
+	compare('media', 'semantic.provider', t('proofing_gallery', 'Provider'), state => state.instanceSettings.semantic.provider)
+	compare('media', 'semantic.endpoint', t('proofing_gallery', 'Provider endpoint'), state => state.instanceSettings.semantic.endpoint)
+	compare('media', 'semantic.model', t('proofing_gallery', 'Model'), state => state.instanceSettings.semantic.model)
+	compare('media', 'semantic.externalTransfer', t('proofing_gallery', 'Allow external preview transfer'), state => state.instanceSettings.semantic.externalTransfer)
+	compare('security', 'customDomains.enabled', t('proofing_gallery', 'Allow custom domain requests'), state => state.instanceSettings.customDomains.enabled)
+	compare('security', 'livePush.enabled', t('proofing_gallery', 'Allow uploads directly from cameras'), state => state.instanceSettings.livePush.enabled)
+	compare('security', 'retention.enabled', t('proofing_gallery', 'Allow gallery owners to opt in'), state => state.instanceSettings.retention.enabled)
+	compare('security', 'retention.systemTagId', t('proofing_gallery', 'Retention system tag'), state => state.instanceSettings.retention.systemTagId)
+	return fields
+})
+
+async function reviewChange(field: PendingField) {
+	document.querySelector('.admin-changes')?.removeAttribute('open')
+	setCategory(field.category)
+	await nextTick()
+	// Conditional fields can be hidden by their own parent switch.
+	const parent = field.key.startsWith('media.')
+		? 'media.videoTranscoding'
+		: field.key.startsWith('semantic.') ? 'semantic.provider' : 'retention.enabled'
+	const find = (key: string) => document.querySelector<HTMLElement>(`.admin-settings [data-setting="${key}"]`)
+	const element = find(field.key) ?? find(parent)
+	if (!element) return
+	const target = element.matches('input, select, button') ? element : element.querySelector<HTMLElement>('input, select, button, [tabindex]')
+	element.scrollIntoView({ block: 'center' })
+	target?.focus({ preventScroll: true })
+}
+
+function warnBeforeLeaving(event: BeforeUnloadEvent) {
+	event.preventDefault()
+	event.returnValue = ''
+}
+
+watch(dirty, (changed, _, onCleanup) => {
+	if (!changed) return
+	window.addEventListener('beforeunload', warnBeforeLeaving)
+	onCleanup(() => window.removeEventListener('beforeunload', warnBeforeLeaving))
+})
 
 function scaledPolicy(key: string, scale: number) { return Math.round(policies.value[key] / scale) }
 function setScaledPolicy(key: string, scale: number, value: string | number) { policies.value[key] = Number(value) * scale }
@@ -306,7 +372,7 @@ onBeforeUnmount(() => {
 				type="button"
 				:aria-current="category === item.id ? 'page' : undefined"
 				@click="setCategory(item.id)">
-				<strong>{{ item.label }}</strong><span>{{ item.description }}</span>
+				<strong>{{ item.label }} <small v-if="pendingFields.some(field => field.category === item.id)">{{ t('proofing_gallery', 'Changed') }}</small></strong><span>{{ item.description }}</span>
 			</button>
 		</nav>
 
@@ -317,13 +383,20 @@ onBeforeUnmount(() => {
 						<NcCheckboxRadioSwitch v-for="feature in mainFeatures"
 							:key="feature[0]"
 							v-model="features[feature[0]]"
+							:data-setting="feature[0]"
 							type="switch">
 							<strong>{{ feature[1] }}</strong><small>{{ feature[2] }}</small>
 						</NcCheckboxRadioSwitch>
 					</div>
 					<div class="admin-field-grid">
-						<AdminGroupSelect v-model="settings.access.creatorGroups" :label="t('proofing_gallery', 'Who can create galleries')" :empty-label="t('proofing_gallery', 'No group chosen, so everyone may.')" />
-						<AdminGroupSelect v-model="settings.access.publisherGroups" :label="t('proofing_gallery', 'Who can share galleries with clients')" :empty-label="t('proofing_gallery', 'No group chosen, so everyone may.')" />
+						<AdminGroupSelect v-model="settings.access.creatorGroups"
+							data-setting="access.creatorGroups"
+							:label="t('proofing_gallery', 'Who can create galleries')"
+							:empty-label="t('proofing_gallery', 'No group chosen, so everyone may.')" />
+						<AdminGroupSelect v-model="settings.access.publisherGroups"
+							data-setting="access.publisherGroups"
+							:label="t('proofing_gallery', 'Who can share galleries with clients')"
+							:empty-label="t('proofing_gallery', 'No group chosen, so everyone may.')" />
 					</div>
 					<NcNoteCard type="info">
 						<strong>{{ t('proofing_gallery', 'Inherited Nextcloud sharing rules') }}</strong><dl class="admin-facts">
@@ -336,6 +409,7 @@ onBeforeUnmount(() => {
 						<NcCheckboxRadioSwitch v-for="feature in workflowFeatures"
 							:key="feature[0]"
 							v-model="features[feature[0]]"
+							:data-setting="feature[0]"
 							type="switch">
 							<strong>{{ feature[1] }}</strong><small>{{ feature[2] }}</small>
 						</NcCheckboxRadioSwitch>
@@ -346,22 +420,23 @@ onBeforeUnmount(() => {
 			<template v-else-if="category === 'defaults'">
 				<NcSettingsSection :name="t('proofing_gallery', 'Defaults for new galleries')" :description="t('proofing_gallery', 'Existing galleries keep their current configuration.')">
 					<div class="admin-field-grid">
-						<label>{{ t('proofing_gallery', 'Purpose') }}<select v-model="settings.workflow.defaultPurpose"><option v-for="purpose in creatablePurposes" :key="purpose" :value="purpose">{{ galleryPurposeLabels[purpose] }}</option><option v-if="settings.workflow.defaultPurpose === 'custom'" value="custom">{{ galleryPurposeLabels.custom }}</option></select></label>
-						<label>{{ t('proofing_gallery', 'Client language') }}<select v-model="defaults.publicLocale"><option value="auto">{{ t('proofing_gallery', 'Follow device') }}</option><option value="de">{{ t('proofing_gallery', 'German') }}</option><option value="en">{{ t('proofing_gallery', 'English') }}</option></select></label>
-						<label>{{ t('proofing_gallery', 'Theme') }}<select v-model="defaults.presentation.theme"><option value="auto">{{ t('proofing_gallery', 'Follow device') }}</option><option value="light">{{ t('proofing_gallery', 'Light') }}</option><option value="dark">{{ t('proofing_gallery', 'Dark') }}</option></select></label>
-						<label>{{ t('proofing_gallery', 'Layout') }}<select v-model="defaults.presentation.layout"><option value="grid">{{ t('proofing_gallery', 'Grid') }}</option><option value="masonry">{{ t('proofing_gallery', 'Masonry') }}</option><option value="list">{{ t('proofing_gallery', 'List') }}</option><option value="story">{{ t('proofing_gallery', 'Story') }}</option></select></label>
-						<label>{{ t('proofing_gallery', 'Default sort') }}<select v-model="defaults.navigation.sortBy" name="defaultSort"><option v-for="option in mediaSortOptions()" :key="option.value" :value="option.value">{{ option.label }}</option></select></label>
-						<label>{{ t('proofing_gallery', 'Sort direction') }}<select v-model="defaults.navigation.sortDirection" name="defaultSortDirection"><option v-for="direction in (['asc', 'desc'] as const)" :key="direction" :value="direction">{{ sortDirectionLabel(defaults.navigation.sortBy, direction) }}</option></select></label>
-						<label>{{ t('proofing_gallery', 'Thumbnail size') }}<select v-model="defaults.presentation.tileSize"><option value="small">{{ t('proofing_gallery', 'Small') }}</option><option value="medium">{{ t('proofing_gallery', 'Medium') }}</option><option value="large">{{ t('proofing_gallery', 'Large') }}</option></select></label>
-						<label>{{ t('proofing_gallery', 'Spacing') }}<select v-model="defaults.presentation.tileGap"><option value="tight">{{ t('proofing_gallery', 'Tight') }}</option><option value="normal">{{ t('proofing_gallery', 'Balanced') }}</option><option value="wide">{{ t('proofing_gallery', 'Wide') }}</option></select></label>
-						<label>{{ t('proofing_gallery', 'Image corners') }}<select v-model="defaults.presentation.tileRadius"><option value="square">{{ t('proofing_gallery', 'Square') }}</option><option value="soft">{{ t('proofing_gallery', 'Soft') }}</option></select></label>
+						<label>{{ t('proofing_gallery', 'Purpose') }}<select v-model="settings.workflow.defaultPurpose" data-setting="workflow.defaultPurpose"><option v-for="purpose in creatablePurposes" :key="purpose" :value="purpose">{{ galleryPurposeLabels[purpose] }}</option><option v-if="settings.workflow.defaultPurpose === 'custom'" value="custom">{{ galleryPurposeLabels.custom }}</option></select></label>
+						<label>{{ t('proofing_gallery', 'Client language') }}<select v-model="defaults.publicLocale" data-setting="publicLocale"><option value="auto">{{ t('proofing_gallery', 'Follow device') }}</option><option value="de">{{ t('proofing_gallery', 'German') }}</option><option value="en">{{ t('proofing_gallery', 'English') }}</option></select></label>
+						<label>{{ t('proofing_gallery', 'Theme') }}<select v-model="defaults.presentation.theme" data-setting="presentation.theme"><option value="auto">{{ t('proofing_gallery', 'Follow device') }}</option><option value="light">{{ t('proofing_gallery', 'Light') }}</option><option value="dark">{{ t('proofing_gallery', 'Dark') }}</option></select></label>
+						<label>{{ t('proofing_gallery', 'Layout') }}<select v-model="defaults.presentation.layout" data-setting="presentation.layout"><option value="grid">{{ t('proofing_gallery', 'Grid') }}</option><option value="masonry">{{ t('proofing_gallery', 'Masonry') }}</option><option value="list">{{ t('proofing_gallery', 'List') }}</option><option value="story">{{ t('proofing_gallery', 'Story') }}</option></select></label>
+						<label>{{ t('proofing_gallery', 'Default sort') }}<select v-model="defaults.navigation.sortBy" data-setting="navigation.sortBy" name="defaultSort"><option v-for="option in mediaSortOptions()" :key="option.value" :value="option.value">{{ option.label }}</option></select></label>
+						<label>{{ t('proofing_gallery', 'Sort direction') }}<select v-model="defaults.navigation.sortDirection" data-setting="navigation.sortDirection" name="defaultSortDirection"><option v-for="direction in (['asc', 'desc'] as const)" :key="direction" :value="direction">{{ sortDirectionLabel(defaults.navigation.sortBy, direction) }}</option></select></label>
+						<label>{{ t('proofing_gallery', 'Thumbnail size') }}<select v-model="defaults.presentation.tileSize" data-setting="presentation.tileSize"><option value="small">{{ t('proofing_gallery', 'Small') }}</option><option value="medium">{{ t('proofing_gallery', 'Medium') }}</option><option value="large">{{ t('proofing_gallery', 'Large') }}</option></select></label>
+						<label>{{ t('proofing_gallery', 'Spacing') }}<select v-model="defaults.presentation.tileGap" data-setting="presentation.tileGap"><option value="tight">{{ t('proofing_gallery', 'Tight') }}</option><option value="normal">{{ t('proofing_gallery', 'Balanced') }}</option><option value="wide">{{ t('proofing_gallery', 'Wide') }}</option></select></label>
+						<label>{{ t('proofing_gallery', 'Image corners') }}<select v-model="defaults.presentation.tileRadius" data-setting="presentation.tileRadius"><option value="square">{{ t('proofing_gallery', 'Square') }}</option><option value="soft">{{ t('proofing_gallery', 'Soft') }}</option></select></label>
 					</div>
 				</NcSettingsSection>
 				<NcSettingsSection :name="t('proofing_gallery', 'Studio branding')" :description="t('proofing_gallery', 'Accent color, studio name, contact and logo for client galleries.')">
 					<div class="admin-field-grid">
-						<label class="admin-accent-field">{{ t('proofing_gallery', 'Accent color') }}<span><input v-model="settings.branding.accentColor" type="color"><input v-model="settings.branding.accentColor" type="text" maxlength="7"></span></label>
-						<StudioTextField v-model="settings.branding.studioName" :label="t('proofing_gallery', 'Studio name')" />
+						<label class="admin-accent-field">{{ t('proofing_gallery', 'Accent color') }}<span><input v-model="settings.branding.accentColor" data-setting="branding.accentColor" type="color"><input v-model="settings.branding.accentColor" type="text" maxlength="7"></span></label>
+						<StudioTextField v-model="settings.branding.studioName" data-setting="branding.studioName" :label="t('proofing_gallery', 'Studio name')" />
 						<StudioTextField v-model="settings.branding.contact"
+							data-setting="branding.contact"
 							:label="t('proofing_gallery', 'Studio contact')"
 							:helper-text="t('proofing_gallery', 'Email address or web address. Clients see it when a link no longer works or when they need their personal link.')"
 							maxlength="200" />
@@ -392,24 +467,30 @@ onBeforeUnmount(() => {
 
 			<template v-else-if="category === 'media'">
 				<NcSettingsSection :name="t('proofing_gallery', 'Video delivery')" :description="t('proofing_gallery', 'Create browser-ready MP4 derivatives in bounded background jobs. Original files are never changed.')">
-					<NcCheckboxRadioSwitch v-model="settings.media.videoTranscoding" type="switch">
+					<NcCheckboxRadioSwitch v-model="settings.media.videoTranscoding" data-setting="media.videoTranscoding" type="switch">
 						{{ t('proofing_gallery', 'FFmpeg transcoding') }}
 					</NcCheckboxRadioSwitch><div v-if="settings.media.videoTranscoding" class="admin-field-grid">
-						<StudioTextField v-model="settings.media.ffmpegPath" :label="t('proofing_gallery', 'FFmpeg executable')" /><label>{{ t('proofing_gallery', 'Parallel transcodes') }}<input v-model.number="settings.media.transcodeConcurrency"
+						<StudioTextField v-model="settings.media.ffmpegPath" data-setting="media.ffmpegPath" :label="t('proofing_gallery', 'FFmpeg executable')" /><label>{{ t('proofing_gallery', 'Parallel transcodes') }}<input v-model.number="settings.media.transcodeConcurrency"
+							data-setting="media.transcodeConcurrency"
 							type="number"
 							min="1"
-							max="4"></label><label>{{ t('proofing_gallery', 'Encoding preset') }}<select v-model="settings.media.transcodePreset"><option value="veryfast">{{ t('proofing_gallery', 'Fast') }}</option><option value="medium">{{ t('proofing_gallery', 'Balanced') }}</option><option value="slow">{{ t('proofing_gallery', 'Quality') }}</option></select></label>
+							max="4"></label><label>{{ t('proofing_gallery', 'Encoding preset') }}<select v-model="settings.media.transcodePreset" data-setting="media.transcodePreset"><option value="veryfast">{{ t('proofing_gallery', 'Fast') }}</option><option value="medium">{{ t('proofing_gallery', 'Balanced') }}</option><option value="slow">{{ t('proofing_gallery', 'Quality') }}</option></select></label>
 					</div>
 				</NcSettingsSection>
 				<NcSettingsSection :name="t('proofing_gallery', 'Media search')" :description="t('proofing_gallery', 'Local metadata search stays on this server. Scene search requires explicit external transfer.')">
 					<div class="admin-field-grid">
-						<label>{{ t('proofing_gallery', 'Provider') }}<select v-model="settings.semantic.provider"><option value="disabled">{{ t('proofing_gallery', 'Disabled') }}</option><option value="local">{{ t('proofing_gallery', 'Local metadata') }}</option><option value="https">{{ t('proofing_gallery', 'HTTPS vision provider') }}</option></select></label><StudioTextField v-if="semanticHttps"
+						<label>{{ t('proofing_gallery', 'Provider') }}<select v-model="settings.semantic.provider" data-setting="semantic.provider"><option value="disabled">{{ t('proofing_gallery', 'Disabled') }}</option><option value="local">{{ t('proofing_gallery', 'Local metadata') }}</option><option value="https">{{ t('proofing_gallery', 'HTTPS vision provider') }}</option></select></label><StudioTextField v-if="semanticHttps"
 							v-model="settings.semantic.endpoint"
+							data-setting="semantic.endpoint"
 							type="url"
 							:label="t('proofing_gallery', 'Provider endpoint')" /><StudioTextField v-if="settings.semantic.provider !== 'disabled'"
 								v-model="settings.semantic.model"
+								data-setting="semantic.model"
 								:label="t('proofing_gallery', 'Model')" />
-					</div><NcCheckboxRadioSwitch v-if="semanticHttps" v-model="settings.semantic.externalTransfer" type="switch">
+					</div><NcCheckboxRadioSwitch v-if="semanticHttps"
+						v-model="settings.semantic.externalTransfer"
+						data-setting="semantic.externalTransfer"
+						type="switch">
 						{{ t('proofing_gallery', 'Allow external preview transfer') }}
 					</NcCheckboxRadioSwitch><NcButton class="studio-button--danger" variant="tertiary" @click="deleteSemanticIndex">
 						{{ t('proofing_gallery', 'Delete all media search index data') }}
@@ -420,7 +501,8 @@ onBeforeUnmount(() => {
 			<template v-else-if="category === 'security'">
 				<NcSettingsSection :name="t('proofing_gallery', 'Limits and retention')" :description="t('proofing_gallery', 'Bound uploads, deliveries and temporary server data.')">
 					<div class="admin-field-grid admin-field-grid--numbers">
-						<label v-for="field in limitFields" :key="field[0]">{{ field[1] }}<input :value="scaledPolicy(field[0], field[2])"
+						<label v-for="field in limitFields" :key="field[0]">{{ field[1] }}<input :data-setting="field[0]"
+							:value="scaledPolicy(field[0], field[2])"
 							type="number"
 							:min="field[3]"
 							:max="field[4]"
@@ -428,17 +510,17 @@ onBeforeUnmount(() => {
 					</div>
 				</NcSettingsSection>
 				<NcSettingsSection :name="t('proofing_gallery', 'Public sharing')" :description="t('proofing_gallery', 'Proofing Gallery can make Nextcloud rules stricter, never weaker.')">
-					<NcCheckboxRadioSwitch v-model="settings.customDomains.enabled" type="switch">
+					<NcCheckboxRadioSwitch v-model="settings.customDomains.enabled" data-setting="customDomains.enabled" type="switch">
 						{{ t('proofing_gallery', 'Allow custom domain requests') }}
-					</NcCheckboxRadioSwitch><NcCheckboxRadioSwitch v-model="settings.livePush.enabled" type="switch">
+					</NcCheckboxRadioSwitch><NcCheckboxRadioSwitch v-model="settings.livePush.enabled" data-setting="livePush.enabled" type="switch">
 						{{ t('proofing_gallery', 'Allow uploads directly from cameras') }}
 					</NcCheckboxRadioSwitch>
 				</NcSettingsSection>
 				<NcSettingsSection :name="t('proofing_gallery', 'Nextcloud Files Retention handoff')" :description="t('proofing_gallery', 'Optionally assign one existing system tag when an opted-in gallery is archived.')">
-					<NcCheckboxRadioSwitch v-model="settings.retention.enabled" type="switch">
+					<NcCheckboxRadioSwitch v-model="settings.retention.enabled" data-setting="retention.enabled" type="switch">
 						{{ t('proofing_gallery', 'Allow gallery owners to opt in') }}
 					</NcCheckboxRadioSwitch>
-					<label v-if="settings.retention.enabled">{{ t('proofing_gallery', 'Retention system tag') }}<select v-model="settings.retention.systemTagId"><option value="">{{ t('proofing_gallery', 'Select a system tag') }}</option><option v-for="tag in draft.retentionConfiguration.availableTags" :key="tag.id" :value="tag.id">{{ tag.name }}</option></select></label>
+					<label v-if="settings.retention.enabled">{{ t('proofing_gallery', 'Retention system tag') }}<select v-model="settings.retention.systemTagId" data-setting="retention.systemTagId"><option value="">{{ t('proofing_gallery', 'Select a system tag') }}</option><option v-for="tag in draft.retentionConfiguration.availableTags" :key="tag.id" :value="tag.id">{{ tag.name }}</option></select></label>
 					<NcNoteCard type="warning">
 						{{ t('proofing_gallery', 'Proofing Gallery only assigns or removes this tag. Nextcloud Files Retention rules control any later deletion of original files.') }}
 					</NcNoteCard>
@@ -523,6 +605,21 @@ onBeforeUnmount(() => {
 		<SettingsSaveBar :visible="dirty"
 			:saving="saving"
 			@discard="discard"
-			@save="save" />
+			@save="save">
+			<details class="admin-changes">
+				<summary>{{ t('proofing_gallery', 'Unsaved changes') }} ({{ pendingFields.length }})</summary>
+				<div class="admin-changes__list">
+					<template v-for="section in categories" :key="section.id">
+						<strong v-if="pendingFields.some(field => field.category === section.id)">{{ section.label }}</strong>
+						<button v-for="field in pendingFields.filter(item => item.category === section.id)"
+							:key="field.key"
+							type="button"
+							@click="reviewChange(field)">
+							{{ field.label }}
+						</button>
+					</template>
+				</div>
+			</details>
+		</SettingsSaveBar>
 	</div>
 </template>

@@ -93,6 +93,9 @@ const reviewOverdue = computed(() => reviewIsOpen(props.link.review.current) && 
 			<p class="link-row__scope">
 				{{ scope }}
 			</p>
+			<p class="link-row__downloads">
+				{{ t('proofing_gallery', 'Downloads') }} · {{ downloadScopeLabels[link.policy.downloadScope] }}
+			</p>
 		</div>
 		<ClientLinkAddress v-if="link.url && link.status !== 'revoked'" class="link-row__token" :url="link.url" />
 		<span v-else class="link-row__token link-row__token--gone" />

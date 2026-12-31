@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace OCA\ProofingGallery\Db;
 
+use OCA\ProofingGallery\Exception\GuestSessionLimitException;
+use OCP\AppFramework\Db\TTransactional;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Db\MultipleObjectsReturnedException;
 use OCP\AppFramework\Db\QBMapper;
@@ -12,6 +14,8 @@ use OCP\IDBConnection;
 
 /** @extends QBMapper<Guest> */
 final class GuestMapper extends QBMapper {
+	use TTransactional;
+
 	public function __construct(IDBConnection $db) {
 		parent::__construct($db, 'proofing_guests', Guest::class);
 	}
@@ -50,7 +54,26 @@ final class GuestMapper extends QBMapper {
 		}
 	}
 
-	public function countActiveForGallery(int $galleryId, int $now): int {
+	public function insertWithinLimit(Guest $guest, int $limit, int $now): Guest {
+		return $this->atomic(function () use ($guest, $limit, $now): Guest {
+			// Serialize admissions on the gallery, including when there are no guest rows yet.
+			$qb = $this->db->getQueryBuilder();
+			$id = $qb->createNamedParameter($guest->getGalleryId(), IQueryBuilder::PARAM_INT);
+			if ($this->db->getDatabaseProvider() === IDBConnection::PLATFORM_SQLITE) {
+				$qb->update('proofing_galleries')->set('revision', $qb->createFunction('revision'))
+					->where($qb->expr()->eq('id', $id))->executeStatement();
+			} else {
+				QueryResult::value($qb->select('id')->from('proofing_galleries')
+					->where($qb->expr()->eq('id', $id))->forUpdate()->executeQuery());
+			}
+			if ($this->countActiveForGallery($guest->getGalleryId(), $now) >= $limit) {
+				throw new GuestSessionLimitException('Guest session limit reached');
+			}
+			return $this->insert($guest);
+		}, $this->db);
+	}
+
+	private function countActiveForGallery(int $galleryId, int $now): int {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select($qb->func()->count())->from($this->tableName)
 			->where($qb->expr()->eq('gallery_id', $qb->createNamedParameter($galleryId, IQueryBuilder::PARAM_INT)))

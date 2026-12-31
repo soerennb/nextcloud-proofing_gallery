@@ -53,10 +53,7 @@ const visible = computed(() => props.selecting || props.canSave)
 					<strong :data-progress="['sent', 'approved'].includes(status.tone) ? 'ok' : undefined">{{ status.title }}</strong>
 					<span :class="{ 'selection-bar__overdue': ['overdue', 'changes'].includes(status.tone) }">{{ status.text || rangeLabel }}</span>
 				</template>
-				<template v-else>
-					<strong>{{ t('proofing_gallery', 'Choose your photos') }}</strong>
-					<span>{{ rangeLabel }}</span>
-				</template>
+				<span v-else>{{ rangeLabel }}</span>
 			</div>
 			<IonButtons v-if="!locked || selecting" slot="end">
 				<IonButton v-if="selecting && canDownload"

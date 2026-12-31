@@ -9,7 +9,6 @@ defineProps<{
 	name?: string
 	directionName?: string
 	directionLabels?: { asc: string; desc: string }
-	hint?: string
 }>()
 const value = defineModel<T>({ required: true })
 const direction = defineModel<'asc' | 'desc'>('direction')
@@ -25,7 +24,7 @@ const hintId = useId()
 			<select v-model="value"
 				:name="name"
 				:aria-label="label"
-				:aria-describedby="hint ? hintId : undefined"
+				:aria-describedby="$slots.hint ? hintId : undefined"
 				@change="emit('change')">
 				<option v-for="option in options" :key="option.value" :value="option.value">{{ option.label }}</option>
 			</select>
@@ -44,7 +43,7 @@ const hintId = useId()
 			</option>
 		</select>
 		<!-- The hint sits under the field it explains and is read with it. -->
-		<small v-if="hint" :id="hintId" class="owner-sort__hint">{{ hint }}</small>
+		<small v-if="$slots.hint" :id="hintId" class="owner-sort__hint"><slot name="hint" /></small>
 	</div>
 </template>
 

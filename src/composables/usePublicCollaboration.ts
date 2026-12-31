@@ -57,9 +57,10 @@ export function usePublicCollaboration(options: PublicCollaborationOptions) {
 				body: JSON.stringify({ displayName: identity.displayName, email: identity.email || null }),
 			})
 			if (disposed) return
-			const payload = await response.json() as { guest?: GuestIdentity, nonce?: string, message?: string }
+			const payload = await response.json() as { guest?: GuestIdentity, nonce?: string, message?: string, code?: string }
 			if (disposed) return
 			if (!response.ok || !payload.guest || !payload.nonce) {
+				if (payload.code === 'guest_session_limit') throw new Error(t('proofing_gallery', 'This gallery has reached its guest limit. Please contact the photographer.'))
 				throw new Error(t('proofing_gallery', 'Could not start review session'))
 			}
 			restoreIdentity(payload.guest, payload.nonce)
@@ -73,7 +74,7 @@ export function usePublicCollaboration(options: PublicCollaborationOptions) {
 		}
 	}
 
-	const { badges: commentBadges, refreshBadges } = usePublicCommentReview({
+	const { badges: commentBadges, badgeError, refreshBadges } = usePublicCommentReview({
 		items: options.badgeItems ?? options.mediaItems,
 		nonce,
 		request: requestAsGuest,
@@ -127,5 +128,5 @@ export function usePublicCollaboration(options: PublicCollaborationOptions) {
 		disposed = true
 		deferredMutation.cancel()
 	})
-	return { guest, collaboration, commentBadges, nonce, requestAsGuest, clearIdentity, joining, collaborationError, guestDialogOpen, initializeCollaboration, loadCollaboration, joinCollaboration, mutateCollaboration, cancelPendingMutation }
+	return { guest, collaboration, commentBadges, badgeError, refreshBadges, nonce, requestAsGuest, clearIdentity, joining, collaborationError, guestDialogOpen, initializeCollaboration, loadCollaboration, joinCollaboration, mutateCollaboration, cancelPendingMutation }
 }

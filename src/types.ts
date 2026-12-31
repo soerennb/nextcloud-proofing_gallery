@@ -200,6 +200,7 @@ export interface GuestRatingPromotion {
 }
 
 export interface IndexedMediaPage {
+	indexState?: 'unindexed' | 'running' | 'limit_reached' | 'ready'
 	sortRevision?: string
 	items: IndexedMediaItem[]
 	previousCursor: string | null

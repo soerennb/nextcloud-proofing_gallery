@@ -33,6 +33,10 @@ final class MediaIndexService {
 	) {
 	}
 
+	public function scanStatus(Gallery $gallery): string {
+		return (string)($this->scans->find((int)$gallery->getId())['status'] ?? 'unindexed');
+	}
+
 	/** @return array{indexed: int, removed: int, truncated: bool, generation: string, complete: bool} */
 	public function rebuild(Gallery $gallery): array {
 		$result = $this->scanBatch($gallery, true);

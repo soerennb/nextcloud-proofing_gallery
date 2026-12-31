@@ -43,8 +43,10 @@ import type { PublicLightboxPaging } from '../composables/usePublicLightboxNavig
 
 const props = defineProps<{
 	readOnly?: boolean
+	initialFeedback?: boolean
 	feedbackLoading?: boolean
 	feedbackError?: boolean
+	mutationError?: string
 	feedbackMore?: boolean
 	setThreadResolved?(fileId: number, threadId: number, resolved: boolean): Promise<boolean>
 	mediaItems: MediaItem[]
@@ -198,7 +200,7 @@ const {
 const annotationNumbers = computed(() => annotationNumbersByComment(activeComments.value))
 const selectedAnnotationComment = computed(() => findSelectedAnnotationComment(activeComments.value, selectedCommentId.value))
 const threadResolution = useLightboxPinThreadResolution(activeItem, selectedAnnotationComment, props)
-const { commentBody, annotationReplyBody, editingCommentId, editingCommentBody, addComment, addAnnotationReply, editComment, saveEditedComment } = usePublicLightboxComments({ item: activeItem, annotation: selectedAnnotationComment, mutate: props.mutate })
+const { commentBody, annotationReplyBody, editingCommentId, editingCommentBody, addComment, addAnnotationReply, editComment, saveEditedComment, deleteComment, commentError } = usePublicLightboxComments({ error: () => props.mutationError, item: activeItem, annotation: selectedAnnotationComment, mutate: props.mutate })
 const visibleComments = computed(() => commentsForAnnotationThread(activeComments.value, selectedCommentId.value))
 /** Feedback opens only when it holds something: comments, or the guest's own rating, pick or selections. */
 const canFeedback = computed(() => {
@@ -232,7 +234,10 @@ const feedbackPanelStyle = computed(() => ({
 	'--feedback-panel-bottom': `${viewportBottom.value}px`,
 }))
 
-function showAllFeedback() { selectedCommentId.value = null; feedbackTab.value = 'comments' }
+function showAllFeedback() {
+	selectedCommentId.value = null
+	feedbackTab.value = activeComments.value.some(c => c.annotations.length && typeof c.resolvedAt !== 'number') && !generalComments.value.length ? 'pins' : 'comments'
+}
 function openFeedback() { showAllFeedback(); feedbackOpen.value = true; metadataOpen.value = false }
 
 function bindPhotoSwipeEvents() {
@@ -333,7 +338,13 @@ onMounted(async () => {
 	bindPhotoSwipeEvents()
 	pswp.init()
 	wakeChrome()
-	nextTick(() => shell.value?.focus())
+	nextTick(() => {
+		if (props.initialFeedback) openFeedback()
+		else shell.value?.focus()
+	})
+})
+watch(() => props.feedbackLoading, loading => {
+	if (!loading && feedbackOpen.value && !selectedCommentId.value && !generalComments.value.length) showAllFeedback()
 })
 
 onBeforeUnmount(() => {
@@ -350,7 +361,7 @@ watch(feedbackOpen, () => { wakeChrome(); nextTick(() => pswp?.updateSize(true))
 watch(metadataOpen, () => { wakeChrome(); nextTick(() => pswp?.updateSize(true)) })
 watch(shortcutsOpen, wakeChrome)
 watch(actionMenuOpen, wakeChrome)
-watch(selectedCommentId, () => { annotationReplyBody.value = '' })
+
 watch([actionMenuOpen, feedbackOpen, metadataOpen, shortcutsOpen], () => {
 	if (slideshow.value) scheduleSlideshow()
 })
@@ -449,7 +460,7 @@ function onKeydown(event: KeyboardEvent) {
 			:position="displayPosition"
 			:count="displayCount"
 			:is-image="activeItem.mimeType.startsWith('image/')"
-			:comment-count="activeComments.filter(comment => typeof comment.resolvedAt !== 'number').length"
+			:comment-count="activeComments.filter(comment => comment.deletedAt === null && typeof comment.resolvedAt !== 'number').length"
 			:can-feedback="canFeedback"
 			:can-download="canDownloadIndividual"
 			:has-metadata="hasPublicMetadata"
@@ -497,7 +508,7 @@ function onKeydown(event: KeyboardEvent) {
 				v-bind="decisionBindings"
 				@like="toggleLike"
 				@select="emit('toggle-select', activeItem)"
-				@decide="pick => setGuestRating(activeGuestRating.rating, pick)" />
+				@decide="touchHint = false; setGuestRating(activeGuestRating.rating, $event)" />
 			<PublicLightboxFilmstrip
 				v-if="filmstripPlacement !== 'hidden'"
 				:items="mediaItems"
@@ -519,7 +530,7 @@ function onKeydown(event: KeyboardEvent) {
 			{{ t('proofing_gallery', 'Try again') }}
 		</button>
 		<Transition v-else name="touch-hint">
-			<p v-if="touchHint && !chromeHidden" class="lightbox-touch-hint" role="status">
+			<p v-if="touchHint && !chromeHidden && !feedbackOpen" class="lightbox-touch-hint" role="status">
 				{{ t('proofing_gallery', 'Swipe to browse · pinch to zoom · pull down to close') }}
 			</p>
 		</Transition>
@@ -606,7 +617,7 @@ function onKeydown(event: KeyboardEvent) {
 						@save="saveEditedComment"
 						@update:editing-comment-body="editingCommentBody = $event"
 						@cancel-edit="editingCommentId = null"
-						@delete="mutate(`comments/${$event}`, 'DELETE')">
+						@delete="deleteComment">
 						<template #comments>
 							<PublicLightboxGeneralFeedback
 								v-model:comment-body="commentBody"
@@ -625,7 +636,7 @@ function onKeydown(event: KeyboardEvent) {
 								@save="saveEditedComment"
 								@update:editing-comment-body="editingCommentBody = $event"
 								@cancel-edit="editingCommentId = null"
-								@delete="mutate(`comments/${$event}`, 'DELETE')" />
+								@delete="deleteComment" />
 						</template>
 					</PublicLightboxFeedbackTabs>
 					<PublicLightboxComments v-else-if="settings.review?.comments !== false"
@@ -639,7 +650,7 @@ function onKeydown(event: KeyboardEvent) {
 						@save="saveEditedComment"
 						@update:editing-comment-body="editingCommentBody = $event"
 						@cancel-edit="editingCommentId = null"
-						@delete="mutate(`comments/${$event}`, 'DELETE')" />
+						@delete="deleteComment" />
 					<PublicLightboxFeedbackStatus :loading="feedbackLoading"
 						:error="feedbackError"
 						:more="feedbackMore"
@@ -649,6 +660,9 @@ function onKeydown(event: KeyboardEvent) {
 			</IonContent>
 			<p v-if="selectedAnnotationComment && threadResolution.resolved.value" class="conversation-status" role="status">
 				{{ t('proofing_gallery', 'Resolved — restore this conversation to continue.') }}
+			</p>
+			<p v-if="commentError" class="conversation-status" role="alert">
+				{{ commentError }}
 			</p>
 			<p v-if="threadResolution.error.value" class="conversation-status" role="alert">
 				{{ threadResolution.error.value }}

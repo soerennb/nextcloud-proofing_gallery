@@ -94,9 +94,12 @@ test('mobile gallery wizard creates the suggested folder and offers the right dr
 		await login(page, baseURL)
 		await page.getByRole('button', { name: 'New gallery', exact: true }).click()
 		const dialog = page.getByRole('dialog', { name: 'New gallery' })
+		const clipped = () => dialog.locator('.wizard-actions button *').evaluateAll(elements => elements.some(el => el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1))
+		expect(await clipped()).toBe(false)
 		await dialog.getByRole('button', { name: /^Continue with/ }).click()
 		// A disabled Create button says what is still missing.
 		await expect(dialog.getByText(/^Still needed: gallery title/)).toBeVisible()
+		expect(await clipped()).toBe(false)
 		await dialog.getByRole('textbox', { name: 'Gallery title' }).fill(title)
 		await dialog.getByRole('radio', { name: /New folder for this gallery/ }).check()
 		await expect(dialog.getByText(/^Still needed/)).toHaveCount(0)
@@ -116,6 +119,11 @@ test('mobile gallery wizard creates the suggested folder and offers the right dr
 		await page.keyboard.press('Escape')
 		await page.getByRole('button', { name: 'File tools' }).click()
 		await expect(page.getByRole('searchbox', { name: 'Search this folder' })).toBeVisible()
+		const guestOrder = page.locator('.owner-sort__hint').getByRole('button', { name: 'Order for guests' })
+		for (let attempt = 0; attempt < 2; attempt++) {
+			await guestOrder.click()
+			await expect(page.getByRole('combobox', { name: 'Order for guests' })).toBeFocused()
+		}
 
 		expect((await request.delete(`${api}/galleries/${galleryId}?format=json`, { headers })).ok()).toBe(true)
 		await page.reload()
@@ -520,6 +528,7 @@ test('guest completes an accessible proofing flow', async ({ page, baseURL }) =>
 	await lightbox.getByRole('button', { name: /^Feedback(?:, \d+)?$/ }).click()
 	await expect(page.locator('ion-modal.lightbox-feedback-sheet').getByRole('button', { name: 'Like' })).toHaveCount(0)
 	await expect(page.locator('ion-modal.lightbox-feedback-sheet .lightbox-sheet__filename')).toHaveText(/^Photo \d+ of \d+$/)
+	await page.getByRole('tab', { name: 'Whole photo' }).click()
 	await page.getByRole('textbox', { name: 'Comment' }).fill('Approved in automated review')
 	await page.getByRole('button', { name: 'Comment', exact: true }).click()
 	await expect(page.getByText('Approved in automated review')).toBeVisible()

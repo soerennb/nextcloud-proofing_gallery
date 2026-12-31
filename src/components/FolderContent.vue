@@ -14,6 +14,7 @@ import GalleryActionsMenu from './GalleryActionsMenu.vue'
 import CheckCircleOutlineIcon from 'vue-material-design-icons/CheckCircleOutline.vue'
 import CloseIcon from 'vue-material-design-icons/Close.vue'
 import CommentOutlineIcon from 'vue-material-design-icons/CommentOutline.vue'
+import BadgeRetry from './BadgeRetry.vue'
 import CommentBadge from './CommentBadge.vue'
 import { commentBadgeActionLabel } from '../domain/commentBadges.ts'
 import DotsHorizontalIcon from 'vue-material-design-icons/DotsHorizontal.vue'
@@ -364,6 +365,7 @@ onBeforeUnmount(() => {
 
 <template>
 	<section class="folder-workspace" :class="{ 'folder-workspace--tools-open': folderToolsOpen }">
+		<BadgeRetry v-if="review.badgeError.value" @retry="review.refreshBadges" />
 		<header class="folder-workspace__header">
 			<h2>{{ t('proofing_gallery', 'Gallery files') }} <small>{{ total }}</small></h2>
 			<div class="folder-workspace__actions">
@@ -434,11 +436,23 @@ onBeforeUnmount(() => {
 					v-model:direction="sortDirection"
 					:options="mediaSortOptions(gallery.sourceType === 'collection')"
 					:label="t('proofing_gallery', 'Sort files')"
-					:direction-labels="{ asc: sortDirectionLabel(sortBy, 'asc'), desc: sortDirectionLabel(sortBy, 'desc') }"
-					:hint="t('proofing_gallery', 'This order is only for you. Guests see the order chosen under “Order for guests”.')" />
+					:direction-labels="{ asc: sortDirectionLabel(sortBy, 'asc'), desc: sortDirectionLabel(sortBy, 'desc') }">
+					<template #hint>
+						{{ t('proofing_gallery', 'This order is only for you.') }}
+						<button class="guest-order-link" type="button" @click="emit('guest-order')">
+							{{ t('proofing_gallery', 'Order for guests') }}
+						</button>
+					</template>
+				</OwnerSortControl>
 				<NcButton variant="tertiary" :aria-expanded="metadataFiltersOpen" @click="metadataFiltersOpen = !metadataFiltersOpen">
 					{{ t('proofing_gallery', 'Metadata filters') }}
 				</NcButton>
+				<label v-if="selectableItems.length" class="tile-size">{{ t('proofing_gallery', 'Thumbnail size') }}<input v-model.number="tileSize"
+					type="range"
+					min="0"
+					max="2"
+					step="1"
+					:aria-valuetext="[t('proofing_gallery', 'Small'), t('proofing_gallery', 'Medium'), t('proofing_gallery', 'Large')][tileSize]"></label>
 			</div>
 		</div>
 		<div v-if="metadataFiltersOpen" class="metadata-filters">
@@ -455,12 +469,6 @@ onBeforeUnmount(() => {
 		<div v-if="selectableItems.length" class="selection-control">
 			<label><input type="checkbox" :checked="allVisibleSelected" @change="toggleAllVisible"> {{ t('proofing_gallery', 'Select all visible files') }}</label>
 			<span>{{ t('proofing_gallery', '{count} selected', { count: selectedIds.length }) }}</span>
-			<label class="tile-size">{{ t('proofing_gallery', 'Thumbnail size') }}<input v-model.number="tileSize"
-				type="range"
-				min="0"
-				max="2"
-				step="1"
-				:aria-valuetext="[t('proofing_gallery', 'Small'), t('proofing_gallery', 'Medium'), t('proofing_gallery', 'Large')][tileSize]"></label>
 		</div>
 
 		<div v-if="selectedIds.length"
@@ -531,8 +539,11 @@ onBeforeUnmount(() => {
 						<span v-else class="file-card__preview file-card__video">
 							<PlayIcon :size="28" /> <span>{{ t('proofing_gallery', 'Video') }}</span>
 						</span>
-						<CommentBadge :summary="review.badges.value[item.id]" />
 					</button>
+					<CommentBadge v-if="!item.folder"
+						action
+						:summary="review.badges.value[item.id]"
+						@click="review.openImage(item, true)" />
 					<!-- The photo leads; its name shows on hover or focus, feedback stays visible as small badges. -->
 					<div class="file-card__meta" :class="{ 'file-card__meta--always': item.folder }">
 						<strong :title="item.folder ? item.name : `${item.name} · ${formatSize(item.size)}`"><span class="file-card__stem">{{ fileNameParts(item.name)[0] }}</span>{{ fileNameParts(item.name)[1] }}</strong>
@@ -577,6 +588,7 @@ onBeforeUnmount(() => {
 			:gallery="gallery"
 			:items="review.images.value"
 			:initial-index="review.activeIndex.value"
+			:initial-feedback="review.initialFeedback.value"
 			:state="review.state.value"
 			:loading="review.loading.value"
 			:error="review.error.value"

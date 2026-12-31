@@ -61,6 +61,15 @@ mode enabled, retain the backup and logs, and investigate the new error.
 
 ## Access and policy
 
+Open **Unsaved changes** at the bottom and select a field to review it before saving all sections together. Changed sections are marked. The browser warns you before reloading or leaving with pending edits. If a group search fails, retry it at the field. Existing selections are preserved.
+
+Under **Limits and sharing**, set **Maximum active guest sessions per gallery**
+from 1 to 100,000 (default 10,000). All links to a gallery share this allowance.
+It counts unexpired 30-day guest sessions, including separate browsers, rather
+than simultaneous viewers. Lowering it keeps current sessions valid. When full,
+new guest sessions receive HTTP 422 until sessions expire or the limit increases.
+Signed-in reviewers do not consume guest slots.
+
 Administration settings → Additional settings → Proofing Gallery controls which
 groups may create or publish, feature availability, gallery defaults, branding,
 media services, resource limits, and retention. Instance policy is enforced on

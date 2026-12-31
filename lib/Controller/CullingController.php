@@ -62,7 +62,9 @@ final class CullingController extends Controller {
 		try {
 			$this->capabilities->assertFeature('ownerCulling');
 			$gallery = $this->galleries->view($this->userId(), $id);
-			return new DataResponse($this->mediaIndex->page($gallery, $limit, $cursor, $path, $search, $sortBy, $sortDirection, culling: \OCA\ProofingGallery\Dto\CullingFilter::fromInput($ownerRating, $ownerPick, $ownerColor, $fileIds, $clientFeedback)));
+			// Read the status first so a finishing job cannot make a partial page look final.
+			$status = $this->mediaIndex->scanStatus($gallery);
+			return new DataResponse(['indexState' => $status] + $this->mediaIndex->page($gallery, $limit, $cursor, $path, $search, $sortBy, $sortDirection, culling: \OCA\ProofingGallery\Dto\CullingFilter::fromInput($ownerRating, $ownerPick, $ownerColor, $fileIds, $clientFeedback)));
 		} catch (PolicyViolationException $exception) {
 			return new DataResponse(['code' => $exception->policyCode, 'message' => $exception->getMessage()], Http::STATUS_FORBIDDEN);
 		} catch (DoesNotExistException|AuthorizationException|FolderAccessException) {

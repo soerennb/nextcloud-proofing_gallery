@@ -361,7 +361,7 @@ function reset() {
 			</Transition>
 		</div>
 		<template #actions>
-			<template v-if="!(kiosk && step === 2)">
+			<div v-if="!(kiosk && step === 2)" class="wizard-actions">
 				<p v-if="step === 2 && creationAllowed && missingFields.length" class="wizard-missing">
 					{{ t('proofing_gallery', 'Still needed: {fields}', { fields: missingFields.join(', ') }) }}
 				</p>
@@ -369,15 +369,18 @@ function reset() {
 					{{ t('proofing_gallery', 'Cancel') }}
 				</NcButton><NcButton v-else @click="step = 1">
 					{{ t('proofing_gallery', 'Back') }}
-				</NcButton><NcButton v-if="step === 1" variant="primary" @click="continueToSource">
-					{{ t('proofing_gallery', 'Continue with {type}', { type: kiosk ? t('proofing_gallery', 'Photo booth') : copy.title }) }}
+				</NcButton><NcButton v-if="step === 1"
+					variant="primary"
+					:aria-label="t('proofing_gallery', 'Continue with {type}', { type: kiosk ? t('proofing_gallery', 'Photo booth') : copy.title })"
+					@click="continueToSource">
+					{{ t('proofing_gallery', 'Continue') }}
 				</NcButton><NcButton v-else
 					type="submit"
 					variant="primary"
 					:disabled="!canSubmit || !creationAllowed">
 					{{ saving ? t('proofing_gallery', 'Creating…') : t('proofing_gallery', 'Create gallery') }}
 				</NcButton>
-			</template>
+			</div>
 		</template>
 	</NcDialog>
 </template>
@@ -467,7 +470,9 @@ function reset() {
 
 .design-choice label{display:grid;gap:6px}
 
-.wizard-missing{margin:0 auto 0 0;color:var(--wizard-muted,var(--color-text-maxcontrast));font-size:13px;line-height:1.4;align-self:center}
+.wizard-actions { display: flex; width: 100%; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+
+.wizard-missing{flex-basis:100%;margin:0 auto 0 0;color:var(--wizard-muted,var(--color-text-maxcontrast));font-size:13px;line-height:1.4;align-self:center}
 
 .design-choice select{min-height:44px;padding:0 10px;border:1px solid var(--studio-line-strong,var(--color-border-maxcontrast));border-radius:9px;background:var(--studio-surface,var(--color-main-background));color:inherit}
 

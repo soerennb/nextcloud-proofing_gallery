@@ -125,7 +125,7 @@ const pageNumbers = computed(() => {
 })
 const menuButtons = computed(() => props.selectedCount > 0
 	? [
-			...(canDownloadSelection.value ? [{ text: t('proofing_gallery', 'Download selected'), icon: downloadOutline, handler: () => emit('download-selection') }] : []),
+			...(props.downloadScope !== 'none' ? [{ text: t('proofing_gallery', 'Download'), icon: downloadOutline, handler: () => emit('update:panel', 'download') }] : []),
 			...(props.contactSheet ? [{ text: t('proofing_gallery', 'Print contact sheet'), icon: printOutline, handler: () => emit('contact-sheet') }] : []),
 			...(props.canCompare ? [{ text: t('proofing_gallery', 'Compare'), icon: gitCompareOutline, handler: () => emit('compare-selection') }] : []),
 			...(props.canSaveSelection ? [{ text: selectionLabel.value, icon: sendOutline, handler: () => emit('update:panel', 'selection') }] : []),
@@ -324,7 +324,7 @@ function dismissMenu() {
 				</IonItem>
 				<!-- The size belongs to single and chosen photos only, so it opens their own group. -->
 				<h3 v-if="downloadScope === 'all'" class="gallery-sheet__group">
-					{{ t('proofing_gallery', 'Single photos') }}
+					{{ selectedCount ? t('proofing_gallery', 'Selected photos') : t('proofing_gallery', 'Single photos') }}
 				</h3>
 				<div class="gallery-sheet__fields">
 					<PublicField v-model="downloadPreset" :label="t('proofing_gallery', 'File size')" :options="downloadPresetOptions" />

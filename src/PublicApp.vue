@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BadgeRetry from './components/BadgeRetry.vue'
 import { matchesInitialGalleryPage } from './composables/usePublicGallerySort.ts'
 import { n, t } from './l10n.ts'
 import { generateUrl } from '@nextcloud/router'
@@ -132,7 +133,7 @@ const reviewMedia = computed(() => {
 	const visible = rendered.length ? rendered : mediaItems.value.slice(0, PUBLIC_GALLERY_PAGE_SIZE)
 	return active ? [active, ...visible.filter(item => item.id !== active.id)] : visible
 })
-const { guest, collaboration, commentBadges, nonce, requestAsGuest, clearIdentity, joining, collaborationError, guestDialogOpen, initializeCollaboration, loadCollaboration, joinCollaboration, mutateCollaboration, cancelPendingMutation } = usePublicCollaboration({
+const { guest, collaboration, commentBadges, badgeError, refreshBadges, nonce, requestAsGuest, clearIdentity, joining, collaborationError, guestDialogOpen, initializeCollaboration, loadCollaboration, joinCollaboration, mutateCollaboration, cancelPendingMutation } = usePublicCollaboration({
 	token: props.gallery.token,
 	enabled: !isStaticPreview,
 	settings,
@@ -397,9 +398,11 @@ function assetUrl(kind: 'logo' | 'hero'): string {
 	return publicEndpoint(`asset/${kind}${kind === 'hero' ? `?v=${settings.value.presentation.heroFileId}&x=2400&y=2400&mode=fit` : ''}`)
 }
 
-function openItem(item: MediaItem, event?: MouseEvent) {
+const initialFeedback = ref(false)
+function openItem(item: MediaItem, event?: MouseEvent, feedback = false) {
+	initialFeedback.value = feedback
 	activePanel.value = null
-	if (selectionMode.value && !item.folder) {
+	if (selectionMode.value && !item.folder && !feedback) {
 		toggleSelection(item)
 		return
 	}
@@ -419,6 +422,7 @@ function openItem(item: MediaItem, event?: MouseEvent) {
 }
 
 function openPhotoFromLocation(fileId: number) {
+	initialFeedback.value = false
 	const index = lightboxMediaItems.value.findIndex(item => item.id === fileId)
 	if (index >= 0) activeIndex.value = index
 }
@@ -464,7 +468,7 @@ function closeLightbox() {
 				:searching="searchOpen"
 				:selection-mode="selectionMode"
 				:selected-count="selectedIds.length"
-				:can-download="downloadScope !== 'none' && !galleryEmpty"
+				:can-download="!galleryEmpty && (selectionMode ? ['selection', 'all'].includes(downloadScope) : downloadScope !== 'none')"
 				:delivery-leads="galleryStatus?.tone === 'delivery'"
 				:can-search="!galleryEmpty"
 				:can-compare="settings.mode === 'collaboration' && selectedIds.length >= 2"
@@ -474,7 +478,7 @@ function closeLightbox() {
 				:search-target="eventAlbumRoot ? 'albums' : 'photos'"
 				@search="queueSearch"
 				@toggle-search="searchOpen = !searchOpen"
-				@download="selectionMode && selectedIds.length ? downloadSelection(selectionUrl('download/selection')) : setPanel('download')"
+				@download="setPanel('download')"
 				@compare="openSelectionCompare"
 				@more="menuEvent = $event; setPanel('menu')"
 				@pages="setPanel('pages')"
@@ -524,6 +528,7 @@ function closeLightbox() {
 					</div>
 
 					<section class="public-gallery__content" :aria-busy="loading">
+						<BadgeRetry v-if="badgeError" @retry="refreshBadges" />
 						<p v-if="collaborationError" class="collaboration-error" role="status">
 							{{ collaborationError }}
 						</p>
@@ -696,6 +701,8 @@ function closeLightbox() {
 						:settings="settings"
 						:collaboration="collaboration"
 						:dimensions="mediaDimensions"
+						:initial-feedback="initialFeedback"
+						:mutation-error="collaborationError"
 						:mutate="mutateCollaboration"
 						:preview-url="previewUrl"
 						:stream-url="streamUrl"
@@ -735,7 +742,7 @@ function closeLightbox() {
 				v-bind="selectionBar"
 				@start="startSelectionMode"
 				@save="openSendSelection"
-				@download="downloadSelection(selectionUrl('download/selection'))" />
+				@download="setPanel('download')" />
 			<PublicGuestUploadBar v-if="guestUploadBar"
 				v-bind="guestUploadBar"
 				@identify="identifyForUpload"

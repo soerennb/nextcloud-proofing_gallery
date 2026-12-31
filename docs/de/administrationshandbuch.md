@@ -63,6 +63,15 @@ bewahre Backup und Logs auf, bevor du den neuen Fehler untersuchst.
 
 ## Zugriff und Richtlinien
 
+Öffne **Ungespeicherte Änderungen** am unteren Rand und wähle ein Feld, um es vor dem gemeinsamen Speichern zu prüfen. Geänderte Bereiche sind markiert. Beim Neuladen oder Verlassen warnt der Browser vor offenen Änderungen. Schlägt die Gruppensuche fehl, wiederhole sie direkt am Feld. Bereits gewählte Gruppen bleiben erhalten.
+
+Unter **Limits und Freigaben** kannst du **Maximale aktive Gastsitzungen pro Galerie**
+zwischen 1 und 100.000 festlegen (Standard 10.000). Alle Links einer Galerie
+teilen sich die Grenze. Jede Gastsitzung zählt 30 Tage, auch in getrennten
+Browsern. Eine niedrigere Grenze beendet keine laufenden Sitzungen. Ist die
+Grenze erreicht, erhalten neue Gastsitzungen HTTP 422, bis Sitzungen ablaufen
+oder du die Grenze erhöhst. Angemeldete Personen belegen keinen Gastplatz.
+
 **Sternebewertungen und Auswahl oder Ablehnung durch Kunden** gibt beide
 privaten Feedbackfunktionen frei. Bei Neuinstallationen ist diese Freigabe
 standardmäßig aktiv. Upgrades erhalten den bisherigen Zustand einschließlich

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { n, t } from '../l10n.ts'
 import { computed, ref } from 'vue'
+import CrosshairsIcon from 'vue-material-design-icons/Crosshairs.vue'
 import ChevronDownIcon from 'vue-material-design-icons/ChevronDown.vue'
 import ChevronRightIcon from 'vue-material-design-icons/ChevronRight.vue'
 
@@ -88,10 +89,11 @@ function toggle(key: string): void {
 						</button>
 						<button type="button"
 							class="pin-thread__open"
-							:aria-label="t('proofing_gallery', 'Open note {number}', { number: thread.number })"
-							:title="t('proofing_gallery', 'Open note {number}', { number: thread.number })"
+							:aria-label="t('proofing_gallery', 'Show in photo') + ' · ' + t('proofing_gallery', 'Note {number}', { number: thread.number })"
+							:title="t('proofing_gallery', 'Show in photo')"
 							@click="emit('open', thread.root.id)">
-							<ChevronRightIcon :size="20" aria-hidden="true" />
+							<CrosshairsIcon :size="18" aria-hidden="true" />
+							<span>{{ t('proofing_gallery', 'Show in photo') }}</span>
 						</button>
 					</header>
 					<div v-if="isExpanded(thread.key)" :id="`pin-thread-${thread.root.id}`" class="pin-thread__comments">
@@ -140,7 +142,7 @@ function toggle(key: string): void {
 
 .pin-thread__number { display: grid; width: 26px; height: 26px; border: 2px solid #fff; border-radius: 50%; background: var(--gallery-accent); box-shadow: 0 0 0 1px #0b0b0c; color: var(--proofing-public-accent-contrast, #000); font-size: 11px; font-weight: 800; place-items: center; }
 
-.pin-thread > header > .pin-thread__open { display: grid; width: 46px; flex: 0 0 46px; border-inline-start: 1px solid var(--ion-border-color); place-items: center; }
+.pin-thread > header > .pin-thread__open { display: grid; flex: 0 0 82px; padding: 4px; font-size: 11px; border-inline-start: 1px solid var(--ion-border-color); place-items: center; }
 
 .pin-thread__toggle:hover, .pin-thread__open:hover { background: color-mix(in srgb, var(--gallery-accent) 8%, transparent); }
 
@@ -151,7 +153,7 @@ function toggle(key: string): void {
 .pin-thread-list__empty { margin: 12px 0 0; color: var(--ion-color-medium); font-size: 13px; text-align: center; }
 
 @media (max-width: 520px) {
-	.pin-thread__toggle { grid-template-columns: auto auto minmax(0, 1fr); }
-	.pin-thread__toggle small { display: none; }
+	.pin-thread__toggle { grid-template-columns: auto auto minmax(0, 1fr); gap: 2px 6px; }
+	.pin-thread__toggle small { grid-column: 3; }
 }
 </style>

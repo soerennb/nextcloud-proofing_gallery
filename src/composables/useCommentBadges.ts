@@ -1,4 +1,4 @@
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { Ref } from 'vue'
 import type { CommentBadges } from '../domain/commentBadges.ts'
 import { serialTask } from '../domain/serialTask.ts'
@@ -14,6 +14,8 @@ export function useCommentBadges(options: {
 	fetch(ids: number[]): Promise<CommentBadges>
 	acknowledge(fileId: number, commentIds: number[]): Promise<boolean>
 }) {
+	const failed = ref(new Set<number>())
+	const badgeError = computed(() => currentIds().some(id => failed.value.has(id)))
 	const badges = ref<CommentBadges>({})
 	let disposed = false, epoch = 0
 	let identityKey = ''
@@ -27,7 +29,16 @@ export function useCommentBadges(options: {
 			const visible = new Set(currentIds())
 			const chunk = ids.slice(start, start + BATCH).filter(id => visible.has(id))
 			if (!active(current)) return false
-			if (chunk.length) merge(await options.fetch(chunk))
+			if (!chunk.length) continue
+			try {
+				const result = await options.fetch(chunk)
+				if (!active(current)) return false
+				for (const id of chunk) failed.value.delete(id)
+				merge(result)
+			} catch {
+				if (active(current)) for (const id of chunk) failed.value.add(id)
+				return false
+			}
 		}
 		return active(current)
 	}
@@ -36,15 +47,11 @@ export function useCommentBadges(options: {
 	async function refresh() {
 		if (disposed || !options.enabled() || document.hidden) return
 		const current = epoch
-		try {
-			const next: CommentBadges = {}
-			if (!await fetchInBatches(currentIds(), current, result => Object.assign(next, result))) return
-			// Badges outside the current window are dropped instead of left stale; they reload when shown again.
-			const ids = new Set(currentIds().map(String))
-			badges.value = { ...Object.fromEntries(Object.entries(badges.value).filter(([id]) => ids.has(id))), ...next }
-		} catch {
-			// A failed summary is not a zero or an acknowledgement.
-		}
+		const next: CommentBadges = {}
+		if (!await fetchInBatches(currentIds(), current, result => Object.assign(next, result))) return
+		// Badges outside the current window are dropped instead of left stale; they reload when shown again.
+		const ids = new Set(currentIds().map(String))
+		badges.value = { ...Object.fromEntries(Object.entries(badges.value).filter(([id]) => ids.has(id))), ...next }
 	}
 
 	/** Loads only items without a known badge, so scrolling costs one request per settled window. */
@@ -53,13 +60,9 @@ export function useCommentBadges(options: {
 		const current = epoch
 		const missing = currentIds().filter(id => !(id in badges.value))
 		if (!missing.length) return
-		try {
-			await fetchInBatches(missing, current, result => {
-				if (active(current)) badges.value = { ...badges.value, ...result }
-			})
-		} catch {
-			// Missing badges stay unknown; the next window change or event retries them.
-		}
+		await fetchInBatches(missing, current, result => {
+			if (active(current)) badges.value = { ...badges.value, ...result }
+		})
 	}
 
 	const refreshBadges = serialTask(refresh)
@@ -87,6 +90,7 @@ export function useCommentBadges(options: {
 		epoch++
 		cancelWindowTimer()
 		badges.value = {}
+		failed.value.clear()
 		identityKey = nextIdentity
 		void loadMissingBadges()
 	}, { immediate: true })
@@ -97,5 +101,5 @@ export function useCommentBadges(options: {
 	})
 	onMounted(() => { document.addEventListener('visibilitychange', refreshBadges) })
 	onBeforeUnmount(() => { disposed = true; epoch++; cancelWindowTimer(); document.removeEventListener('visibilitychange', refreshBadges) })
-	return { badges, refreshBadges, markCommentsRead }
+	return { badgeError, badges, refreshBadges, markCommentsRead }
 }

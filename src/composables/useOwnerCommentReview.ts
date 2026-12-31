@@ -11,7 +11,7 @@ import { fetchOwnerCommentBadges, markOwnerCommentsRead } from '../services/gall
 export function useOwnerCommentReview(gallery: Ref<Gallery>, items: Ref<MediaItem[]>, resolved?: (fileId: number) => void) {
 	const enabled = computed(() => gallery.value.permissions.role === 'owner' && gallery.value.settings.mode === 'collaboration'
 		&& gallery.value.settings.review.comments && gallery.value.availableCapabilities?.comments?.allowed !== false)
-	const { badges, refreshBadges, markCommentsRead } = useCommentBadges({
+	const { badgeError, badges, refreshBadges, markCommentsRead } = useCommentBadges({
 		items,
 		enabled: () => enabled.value,
 		identity: () => String(gallery.value.id),
@@ -21,6 +21,7 @@ export function useOwnerCommentReview(gallery: Ref<Gallery>, items: Ref<MediaIte
 	provide(commentReadHandler, markCommentsRead)
 	provide(commentReadIdentity, () => String(gallery.value.id))
 	const images = computed(() => items.value.filter(item => !item.folder && item.mimeType.startsWith('image/')))
+	const initialFeedback = ref(false)
 	const activeIndex = ref<number | null>(null)
 	const state = ref<CollaborationState | null>(null)
 	const loading = ref(false), error = ref(false), nextCursor = ref<string | null>(null)
@@ -53,11 +54,12 @@ export function useOwnerCommentReview(gallery: Ref<Gallery>, items: Ref<MediaIte
 			if (request === revision) error.value = true
 		} finally { if (request === revision) loading.value = false }
 	}
-	async function openImage(item: MediaItem) {
+	async function openImage(item: MediaItem, feedback = false) {
 		if (!enabled.value || (activeFileId === item.id && activeIndex.value !== null)) return
 		const index = images.value.findIndex(image => image.id === item.id)
 		if (index < 0) return
 		close()
+		initialFeedback.value = feedback
 		activeIndex.value = index
 		activeFileId = item.id
 		await load()
@@ -84,5 +86,5 @@ export function useOwnerCommentReview(gallery: Ref<Gallery>, items: Ref<MediaIte
 		else activeIndex.value = index
 	})
 	onBeforeUnmount(close)
-	return { enabled, badges, images, activeIndex, state, loading, error, hasMore, openImage, close, retry, loadMore, setThreadResolved }
+	return { enabled, initialFeedback, badgeError, refreshBadges, badges, images, activeIndex, state, loading, error, hasMore, openImage, close, retry, loadMore, setThreadResolved }
 }

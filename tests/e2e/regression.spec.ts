@@ -810,6 +810,7 @@ test('administrator policies reject out-of-range API values and health remains a
 	await expect(page.getByText('Background cleanup')).toBeVisible()
 	await expect(page.getByRole('heading', { name: 'Custom gallery domains' })).toBeVisible()
 	await page.getByRole('button', { name: /^Limits and sharing/ }).click()
+	await expect(page.getByRole('spinbutton', { name: 'Maximum active guest sessions per gallery' })).toBeVisible()
 	await page.goBack()
 	await expect(page.getByRole('heading', { name: 'System status' })).toBeVisible()
 	const adminStyles = page.locator('link[rel="stylesheet"][href*="proofing_gallery-admin"]')

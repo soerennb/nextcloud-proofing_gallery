@@ -174,3 +174,13 @@
 	.admin-status-actions { justify-content: space-between; }
 	.admin-brand-logo, .admin-rollout__intro { align-items: flex-start; flex-wrap: wrap; }
 }
+
+.admin-changes summary { cursor: pointer; font-weight: 600; padding-block: 6px; }
+
+.admin-changes__list { display: grid; max-height: min(45vh, 360px); max-width: min(340px, 80vw); overflow: auto; }
+
+.admin-changes__list strong { padding: 8px; color: var(--color-text-maxcontrast); }
+
+.admin-changes__list button { text-align: start; background: transparent; white-space: normal; }
+
+.admin-settings__nav small { color: var(--studio-muted); }

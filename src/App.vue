@@ -506,7 +506,10 @@ function onMobileViewportChange(event: MediaQueryListEvent) {
 					<div class="gallery-page__title">
 						<h1 id="gallery-page-title">
 							{{ archived ? t('proofing_gallery', 'Gallery archive') : statusFilter === 'attention' ? t('proofing_gallery', 'Needs attention') : t('proofing_gallery', 'Galleries') }}
-						</h1><p>{{ archived ? t('proofing_gallery', 'Completed work kept safely out of the active studio.') : statusFilter === 'attention' ? t('proofing_gallery', 'Client results to review, missed deadlines and links that expire this week.') : t('proofing_gallery', 'Prepare, review and deliver every client gallery from one workspace.') }}</p>
+						</h1>
+						<p v-if="archived || statusFilter === 'attention' || galleryTotal !== 1">
+							{{ archived ? t('proofing_gallery', 'Completed work kept safely out of the active studio.') : statusFilter === 'attention' ? t('proofing_gallery', 'Client results to review, missed deadlines and links that expire this week.') : t('proofing_gallery', 'Prepare, review and deliver every client gallery from one workspace.') }}
+						</p>
 					</div>
 					<div class="gallery-page__actions">
 						<div class="view-switch" :aria-label="t('proofing_gallery', 'Gallery view')">
@@ -534,7 +537,8 @@ function onMobileViewportChange(event: MediaQueryListEvent) {
 						v-model="search"
 						type="search"
 						:label="t('proofing_gallery', 'Search galleries')" />
-					<OwnerSortControl v-model="gallerySort"
+					<OwnerSortControl v-if="galleryTotal > 1"
+						v-model="gallerySort"
 						:label="t('proofing_gallery', 'Sort galleries')"
 						:options="[{ value: 'updated', label: t('proofing_gallery', 'Last changed') }, { value: 'created', label: t('proofing_gallery', 'Newest') }, { value: 'title', label: t('proofing_gallery', 'Title') }]" />
 					<button class="gallery-toolbar__filter-button"

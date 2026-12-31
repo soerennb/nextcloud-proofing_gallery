@@ -17,6 +17,7 @@ import {
 	saveCollection,
 } from '../services/galleryApi.ts'
 import type { CollectionDocument, CollectionItem, Gallery, GalleryListItem, MediaItem } from '../types.ts'
+import BadgeRetry from './BadgeRetry.vue'
 import CommentBadge from './CommentBadge.vue'
 import { commentBadgeActionLabel } from '../domain/commentBadges.ts'
 import { useOwnerCommentReview } from '../composables/useOwnerCommentReview.ts'
@@ -289,10 +290,12 @@ async function save() {
 
 <template>
 	<section class="collection-content">
+		<BadgeRetry v-if="review.badgeError.value" @retry="review.refreshBadges" />
 		<OwnerCommentLightbox v-if="review.activeIndex.value !== null"
 			:gallery="gallery"
 			:items="review.images.value"
 			:initial-index="review.activeIndex.value"
+			:initial-feedback="review.initialFeedback.value"
 			:state="review.state.value"
 			:loading="review.loading.value"
 			:error="review.error.value"
@@ -341,14 +344,15 @@ async function save() {
 						@dragover.prevent
 						@drop="drop(index)">
 						<span class="collection-grip" aria-hidden="true"><DragHorizontalIcon :size="16" /></span>
-						<button v-if="item.state === 'available' && item.mimeType.startsWith('image/') && savedFileIds.has(item.fileId) && review.enabled.value"
-							class="collection-thumbnail"
-							type="button"
-							:aria-label="commentBadgeActionLabel(t('proofing_gallery', 'Open {name}', { name: item.name }), review.badges.value[item.fileId])"
-							@click="review.openImage({ ...item, id: item.fileId, folder: false })">
-							<img :src="ownerPreviewUrl(item.sourceGalleryId, item.fileId, 120, 90, 'cover', item.etag)" alt="">
-							<CommentBadge :summary="review.badges.value[item.fileId]" />
-						</button>
+						<div v-if="item.state === 'available' && item.mimeType.startsWith('image/') && savedFileIds.has(item.fileId) && review.enabled.value"
+							class="collection-thumbnail">
+							<button type="button"
+								:aria-label="commentBadgeActionLabel(t('proofing_gallery', 'Open {name}', { name: item.name }), review.badges.value[item.fileId])"
+								@click="review.openImage({ ...item, id: item.fileId, folder: false })">
+								<img :src="ownerPreviewUrl(item.sourceGalleryId, item.fileId, 120, 90, 'cover', item.etag)" alt="">
+							</button>
+							<CommentBadge action :summary="review.badges.value[item.fileId]" @click="review.openImage({ ...item, id: item.fileId, folder: false }, true)" />
+						</div>
 						<img
 							v-else-if="item.state === 'available'"
 							:src="ownerPreviewUrl(item.sourceGalleryId, item.fileId, 120, 90, 'cover', item.etag)"

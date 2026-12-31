@@ -11,7 +11,7 @@ export function usePublicCommentReview(options: {
 	enabled(): boolean
 	request(path: string, init?: RequestInit, mayRecover?: boolean): Promise<Response>
 }) {
-	const { badges, markCommentsRead, refreshBadges } = useCommentBadges({
+	const { badgeError, badges, markCommentsRead, refreshBadges } = useCommentBadges({
 		items: options.items,
 		enabled: options.enabled,
 		identity: () => options.nonce.value,
@@ -32,5 +32,5 @@ export function usePublicCommentReview(options: {
 	})
 	provide(commentReadHandler, markCommentsRead)
 	provide(commentReadIdentity, () => options.nonce.value)
-	return { badges, refreshBadges }
+	return { badgeError, badges, refreshBadges }
 }

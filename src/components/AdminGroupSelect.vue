@@ -3,7 +3,7 @@ import axios from '@nextcloud/axios'
 import { t } from '../l10n.ts'
 import { generateOcsUrl } from '@nextcloud/router'
 import NcSelect from '@nextcloud/vue/components/NcSelect'
-import { computed, onMounted, ref, useId } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue'
 
 interface GroupOption { id: string; displayname: string }
 
@@ -17,12 +17,16 @@ defineProps<{ label: string; emptyLabel: string }>()
 const inputId = `proofing-gallery-group-select-${useId()}`
 const options = ref<GroupOption[]>([])
 const loading = ref(false)
+const failed = ref(false)
+const lastQuery = ref('')
 let searchTimer: ReturnType<typeof setTimeout> | undefined
 let request = 0
 
 const selected = computed<GroupOption[]>(() => model.value.map(id => options.value.find(option => option.id === id) ?? { id, displayname: id }))
 
 async function search(query = '') {
+	lastQuery.value = query
+	failed.value = false
 	const current = ++request
 	loading.value = true
 	try {
@@ -32,18 +36,22 @@ async function search(query = '') {
 		for (const group of data.ocs.data.groups) known.set(group.id, { id: group.id, displayname: group.displayname || group.id })
 		options.value = [...known.values()]
 	} catch {
-		// Keep the groups that are already selected; the field still saves them.
+		if (current === request) failed.value = true
 	} finally {
 		if (current === request) loading.value = false
 	}
 }
 
 function onSearch(query: string) {
+	request++
+	failed.value = false
+	loading.value = true
 	clearTimeout(searchTimer)
 	searchTimer = setTimeout(() => { void search(query) }, 250)
 }
 
 onMounted(() => { void search() })
+onBeforeUnmount(() => { clearTimeout(searchTimer); request++ })
 </script>
 
 <template>
@@ -65,9 +73,15 @@ onMounted(() => { void search() })
 			@search="onSearch"
 			@update:model-value="(value: GroupOption[] | null) => { model = (value ?? []).map(group => group.id) }">
 			<template #no-options>
-				{{ t('proofing_gallery', 'No matching groups') }}
+				{{ failed ? t('proofing_gallery', 'Could not load groups.') : loading ? t('proofing_gallery', 'Searching…') : t('proofing_gallery', 'No matching groups') }}
 			</template>
 		</NcSelect>
+		<div v-if="failed" role="alert">
+			{{ t('proofing_gallery', 'Could not load groups.') }}
+			<button type="button" @click="search(lastQuery)">
+				{{ t('proofing_gallery', 'Try again') }}
+			</button>
+		</div>
 		<p v-if="!model.length" :id="`${inputId}-empty`" class="studio-field__help">
 			{{ emptyLabel }}
 		</p>

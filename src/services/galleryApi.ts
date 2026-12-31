@@ -518,7 +518,7 @@ export function ownerPreviewUrl(galleryId: number, fileId: number, width = 560, 
 export function ownerDesignPreviewUrl(
 	galleryId: number,
 	fileId: number,
-	presentation: GallerySettings['presentation'],
+	presentation: Partial<GallerySettings['presentation']>,
 	width = 560,
 	height = 360,
 	mode: 'cover' | 'fit' = 'cover',

@@ -50,14 +50,6 @@ function updateSelectionDueDate(event: Event) {
 			:permissions="settings.review"
 			context="gallery"
 			@change="(feature, enabled) => settings.review[feature] = enabled" />
-		<div v-if="settings.mode === 'collaboration'" class="color-labels">
-			<div v-for="(_, index) in settings.review.colorLabels" :key="index" class="color-label-row">
-				<NcCheckboxRadioSwitch v-model="settings.review.colorEnabled[index]" :aria-label="t('proofing_gallery', 'Enable color {number}', { number: index + 1 })" /><StudioTextField v-model="settings.review.colorLabels[index]"
-					:name="`colorLabel${index}`"
-					:disabled="!settings.review.colorEnabled[index]"
-					:label="t('proofing_gallery', 'Color {number}', { number: index + 1 })" />
-			</div>
-		</div>
 		<!-- Uploads are their own topic: clients send files rather than give feedback on yours. -->
 		<template v-if="gallery.sourceType === 'folder'">
 			<div class="section-heading feedback-rules__uploads">

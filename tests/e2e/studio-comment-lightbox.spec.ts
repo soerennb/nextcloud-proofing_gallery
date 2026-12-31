@@ -110,7 +110,7 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
 			await expect(page.locator('.comment-form, .comment-actions')).toHaveCount(0)
 			await page.getByRole('tab', { name: 'Marked spots', exact: true }).click()
 			await expect(page.locator('.pin-feedback__add')).toHaveCount(0)
-			await page.locator('.pin-thread-active').getByRole('button', { name: 'Open note 1', exact: true }).click()
+			await page.locator('.pin-thread-active').getByRole('button', { name: 'Show in photo · Note 1', exact: true }).click()
 			await expect(page.locator('.comment-list')).toContainText('Inspect this marked detail')
 			await expect(page.locator('.comment-list')).toContainText('Preserve this reply')
 			await expect(page.locator('.comment-list')).toContainText('Paged reply 97')

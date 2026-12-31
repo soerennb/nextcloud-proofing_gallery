@@ -518,19 +518,6 @@
 	display: none;
 }
 
-.color-labels {
-	display: grid;
-	grid-template-columns: 1fr 1fr;
-	gap: 8px;
-}
-
-.color-label-row {
-	display: grid;
-	grid-template-columns: auto minmax(0, 1fr);
-	align-items: center;
-	gap: 6px;
-}
-
 .save-bar {
 	position: fixed;
 	z-index: 20;
@@ -566,7 +553,6 @@
 @media (max-width: 640px) {
 	.option-grid,
 	.feedback-switches,
-	.color-labels,
 	.header-visibility {
 		grid-template-columns: 1fr;
 	}
@@ -613,8 +599,7 @@
 	}
 
 	.mode-field,
-	.gallery-facts,
-	.color-labels {
+	.gallery-facts {
 		grid-template-columns: 1fr;
 	}
 

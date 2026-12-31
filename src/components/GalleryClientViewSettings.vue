@@ -16,12 +16,17 @@ const settings = defineModel<GallerySettings>('settings', { required: true })
 const open = defineModel<boolean>('open', { default: false })
 const panel = ref<HTMLDetailsElement | null>(null)
 
-watch(open, async value => {
-	if (!value) return
+async function focusOrder() {
 	await nextTick()
 	panel.value?.scrollIntoView({ block: 'start', behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
 	panel.value?.querySelector<HTMLElement>('select, input')?.focus({ preventScroll: true })
-})
+}
+watch(open, value => { if (value) void focusOrder() })
+function showOrder() {
+	if (open.value) void focusOrder()
+	else open.value = true
+}
+defineExpose({ showOrder })
 </script>
 
 <template>

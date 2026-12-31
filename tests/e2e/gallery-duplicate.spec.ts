@@ -110,6 +110,14 @@ test('the gallery list duplicates a gallery and opens the copy', async ({ page, 
 	try {
 		await createLink(request, original.id, { name: 'Client' })
 		await login(page)
+		const sort = page.getByRole('combobox', { name: 'Sort galleries' })
+		await expect(sort).toBeVisible()
+		const search = page.getByRole('searchbox', { name: 'Search galleries' })
+		await search.fill(original.title)
+		await expect(page.locator('.gallery-row')).toHaveCount(1)
+		await expect(sort).toHaveCount(0)
+		await search.clear()
+		await expect(sort).toBeVisible()
 		for (const width of [1440, 390]) {
 			await page.setViewportSize({ width, height: 900 })
 			await page.goto('/apps/proofing_gallery/')
@@ -140,6 +148,14 @@ test('the gallery list duplicates a gallery and opens the copy', async ({ page, 
 			await editor.getByRole('button', { name: 'Activate link', exact: true }).click()
 			const active = page.locator('[data-client-link-id]').filter({ hasText: 'Client' })
 			await expect(active.locator('.link-card__status')).toHaveText('Active')
+			await expect(active.locator('.link-row__downloads')).toContainText('Downloads')
+			if (page.viewportSize()!.width === 390) {
+				for (const name of ['Copy link', 'Edit']) {
+					const box = await active.getByRole('button', { name, exact: true }).boundingBox()
+					expect(box?.width).toBeGreaterThanOrEqual(44)
+					expect(box?.height).toBeGreaterThanOrEqual(44)
+				}
+			}
 			expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 		}
 	} finally {

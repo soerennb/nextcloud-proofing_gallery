@@ -90,6 +90,10 @@ guests and event recipients stay with the original.
 
 ## Image sorting
 
+In a folder gallery, open **Photos** to adjust the thumbnail size and your
+own sort order. On phones, open **File tools** first. Select **Order for guests**
+beside the sort controls to go directly to the client settings.
+
 New galleries copy the studio default sort. In **Photos → What clients see →
 Order for guests**, choose
 filename, capture date, last modified date or file size and the direction. **Use
@@ -194,7 +198,9 @@ The gallery workspace separates the common tasks:
   permission is on, the status, and copy, edit, and more actions. Revoked and
   expired secondary links fold away under **Inactive links**. Password, expiry,
   and downloads are changed per link. **Preview watermark** marks previews in
-  every client link; originals are never watermarked. Event deliveries show **Event
+  every client link. Originals stay unchanged. Enter text or upload a watermark
+  image to see the result as you adjust position, size and opacity. Choosing
+  another photo for this preview leaves the gallery cover unchanged. Event deliveries show **Event
   delivery** here; a photo booth shows **Kiosk & Live Push** with the QR code,
   the connection configuration, the kiosk's live upload status, and camera
   uploads.
@@ -286,6 +292,8 @@ already on screen.
 
 ## Cull and organize photographs
 
+While **Indexing photos…** is visible, the list is incomplete. Keep working. The filmstrip updates when indexing finishes. **Index limit reached** means the administrator’s limit prevents further photos from appearing. When moving with the arrow keys from the filmstrip, Tab reaches the selection control for the current photo.
+
 The culling view is keyboard friendly. Arrow keys move between images, number
 keys 0–5 set ratings, **P** toggles pick, **X** toggles reject, **U** clears the
 decision, 6–9 toggle the red, yellow, green and blue labels (purple has no
@@ -317,6 +325,8 @@ the write and are reported for review.
 
 ## Publish and share
 
+When the gallery is ready, the overview reminds you to check link protection and downloads before publishing. For events, check the personal links in Event delivery.
+
 The readiness list next to a draft's status shows what still blocks publishing.
 It also warns, without blocking, when clients would see neither a studio name
 nor a logo; the arrow opens **Design**.
@@ -343,6 +353,10 @@ can have its own start folder, folder depth, language, presentation, password,
 expiry, download scope, metadata fields, feedback, upload permission, and
 minimum owner rating. Proofing Gallery uses native Nextcloud public-link rules
 and can make instance policy stricter, never weaker.
+
+Anyone with a protected link can see the gallery title, studio name and
+design before entering a PIN or password. Choose a title suitable for sharing.
+The sign-in page uses the link language or the gallery default.
 
 Copy the link or send an invitation through the configured Nextcloud mail
 server. Leaving an existing password field empty preserves the password; use
@@ -382,7 +396,9 @@ Set an expiry date on the client link under **Share**. Once it expires, clients 
 
 New **Review together** galleries start with client feedback and star ratings and
 pick/reject enabled. Under **Settings → Feedback rules**, configure each
-feedback feature. While **Saved selections** is on, **Likes** shows as off:
+feedback feature. Stars express a preference from one to five. **Pick or reject**
+lets clients sort photos into keepers and photos to set aside. A saved selection
+groups photos under a name for submission. While **Saved selections** is on, **Likes** shows as off:
 clients choose photos instead of liking them. Leave **Maximum photos** empty for
 no limit. **Guest uploads** has its own part below the feedback switches. A
 disabled switch explains the administrative restriction;
@@ -441,7 +457,19 @@ in does not claim them. Account identity does not bypass gallery or link rules.
 Uploads still require a guest session; signed-in reviewers can open the link
 in a private browser window when they need to upload files.
 
-**Feedback** opens **Whole photo**, newest first beneath the input.
+Tap the comment count on a photo to open **Feedback** directly. Each tab
+shows its active comment count. Use the arrow keys to switch tabs. If all
+comments are on pins, **Marked spots** opens first. **Whole photo** shows
+the newest comment below the input. Switching photos in the filmstrip closes
+the note. Drafts stay with their photo or pin while the viewer is open.
+If saving fails, send the draft again. Confirm or cancel deletion beside
+the comment.
+
+The photographer sees how many guests chose **Set aside** for each photo.
+Tap it again to undo your choice. A dot marks unread comments. If counts
+fail to load, use **Retry**. On touchscreens the Studio shows filenames
+in the grid. Check the download permissions beside each link before sharing.
+
 The **Marked spots** tab groups notes on a spot into expandable rows. Expand a row
 to read its replies, or use its separate open button to show the conversation
 beside the pin. These panels do not dim the image.
@@ -539,6 +567,8 @@ details and readiness, and searching gallery filenames. Publishing and owner
 decisions remain in the Proofing Gallery interface.
 
 ## Downloads and guest uploads
+
+With photos selected, the download button opens the size chooser. Choose the original for printing. The menu still offers the entire gallery if the link allows it. For individual downloads only, open the photo.
 
 Depending on link policy, guests can have **no downloads**, download individual
 files, download a ZIP of a saved selection, or download the complete gallery.

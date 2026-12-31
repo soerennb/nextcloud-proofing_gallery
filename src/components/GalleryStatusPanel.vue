@@ -17,6 +17,7 @@ import type { Gallery } from '../types.ts'
 const ClientLinkQrDialog = defineAsyncComponent(() => import('./ClientLinkQrDialog.vue'))
 const props = defineProps<{
 	gallery: Gallery
+	publishReady: boolean
 }>()
 const emit = defineEmits<{ navigate: [workspace: GalleryWorkspace] }>()
 
@@ -59,7 +60,7 @@ async function copyLink() {
 			<h2 class="status-panel__title">
 				{{ t('proofing_gallery', 'Next step') }}
 			</h2>
-			<p>{{ galleryPhaseHint(phase, { event: gallery.deliveryMode === 'event', collectsResults }) }}</p>
+			<p>{{ galleryPhaseHint(phase, { publishReady, event: gallery.deliveryMode === 'event', collectsResults }) }}</p>
 			<ul v-if="gallery.status === 'published' && items.length" class="status-panel__tasks">
 				<li v-for="item in items" :key="item.key" :data-tone="item.tone">
 					<button type="button" @click="emit('navigate', item.workspace)">

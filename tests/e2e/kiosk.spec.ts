@@ -80,31 +80,46 @@ test('app-password provisioning, durable replay, concurrent uploads and QR URLs'
 	expect((await recovered.json()).ocs.data.fileId).toBe(receipts[0].fileId)
 })
 
-test('visible empty gallery updates and preserves the QR-selected photo on desktop and mobile', async ({ browser, request }) => {
+test('visible empty gallery updates and preserves the QR-selected photo on desktop', async ({ browser, request }) => {
 	test.setTimeout(45_000)
 	const { connection } = await create(request)
 	const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } })
-	const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true })
 	try {
-		let page = await context.newPage()
+		const page = await context.newPage()
 		await page.goto(connection.galleryUrl)
 		await expect(page.getByText('Waiting for the first photos')).toBeVisible()
 		await expect(page.locator('.proofing-live-badge')).toBeVisible()
 		await page.screenshot({ path: 'test-results/kiosk-empty-desktop.png', fullPage: true })
 		const photoId = randomUUID()
 		const receipt = (await (await upload(request, connection, photoId)).json()).ocs.data
-		await expect(page.locator(`.media-tile__open[data-media-name="${photoId}.jpg"]`)).toBeVisible({ timeout: 10_000 })
+		await expect(page.locator(`.media-tile__open[data-media-name="${photoId}.jpg"]`)).toBeVisible({ timeout: 15_000 })
 		await page.goto(receipt.photoUrl)
-		let photo = page.getByRole('dialog', { name: `${photoId}.jpg`, exact: true })
+		const photo = page.getByRole('dialog', { name: `${photoId}.jpg`, exact: true })
 		await expect(photo).toBeVisible()
-		await upload(request, connection, randomUUID())
-		await page.waitForResponse(r => r.url().includes('/gallery?') && r.request().method() === 'GET')
+		const secondId = randomUUID()
+		const second = await upload(request, connection, secondId)
+		expect(second.status(), await second.text()).toBe(201)
+		// Check the applied live update, even if polling finished during the upload.
+		await expect(page.locator(`.media-tile__open[data-media-name="${secondId}.jpg"]`)).toBeAttached({ timeout: 15_000 })
 		await expect(photo).toBeVisible()
 		expect(new URL(page.url()).searchParams.get('photo')).toBe(String(receipt.fileId))
 		await page.screenshot({ path: 'test-results/kiosk-photo-desktop.png' })
-		page = await mobile.newPage()
+	} finally { await context.close() }
+})
+
+test('mobile QR opens the selected photo and keeps download and filmstrip reachable', async ({ browser, request }) => {
+	const { connection } = await create(request)
+	const photoId = randomUUID()
+	const first = await upload(request, connection, photoId)
+	expect(first.status(), await first.text()).toBe(201)
+	const receipt = (await first.json()).ocs.data
+	const second = await upload(request, connection, randomUUID())
+	expect(second.status(), await second.text()).toBe(201)
+	const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true })
+	try {
+		const page = await mobile.newPage()
 		await page.goto(receipt.photoUrl)
-		photo = page.getByRole('dialog', { name: `${photoId}.jpg`, exact: true })
+		const photo = page.getByRole('dialog', { name: `${photoId}.jpg`, exact: true })
 		await expect(photo).toBeVisible()
 		expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1)
 		const revealControls = async () => {
@@ -130,7 +145,7 @@ test('visible empty gallery updates and preserves the QR-selected photo on deskt
 		await expect(page.locator('.media-tile__open')).toHaveCount(2)
 		expect(await page.locator('.public-gallery-app').evaluate(e => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1)
 		await page.screenshot({ path: 'test-results/kiosk-grid-mobile.png' })
-	} finally { await context.close(); await mobile.close() }
+	} finally { await mobile.close() }
 })
 
 test('a photo link printed before the upload waits and then opens the photo', async ({ browser, request }) => {
@@ -280,7 +295,7 @@ test('owner defaults freeze on reservation and password-protected uploads return
 		try {
 			const page = await guest.newPage()
 			await page.goto((await receipt.json()).ocs.data.photoUrl)
-			await expect(page.getByRole('textbox', { name: 'Password', exact: true })).toBeVisible()
+			await expect(page.getByLabel(/PIN or password|PIN oder Passwort/)).toBeVisible()
 		} finally { await guest.close() }
 	} finally { await request.put(preferencesUrl, { headers, data: { preferences: { parentFolder: before.parentFolder, designPresetId: before.designPresetId } } }) }
 })

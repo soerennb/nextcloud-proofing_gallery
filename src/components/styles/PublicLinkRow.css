@@ -16,6 +16,8 @@
 
 .link-card__primary { display: inline-flex; align-items: center; gap: 3px; color: var(--studio-accent); font-size: 12px; font-weight: 650; }
 
+.link-row__downloads { flex-basis: 100%; margin: 0; font-size: 12px; overflow-wrap: anywhere; }
+
 .link-row__scope { flex-basis: 100%; margin: 0; overflow: hidden; color: var(--studio-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 
 
@@ -31,7 +33,7 @@
 
 .link-card__status:is([data-status="expired"], [data-status="missing"], [data-status="suspended"]) { background: color-mix(in srgb, var(--studio-warning) 14%, transparent); color: var(--studio-warning); }
 
-.link-row__actions { display: flex; justify-content: flex-end; align-items: center; gap: 0; }
+.link-row__actions { display: flex; justify-content: flex-end; align-items: center; gap: 4px; }
 
 .link-row__extra { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 16px; grid-column: 1 / -1; }
 
@@ -64,6 +66,8 @@
 .link-inactive > .link-cards { margin-top: 8px; }
 
 @media (max-width: 760px) {
+	.link-cards .link-row__actions button.button-vue,
+	.link-cards .link-row__actions .gallery-actions__trigger { --button-size: 44px; min-width: 44px; min-height: 44px; }
 	.link-cards article { grid-template-columns: minmax(0, 1fr) auto; padding: 12px 8px 12px 14px; }
 	.link-row__name { grid-column: 1; }
 	.link-card__status { grid-column: 2; grid-row: 1; justify-self: end; }

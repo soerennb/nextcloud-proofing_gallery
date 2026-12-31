@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import WatermarkPreview from './WatermarkPreview.vue'
+import type { Gallery } from '../types.ts'
 import StudioTextField from './StudioTextField.vue'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { t } from '../l10n.ts'
@@ -13,6 +15,7 @@ import type { DesignAsset } from '../services/galleryApi.ts'
  * The preview watermark protects shared previews, so it sits with the other
  * access and download rules in Share instead of in the Design tab.
  */
+defineProps<{ gallery: Gallery }>()
 const presentation = defineModel<GalleryPresentation>({ required: true })
 const assets = ref<DesignAsset[]>([])
 const uploading = ref(false)
@@ -58,6 +61,9 @@ onMounted(async () => {
 		<StudioTextField v-model="presentation.watermarkText"
 			name="watermarkText"
 			:label="t('proofing_gallery', 'Watermark text')" />
+		<WatermarkPreview v-if="presentation.watermarkText.trim() || presentation.watermarkImageAssetId"
+			:gallery="gallery"
+			:presentation="presentation" />
 		<div v-if="presentation.watermarkText" class="watermark-settings__grid">
 			<label class="studio-field">
 				<span class="studio-field__label">{{ t('proofing_gallery', 'Text position') }}</span>

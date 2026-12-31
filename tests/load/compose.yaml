@@ -1,6 +1,6 @@
 # Capacity measurement stack (pg-6f1y.12): Nextcloud 35 with PHP-FPM behind nginx, MariaDB and
 # Redis, all pinned to the same four CPUs to model one 4 vCPU server. The repository is mounted
-# read-only as the app. Run through scripts/capacity.sh; never point it at client material.
+# read-only as the app. Run through tests/load/capacity.sh; never point it at client material.
 name: proofing-capacity
 
 x-cpus: &cpus

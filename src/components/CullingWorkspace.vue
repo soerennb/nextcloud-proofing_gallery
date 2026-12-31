@@ -6,7 +6,7 @@ import { useCullProgress } from '../composables/useCullProgress.ts'
 import { useCullUndo } from '../composables/useCullUndo.ts'
 import { confirmXmpApply, promptViewName } from '../services/cullingDialogs.ts'
 import GalleryHelpTopic from './GalleryHelpTopic.vue'
-import { cancelledRequest, fetchCullingPage } from '../services/cullingPage.ts'
+import { cancelledRequest, fetchCullingPage, loadMissingStates, restoreCullingRange } from '../services/cullingPage.ts'
 import { mediaSortOptions, sortDirectionLabel } from '../domain/mediaSorting.ts'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { n, t } from '../l10n.ts'
@@ -22,7 +22,7 @@ import { COLOR_SHORTCUTS, cullingShortcut, cullingShortcutApplies, hasCommandMod
 import { CULLING_COLORS, defaultCullState, effectiveCullingFilmstripPlacement } from '../domain/cullingWorkspace.ts'
 import { useOwnerMediaFeedback } from '../composables/useOwnerMediaFeedback.ts'
 import { fetchIndexedMedia, fetchMediaCulling, fetchSemanticStatus, fetchUserPreferences, ownerPreviewUrl, rebuildGalleryMediaIndex, rebuildSemanticIndex, searchSemanticMedia, synchronizeCullingXmp, updateMediaCulling, updateUserPreferences } from '../services/galleryApi.ts'
-import type { CullColor, CullingXmpReport, CullPick, Gallery, IndexedMediaItem, MediaCull, UserPreferences } from '../types.ts'
+import type { CullColor, CullingXmpReport, CullPick, Gallery, IndexedMediaItem, IndexedMediaPage, MediaCull, UserPreferences } from '../types.ts'
 import CullingFilmstrip from './CullingFilmstrip.vue'
 import CullingLoupe from './CullingLoupe.vue'
 import CullingClientSignal from './CullingClientSignal.vue'
@@ -37,6 +37,13 @@ const cursor = ref<string | null>(null)
 const loading = ref(true)
 const loadingMore = ref(false)
 const indexing = ref(false)
+const indexState = ref<IndexedMediaPage['indexState']>()
+const indexNotice = computed(() => {
+	if (indexState.value === 'running') return t('proofing_gallery', 'Indexing photos…')
+	if (indexState.value === 'limit_reached') return t('proofing_gallery', 'Index limit reached')
+	return ''
+})
+let indexTimer: ReturnType<typeof setTimeout> | undefined
 const saving = ref(false)
 const failure = ref(false)
 const selectedIds = ref<number[]>([])
@@ -92,7 +99,7 @@ const activeItem = computed(() => activeIndex.value < 0 ? null : filteredItems.v
 const effectiveFilmstripPlacement = computed(() => effectiveCullingFilmstripPlacement(filmstripPlacement.value, viewportWidth.value))
 const targetIds = computed(() => selectedIds.value.length ? selectedIds.value : activeId.value === null ? [] : [activeId.value])
 const activeFilterCount = computed(() => Object.values(filters.value).filter(value => value !== undefined).length)
-const progress = useCullProgress({ galleryId: () => props.gallery.id, items, total, filtered: computed(() => activeFilterCount.value > 0), saving, stateFor })
+const progress = useCullProgress({ galleryId: () => props.gallery.id, items, total, filtered: computed(() => activeFilterCount.value > 0), saving, stateFor, indexState })
 
 watch(openPanel, panel => { if (panel) secondaryToolsOpen.value = false })
 watch(secondaryToolsOpen, open => { if (open) openPanel.value = null })
@@ -131,32 +138,67 @@ function needsIndex(reset: boolean, count: number) { return reset && count === 0
 
 function cullingStates(reset: boolean) { return reset ? {} : states.value }
 
-async function loadPage(reset = false) {
-	if (disposed) return
-	if (!reset && loadingMore.value) return
-	if (reset) {
-		controller?.abort()
+function scheduleIndexCheck() {
+	clearTimeout(indexTimer)
+	if (disposed || indexState.value !== 'running') return
+	indexTimer = setTimeout(async () => {
+		try {
+			if (loading.value || loadingMore.value || saving.value || document.hidden) return
+			const previous = controller
+			const status = await fetchIndexedMedia(props.gallery.id, 1, null, '', previous?.signal)
+			if (!disposed && previous === controller && status.indexState !== 'running' && !saving.value) await loadPage(true, true)
+		} catch {
+			// A temporary outage must not turn a partial result into a final count.
+		} finally { scheduleIndexCheck() }
+	}, 5000)
+}
+
+async function readPage(reset: boolean, refreshing: boolean, signal: AbortSignal) {
+	const loaded = await fetchCullingPage(props.gallery.id, reset ? null : cursor.value, signal, sortBy.value, sortDirection.value, filters.value)
+	reset ||= loaded.reset
+	let page = loaded.page
+	if (needsIndex(reset, page.total) && page.indexState !== 'running' && !refreshing) {
+		indexing.value = true
+		await rebuildGalleryMediaIndex(props.gallery.id)
+		page = await fetchIndexedMedia(props.gallery.id, 200, null, '', signal, sortBy.value, sortDirection.value, filters.value)
+	}
+	return { page, reset, restore: refreshing || loaded.reset }
+}
+
+function startPageRequest(reset: boolean, refreshing: boolean) {
+	if (reset) controller?.abort()
+	if (reset && !refreshing) {
 		cursor.value = null
 		loading.value = true
 	} else loadingMore.value = true
-	const request = new AbortController()
-	controller = request
+	controller = new AbortController()
+	return controller
+}
+
+async function loadPage(reset = false, refreshing = false) {
+	if (disposed) return
+	if (!reset && loadingMore.value) return
+	const request = startPageRequest(reset, refreshing)
 	const current = () => !disposed && controller === request && !request.signal.aborted
 	try {
-		const loaded = await fetchCullingPage(props.gallery.id, cursor.value, request.signal, sortBy.value, sortDirection.value, filters.value)
-		reset ||= loaded.reset
-		let page = loaded.page
-		if (needsIndex(reset, page.total)) {
-			indexing.value = true
-			await rebuildGalleryMediaIndex(props.gallery.id)
-			page = await fetchIndexedMedia(props.gallery.id, 200, null, '', request.signal, sortBy.value, sortDirection.value, filters.value)
-		}
-		const culls = await fetchMediaCulling(props.gallery.id, page.items.map(item => item.id))
+		const loaded = await readPage(reset, refreshing, request.signal)
+		reset = loaded.reset
+		const { restore } = loaded
+		const previous = restore ? items.value : []
+		const keep = restore ? [...selectedIds.value, activeId.value] : []
+		const next = (cursor: string) => fetchIndexedMedia(props.gallery.id, 200, cursor, '', request.signal, sortBy.value, sortDirection.value, filters.value)
+		const { page, batch } = await restoreCullingRange(loaded.page, previous.length, keep, next)
 		if (!current()) return
-		items.value = reset ? page.items : [...items.value, ...page.items]
-		void loadFeedback(page.items.map(item => item.id), reset)
-		states.value = { ...cullingStates(reset), ...Object.fromEntries(culls.map(state => [state.fileId, state])) }
-		selectedIds.value = selectedIds.value.filter(id => items.value.some(item => item.id === id))
+		const culls = await loadMissingStates(props.gallery.id, batch, previous, request.signal)
+		if (!current()) return
+		items.value = reset ? batch : [...items.value, ...batch]
+		const replaceStates = reset && !restore
+		void loadFeedback(batch.map(item => item.id), replaceStates)
+		states.value = { ...cullingStates(replaceStates), ...Object.fromEntries(culls.map(state => [state.fileId, state])) }
+		const available = new Set(items.value.map(item => item.id))
+		selectedIds.value = selectedIds.value.filter(id => available.has(id))
+		indexState.value = page.indexState
+		scheduleIndexCheck()
 		total.value = page.total
 		cursor.value = page.nextCursor
 		failure.value = false
@@ -428,6 +470,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
 	disposed = true
+	clearTimeout(indexTimer)
 	controller?.abort()
 	window.removeEventListener('keydown', onKeydown)
 	window.removeEventListener('resize', updateViewportWidth)
@@ -439,6 +482,7 @@ onBeforeUnmount(() => {
 	<section class="culling-workspace" :class="{ 'culling-workspace--focus': focusMode, 'culling-workspace--chrome-hidden': !chromeVisible }" aria-labelledby="culling-title">
 		<CullingHeader :title="gallery.title"
 			:progress="progress"
+			:index-notice="indexNotice"
 			:count="progress.count"
 			@exit="emit('exit')" />
 
@@ -645,7 +689,12 @@ onBeforeUnmount(() => {
 			</NcButton>
 		</div>
 		<div v-else-if="!items.length" class="culling-status">
-			<p>{{ t('proofing_gallery', 'No supported photos or videos were found.') }}</p>
+			<p v-if="indexNotice">
+				{{ indexNotice }}
+			</p>
+			<p v-else>
+				{{ t('proofing_gallery', 'No supported photos or videos were found.') }}
+			</p>
 		</div>
 		<template v-else>
 			<section ref="cullingStage"
@@ -684,7 +733,7 @@ onBeforeUnmount(() => {
 					@load-more="loadPage(false)" />
 			</section>
 			<div class="culling-selection">
-				<span>{{ t('proofing_gallery', '{visible} visible · {loaded} of {total} loaded', { visible: filteredItems.length, loaded: items.length, total }) }}</span><span v-if="selectedIds.length">{{ t('proofing_gallery', '{count} selected', { count: selectedIds.length }) }} <button type="button" @click="selectedIds = []">{{ t('proofing_gallery', 'Clear') }}</button></span>
+				<span v-if="indexNotice">{{ indexNotice }}</span><span v-else>{{ t('proofing_gallery', '{visible} visible · {loaded} of {total} loaded', { visible: filteredItems.length, loaded: items.length, total }) }}</span><span v-if="selectedIds.length">{{ t('proofing_gallery', '{count} selected', { count: selectedIds.length }) }} <button type="button" @click="selectedIds = []">{{ t('proofing_gallery', 'Clear') }}</button></span>
 			</div>
 			<div v-if="loadingMore" class="culling-status culling-status--more">
 				<NcLoadingIcon :size="20" /> {{ t('proofing_gallery', 'Loading more photos…') }}

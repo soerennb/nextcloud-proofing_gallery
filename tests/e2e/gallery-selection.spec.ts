@@ -37,6 +37,9 @@ for (const { width, layout } of [
 		await page.locator('.media-tile').first().waitFor()
 		await page.locator('.media-tile__open img').first().waitFor()
 		await decodeImages(page.locator('.media-tile__open img'))
+		const bar = page.locator('#public-selection-bar')
+		await expect(bar.locator('.selection-bar__primary')).toHaveText('Choose photos')
+		await expect(bar.locator('.selection-bar__summary')).toHaveText('Mark your favourites, then send them.')
 		// Make the fixture image uniformly dark or light while preserving its geometry.
 		await page.addStyleTag({ content: `.media-grid .media-tile__open img { filter: brightness(0)${mobile ? '' : ' invert(1)'} !important; }` })
 		await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))

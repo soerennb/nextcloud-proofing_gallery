@@ -23,6 +23,7 @@ export function isReviewed(state: MediaCull): boolean {
  * @param options.total How many photos the current view holds.
  * @param options.filtered Whether a filter narrows the view.
  * @param options.saving Whether a culling change is being saved.
+ * @param options.indexState Current indexing phase.
  * @param options.stateFor Reads one photo's culling state.
  */
 export function useCullProgress(options: {
@@ -31,6 +32,7 @@ export function useCullProgress(options: {
 	total: Ref<number>
 	filtered: Ref<boolean>
 	saving: Ref<boolean>
+	indexState?: Ref<string | undefined>
 	stateFor: (fileId: number) => MediaCull
 }) {
 	const server = ref<{ total: number, undecided: number } | null>(null)
@@ -52,6 +54,7 @@ export function useCullProgress(options: {
 	}
 
 	watch(local, value => { if (!value) void refresh() }, { immediate: true })
+	if (options.indexState) watch(options.indexState, (_, old) => { if (old === 'running') void refresh() })
 	watch(options.filtered, () => { void refresh() })
 	watch(options.saving, (value, previous) => { if (previous && !value) void refresh() })
 

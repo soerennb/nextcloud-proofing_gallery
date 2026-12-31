@@ -16,22 +16,19 @@ use OCP\Security\ISecureRandom;
 final class GuestService {
 	public const COOKIE_NAME = 'proofing_gallery_guest';
 	private const LIFETIME_SECONDS = 2592000;
-	private const MAX_ACTIVE_SESSIONS_PER_GALLERY = 10000;
 
 	public function __construct(
 		private GuestMapper $guests,
 		private ISecureRandom $random,
 		private ICrypto $crypto,
 		private ITimeFactory $clock,
+		private PolicyService $policies,
 	) {
 	}
 
 	/** @return array{guest: Guest, secret: string, nonce: string} */
 	public function create(Gallery $gallery, string $displayName = '', ?string $email = null): array {
 		$now = $this->clock->getTime();
-		if ($this->guests->countActiveForGallery($gallery->getId(), $now) >= self::MAX_ACTIVE_SESSIONS_PER_GALLERY) {
-			throw new InvalidArgumentException('Guest session limit reached');
-		}
 		$displayName = trim($displayName);
 		if (mb_strlen($displayName) > 120) {
 			throw new InvalidArgumentException('Display name may contain at most 120 characters');
@@ -55,7 +52,8 @@ final class GuestService {
 		$guest->setLastSeenAt($now);
 		$guest->setExpiresAt($now + self::LIFETIME_SECONDS);
 
-		return ['guest' => $this->guests->insert($guest), 'secret' => $secret, 'nonce' => $nonce];
+		$limit = $this->policies->get('maxGuestSessionsPerGallery');
+		return ['guest' => $this->guests->insertWithinLimit($guest, $limit, $now), 'secret' => $secret, 'nonce' => $nonce];
 	}
 
 	/** @throws DoesNotExistException */

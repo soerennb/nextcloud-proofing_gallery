@@ -28,7 +28,9 @@ const visible = computed(() => props.canLike || props.canSelect || props.canDeci
 const rangeLabel = computed(() => selectionRangeLabel(props.rules))
 const progress = computed(() => selectionProgress(props.selectedCount, props.rules))
 const announcement = ref('')
+const explainReject = ref(false)
 let pending = false
+let explained = false
 
 // Runs one decision for the open photo; returns false when this gallery does not offer it.
 function act(kind: LightboxDecision): boolean {
@@ -57,8 +59,10 @@ watch(() => [props.liked, props.selected, props.selectedCount, props.decision], 
 	if (!pending) return
 	pending = false
 	announcement.value = summary()
+	explainReject.value = !explained && props.decision === 'reject'
+	if (explainReject.value) explained = true
 })
-watch(() => props.itemId, () => { pending = false; announcement.value = '' })
+watch(() => props.itemId, () => { pending = false; explainReject.value = false; announcement.value = '' })
 
 defineExpose({ act })
 </script>
@@ -109,6 +113,9 @@ defineExpose({ act })
 		<p v-if="canSelect" class="lightbox-decisions__count" :data-progress="progress">
 			<strong>{{ n('proofing_gallery', '%n selected', '%n selected', selectedCount) }}</strong>
 			<span v-if="rangeLabel">{{ rangeLabel }}</span>
+		</p>
+		<p v-if="explainReject" class="decision-hint" role="status">
+			{{ t('proofing_gallery', 'The photographer sees the total set aside. Tap Set aside again to undo.') }}
 		</p>
 		<span class="lightbox-decisions__status" aria-live="polite" aria-atomic="true">{{ announcement }}</span>
 	</div>
@@ -168,6 +175,8 @@ defineExpose({ act })
 .lightbox-decisions__count span { color: rgb(255 255 255 / 72%); font-size: 12px; }
 
 .lightbox-decisions__count[data-progress="high"] strong { color: #fdba74; }
+
+.decision-hint { position: absolute; bottom: 100%; inset-inline: 0; margin: 0 0 6px; padding: 8px; border-radius: 8px; background: #191919; color: white; font-size: 13px; line-height: 1.4; text-align: center; pointer-events: none; }
 
 .lightbox-decisions__status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
