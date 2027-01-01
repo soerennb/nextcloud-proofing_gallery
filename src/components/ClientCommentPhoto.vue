@@ -24,9 +24,10 @@ const target = ref<number>()
 async function open() {
 	review.close()
 	await review.openImage(images.value[0])
-	// Pin ordinals are chronological, while the API pages newest first.
-	while (hasMore.value && !error.value && review.enabled.value) await review.loadMore()
-	target.value = state.value?.comments.find(item => (item.threadId ?? item.id) === props.comment.threadId && item.annotations.length)?.id
+	// The image API pages oldest first. Stop once the requested message is available.
+	const found = () => state.value?.comments.some(item => item.id === props.comment.id && item.deletedAt === null && item.annotations.length)
+	while (!found() && hasMore.value && !error.value && review.enabled.value) await review.loadMore()
+	if (found()) target.value = props.comment.id
 }
 async function resolve(fileId: number, threadId: number, resolved: boolean) {
 	const ok = await review.setThreadResolved(fileId, threadId, resolved)
@@ -37,7 +38,7 @@ onMounted(open)
 </script>
 
 <template>
-	<OwnerCommentLightbox v-if="target && !error && !loading"
+	<OwnerCommentLightbox v-if="target"
 		:gallery="gallery"
 		:items="images"
 		:initial-index="0"
@@ -47,6 +48,8 @@ onMounted(open)
 		:error="error"
 		:has-more="hasMore"
 		:set-thread-resolved="resolve"
+		@retry="review.retry"
+		@load-more="review.loadMore"
 		@close="emit('close')" />
 	<p v-else-if="loading" role="status">
 		{{ t('proofing_gallery', 'Loading comments') }}

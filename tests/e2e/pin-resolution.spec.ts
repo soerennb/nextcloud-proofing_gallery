@@ -11,6 +11,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
 		test.setTimeout(120_000)
 		const owner = await requests.newContext({ baseURL, extraHTTPHeaders: headers })
 		const author = await browser.newContext({ baseURL, viewport })
+		const studio = await browser.newContext({ baseURL, viewport })
 		const reader = await requests.newContext({ baseURL })
 		const dav = `/remote.php/dav/files/admin/PinResolution-${randomUUID()}`
 		let galleryId: number | undefined
@@ -36,8 +37,8 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
 				return (await response.json()).id as number
 			}
 			const rootId = await add('Keep this conversation history')
-			await add('The reply stays available', rootId)
 			await add('Second pin stays number two')
+			await add('The reply stays available', rootId)
 			const resolutionUrl = `${endpoint}/collaboration/media/${fileId}/threads/${rootId}/resolution`
 			expect((await reader.put(resolutionUrl, { headers: { 'X-Proofing-Nonce': other.nonce }, data: { resolved: true } })).status()).toBe(403)
 			expect((await author.request.put(resolutionUrl, { headers: { 'X-Proofing-Nonce': 'invalid' }, data: { resolved: true } })).status()).toBe(403)
@@ -105,8 +106,8 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
 			await expect(page.locator('.annotation-marker')).toHaveCount(1)
 			const persisted = await reader.get(`${endpoint}/collaboration?fileIds=${fileId}`).then(r => r.json())
 			expect(persisted.comments.find((value: { id: number }) => value.id === rootId).resolvedAt).toBeGreaterThan(0)
-			// Restore through the current Studio Review interface without adding an owner viewer.
-			const ownerPage = await author.newPage()
+			// Keep the guest session independent of the owner login.
+			const ownerPage = await studio.newPage()
 			await ownerPage.goto('/login')
 			await ownerPage.getByRole('textbox', { name: /Account name/ }).fill('admin')
 			await ownerPage.getByRole('textbox', { name: /^Password$/ }).fill('admin')
@@ -177,10 +178,15 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
 			}
 			expect(afterRace.comments.find((value: { id: number }) => value.id === rootId).resolvedAt).toBeGreaterThan(0)
 			expect((await owner.put(managementUrl, { data: { resolved: false } })).status()).toBe(200)
+			const removed = await author.request.delete(`${endpoint}/collaboration/comments/${rootId}`, { headers: { 'X-Proofing-Nonce': writer.nonce } })
+			expect(removed.ok()).toBe(true)
+			const newest = await owner.get(`${api}/${galleryId}/comments?format=json&limit=1`).then(r => r.json())
+			expect(newest.items[0]).toMatchObject({ threadId: rootId, pinNumber: 1 })
+			expect(newest.nextCursor).toBeTruthy()
 		} finally {
 			if (galleryId) await owner.delete(`${api}/${galleryId}?format=json`)
 			await owner.delete(dav)
-			await author.close(); await reader.dispose(); await owner.dispose()
+			await studio.close(); await author.close(); await reader.dispose(); await owner.dispose()
 		}
 	})
 }

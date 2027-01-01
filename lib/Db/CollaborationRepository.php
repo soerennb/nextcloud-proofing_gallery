@@ -133,16 +133,20 @@ final class CollaborationRepository {
 		}
 		if ($files === []) return [];
 		$qb = $this->db->getQueryBuilder();
-		$result = $qb->select('c.id', 'c.parent_id', 'c.file_id')->from('proofing_comments', 'c')
+		$result = $qb->select('c.id', 'c.file_id')->from('proofing_comments', 'c')
 			->innerJoin('c', 'proofing_annotations', 'a', $qb->expr()->eq('a.comment_id', 'c.id'))
+			->leftJoin('c', 'proofing_comments', 'reply', $qb->expr()->andX(
+				$qb->expr()->eq('reply.parent_id', 'c.id'), $qb->expr()->isNull('reply.deleted_at')
+			))
 			->where($qb->expr()->eq('c.gallery_id', $qb->createNamedParameter($galleryId, IQueryBuilder::PARAM_INT)))
 			->andWhere($qb->expr()->in('c.file_id', $qb->createNamedParameter(array_values(array_unique($files)), IQueryBuilder::PARAM_INT_ARRAY)))
-			->andWhere($qb->expr()->isNull('c.deleted_at'))
+			->andWhere($qb->expr()->isNull('c.parent_id'))
+			->andWhere($qb->expr()->orX($qb->expr()->isNull('c.deleted_at'), $qb->expr()->isNotNull('reply.id')))
 			->orderBy('c.created_at', 'ASC')->addOrderBy('c.id', 'ASC')->executeQuery();
 		$numbers = $counts = [];
 		try {
 			while ($row = $result->fetch()) {
-				$id = (int)($row['parent_id'] ?? $row['id']);
+				$id = (int)$row['id'];
 				if (isset($numbers[$id])) continue;
 				$file = (int)$row['file_id'];
 				$numbers[$id] = $counts[$file] = ($counts[$file] ?? 0) + 1;
