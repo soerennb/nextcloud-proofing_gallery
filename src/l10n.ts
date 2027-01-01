@@ -10,8 +10,8 @@ import { t as translate, n as translatePlural } from '@nextcloud/l10n'
  */
 type Placeholders<T extends string> = NonNullable<Parameters<typeof translatePlural<T, T>>[4]>
 
-export function t<T extends string>(app: string, text: T, placeholders?: Placeholders<T>, count?: number): string {
-	return translate(app, text, placeholders, count, { escape: false, sanitize: false })
+export function t<T extends string>(app: string, text: T, placeholders?: Placeholders<T>): string {
+	return translate(app, text, placeholders, { escape: false, sanitize: false })
 }
 
 export function n<S extends string, P extends string>(app: string, singular: S, plural: P, count: number, placeholders?: NonNullable<Parameters<typeof translatePlural<S, P>>[4]>): string {
