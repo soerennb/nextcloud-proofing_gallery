@@ -48,6 +48,7 @@ test('culling exposes sorting while tools are closed and keeps media inside the 
 		const direction = page.getByRole('combobox', { name: 'Sort direction' })
 		await expectReachable(direction)
 		await expectSortReadable(direction)
+		for (const select of [sort, direction]) await expect(select).toHaveCSS('background-image', /f5f7fa/i)
 		const tools = await page.locator('.culling-tools-toggle').boundingBox()
 		expect(await direction.evaluate((node, button) => {
 			const sortBox = node.getBoundingClientRect()
@@ -389,4 +390,27 @@ test('the studio offers manual copying and labels the mobile copy action', async
 	await copy.scrollIntoViewIfNeeded()
 	await expectReachable(copy)
 	await expectNoOverflow(page)
+	const scope = page.locator('.link-row__scope').first()
+	for (const width of [390, 1440]) {
+		await page.setViewportSize({ width, height: 844 })
+		await expect(scope).toContainText('Follows the gallery settings')
+		expect(await scope.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight + 1)).toBe(true)
+	}
+})
+
+test.describe('Touch culling', () => {
+	test.use({ hasTouch: true })
+	test('culling hides keyboard labels on touch screens', async ({ page }) => {
+		await login(page)
+		const { galleryId } = JSON.parse(await readFile('test-results-e2e-state.json', 'utf8'))
+		await page.goto(`/apps/proofing_gallery/#gallery/${galleryId}/cull`)
+		for (const width of [1440, 390]) {
+			await page.setViewportSize({ width, height: 844 })
+			const buttons = page.locator('.decision-buttons')
+			await expect(buttons).toBeVisible()
+			await expect(buttons.locator('kbd')).toHaveCount(2)
+			await expect(buttons.locator('kbd:visible')).toHaveCount(0)
+			await expectNoOverflow(page)
+		}
+	})
 })

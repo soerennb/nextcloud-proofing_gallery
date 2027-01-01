@@ -18,7 +18,7 @@
 
 .link-row__downloads { flex-basis: 100%; margin: 0; font-size: 12px; overflow-wrap: anywhere; }
 
-.link-row__scope { flex-basis: 100%; margin: 0; overflow: hidden; color: var(--studio-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.link-row__scope { flex-basis: 100%; margin: 0; overflow-wrap: anywhere; color: var(--studio-muted); font-size: 12px; white-space: normal; }
 
 
 .link-row__guards { display: flex; gap: 6px; margin: 0; padding: 0; color: var(--studio-muted); list-style: none; }
