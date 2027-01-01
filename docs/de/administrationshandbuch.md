@@ -63,7 +63,7 @@ bewahre Backup und Logs auf, bevor du den neuen Fehler untersuchst.
 
 ## Zugriff und Richtlinien
 
-Auf dem Smartphone führt das Bereichsmenü zu allen Einstellungen. Die Änderungsübersicht zeigt bisherige und neue Rechte und Grenzwerte. Ein Klick auf eine Änderung führt direkt zum Feld. Ungültige Grenzwerte stoppen das Speichern. Vor dem Verwerfen mehrerer Änderungen nennt die Bestätigung alle betroffenen Bereiche. Bei einer fehlgeschlagenen Statusaktualisierung bleiben die bisherigen Daten bis zum erneuten Versuch sichtbar.
+Auf dem Smartphone führt das Bereichsmenü zu allen Einstellungen. Die Änderungsübersicht zeigt bisherige und neue Rechte und Grenzwerte. Ein Klick auf eine Änderung führt direkt zum Feld. Bei ungültigen Grenzwerten führt **Fehler prüfen** zum ersten Fehler. Schaltest du FFmpeg bei einer ungültigen Anzahl paralleler Transkodierungen aus, setzt die App die Anzahl auf den letzten gültigen Wert zurück. Sperren für Downloads und neue Gast-Uploads greifen nach dem Speichern. Vor dem Verwerfen mehrerer Änderungen nennt die Bestätigung alle betroffenen Bereiche. Bei einer fehlgeschlagenen Statusaktualisierung bleiben die bisherigen Daten bis zum erneuten Versuch sichtbar.
 
 Bildanmerkungen sind nur mit Kommentaren verfügbar. Beim Ausschalten der Kommentare bleibt die Einstellung für Bildanmerkungen gespeichert.
 

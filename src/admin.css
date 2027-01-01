@@ -55,6 +55,10 @@
 
 .admin-field-grid :is(input, select) { box-sizing: border-box; width: 100%; min-height: 44px; margin: 0; }
 
+.admin-limits { margin: 16px 0; padding: 0; border: 0; min-width: 0; }
+
+.admin-limits legend { font-weight: 700; }
+
 .admin-field-grid--numbers { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
 .admin-accent-field { display: grid; align-content: start; gap: 7px; }
@@ -168,7 +172,7 @@
 	.admin-settings__header { padding-top: 44px; }
 	.admin-settings__nav { position: sticky; z-index: 5; top: 0; display: flex; margin-inline: -16px; padding: 8px 16px; overflow-x: auto; background: var(--studio-surface); box-shadow: 0 1px var(--studio-line); scrollbar-width: none; }
 	.admin-settings__nav { padding-inline-start: 56px; }
-	.admin-settings__nav button, .admin-settings__header span, .admin-settings__header .admin-settings__save-model { display: none; }
+	.admin-settings__nav button, .admin-settings__header span { display: none; }
 	.admin-settings__nav select { display: block; width: 100%; max-width: 100%; min-width: 0; min-height: 44px; }
 	.admin-status-actions { flex-wrap: wrap; }
 	.admin-status-actions > .button-vue { flex: none; }

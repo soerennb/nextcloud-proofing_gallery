@@ -117,6 +117,39 @@ for (const width of [390, 1440]) {
 		await page.getByRole('button', { name: /Download 1 selected photo/ }).click()
 		expect(new URL((await response).url()).searchParams.get('preset') ?? 'original').toBe('original')
 	})
+
+	test(`selection resumes without sending at ${width}px`, async ({ page, request }) => {
+		const { largeFolderId } = JSON.parse(await readFile('test-results-e2e-state.json', 'utf8'))
+		const created = await request.post(`${galleries}?format=json`, {
+			headers, data: { folderId: largeFolderId, title: 'E2E shared selection', settings: { mode: 'collaboration', publicLocale: 'en' } },
+		})
+		expect(created.status()).toBe(201)
+		const { id } = await created.json()
+		try {
+			const published = await request.post(`${galleries}/${id}/publish?format=json`, { headers, data: { downloadScope: 'all' } })
+			const { gallery } = await published.json()
+			await page.setViewportSize({ width, height: 844 })
+			await page.goto(`/s/${gallery.shareToken}`)
+			const bar = page.locator('#public-selection-bar')
+			await page.getByRole('button', { name: 'Download', exact: true }).click()
+			await page.locator('.gallery-sheet__downloads').getByRole('button', { name: /Choose photos/ }).click()
+			await page.locator('.media-tile:not(.media-tile--folder)').first().getByRole('checkbox').click()
+			let sends = 0
+			page.on('request', req => { if (req.method() === 'POST' && req.url().includes('/selections')) sends++ })
+			await page.locator('.media-tile:not(.media-tile--folder)').nth(1).getByRole('checkbox').click()
+			await page.reload()
+			await expect(bar).toContainText('2 selected')
+			await expect(bar.locator('.selection-bar__primary')).toHaveText('Download')
+			await page.evaluate(() => sessionStorage.clear())
+			await page.reload()
+			await expect(bar.locator('.selection-bar__primary')).toHaveText('Review selection')
+			await bar.locator('.selection-bar__primary').click()
+			await page.reload()
+			await expect(bar).toContainText('2 selected')
+			await expect(bar.locator('.selection-bar__primary')).toHaveText('Send selection')
+			expect(sends).toBe(0)
+		} finally { await request.delete(`${galleries}/${id}?format=json`, { headers }) }
+	})
 }
 
 test('administrator can retry group lookup and review pending changes across sections', async ({ page }) => {
@@ -159,7 +192,8 @@ test('administrator can retry group lookup and review pending changes across sec
 	await expect(limit).toHaveValue('')
 	await expect(limit).toHaveAttribute('aria-invalid', 'true')
 	await sections.selectOption('general')
-	await bar.getByRole('button', { name: 'Save changes' }).click()
+	await expect(bar).toContainText('Errors (1)')
+	await bar.getByRole('button', { name: 'Review errors' }).click()
 	await expect(limit).toBeFocused()
 	await expect(limit).toHaveValue('')
 	await limit.fill('100001')
@@ -173,6 +207,7 @@ test('administrator can retry group lookup and review pending changes across sec
 	await expect(limit).toHaveValue('9999')
 	await bar.getByRole('button', { name: 'Discard' }).click()
 	await discard.getByRole('button', { name: 'Discard' }).click()
+	await expect(limit).toBeFocused()
 	await sections.selectOption('general')
 	await expect(bar).toHaveCount(0)
 	await expect(annotations).toBeEnabled()
@@ -227,3 +262,59 @@ test('first publication keeps protection while changing download access', async 
 		expect((await result.json()).gallery.settings.delivery.downloadScope).toBe('individual')
 	} finally { await request.delete(`${galleries}/${id}?format=json`, { headers }) }
 })
+
+for (const width of [390, 1440]) {
+	test(`administrator restores valid transcode limits at ${width}px`, async ({ page }) => {
+		await login(page)
+		await page.setViewportSize({ width, height: 844 })
+		await page.goto('/settings/admin/proofing_gallery')
+		const app = page.locator('#proofing-gallery-admin')
+		await expect(app.locator('.admin-settings__save-model')).toBeVisible()
+		for (const key of ['downloads', 'guestUploads']) await expect(app.locator(`[data-setting="${key}"]`)).toHaveAccessibleName(/Turn off and save/)
+		const hasArrow = (el: Element) => getComputedStyle(el).appearance !== 'none' || getComputedStyle(el).backgroundImage !== 'none'
+		if (width === 390) expect(await app.locator('.admin-settings__nav select').evaluate(hasArrow)).toBe(true)
+		const section = async (value: string) => {
+			await page.evaluate(id => { location.hash = 'proofing-gallery/' + id }, value)
+		}
+		await section('security')
+		await expect(app.locator('fieldset.admin-limits legend')).toHaveText(['Delivery', 'Uploads and sessions', 'Retention'])
+		const sessions = app.locator('[data-setting="maxGuestSessionsPerGallery"]')
+		await sessions.fill('9998')
+		await section('media')
+		const toggle = app.getByRole('switch', { name: /FFmpeg transcoding/ })
+		const input = app.locator('[data-setting="media.transcodeConcurrency"]')
+		if (!await toggle.isChecked()) await app.getByText('FFmpeg transcoding', { exact: true }).click()
+		expect(await app.locator('[data-setting="media.transcodePreset"]').evaluate(hasArrow)).toBe(true)
+		await input.fill('3')
+		await input.fill('5')
+		const bar = app.locator('.settings-save-bar')
+		await expect(bar.getByRole('button', { name: 'Review errors' })).toBeVisible()
+		await app.getByText('FFmpeg transcoding', { exact: true }).click()
+		await expect(app.getByText('Parallel transcodes restored to the last valid value (3).')).toBeVisible()
+		await expect(bar.getByRole('button', { name: 'Save changes' })).toBeEnabled()
+		await app.getByText('FFmpeg transcoding', { exact: true }).click()
+		await expect(input).toHaveValue('3')
+		await section('security')
+		await expect(sessions).toHaveValue('9998')
+		await sessions.fill('9997')
+		await bar.getByRole('button', { name: 'Discard' }).click()
+		await page.getByRole('dialog').getByRole('button', { name: 'Discard' }).click()
+		await expect(sessions).toBeFocused()
+	})
+
+	test(`gallery download can be checked again at ${width}px`, async ({ page }) => {
+		const { token } = JSON.parse(await readFile('test-results-e2e-state.json', 'utf8'))
+		await page.setViewportSize({ width, height: 844 })
+		await page.goto(`/s/${token}`)
+		await page.getByRole('button', { name: 'Download', exact: true }).click()
+		const all = page.getByRole('button', { name: /Download entire gallery/ })
+		await expect(all).toBeVisible()
+		let checks = 0
+		await page.route('**/download/gallery/status*', route => ++checks === 1 ? route.abort() : route.fulfill({ json: { available: false, reason: 'too_large' } }))
+		await all.click()
+		await page.getByRole('button', { name: 'Check again' }).click()
+		await page.getByRole('button', { name: 'Choose fewer photos' }).click()
+		await expect(page.locator('.selection-bar__primary')).toHaveText('Download')
+		expect(checks).toBe(2)
+	})
+}

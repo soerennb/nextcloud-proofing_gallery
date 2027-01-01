@@ -452,6 +452,8 @@ Setze unter **Teilen** beim Kundenlink ein Ablaufdatum. Nach dem Ablauf können 
 
 ## Abstimmung und Kundenauswahl
 
+Klicke im Studio in den Kundenkommentaren auf eine nummerierte Notiz, um das Gespräch direkt an der markierten Stelle im Foto zu öffnen.
+
 Für Download und Rückmeldung gilt dieselbe Auswahl. **Herunterladen** öffnet die Größen- und Downloadoptionen. Ein Download sendet keine Rückmeldung. Nach dem Ende der Auswahl führt **Auswahl prüfen** zum Versand an das Studio.
 
 Im Abstimmungsmodus können Gäste sich benennen und – sofern freigegeben – Likes,
@@ -476,12 +478,12 @@ Gäste sehen Kundenbegriffe statt Fotografen-Vokabular:
 | Markierungen (Pins) | **Markierte Stellen**, mit nummerierten **Notizen** |
 | Prüfrunde | **Freigaberunde**, **Feedback abschicken**, **Ihr Feedback** |
 
-**Auswählen** oder **P** fügt das Foto der Auswahl hinzu. In Galerien mit Auswahl stehen **Behalten** und **Aussortieren** als getrennte Bewertung unter **Feedback**. Eine erneute Wahl hebt die Bewertung auf. Ohne Auswahl bietet der Viewer je nach Freigabe **Gefällt mir** (**L**), **Behalten** (**P**) und **Aussortieren** (**X**) an. Farbmarkierungen sind ein Werkzeug
+**Auswählen** oder **P** fügt das Foto der Auswahl hinzu. In Galerien mit Auswahl stehen **Behalten** und **Aussortieren** als getrennte Bewertung unter **Feedback**. Eine erneute Wahl hebt die Entscheidung auf. Sterne löschst du mit **×** neben den Sternen. Die Fotoauswahl bleibt dabei unverändert. Ohne Auswahl bietet der Viewer je nach Freigabe **Gefällt mir** (**L**), **Behalten** (**P**) und **Aussortieren** (**X**) an. Farbmarkierungen sind ein Werkzeug
 für Fotografen und erscheinen nicht in der Kundenansicht. **Feedback** nennt
 das Foto nach seiner Position, etwa **Foto 3 von 8**, sofern die Galerie keine
 Dateinamen zeigt.
 
-Eine begonnene Auswahl übersteht ein Neuladen im selben Browser. **Auswahl
+Im selben Tab bleibt beim Neuladen erhalten, ob du Fotos für den Download oder für das Studio auswählst. Fehlt im Tab ein Ziel für die gespeicherte Liste, erscheint **Auswahl prüfen**. **Auswahl
 fertig** (das X) beendet den Auswahlmodus und behält die gewählten Fotos; die
 Leiste bietet dann **Auswahl prüfen**. **Auswahl aufheben** (der Papierkorb)
 leert sie und bietet einige Sekunden lang **Rückgängig**. Per Tastatur führt

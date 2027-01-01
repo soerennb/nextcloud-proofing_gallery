@@ -2,7 +2,7 @@
 import { t } from '../l10n.ts'
 import NcButton from '@nextcloud/vue/components/NcButton'
 
-defineProps<{ visible: boolean; saving: boolean }>()
+defineProps<{ visible: boolean; saving: boolean; saveLabel?: string }>()
 defineEmits<{ discard: []; save: [] }>()
 </script>
 
@@ -16,7 +16,7 @@ defineEmits<{ discard: []; save: [] }>()
 			{{ t('proofing_gallery', 'Discard') }}
 		</NcButton>
 		<NcButton variant="primary" :disabled="saving" @click="$emit('save')">
-			{{ saving ? t('proofing_gallery', 'Saving…') : t('proofing_gallery', 'Save changes') }}
+			{{ saving ? t('proofing_gallery', 'Saving…') : saveLabel ?? t('proofing_gallery', 'Save changes') }}
 		</NcButton>
 	</footer>
 </template>

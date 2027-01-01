@@ -158,7 +158,7 @@ const { downloadIntent, discardedCount, keepCompared, sentMoment, selectedIds, s
 	closePanel: () => { activePanel.value = null },
 })
 const { filter: galleryFilter, counts: filterCounts, apply: applyFilter, latestSelection } = usePublicGalleryFilter({ collaboration }), shownGridItems = computed(() => applyFilter(gridItems.value))
-const { busy: galleryDownloadBusy, error: galleryDownloadError, preset: downloadPreset, watermark: downloadWatermark, gallerySummary, loadGallerySummary, downloadUrl, selectionUrl, startDownload, downloadSelection, downloadEntireGallery } = usePublicDownloads({ endpoint: publicEndpoint, selectedIds, closePanel: () => { activePanel.value = null } })
+const { busy: galleryDownloadBusy, error: galleryDownloadError, errorButtons, dismissError, preset: downloadPreset, watermark: downloadWatermark, gallerySummary, loadGallerySummary, downloadUrl, selectionUrl, startDownload, downloadSelection, downloadEntireGallery } = usePublicDownloads({ choosePhotos: () => startSelectionMode(true), endpoint: publicEndpoint, selectedIds, closePanel: () => { activePanel.value = null } })
 const lightboxMediaItems = computed(() => {
 	if (layout.value !== 'story') return mediaItems.value
 	const loadedIds = new Set(mediaItems.value.map(item => item.id))
@@ -725,8 +725,8 @@ function closeLightbox() {
 						css-class="proofing-public-overlay public-gallery-alert"
 						:header="t('proofing_gallery', 'Download unavailable')"
 						:message="galleryDownloadError"
-						:buttons="[t('proofing_gallery', 'OK')]"
-						@did-dismiss="galleryDownloadError = ''" />
+						:buttons="errorButtons"
+						@did-dismiss="dismissError" />
 					<IonToast
 						:is-open="discardedIds.length > 0 && !activePanel && activeIndex === null && !collaborationSheetOpen"
 						css-class="proofing-public-overlay public-selection-undo"

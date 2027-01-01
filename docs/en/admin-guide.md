@@ -61,6 +61,8 @@ mode enabled, retain the backup and logs, and investigate the new error.
 
 ## Access and policy
 
+Download and guest upload restrictions take effect when you save. **Review errors** takes you to the first invalid limit. Turning off FFmpeg restores the last valid parallel transcode count if the current value is invalid.
+
 On phones, use the section menu. Review pending changes at the bottom, including previous and new permissions and limits. Select a change to return to its field. Saving stops at invalid limits. Discarding multiple edits asks for confirmation and lists the affected sections. If the status refresh fails, the previous readings stay visible until you retry.
 
 Image annotations require comments. Turning off comments preserves your annotation preference.

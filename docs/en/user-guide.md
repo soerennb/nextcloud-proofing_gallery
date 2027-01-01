@@ -434,7 +434,9 @@ Guests see customer wording instead of photographer vocabulary:
 | Pins | **Marked spots**, with numbered **Notes** |
 | Review round | **Review round**, **Send feedback**, **Your feedback** |
 
-Use **Choose** or **P** to add the open photo to your selection. In galleries with selection, **Keep** and **Set aside** are separate ratings in **Feedback**. Tap the same rating again to undo it. Without selection, the viewer can offer **Like** (**L**), **Keep** (**P**) and **Set aside** (**X**).
+Use **Choose** or **P** to add the open photo to your selection. In galleries with selection, **Keep** and **Set aside** are separate ratings in **Feedback**. Tap the same decision again to undo it. Use **×** beside the stars to clear a star rating. Neither action changes the photo selection. Without selection, the viewer can offer **Like** (**L**), **Keep** (**P**) and **Set aside** (**X**).
+
+In the Studio, click a numbered note in the client comments to open the corresponding conversation at its marked spot.
 
 Downloads and feedback share one selection. **Download** opens file size and download options. Downloading never submits feedback. Finish choosing and use **Review selection** to send the same list to the studio.
 
@@ -442,7 +444,7 @@ Colour labels are a photographer tool and do not appear in the
 client view. **Feedback** names the photo by its position, such as
 **Photo 3 of 8**, unless the gallery shows file names.
 
-A started selection survives a reload in the same browser. **Done choosing**
+The same tab remembers whether you were choosing photos for download or for the studio. If the browser has a saved selection without a goal for this tab, use **Review selection**. **Done choosing**
 (the X) leaves selection mode and keeps the chosen photos; the bar then offers
 **Review selection**. **Clear selection** (the bin) empties it and offers
 **Undo** for a few seconds. Keyboard users reach the bar with **Skip to

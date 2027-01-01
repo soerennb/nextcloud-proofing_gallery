@@ -74,8 +74,8 @@ const categories: Array<{ id: Category; label: string; description: string }> = 
 const mainFeatures = [
 	['galleryCreation', t('proofing_gallery', 'Create galleries'), t('proofing_gallery', 'Allow permitted users to create new galleries.')],
 	['publicPublishing', t('proofing_gallery', 'Publish public galleries'), t('proofing_gallery', 'Existing public links remain available when this is turned off.')],
-	['guestUploads', t('proofing_gallery', 'Guest uploads'), t('proofing_gallery', 'Immediately disables new client uploads when turned off.')],
-	['downloads', t('proofing_gallery', 'Downloads'), t('proofing_gallery', 'Immediately blocks all public file and selection downloads.')],
+	['guestUploads', t('proofing_gallery', 'Guest uploads'), t('proofing_gallery', 'Turn off and save to block new guest uploads.')],
+	['downloads', t('proofing_gallery', 'Downloads'), t('proofing_gallery', 'Turn off and save to block all public downloads, including selections.')],
 	['emailInvitations', t('proofing_gallery', 'Email invitations'), t('proofing_gallery', 'Allow photographers to send gallery links by email.')],
 	['nextcloudNotifications', t('proofing_gallery', 'Nextcloud notifications'), t('proofing_gallery', 'Show important gallery updates in the Nextcloud notification center. Users pick their channels in their personal Proofing Gallery settings.')],
 ] as const
@@ -91,16 +91,23 @@ const workflowFeatures = [
 	['multiplePublicLinks', t('proofing_gallery', 'Multiple public links'), t('proofing_gallery', 'A gallery can have several client links, each with its own permissions.')],
 ] as const
 
-const limitFields = [
-	['maxUploadBytes', t('proofing_gallery', 'Maximum guest upload (MiB)'), 1048576, 1, 20480],
-	['maxSelectionFiles', t('proofing_gallery', 'Maximum files per delivery'), 1, 1, 1000],
-	['maxGuestSessionsPerGallery', t('proofing_gallery', 'Maximum active guest sessions per gallery'), 1, 1, 100000],
-	['maxGalleryDownloadFiles', t('proofing_gallery', 'Maximum files per gallery download'), 1, 1, 1000],
-	['maxSelectionBytes', t('proofing_gallery', 'Maximum delivery size (MiB)'), 1048576, 1, 20480],
-	['eventRetentionDays', t('proofing_gallery', 'Activity history (days)'), 1, 7, 3650],
-	['previewRetentionDays', t('proofing_gallery', 'Watermarked previews (days)'), 1, 1, 365],
-	['shareAuditRetentionDays', t('proofing_gallery', 'Share audit retention (days)'), 1, 7, 3650],
+const limitGroups = [
+	{ label: t('proofing_gallery', 'Delivery'), fields: [
+		['maxSelectionFiles', t('proofing_gallery', 'Maximum files per delivery'), 1, 1, 1000],
+		['maxSelectionBytes', t('proofing_gallery', 'Maximum delivery size (MiB)'), 1048576, 1, 20480],
+		['maxGalleryDownloadFiles', t('proofing_gallery', 'Maximum files per gallery download'), 1, 1, 1000],
+	] },
+	{ label: t('proofing_gallery', 'Uploads and sessions'), fields: [
+		['maxUploadBytes', t('proofing_gallery', 'Maximum guest upload (MiB)'), 1048576, 1, 20480],
+		['maxGuestSessionsPerGallery', t('proofing_gallery', 'Maximum active guest sessions per gallery'), 1, 1, 100000],
+	] },
+	{ label: t('proofing_gallery', 'Retention'), fields: [
+		['eventRetentionDays', t('proofing_gallery', 'Activity history (days)'), 1, 7, 3650],
+		['previewRetentionDays', t('proofing_gallery', 'Watermarked previews (days)'), 1, 1, 365],
+		['shareAuditRetentionDays', t('proofing_gallery', 'Share audit retention (days)'), 1, 7, 3650],
+	] },
 ] as const
+const limitFields = limitGroups.flatMap(group => [...group.fields])
 
 interface PendingField { category: Category; key: string; label: string; change?: string }
 
@@ -187,6 +194,15 @@ function invalidNumber(value: number, min: number, max: number) {
 function rangeMessage(min: number, max: number) {
 	return t('proofing_gallery', 'Enter a whole number from {min} to {max}.', { min, max })
 }
+let lastConcurrency = settings.value.media.transcodeConcurrency
+const concurrencyRestored = ref(false)
+watch(() => settings.value.media.transcodeConcurrency, value => {
+	if (!invalidNumber(value, 1, 4)) lastConcurrency = value
+}, { flush: 'sync' })
+watch(() => settings.value.media.videoTranscoding, enabled => {
+	concurrencyRestored.value = !enabled && invalidNumber(settings.value.media.transcodeConcurrency, 1, 4)
+	if (concurrencyRestored.value) settings.value.media.transcodeConcurrency = lastConcurrency
+})
 const invalidLimits = computed(() => {
 	const errors: Record<string, string> = {}
 	for (const [key, , scale, min, max] of limitFields) {
@@ -196,7 +212,14 @@ const invalidLimits = computed(() => {
 	return errors
 })
 function setScaledPolicy(key: string, scale: number, value: string) { policies.value[key] = value === '' ? Number.NaN : Number(value) * scale }
+const invalidCount = computed(() => pendingFields.value.filter(field => invalidLimits.value[field.key]).length)
+let lastSetting: string | undefined
+function trackSetting(event: Event) {
+	const key = (event.target as Element).closest<HTMLElement>('[data-setting]')?.dataset.setting
+	if (key) lastSetting = key
+}
 async function discard() {
+	const target = pendingFields.value.find(field => field.key === lastSetting) ?? pendingFields.value.at(-1)
 	const count = pendingFields.value.length
 	const areas = categories.filter(section => pendingFields.value.some(field => field.category === section.id))
 	if (count > 1 && !await confirmAction({
@@ -206,6 +229,8 @@ async function discard() {
 		destructive: true,
 	})) return
 	draft.value = clone(saved.value)
+	concurrencyRestored.value = false
+	if (target) await reviewChange(target)
 }
 
 async function uploadLogo(event: Event) {
@@ -315,6 +340,7 @@ async function save() {
 		const { data } = await axios.put<AdminSettingsState>(generateOcsUrl('/apps/proofing_gallery/api/v1/admin/settings'), payload)
 		draft.value = { ...draft.value, ...data }
 		saved.value = clone(draft.value)
+		concurrencyRestored.value = false
 		showSuccess(t('proofing_gallery', 'Settings saved.'))
 	} catch (error) {
 		const message = (error as { response?: { data?: { message?: string, ocs?: { data?: { message?: string } } } } }).response?.data
@@ -395,13 +421,13 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-	<div class="admin-settings">
+	<div class="admin-settings" @input.capture="trackSetting" @change.capture="trackSetting">
 		<header class="admin-settings__header">
 			<div>
 				<h2>{{ t('proofing_gallery', 'Proofing Gallery') }}</h2><span>{{ t('proofing_gallery', 'Set reliable defaults without losing sight of Nextcloud’s sharing rules.') }}</span>
 				<!-- Two save models share this page; saying which is which up front avoids lost changes. -->
 				<p class="admin-settings__save-model">
-					{{ t('proofing_gallery', 'Settings are saved together with the bar at the bottom of the page. Logo uploads and domain actions take effect at once.') }}
+					{{ t('proofing_gallery', 'Save settings together below. Logo uploads and domain actions take effect immediately.') }}
 				</p>
 			</div>
 		</header>
@@ -528,7 +554,11 @@ onBeforeUnmount(() => {
 				<NcSettingsSection :name="t('proofing_gallery', 'Video delivery')" :description="t('proofing_gallery', 'Create browser-ready MP4 derivatives in bounded background jobs. Original files are never changed.')">
 					<NcCheckboxRadioSwitch v-model="settings.media.videoTranscoding" data-setting="media.videoTranscoding" type="switch">
 						{{ t('proofing_gallery', 'FFmpeg transcoding') }}
-					</NcCheckboxRadioSwitch><div v-if="settings.media.videoTranscoding" class="admin-field-grid">
+					</NcCheckboxRadioSwitch>
+					<p v-if="concurrencyRestored" role="status">
+						{{ t('proofing_gallery', 'Parallel transcodes restored to the last valid value ({value}).', { value: settings.media.transcodeConcurrency }) }}
+					</p>
+					<div v-if="settings.media.videoTranscoding" class="admin-field-grid">
 						<StudioTextField v-model="settings.media.ffmpegPath" data-setting="media.ffmpegPath" :label="t('proofing_gallery', 'FFmpeg executable')" /><label>{{ t('proofing_gallery', 'Parallel transcodes') }}<input v-model.number="settings.media.transcodeConcurrency"
 							data-setting="media.transcodeConcurrency"
 							type="number"
@@ -562,17 +592,20 @@ onBeforeUnmount(() => {
 
 			<template v-else-if="category === 'security'">
 				<NcSettingsSection :name="t('proofing_gallery', 'Limits and retention')" :description="t('proofing_gallery', 'Bound uploads, deliveries and temporary server data.')">
-					<div class="admin-field-grid admin-field-grid--numbers">
-						<label v-for="field in limitFields" :key="field[0]">{{ field[1] }}<input :data-setting="field[0]"
-							:value="Number.isNaN(policies[field[0]]) ? '' : scaledPolicy(field[0], field[2])"
-							:aria-invalid="!!invalidLimits[field[0]]"
-							:aria-describedby="invalidLimits[field[0]] ? 'error-' + field[0] : undefined"
-							type="number"
-							:min="field[3]"
-							:max="field[4]"
-							@input="setScaledPolicy(field[0], field[2], ($event.target as HTMLInputElement).value)">
-							<small v-if="invalidLimits[field[0]]" :id="'error-' + field[0]" role="alert">{{ invalidLimits[field[0]] }}</small></label>
-					</div>
+					<fieldset v-for="group in limitGroups" :key="group.label" class="admin-limits">
+						<legend>{{ group.label }}</legend>
+						<div class="admin-field-grid admin-field-grid--numbers">
+							<label v-for="field in group.fields" :key="field[0]">{{ field[1] }}<input :data-setting="field[0]"
+								:value="Number.isNaN(policies[field[0]]) ? '' : scaledPolicy(field[0], field[2])"
+								:aria-invalid="!!invalidLimits[field[0]]"
+								:aria-describedby="invalidLimits[field[0]] ? 'error-' + field[0] : undefined"
+								type="number"
+								:min="field[3]"
+								:max="field[4]"
+								@input="setScaledPolicy(field[0], field[2], ($event.target as HTMLInputElement).value)">
+								<small v-if="invalidLimits[field[0]]" :id="'error-' + field[0]" role="alert">{{ invalidLimits[field[0]] }}</small></label>
+						</div>
+					</fieldset>
 				</NcSettingsSection>
 				<NcSettingsSection :name="t('proofing_gallery', 'Public sharing')" :description="t('proofing_gallery', 'Proofing Gallery can make Nextcloud rules stricter, never weaker.')">
 					<NcCheckboxRadioSwitch v-model="settings.customDomains.enabled" data-setting="customDomains.enabled" type="switch">
@@ -658,11 +691,12 @@ onBeforeUnmount(() => {
 		</div>
 
 		<SettingsSaveBar :visible="dirty"
+			:save-label="invalidCount ? t('proofing_gallery', 'Review errors') : undefined"
 			:saving="saving"
 			@discard="discard"
 			@save="save">
 			<details class="admin-changes">
-				<summary>{{ t('proofing_gallery', 'Unsaved changes') }} ({{ pendingFields.length }})</summary>
+				<summary>{{ t('proofing_gallery', 'Unsaved changes') }} ({{ pendingFields.length }}) <span v-if="invalidCount" role="status"> · {{ t('proofing_gallery', 'Errors') }} ({{ invalidCount }})</span></summary>
 				<div class="admin-changes__list">
 					<template v-for="section in categories" :key="section.id">
 						<strong v-if="pendingFields.some(field => field.category === section.id)">{{ section.label }}</strong>

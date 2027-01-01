@@ -34,7 +34,7 @@
 :is(#proofing-gallery-admin, #proofing-gallery-personal) :is(input:not([type='checkbox'], [type='radio'], [type='color'], .vs__search, .input-field__input), select, textarea) {
 	border: 1px solid var(--studio-line-strong);
 	border-radius: 10px;
-	background: var(--studio-surface);
+	background-color: var(--studio-surface);
 	color: var(--studio-ink);
 }
 

@@ -199,7 +199,7 @@ test('ratings stay separate from the shared selection and failed comments can be
 	const { folderId } = JSON.parse(await readFile('test-results-e2e-state.json', 'utf8'))
 	const created = await request.post(`${api}?format=json`, {
 		headers, data: { folderId, title: 'E2E feedback choices', settings: {
-			mode: 'collaboration', publicLocale: 'en', review: { comments: true, selections: true, pick: true },
+			mode: 'collaboration', publicLocale: 'en', review: { comments: true, selections: true, pick: true, ratings: true },
 		} },
 	})
 	expect(created.status()).toBe(201)
@@ -214,7 +214,7 @@ test('ratings stay separate from the shared selection and failed comments can be
 		await expect(download).toBeVisible()
 		await expect(page.getByRole('button', { name: 'Your feedback' })).toBeVisible()
 		await page.setViewportSize({ width: 390, height: 844 })
-		await expect(download).toBeHidden()
+		await expect(download).toBeVisible()
 		const photo = page.locator('.media-tile__open[data-media-name="proof.png"]')
 		await expect(page.locator('.media-tile').filter({ has: photo })).toHaveCSS('animation-name', 'none')
 		await photo.click()
@@ -226,6 +226,8 @@ test('ratings stay separate from the shared selection and failed comments can be
 		await expect(sheet.getByRole('button', { name: 'Keep', exact: true })).toBeVisible()
 		await expect(sheet.getByRole('button', { name: 'Set aside' })).toBeVisible()
 		await expect(sheet).toContainText('Your selection stays unchanged.')
+		await expect(sheet).toContainText('Keep and Set aside give the studio feedback.')
+		await expect(sheet).toContainText('Use × to clear them.')
 		const input = sheet.getByRole('textbox', { name: 'Comment' })
 		const send = sheet.getByRole('button', { name: 'Send comment' })
 		await input.fill('Please keep the crop')
@@ -237,6 +239,17 @@ test('ratings stay separate from the shared selection and failed comments can be
 		await expect(input).toHaveValue('Please keep the crop')
 		await send.click()
 		await expect(sheet.locator('.comment-list')).toContainText('Please keep the crop')
+		for (const width of [390, 1440]) {
+			await page.setViewportSize({ width, height: 844 })
+			const stars = sheet.getByRole('button', { name: '4 stars' })
+			const clear = sheet.getByRole('button', { name: 'Clear star rating' })
+			for (const button of [stars, stars, clear]) {
+				const saved = page.waitForResponse(r => r.url().endsWith('/rating') && r.request().method() === 'PUT')
+				await button.click()
+				expect((await saved).ok()).toBe(true)
+				await expect(button).toHaveAttribute('aria-pressed', 'true')
+			}
+		}
 		await expect(input).toHaveValue('')
 	} finally { await request.delete(`${api}/${id}?format=json`, { headers }) }
 })
