@@ -22,6 +22,7 @@ function controls(delivered: boolean, downloadScope: GallerySettings['delivery']
 		eventAlbumRoot: ref(false),
 		delivered: ref(delivered),
 		review: ref({ enabled: false }),
+		collaborationError: ref(''),
 	} as unknown as Parameters<typeof usePublicGalleryControls>[0]).value
 }
 

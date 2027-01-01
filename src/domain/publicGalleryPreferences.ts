@@ -4,7 +4,6 @@ export interface PublicGallerySavedView {
 	sortBy: 'name' | 'modified' | 'size' | 'capturedAt' | 'collection'
 	sortDirection: 'asc' | 'desc'
 	groupBy: 'none' | 'type' | 'folder'
-	search: string
 }
 export interface PublicGalleryContinuation { scrollY: number; fileId: number | null; path: string; page: number; lastPage?: number }
 
@@ -21,7 +20,6 @@ export function loadPublicGallerySavedView(token: string): PublicGallerySavedVie
 			sortBy: value.sortBy as PublicGallerySavedView['sortBy'],
 			sortDirection: value.sortDirection as PublicGallerySavedView['sortDirection'],
 			groupBy: value.groupBy as PublicGallerySavedView['groupBy'],
-			search: typeof value.search === 'string' ? value.search.slice(0, 120) : '',
 		}
 	} catch { return null }
 }

@@ -96,7 +96,7 @@ export function usePublicLightboxLayout(shell: Ref<HTMLElement | null>, onViewpo
 		const first = focusable[0]
 		const last = focusable[focusable.length - 1]
 		const focused = document.activeElement
-		if (focused === shell.value) {
+		if (focused === shell.value || !shell.value?.contains(focused)) {
 			event.preventDefault()
 			focusControl(event.shiftKey ? last : first)
 		} else if (event.shiftKey && focused === first) {

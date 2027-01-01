@@ -103,8 +103,15 @@ final class ShareController extends Controller {
 			], Http::STATUS_UNPROCESSABLE_ENTITY);
 		} catch (DoesNotExistException|ShareNotFound|AuthorizationException) {
 			return new DataResponse(['message' => 'Gallery or share not found'], Http::STATUS_NOT_FOUND);
-		} catch (\OCP\HintException|\OCP\Share\Exceptions\GenericShareException $exception) {
+		} catch (\OCP\Share\Exceptions\GenericShareException $exception) {
 			return new DataResponse(['message' => $exception->getMessage()], Http::STATUS_UNPROCESSABLE_ENTITY);
+		} catch (\OCP\HintException $exception) {
+			// Only the password policy answers with a plain hint exception; its hint is translated for the user.
+			$rejected = $password !== null && $password !== '';
+			return new DataResponse([
+				...($rejected ? ['code' => 'password_rejected'] : []),
+				'message' => $exception->getHint() ?: $exception->getMessage(),
+			], Http::STATUS_UNPROCESSABLE_ENTITY);
 		} catch (InvalidArgumentException $exception) {
 			return new DataResponse(['message' => $exception->getMessage()], Http::STATUS_UNPROCESSABLE_ENTITY);
 		}

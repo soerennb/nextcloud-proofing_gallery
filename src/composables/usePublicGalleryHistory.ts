@@ -23,7 +23,8 @@ export function usePublicGalleryHistory(options: {
 		try {
 			const url = new URL(window.location.href)
 			options.override.value = url.searchParams.has('sort') || url.searchParams.has('order')
-			const location = readPublicGalleryLocation(url, { ...options.state(), sortBy: options.settings.value.navigation.sortBy, sortDirection: options.settings.value.navigation.sortDirection })
+			// A URL without folder or search means the gallery root, not the folder just left.
+			const location = readPublicGalleryLocation(url, { ...options.state(), path: '', search: '', sortBy: options.settings.value.navigation.sortBy, sortDirection: options.settings.value.navigation.sortDirection })
 			await options.apply(location)
 		} finally { if (request === generation) applyingHistory.value = false }
 	}

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@nextcloud/l10n', () => ({ t: (_app: string, message: string) => message }))
 
-import { missingPublicShare, publicShareError } from './publicShareRecovery.ts'
+import { missingPublicShare, publicShareError, rejectedPassword } from './publicShareRecovery.ts'
 
 describe('public share recovery', () => {
 	it('offers recovery only for the explicit missing-share conflict', () => {
@@ -17,5 +17,9 @@ describe('public share recovery', () => {
 		expect(publicShareError(notReady('media_available'), 'fallback')).toBe('Add at least one photo or video before publishing.')
 		expect(publicShareError(notReady('unknown_check'), 'fallback')).toBe('The gallery is not ready to publish')
 		expect(publicShareError({ response: { status: 422, data: {} } }, 'fallback')).toBe('fallback')
+	})
+	it('recognises a password the server policy turned down', () => {
+		expect(rejectedPassword({ response: { status: 422, data: { code: 'password_rejected', message: 'Too short' } } })).toBe(true)
+		for (const error of [null, new Error('offline'), { response: { status: 422, data: { message: 'Expiry too late' } } }]) expect(rejectedPassword(error)).toBe(false)
 	})
 })

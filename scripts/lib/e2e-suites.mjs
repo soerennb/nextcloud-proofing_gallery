@@ -19,6 +19,7 @@ export const e2eSuites = {
 		'comment-badges',
 		'gallery-counts',
 		'guest-uploads',
+		'recovery-and-empty-uploads',
 		'owner-studio',
 		'workflow-continuity',
 		'pin-resolution',

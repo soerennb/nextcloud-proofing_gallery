@@ -161,17 +161,21 @@ test('review drafts need explicit submission and preserve a late result across d
 		await expect(bar).toContainText('was due')
 		await bar.getByRole('button', { name: 'Choose photos' }).click()
 		await page.getByRole('checkbox', { name: /^Choose / }).first().click()
-		await bar.getByRole('button', { name: 'Save draft' }).click()
+		await bar.getByRole('button', { name: 'Send selection' }).click()
 		const sheet = page.locator('ion-modal.show-modal')
 		await sheet.getByRole('textbox', { name: 'Your name' }).fill('Review guest')
 		await sheet.getByRole('button', { name: 'Save draft' }).click()
-		const round = page.locator('.public-review-bar')
-		await expect(round).toContainText('Draft saved with 1 photo')
+		await expect(bar).toContainText('1 photo saved')
+		await expect(bar).toContainText('Not sent yet')
 		await expect(page.getByRole('dialog', { name: 'Thank you for your selection' })).toHaveCount(0)
 		await expect(bar).not.toContainText('Sent on')
-		expect(await round.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1)
-		await round.getByRole('button', { name: 'Send feedback' }).click()
-		await expect(round).toContainText('Submitted late')
+		await bar.getByRole('button', { name: 'Send', exact: true }).click()
+		await sheet.getByRole('button', { name: 'Send 1 photo' }).click()
+		const thanks = page.getByRole('dialog', { name: 'Thank you for your selection' })
+		await expect(thanks).toBeVisible()
+		await expect(page.getByText('1 photo sent', { exact: true })).toBeVisible()
+		await page.getByRole('button', { name: 'Back to the gallery' }).click()
+		await expect(bar).toContainText('Submitted late')
 		await changeDeadline('2099-12-31')
 		await page.reload()
 		await expect(bar).toContainText('Submitted late')
@@ -183,10 +187,21 @@ test('review drafts need explicit submission and preserve a late result across d
 		await page.setViewportSize({ width: 1280, height: 860 })
 		await page.reload()
 		await expect(bar).toContainText('asked for changes')
-		await page.getByRole('button', { name: 'Your feedback' }).click()
-		await round.getByRole('button', { name: 'Send feedback' }).click()
-		await expect(round).toContainText('Sent to your photographer')
-		await expect(round).not.toContainText('Submitted late')
+		// The returned selection is continued, not started over.
+		await bar.getByRole('button', { name: 'Change selection' }).click()
+		await expect(bar).toContainText('1 selected')
+		await bar.getByRole('button', { name: 'Send selection' }).click()
+		await sheet.getByRole('button', { name: 'Send 1 photo' }).click()
+		await page.getByRole('button', { name: 'Back to the gallery' }).click()
+		await expect(bar).toContainText('Sent on')
+		await expect(bar).not.toContainText('Submitted late')
+		const stranger = await browser.newContext()
+		try {
+			const other = await stranger.newPage()
+			await other.goto(`/s/${token}`)
+			await expect(other.locator('#public-selection-bar')).toContainText('A selection was sent on')
+			await expect(other.locator('#public-selection-bar')).not.toContainText('thank you')
+		} finally { await stranger.close() }
 		const approved = await request.post(`${linkUrl}/review/approve?format=json`, { headers })
 		expect((await approved.json()).items[0].current).toMatchObject({ status: 'approved', submittedLate: false })
 	} finally {
@@ -196,6 +211,9 @@ test('review drafts need explicit submission and preserve a late result across d
 })
 
 test('ratings stay separate from the shared selection and failed comments can be sent again', async ({ page, request }) => {
+	const settingsApi = '/ocs/v2.php/apps/proofing_gallery/api/v1/admin/settings?format=json'
+	const ratingsBefore = (await request.get(settingsApi, { headers }).then(r => r.json())).instanceSettings.features.guestRatings
+	await request.put(settingsApi, { headers, data: { instanceSettings: { features: { guestRatings: true } } } })
 	const { folderId } = JSON.parse(await readFile('test-results-e2e-state.json', 'utf8'))
 	const created = await request.post(`${api}?format=json`, {
 		headers, data: { folderId, title: 'E2E feedback choices', settings: {
@@ -213,8 +231,9 @@ test('ratings stay separate from the shared selection and failed comments can be
 		const download = page.getByRole('button', { name: 'Download', exact: true })
 		await expect(download).toBeVisible()
 		await expect(page.getByRole('button', { name: 'Your feedback' })).toBeVisible()
+		// Phones keep the gallery title readable: Download moves into More options beside Feedback.
 		await page.setViewportSize({ width: 390, height: 844 })
-		await expect(download).toBeVisible()
+		await expect(download).toBeHidden()
 		const photo = page.locator('.media-tile__open[data-media-name="proof.png"]')
 		await expect(page.locator('.media-tile').filter({ has: photo })).toHaveCSS('animation-name', 'none')
 		await photo.click()
@@ -247,9 +266,14 @@ test('ratings stay separate from the shared selection and failed comments can be
 				const saved = page.waitForResponse(r => r.url().endsWith('/rating') && r.request().method() === 'PUT')
 				await button.click()
 				expect((await saved).ok()).toBe(true)
-				await expect(button).toHaveAttribute('aria-pressed', 'true')
+				// Clearing is an action, not a rating of its own, so it never lights up.
+				if (button === clear) await expect(stars).toHaveAttribute('aria-pressed', 'false')
+				else await expect(button).toHaveAttribute('aria-pressed', 'true')
 			}
 		}
 		await expect(input).toHaveValue('')
-	} finally { await request.delete(`${api}/${id}?format=json`, { headers }) }
+	} finally {
+		await request.delete(`${api}/${id}?format=json`, { headers })
+		await request.put(settingsApi, { headers, data: { instanceSettings: { features: { guestRatings: ratingsBefore } } } })
+	}
 })

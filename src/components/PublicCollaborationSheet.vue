@@ -17,7 +17,6 @@ defineProps<{
 	token: string
 	privateFeedback: boolean
 	allowUploads: boolean
-	dialogOpen: boolean
 	request(path: string, init?: RequestInit, mayRecover?: boolean): Promise<Response>
 }>()
 
@@ -25,8 +24,8 @@ const emit = defineEmits<{
 	dismiss: []
 	identify: []
 	deleted: []
-	updated: [state: PublicReviewState]
-	error: [message: string]
+	choose: []
+	send: []
 }>()
 </script>
 
@@ -48,6 +47,10 @@ const emit = defineEmits<{
 			</IonToolbar>
 		</IonHeader>
 		<IonContent class="ion-padding">
+			<PublicReviewBar v-if="review.enabled"
+				:review="review"
+				@choose="emit('choose')"
+				@send="emit('send')" />
 			<p class="collaboration-sheet__intro">
 				{{ t('proofing_gallery', 'This shows the name your likes, picks and comments carry. You can export your feedback or delete it here.') }}
 			</p>
@@ -61,23 +64,13 @@ const emit = defineEmits<{
 				:private-feedback="privateFeedback"
 				:allow-uploads="allowUploads && guest.kind !== 'user'"
 				:request="request"
-				@deleted="emit('deleted')"
-				@error="emit('error', $event)" />
+				@deleted="emit('deleted')" />
 			<IonButton v-else
 				expand="block"
 				class="collaboration-sheet__identify"
 				@click="emit('identify')">
 				{{ t('proofing_gallery', 'Give feedback') }}
 			</IonButton>
-			<PublicReviewBar v-if="review.enabled"
-				:review="review"
-				:guest="Boolean(guest)"
-				:nonce="nonce"
-				:dialog-open="dialogOpen"
-				:request="request"
-				@identify="emit('identify')"
-				@updated="emit('updated', $event)"
-				@error="emit('error', $event)" />
 		</IonContent>
 	</IonModal>
 </template>

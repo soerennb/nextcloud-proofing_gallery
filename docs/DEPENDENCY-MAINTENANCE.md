@@ -32,13 +32,13 @@ Remove this override once the upstream configuration supports a consistent
 combination, and verify a clean `npm ci` before adoption.
 
 The follow-redirects 1.16.2 update resolves GHSA-mrwp-f3q8-3g9p.
-Minimatch 11.0.4 resolves GHSA-g3hv-75wg-m249 across runtime and development
+Minimatch 11 resolves GHSA-g3hv-75wg-m249 and the later Minimatch advisories across runtime and development
 consumers. A global exact override replaces the earlier WebDAV-only 10.2.6
 override so nested copies cannot retain the vulnerable implementation.
 
 Minimatch 11 changes its parsed matcher representation and removes legacy APIs
-including `makeRe`. The scoped js-beautify override therefore selects Glob
-14.0.3, which supports Minimatch 11; forcing Glob 13 onto the new matcher is
+including `makeRe`. The scoped js-beautify override therefore selects a
+Glob release that supports Minimatch 11; forcing Glob 13 onto the new matcher is
 not supported. Node 24.22.1 satisfies both packages' engine requirements.
 Remove these overrides once the parent packages support the fixed versions.
 The dependency compatibility tests cover each consumer's resolution, bounded
@@ -69,49 +69,36 @@ them. The stable
 Nextcloud Vite configuration still requires Vite 7; do not adopt the Vite 8
 configuration while it is only available as a prerelease.
 
-## Guarded Braces development dependency
+## DBAL
 
-The CSS tooling previously installed `braces` 3.0.3, affected by
-[GHSA-vfj7-8cjw-p6xm](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm).
-There is no advisory exception in the audit gate. Its implementation is replaced
-by `@dieub/braces-depth-guard` 3.0.3-pn.3, a third-party MIT-licensed derivative,
-through a private CommonJS adapter. This is a reviewed implementation change,
-not an official upstream fixed release or a scanner exemption.
+DBAL is a development dependency: PHPStan and the unit tests check the app
+against the version Nextcloud ships. On 2027-01-01 the `stable33`, `stable34`
+and `stable35` branches of `nextcloud/3rdparty` all required `^3.10.7`, so
+checking against DBAL 4 would hide calls that fail on every supported server and
+flag released migrations that work there. Dependabot therefore ignores DBAL
+majors. Reconsider once the oldest supported Nextcloud release ships DBAL 4, and
+test a fresh install and historical upgrades then; released migrations stay
+unchanged.
 
-The original registry tarball is retained unchanged under `tooling/vendor`.
-Its SHA-256 is
-`bfddf5527888add524fb533818cd5c56ed66e9d0454705e1a4ef002de9905227`.
-The registry SHA-512 integrity, signatures and GitHub OIDC provenance were
-verified with `npm audit signatures` before adoption. Every packaged file
-matches source commit
-[`305a2e4bfe324bb53c336c1b03387ee1251c926f`](https://github.com/dieub/braces-depth-guard/commit/305a2e4bfe324bb53c336c1b03387ee1251c926f),
-published by [workflow run 37222647499](https://github.com/dieub/braces-depth-guard/actions/runs/37222647499).
-The original MIT license and package identity remain in the archive. It has no
-installation lifecycle scripts. Clean installations use the retained tarball;
-never substitute new bytes under its current filename or version.
+## Braces
 
-The review covered the changes against upstream 3.0.3: parser and recursive AST
-depth limits, option validation, and parent-cycle rejection. The 764 unchanged
-upstream tests passed against the installed replacement, as did the derivative's
-799-test suite. `npm run test:dependencies` runs on every preflight and checks
-archive integrity, consumer resolution, depth 100/101 and excessive nesting,
-fractional limits, cyclic parent links, ordinary ranges/escapes and micromatch
-compatibility. All consumers must resolve the adapter and the canonical guarded
-implementation; an original registry Braces installation is rejected.
+From October 2026 to January 2027 the CSS tooling used a vendored derivative of
+`braces` with depth guards, because of
+[GHSA-vfj7-8cjw-p6xm](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm). GitHub
+withdrew that advisory on 2026-10-23 as not practically exploitable. The app is
+back on the official 3.0.3, which reaches it only through Stylelint and
+micromatch and never ships. Upstream still has no nesting limit, so do not pass
+user-controlled glob patterns to it.
 
-The guards bound nesting to 100, not expansion cardinality, AST width, acyclic
-parent-chain length, or arbitrary object getters. The application's consumers
-are development-time glob tools. These limits do not justify accepting arbitrary
-user-controlled glob or AST input in the app.
+## WebDAV browser bundle
 
-The differently named derivative is not automatically matched by advisories
-against upstream Braces. Review upstream advisories and releases weekly and
-before any release, record applicable findings in the issue tracker, and compare
-them with the retained implementation. Monitor
-[upstream issue 70](https://github.com/micromatch/braces/issues/70) and published
-registry releases. Once an official fixed release passes the same regression,
-consumer and frontend gates, remove the adapter, archive and override together.
-Do not infer security from a green scanner alone.
+`webdav` 5.12.1 is published with its own bundled copy of Minimatch, which the
+global override cannot replace. The copy was 9.0.9 up to 5.11 and is now 11.0.3,
+which is older than several later Minimatch advisories. It matches patterns only
+when a caller passes `glob` to `getDirectoryContents`; neither
+`@nextcloud/files` 4.2 nor `@nextcloud/dialogs` 8.0 does, so the matcher cannot
+be reached from the file picker. Check both facts again when one of these
+packages changes, and prefer a WebDAV release with a newer copy.
 
 ## HTML parser in the CSS tooling
 

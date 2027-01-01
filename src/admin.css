@@ -55,6 +55,13 @@
 
 .admin-field-grid :is(input, select) { box-sizing: border-box; width: 100%; min-height: 44px; margin: 0; }
 
+.admin-field-grid .input-field__main-wrapper { height: 44px; min-height: 44px; }
+
+.admin-field-grid .input-field__input { height: 44px !important; }
+
+/* Labels of one row may wrap differently; the inputs still share one line. */
+.admin-field-grid--numbers label { grid-template-rows: 1fr auto auto; align-content: stretch; }
+
 .admin-limits { margin: 16px 0; padding: 0; border: 0; min-width: 0; }
 
 .admin-limits legend { font-weight: 700; }
@@ -156,6 +163,14 @@
 .admin-documentation h2 { margin: 30px 0 8px; font-size: 20px; }
 
 .admin-documentation pre { max-width: 100%; padding: 14px; overflow: auto; border-radius: var(--studio-radius); background: var(--studio-surface-high); white-space: pre-wrap; }
+
+.admin-documentation :is(p, ul, ol, table) { margin: 0 0 14px; }
+
+.admin-documentation ul { padding-inline-start: 1.4em; list-style: disc; }
+
+.admin-documentation ol { padding-inline-start: 1.6em; list-style: decimal; }
+
+.admin-documentation li + li { margin-top: 5px; }
 
 .admin-documentation code { overflow-wrap: anywhere; }
 

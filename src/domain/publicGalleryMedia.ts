@@ -11,11 +11,10 @@ export function groupLabel(group: string | undefined): string {
 export function publicMediaListDetails(
 	item: MediaItem,
 	dimensions: Record<number, { width: number; height: number }>,
-	translate: (source: string) => string,
 ): string {
-	if (item.folder) return translate('Folder')
+	if (item.folder) return t('proofing_gallery', 'Folder')
 	const { width, height } = mediaDimensions(item, dimensions)
-	const orientation = mediaOrientation(width, height, translate)
+	const orientation = mediaOrientation(width, height)
 	const size = formatFileSize(item.size)
 	const pixelSize = width > 0 && height > 0 ? `${width} × ${height}` : ''
 	const type = item.mimeType.split('/').at(-1)?.toUpperCase() ?? item.mimeType
@@ -29,10 +28,10 @@ function mediaDimensions(item: MediaItem, dimensions: Record<number, { width: nu
 	}
 }
 
-function mediaOrientation(width: number, height: number, translate: (source: string) => string): string {
+function mediaOrientation(width: number, height: number): string {
 	if (width <= 0 || height <= 0) return ''
-	if (width === height) return translate('Square')
-	return width > height ? translate('Landscape') : translate('Portrait')
+	if (width === height) return t('proofing_gallery', 'Square')
+	return width > height ? t('proofing_gallery', 'Landscape') : t('proofing_gallery', 'Portrait')
 }
 
 export function formatFileSize(bytes: number): string {

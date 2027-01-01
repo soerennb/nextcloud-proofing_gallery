@@ -58,6 +58,11 @@ final class CollaborationActor implements \JsonSerializable {
 			: $row['actor_uid'] !== null && hash_equals($this->userUid ?? '', (string)$row['actor_uid']);
 	}
 
+	/** @param array<string, mixed> $round */
+	public function submitted(array $round): bool {
+		return $this->owns(['guest_id' => $round['submitted_by_guest_id'] ?? null, 'actor_uid' => $round['submitted_by_actor_uid'] ?? null]);
+	}
+
 	/** @return array{id: string, kind: 'guest'|'user', displayName: string, createdAt: int} */
 	public function jsonSerialize(): array {
 		return [

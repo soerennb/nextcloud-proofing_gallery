@@ -591,7 +591,7 @@ onBeforeUnmount(() => {
 			</template>
 
 			<template v-else-if="category === 'security'">
-				<NcSettingsSection :name="t('proofing_gallery', 'Limits and retention')" :description="t('proofing_gallery', 'Bound uploads, deliveries and temporary server data.')">
+				<NcSettingsSection :name="t('proofing_gallery', 'Limits and retention')" :description="t('proofing_gallery', 'Set limits for uploads, deliveries and temporary server data.')">
 					<fieldset v-for="group in limitGroups" :key="group.label" class="admin-limits">
 						<legend>{{ group.label }}</legend>
 						<div class="admin-field-grid admin-field-grid--numbers">

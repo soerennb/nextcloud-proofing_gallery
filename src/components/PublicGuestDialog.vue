@@ -7,7 +7,7 @@ import { IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonModal, IonTit
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import PublicField from './PublicField.vue'
 
-const props = defineProps<{ open: boolean; joining: boolean; viewer?: { displayName: string; email: string | null } | null; purpose?: 'feedback' | 'upload' }>()
+const props = defineProps<{ open: boolean; joining: boolean; viewer?: { displayName: string; email: string | null } | null; purpose?: 'feedback' | 'upload'; error?: string }>()
 const name = ref(props.viewer?.displayName ?? '')
 const email = ref(props.viewer?.email ?? '')
 const emit = defineEmits<{ dismiss: []; submit: [identity: { displayName: string; email: string }] }>()
@@ -48,7 +48,7 @@ function submit() {
 		@did-dismiss="$emit('dismiss')">
 		<IonHeader>
 			<IonToolbar>
-				<IonTitle id="proofing-gallery-guest-title">
+				<IonTitle id="proofing-gallery-guest-title" class="guest-dialog__title">
 					{{ title }}
 				</IonTitle>
 				<IonButtons slot="end">
@@ -79,6 +79,9 @@ function submit() {
 						autocomplete="email"
 						inputmode="email" />
 				</div>
+				<p v-if="error && !joining" class="guest-dialog__error" role="alert">
+					{{ error }}
+				</p>
 				<button class="guest-dialog__submit" type="submit" :disabled="joining">
 					<span>{{ joining ? t('proofing_gallery', 'Saving…') : t('proofing_gallery', 'Continue') }}</span>
 				</button>
@@ -88,6 +91,10 @@ function submit() {
 </template>
 
 <style scoped>
+.guest-dialog__title { padding-inline-end: 8px; font-size: 17px; }
+
+.guest-dialog__title::part(content), .guest-dialog ion-title { white-space: normal; }
+
 .guest-dialog { z-index: 100300 !important; --background: var(--gallery-surface); --border-radius: 16px; --height: min(452px, calc(100dvh - 24px)); --max-width: 480px; --width: calc(100% - 32px); }
 
 :global(ion-modal.guest-dialog::part(content)) { box-shadow: 0 28px 80px rgb(0 0 0 / 56%); }
@@ -101,6 +108,8 @@ function submit() {
 .guest-dialog__form { display: grid; gap: 20px; padding: 22px; color: var(--gallery-text); }
 
 .guest-dialog__form > p { margin: 0; color: var(--gallery-muted); line-height: 1.5; }
+
+.guest-dialog__form > p.guest-dialog__error { color: color-mix(in srgb, #d93025 72%, var(--gallery-text, currentcolor)); font-weight: 600; }
 
 .guest-dialog__fields { display: grid; gap: 14px; }
 

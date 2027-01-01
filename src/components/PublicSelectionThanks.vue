@@ -44,7 +44,7 @@ const emit = defineEmits<{ close: [] }>()
 <style scoped>
 .selection-thanks { --width: min(720px, calc(100% - 32px)); --height: auto; --border-radius: 22px; }
 
-.selection-thanks__page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); max-height: min(560px, calc(100dvh - 48px)); background: var(--proofing-overlay-surface); color: var(--proofing-overlay-text); }
+.selection-thanks__page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); max-height: min(560px, calc(100dvh - 48px)); background: var(--proofing-overlay-surface); color: var(--proofing-overlay-text); font-family: "Geist Variable", sans-serif; }
 
 .selection-thanks__photo { width: 100%; height: 100%; min-height: 320px; object-fit: cover; }
 
@@ -57,6 +57,9 @@ const emit = defineEmits<{ close: [] }>()
 .selection-thanks__copy p:not(.selection-thanks__kicker) { margin: 0; color: var(--proofing-overlay-muted); font-size: 15px; line-height: 1.5; text-wrap: pretty; }
 
 .selection-thanks__back { justify-self: start; min-height: 46px; margin: 10px 0 0; padding: 0 22px; border: 0; border-radius: 999px; background: var(--proofing-public-accent, #e85d4a); color: var(--proofing-public-accent-contrast, #fff); cursor: pointer; font: inherit; font-weight: 700; }
+
+/* Nextcloud recolours every hovered or focused button; on touch screens that state sticks after a tap. */
+.selection-thanks__page .selection-thanks__back:is(:hover, :focus, :active):not(:disabled) { background: var(--proofing-public-accent, #e85d4a); color: var(--proofing-public-accent-contrast, #fff); }
 
 .selection-thanks__back:focus-visible { outline: 3px solid var(--proofing-public-accent, #e85d4a); outline-offset: 3px; }
 

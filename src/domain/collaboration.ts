@@ -58,7 +58,8 @@ export function mergeCollaborationState(current: CollaborationState, incoming: C
 	const affected = new Set<number>(hydratedIds)
 	for (const event of incoming.events ?? []) if (event.payload.fileId) affected.add(event.payload.fileId)
 	for (const comment of incoming.comments) affected.add(comment.fileId)
-	for (const rating of incoming.ratings) affected.add(rating.fileId)
+	// Every delta repeats all own ratings; they must only replace ratings, never clear likes or colours.
+	const rated = new Set<number>([...affected, ...incoming.ratings.map(rating => rating.fileId)])
 	const replaceRecord = <T>(existing: Record<number, T>, values: Record<number, T>): Record<number, T> => {
 		const result = { ...existing }
 		for (const id of affected) delete result[id]
@@ -77,7 +78,7 @@ export function mergeCollaborationState(current: CollaborationState, incoming: C
 		colorStates: replaceRecord(current.colorStates, incoming.colorStates),
 		comments,
 		selections: [...current.selections.filter(selection => !deletedSelectionIds.has(selection.id) && !incoming.selections.some(value => value.id === selection.id)), ...incoming.selections],
-		ratings: [...current.ratings.filter(rating => !affected.has(rating.fileId)), ...incoming.ratings],
+		ratings: [...current.ratings.filter(rating => !rated.has(rating.fileId)), ...incoming.ratings],
 		cursor: Math.max(current.cursor, incoming.cursor),
 	}
 }

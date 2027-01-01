@@ -8,7 +8,7 @@ use OCP\AppFramework\Http\IOutput;
 use OCP\AppFramework\Http\ZipResponse;
 use OCP\IRequest;
 
-/** A ZIP response that frees its gallery download slot when streaming ends. */
+/** A ZIP response that frees its gallery download slot when streaming ends. Nextcloud adds the archive extension to the name. */
 final class SlotZipResponse extends ZipResponse {
 	/** @param \Closure(): void $release */
 	public function __construct(IRequest $request, string $name, private \Closure $release) {

@@ -95,7 +95,10 @@ function authorName(author: string): string {
 					</small>
 				</div>
 			</header>
-			<form v-if="!readOnly && typeof comment.resolvedAt !== 'number' && editingCommentId === comment.id" class="comment-edit" @submit.prevent="emit('save', comment.id)">
+			<form v-if="!readOnly && typeof comment.resolvedAt !== 'number' && editingCommentId === comment.id"
+				class="comment-edit"
+				@submit.prevent="emit('save', comment.id)"
+				@keydown.esc.stop.prevent="emit('cancel-edit')">
 				<textarea v-model="editingBody" required maxlength="5000" />
 				<button type="submit">
 					{{ t('proofing_gallery', 'Save') }}
@@ -110,7 +113,8 @@ function authorName(author: string): string {
 			<div v-if="confirming === comment.id && comment.mine && !readOnly && comment.deletedAt === null && typeof comment.resolvedAt !== 'number'"
 				class="comment-edit confirm-delete"
 				role="group"
-				:aria-label="t('proofing_gallery', 'Delete this comment?')">
+				:aria-label="t('proofing_gallery', 'Delete this comment?')"
+				@keydown.esc.stop.prevent="cancelDelete">
 				<strong>{{ t('proofing_gallery', 'Delete this comment?') }}</strong>
 				<button type="button" @click="cancelDelete">
 					{{ t('proofing_gallery', 'Cancel') }}
@@ -158,12 +162,14 @@ function authorName(author: string): string {
 
 .comment-list [data-point-link] { min-height: 40px; padding: 0 13px; border: 1px solid color-mix(in srgb, var(--gallery-accent) 35%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--gallery-accent) 12%, var(--ion-background-color)); color: var(--ion-text-color); font: inherit; font-size: 12px; font-weight: 700; }
 
-.comment-actions { display: flex; flex: 0 0 auto; gap: 1px; margin-inline-start: 2px; opacity: .46; transition: opacity 120ms ease; }
-
-.comment-list li:hover .comment-actions, .comment-actions:focus-within { opacity: .9; }
+.comment-actions { display: flex; flex: 0 0 auto; gap: 1px; margin-inline-start: 2px; }
 
 /* Keep Nextcloud's global button minimum height and margins out of the inline header. */
 .comment-actions button { display: grid; width: 24px; min-height: 24px; height: 24px; margin: 0; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--ion-color-medium); place-items: center; }
+
+@media (pointer: coarse) {
+	.comment-actions button { width: 44px; min-height: 44px; height: 44px; margin-block: -10px; }
+}
 
 .comment-actions button:hover { background: var(--ion-color-light); color: var(--ion-text-color); }
 

@@ -14,6 +14,7 @@ use OCA\ProofingGallery\Service\CollaborationService;
 use OCA\ProofingGallery\Service\GuestService;
 use OCA\ProofingGallery\Service\PublicShareContextResolver;
 use OCA\ProofingGallery\Exception\PolicyViolationException;
+use OCA\ProofingGallery\Exception\RuleViolationException;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
@@ -293,6 +294,8 @@ final class CollaborationController extends ResolvedPublicShareController {
 			return new JSONResponse($callback($actor), $status);
 		} catch (PolicyViolationException $exception) {
 			return new JSONResponse(['code' => $exception->policyCode, 'message' => $exception->getMessage()], Http::STATUS_FORBIDDEN);
+		} catch (RuleViolationException $exception) {
+			return new JSONResponse($exception->payload(), Http::STATUS_UNPROCESSABLE_ENTITY);
 		} catch (InvalidArgumentException $exception) {
 			return new JSONResponse(['message' => $exception->getMessage()], Http::STATUS_UNPROCESSABLE_ENTITY);
 		}

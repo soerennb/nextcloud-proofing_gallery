@@ -21,7 +21,7 @@ final class PublicAccessPageTest extends TestCase {
 		$link->setPublicLocale('en');
 		$original = new TemplateResponse('core', 'publicshareauth', ['share' => new \stdClass(), 'wrongpw' => true]);
 		$original->throttle(['action' => 'publicLinkAuth']);
-		$page = new PublicAccessPage($this->createStub(IFactory::class));
+		$page = new PublicAccessPage($this->createStub(IFactory::class), $this->createStub(\OCP\IURLGenerator::class));
 		$response = $page->render($original, $gallery, $link);
 		self::assertTrue($response->isThrottled());
 		self::assertSame($original->getThrottleMetadata(), $response->getThrottleMetadata());

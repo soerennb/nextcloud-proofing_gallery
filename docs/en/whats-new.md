@@ -7,6 +7,23 @@ The full technical list, including upgrade and operations notes, stays in the
 After an update, the Studio shows the highlights of the new release once. You
 can turn this off in the dialog itself or under **Studio settings → Updates**.
 
+## 0.17
+
+- **Decide on what was submitted.** An approval or change request belongs to
+  exactly the selection the client sent. Drafts, requested changes and late
+  submissions are shown separately.
+- **From the note to the spot.** Click a numbered note in the client comments to
+  open its conversation at the marked spot in the photo.
+- **Download or send, one selection.** Clients choose photos once, then download
+  them, send them, or both. If sending fails, the message is next to the button.
+- **Send directly instead of saving first.** In a review round, one step sends
+  exactly the photos shown. A saved draft clearly says that it has not been sent,
+  and after a change request clients continue with their previous selection.
+- **Uploads that lose nothing.** If the connection drops, guests see which photos
+  are missing and send only those again.
+- **Collect photos right away.** An upload gallery can be published while it is
+  still empty. Guests add the first photos.
+
 ## 0.16
 
 - **Finish pin conversations.** Resolve closes a finished conversation without

@@ -54,6 +54,11 @@ function documentationPlugin(): Plugin {
 					? defaultLink(tokens, index, options, environment, renderer)
 					: renderer.renderToken(tokens, index, options)
 			}
+			// Wide tables scroll sideways on phones, so the keyboard has to reach them too.
+			markdown.renderer.rules.table_open = (tokens, index, options, environment, renderer) => {
+				tokens[index].attrSet('tabindex', '0')
+				return renderer.renderToken(tokens, index, options)
+			}
 			const rendered = Object.fromEntries(Object.entries(documentationFiles).map(([language, guides]) => [
 				language,
 				Object.fromEntries(Object.entries(guides).map(([audience, file]) => {

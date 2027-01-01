@@ -215,7 +215,8 @@ The gallery workspace separates the common tasks:
   review together, collect uploads, custom) and for any gallery whose clients
   are waiting for an answer.
 - **Settings** is divided into **General** (title, client interaction, client
-  language, presets), **Feedback rules**, **Team & notifications**,
+  language, presets), **Feedback rules**, **Team & notifications** (changes to
+  an existing subscription are saved automatically),
   **Automation**, **Integrations** (review follow-up and camera uploads),
   **Privacy**, and **Danger
   zone** (archive). Data deletion under Privacy becomes available once the
@@ -417,9 +418,10 @@ work when client ratings are disabled.
 Proofing mode lets guests identify themselves and, when enabled, like, rate,
 pick, reject, label, comment, annotate, and save named selections. A bar at the
 bottom of the gallery offers **Choose photos**; while selecting, it shows the
-count, the selection rules and the due date, and **Send selection** (or **Save draft** in a review round) opens one
+count, the selection rules and the due date, and **Send selection** opens one
 form: an optional message and, for a guest who has not given a name yet, the
-name and an optional email address. The selection is saved as “Selection by”
+name and an optional email address. In a review round, the form also offers
+**Save draft** to keep the selection for later. The selection is saved as “Selection by”
 followed by the guest’s name; the studio can rename it. Guests do
 not need Nextcloud accounts. Their identity and mutation token are stored in a
 private browser session; clearing site data ends access to private feedback.
@@ -432,7 +434,7 @@ Guests see customer wording instead of photographer vocabulary:
 | Selection | **Choose photos** and **Send selection** – photos for the album |
 | Pick / Reject | **Keep** / **Set aside** in **Your private rating** |
 | Pins | **Marked spots**, with numbered **Notes** |
-| Review round | **Review round**, **Send feedback**, **Your feedback** |
+| Review round | **Review round**, **Send selection**, **Your feedback** |
 
 Use **Choose** or **P** to add the open photo to your selection. In galleries with selection, **Keep** and **Set aside** are separate ratings in **Feedback**. Tap the same decision again to undo it. Use **×** beside the stars to clear a star rating. Neither action changes the photo selection. Without selection, the viewer can offer **Like** (**L**), **Keep** (**P**) and **Set aside** (**X**).
 
@@ -541,12 +543,15 @@ Each active client link can inherit or override the gallery's minimum, maximum,
 and due date for selections. When you change or remove the gallery due date,
 including through a settings rollout, the overview counts and filters follow
 the new date for links that inherit it. **Save draft** lets clients save an incomplete
-selection. The studio can see the draft. Only **Send feedback** submits the
-selection for a decision, checks the photo count and locks it.
+selection. The studio can see the draft. Only sending it
+from the **Send selection** form submits it for a decision, checks the photo count
+and locks it. Until then the bar says **Not sent yet** and offers **Change** and
+**Send**.
 The due date includes the whole day in UTC. Later submissions are accepted
 and marked **Submitted late** in the gallery and studio. Changing the due
 date later does not change this mark. When you request changes, clients
-can save a revised draft and submit it again. You can also reopen an approved
+continue their selection with **Change selection** and send it again. Other
+visitors of the same link see that a selection was already sent. You can also reopen an approved
 selection in the same round.
 This is a workflow decision, not an electronic
 signature or a frozen legal snapshot.
@@ -571,6 +576,10 @@ decisions remain in the Proofing Gallery interface.
 
 ## Downloads and guest uploads
 
+Inside an open folder or event album, the download sheet offers **Download this
+folder** if the link policy allows selection downloads and all photos of the folder
+fit on one page.
+
 With photos selected, the download button opens the size chooser. Choose the original for printing. The menu still offers the entire gallery if the link allows it. For individual downloads only, open the photo.
 
 Depending on link policy, guests can have **no downloads**, download individual
@@ -591,6 +600,11 @@ generous policy does not change already released links.
 Guest uploads are resumable and enter a private moderation inbox. Owners or
 authorized managers accept an upload with a conflict-free filename or reject
 it. An upload does not appear publicly before acceptance.
+You can publish a gallery with guest uploads while it is still empty; its page
+then invites guests to add the first photos.
+If the connection drops, the page names the files that are missing and why.
+**Try again** sends only those; once the device is online again, sending
+continues by itself.
 
 ## Metadata and XMP
 

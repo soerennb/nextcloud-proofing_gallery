@@ -47,7 +47,7 @@ const orderedComments = computed(() => [...props.comments].sort((left, right) =>
 			<button v-for="rating in 6"
 				:key="rating - 1"
 				type="button"
-				:aria-pressed="activeGuestRating.rating === rating - 1"
+				:aria-pressed="rating === 1 ? undefined : activeGuestRating.rating === rating - 1"
 				:aria-label="rating === 1 ? t('proofing_gallery', 'Clear star rating') : n('proofing_gallery', '%n star', '%n stars', rating - 1)"
 				@click="emit('set-rating', rating - 1)">
 				<CloseIcon v-if="rating === 1" :size="16" />
@@ -56,7 +56,7 @@ const orderedComments = computed(() => [...props.comments].sort((left, right) =>
 			</button>
 		</div>
 		<small v-if="showRatings">{{ t('proofing_gallery', 'Only you and the gallery owner see your stars. Use × to clear them.') }}</small>
-		<small v-if="showDecisions">{{ t('proofing_gallery', 'Keep and Set aside give the studio feedback. Choose the same action again to undo it. Your selection stays unchanged.') }}</small>
+		<small v-if="showDecisions">{{ t('proofing_gallery', 'Keep and Set aside give the studio feedback. Choose the same action again to undo it.') }}{{ settings.review.selections ? ` ${t('proofing_gallery', 'Your selection stays unchanged.')}` : '' }}</small>
 		<div v-if="showDecisions" class="guest-rating__decision">
 			<button type="button" :aria-pressed="activeGuestRating.pick === 'pick'" @click="emit('set-rating', activeGuestRating.rating, activeGuestRating.pick === 'pick' ? 'none' : 'pick')">
 				{{ t('proofing_gallery', 'Keep') }}

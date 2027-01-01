@@ -11,6 +11,21 @@ async function focusHeaderButton(selector: string, onlyIfLost = false) {
 	}
 }
 
+/**
+ * Moves the focus to a part of the page once it exists, when the control that had it is gone.
+ *
+ * @param selector element to focus
+ */
+export async function focusRegion(selector: string) {
+	for (let frame = 0; frame < 60; frame++) {
+		await new Promise(resolve => requestAnimationFrame(resolve))
+		const target = document.querySelector<HTMLElement>(selector)
+		if (!target) continue
+		if (!document.activeElement || document.activeElement === document.body) target.focus({ preventScroll: true })
+		return
+	}
+}
+
 // Returns the focus to the header after the search or a sheet closes.
 export function usePublicFocusReturn(searchOpen: Ref<boolean>, activePanel: Ref<string | null>) {
 	// Closing the search returns the focus to its button.

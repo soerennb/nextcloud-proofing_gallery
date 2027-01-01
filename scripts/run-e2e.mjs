@@ -51,6 +51,9 @@ function prepareLocalNextcloud() {
 	for (const address of new Set(['127.0.0.1', '::1', ...gatewayAddresses])) {
 		occ(['security:bruteforce:reset', address])
 	}
+	// OPcache serves the previous config.php for up to a minute. Requests in that time would still be counted,
+	// and Nextcloud honours existing counters for an hour even while the protection is off.
+	run('docker', ['compose', 'exec', '-T', 'nextcloud', 'apachectl', 'graceful'], { capture: true, optional: true })
 	return () => {
 		for (const [key, state] of original) {
 			if (state.exists) occ(['config:system:set', key, '--type=boolean', `--value=${state.value}`])

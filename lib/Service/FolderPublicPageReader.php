@@ -105,7 +105,7 @@ final class FolderPublicPageReader {
 		}
 		usort($nodes, static function (Node $left, Node $right) use ($sortBy, $sortDirection, $groupBy, $eventAlbums, $eventRoots, $captureById): int {
 			if ($eventAlbums) {
-				$order = ['shared' => 0, 'group' => 1, 'private' => 2];
+				$order = ['private' => 0, 'shared' => 1, 'group' => 2];
 				$roleOrder = ($order[$eventRoots[$left->getId()]['role'] ?? 'shared'] ?? 3) <=> ($order[$eventRoots[$right->getId()]['role'] ?? 'shared'] ?? 3);
 				if ($roleOrder !== 0) return $roleOrder;
 			}

@@ -6,6 +6,7 @@ namespace OCA\ProofingGallery\Controller;
 
 use OCA\ProofingGallery\Domain\CollaborationActor;
 use OCA\ProofingGallery\Exception\ReviewConflictException;
+use OCA\ProofingGallery\Exception\RuleViolationException;
 use OCA\ProofingGallery\Service\AuthenticatedCollaborationSession;
 use OCA\ProofingGallery\Service\GuestService;
 use OCA\ProofingGallery\Service\PublicShareContextResolver;
@@ -59,6 +60,8 @@ final class PublicReviewController extends ResolvedPublicShareController {
 			return new JSONResponse(['code' => 'guest_session_required', 'message' => 'Collaboration identity required'], Http::STATUS_UNAUTHORIZED);
 		} catch (ReviewConflictException $exception) {
 			return new JSONResponse(['code' => 'review_conflict', 'message' => $exception->getMessage()], Http::STATUS_CONFLICT);
+		} catch (RuleViolationException $exception) {
+			return new JSONResponse($exception->payload(), Http::STATUS_UNPROCESSABLE_ENTITY);
 		} catch (\InvalidArgumentException $exception) {
 			if ($exception->getMessage() === 'Invalid request nonce') {
 				return new JSONResponse(['code' => 'invalid_nonce', 'message' => $exception->getMessage()], Http::STATUS_FORBIDDEN);

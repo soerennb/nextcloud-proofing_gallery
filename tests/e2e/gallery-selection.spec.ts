@@ -76,8 +76,8 @@ for (const { width, layout } of [
 		expect(tick.x + tick.width / 2).toBeCloseTo(circle.x + circle.width / 2, 1)
 		expect(tick.y + tick.height / 2).toBeCloseTo(circle.y + circle.height / 2, 1)
 		const open = tile.locator('.media-tile__open')
-		await select.press('Shift+Tab')
-		await expectFocusRing(open)
+		// While choosing, each photo is one tab stop: the checkbox.
+		await expect(open).toHaveAttribute('tabindex', '-1')
 		expect(await tile.evaluate(element => ({ top: element.scrollTop, left: element.scrollLeft }))).toEqual({ top: 0, left: 0 })
 		const openBox = (await open.boundingBox())!
 		if (layout === 'list') {
@@ -89,6 +89,8 @@ for (const { width, layout } of [
 		expect(await open.locator('img').evaluate(element => getComputedStyle(element).objectFit)).toBe(layout === 'list' ? 'contain' : 'cover')
 		expect(await tile.boundingBox()).toEqual(before)
 		expect(await page.locator('.media-grid').boundingBox()).toEqual(gridBefore)
+		await select.press('Shift+Tab')
+		await expect(open).not.toBeFocused()
 		await page.keyboard.press('Tab')
 		await expectFocusRing(select)
 		await page.keyboard.press('Space')

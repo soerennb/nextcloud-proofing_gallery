@@ -11,7 +11,7 @@ describe('mobile compare light table', () => {
 	afterEach(() => { Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1024 }) })
 	function mountMobile(items: MediaItem[]) {
 		Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 })
-		return mount(PublicCompareLightTable, { props: { items, previewUrl } })
+		return mount(PublicCompareLightTable, { props: { showFilenames: true, items, previewUrl } })
 	}
 
 	it('shows photo A on the left of the divider, matching its label', () => {

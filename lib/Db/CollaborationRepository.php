@@ -35,7 +35,7 @@ final class CollaborationRepository {
 	 * }
 	 * @param list<int> $visibleFileIds
 	 */
-	public function state(int $galleryId, CollaborationReadScope $scope, int $cursor, array $visibleFileIds = [], bool $allFiles = false, ?int $afterCommentId = null): array {
+	public function state(int $galleryId, CollaborationReadScope $scope, int $cursor, array $visibleFileIds = [], bool $allFiles = false): array {
 		if ($scope->isEmpty()) {
 			return [
 				'feedback' => [], 'comments' => [], 'selections' => [], 'events' => [],
@@ -68,20 +68,12 @@ final class CollaborationRepository {
 			: $this->rowsForFiles('proofing_feedback', $galleryId, $guestId, $actorUid, $fileIds, 'updated_at');
 		$comments = $allFiles && !$delta
 			? $this->rows('proofing_comments', $galleryId, $guestId, $actorUid, 'created_at')
-			: $this->commentsForDelta($galleryId, $guestId, $actorUid, $fileIds, $commentIds, $afterCommentId);
+			: $this->commentsForDelta($galleryId, $guestId, $actorUid, $fileIds, $commentIds);
 		$selections = $delta
 			? $this->selectionsByPublicIds($galleryId, $guestId, $actorUid, $selectionIds)
 			: $this->selectionPage($galleryId, $guestId, $actorUid, null, 50);
 		$this->decorateSelections($selections);
-		$annotations = $this->annotations(array_map(static fn (array $row): int => (int)$row['id'], $comments));
-		$guestNames = $this->guestNames($this->guestIds($comments));
-		$userNames = $this->userNames($this->actorUids($comments));
-		foreach ($comments as &$comment) {
-			$commentId = (int)$comment['id'];
-			$comment['author'] = $this->authorName($comment, $guestNames, $userNames);
-			$comment['annotations'] = $annotations[$commentId] ?? [];
-		}
-		unset($comment);
+		$comments = $this->withAuthorsAndAnnotations($comments);
 		return [
 			'feedback' => $feedback,
 			'comments' => $comments,
@@ -91,6 +83,32 @@ final class CollaborationRepository {
 			'delta' => $delta,
 			'reset' => $reset,
 		];
+	}
+
+	/**
+	 * One image's comments for its owner, oldest first. Returns one row more than a page holds.
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	public function ownerFileComments(int $galleryId, int $fileId, int $afterId): array {
+		return $this->withAuthorsAndAnnotations($this->commentsForDelta($galleryId, null, null, [$fileId], [], $afterId));
+	}
+
+	/**
+	 * @param list<array<string, mixed>> $comments
+	 * @return list<array<string, mixed>>
+	 */
+	private function withAuthorsAndAnnotations(array $comments): array {
+		$annotations = $this->annotations(array_map(static fn (array $row): int => (int)$row['id'], $comments));
+		$guestNames = $this->guestNames($this->guestIds($comments));
+		$userNames = $this->userNames($this->actorUids($comments));
+		foreach ($comments as &$comment) {
+			$commentId = (int)$comment['id'];
+			$comment['author'] = $this->authorName($comment, $guestNames, $userNames);
+			$comment['annotations'] = $annotations[$commentId] ?? [];
+		}
+		unset($comment);
+		return $comments;
 	}
 
 	/**

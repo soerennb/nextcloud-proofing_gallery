@@ -38,7 +38,7 @@ final class GalleryCommentController extends Controller {
 			$this->collaboration->assertMediaAvailable($gallery, $fileId);
 			$scope = 'owner-image-comments:' . $id . ':' . $fileId;
 			$afterId = $this->cursors->decode($cursor, $scope) ?? 0;
-			$state = $this->collaboration->ownerState($gallery, [$fileId], CollaborationActor::user($user), $afterId);
+			$state = $this->collaboration->ownerFileComments($gallery, $fileId, CollaborationActor::user($user), $afterId);
 			$more = count($state['comments']) > 100;
 			if ($more) array_pop($state['comments']);
 			$state['nextCursor'] = $more ? $this->cursors->encode($scope, (int)$state['comments'][count($state['comments']) - 1]['id']) : null;
@@ -48,7 +48,8 @@ final class GalleryCommentController extends Controller {
 				foreach ($state['comments'] as &$comment) { $comment['annotations'] = []; $comment['canResolve'] = false; }
 				unset($comment);
 			}
-			foreach (['likes', 'colors', 'colorStates', 'selections', 'ratings', 'events'] as $key) $state[$key] = [];
+			// Keep the collaboration state shape; this endpoint only ever fills the comments.
+			$state += ['likes' => [], 'colors' => [], 'colorStates' => [], 'selections' => [], 'ratings' => [], 'events' => [], 'cursor' => 0, 'delta' => false, 'reset' => false];
 			$response = new DataResponse($state);
 			$response->addHeader('Cache-Control', 'private, no-store');
 			return $response;

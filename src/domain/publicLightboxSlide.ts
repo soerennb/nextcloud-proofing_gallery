@@ -6,6 +6,7 @@ export function publicLightboxSlide(item: MediaItem, index: number, options: {
 	dimensions: Record<number, { width: number; height: number }>
 	initialIndex: number
 	initialElement?: HTMLElement | null
+	showFilenames?: boolean
 	previewUrl(item: MediaItem, width: number, height: number, mode: 'fit'): string
 	streamUrl(item: MediaItem): string
 }): SlideData {
@@ -38,7 +39,7 @@ export function publicLightboxSlide(item: MediaItem, index: number, options: {
 	// The grid already loaded the 900px preview; show it until the large file paints over it.
 	const placeholder = escapeHtml(options.previewUrl(item, 900, 900, 'fit'))
 	return {
-		html: `<div class="proofing-zoom-surface"><img class="proofing-zoom-placeholder" src="${placeholder}" alt="" aria-hidden="true" decoding="async"><img class="pswp__img proofing-zoom-image" src="${src}" alt="${escapeHtml(item.name)}"></div>`,
+		html: `<div class="proofing-zoom-surface"><img class="proofing-zoom-placeholder" src="${placeholder}" alt="" aria-hidden="true" decoding="async"><img class="pswp__img proofing-zoom-image" src="${src}" alt="${escapeHtml(options.showFilenames === false ? t('proofing_gallery', 'Photo {number}', { number: index + 1 }) : item.name)}"></div>`,
 		width,
 		height,
 		element: index === options.initialIndex ? options.initialElement ?? undefined : undefined,

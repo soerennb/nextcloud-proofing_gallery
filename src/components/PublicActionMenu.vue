@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /* eslint-disable vue/no-deprecated-slot-attribute -- Ionic Vue maps Web Component slots through the slot attribute. */
 import { IonActionSheet, IonIcon, IonItem, IonLabel, IonList, IonListHeader, IonPopover } from '@ionic/vue'
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, useTemplateRef } from 'vue'
 
 export type PublicActionMenuButton = { text: string; icon?: string; role?: string; handler?: () => unknown }
 
@@ -23,6 +23,10 @@ const emit = defineEmits<{ dismiss: [] }>()
 const actions = computed(() => props.buttons.filter(button => button.role !== 'cancel'))
 const popoverClass = computed(() => [...props.cssClass, 'public-action-popover', ...(props.dark ? ['public-action-popover--dark'] : [])].join(' '))
 
+// Ionic moves open overlays to the document root, where they would outlive the view that opened them.
+const overlay = useTemplateRef<{ $el: HTMLIonActionSheetElement | HTMLIonPopoverElement }>('overlay')
+onBeforeUnmount(() => { if (props.open) void overlay.value?.$el?.dismiss?.() })
+
 function choose(button: PublicActionMenuButton) {
 	emit('dismiss')
 	button.handler?.()
@@ -31,6 +35,7 @@ function choose(button: PublicActionMenuButton) {
 
 <template>
 	<IonActionSheet v-if="sheet"
+		ref="overlay"
 		:is-open="open"
 		:css-class="cssClass"
 		:header="header"
@@ -38,6 +43,8 @@ function choose(button: PublicActionMenuButton) {
 		:buttons="buttons"
 		@did-dismiss="emit('dismiss')" />
 	<IonPopover v-else
+		ref="overlay"
+		:aria-label="header"
 		:is-open="open"
 		:event="event ?? undefined"
 		:css-class="popoverClass"

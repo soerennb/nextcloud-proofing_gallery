@@ -117,6 +117,7 @@ function onComposerKeydown(event: KeyboardEvent) {
 	emit('cancel')
 }
 
+const coarsePointer = window.matchMedia?.('(pointer: coarse)').matches ?? false
 </script>
 
 <template>
@@ -141,7 +142,7 @@ function onComposerKeydown(event: KeyboardEvent) {
 	</Teleport>
 
 	<p v-if="draft && keyboardPositioning && !composerOpen" class="annotation-positioning" role="status">
-		{{ t('proofing_gallery', 'Move the point with the arrow keys, then press Enter to comment.') }}
+		{{ coarsePointer ? t('proofing_gallery', 'Tap the spot in the photo.') : t('proofing_gallery', 'Move the point with the arrow keys, then press Enter to comment.') }}
 	</p>
 	<form v-if="draft && composerOpen"
 		ref="composer"

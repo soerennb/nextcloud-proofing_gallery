@@ -3,7 +3,7 @@ import StudioTextField from './StudioTextField.vue'
 import { downloadScopeLabels } from '../domain/downloadScopeLabels.ts'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { t } from '../l10n.ts'
-import { missingPublicShare, publicShareError, shareRecoveryMessage } from '../domain/publicShareRecovery.ts'
+import { missingPublicShare, publicShareError, rejectedPassword, shareRecoveryMessage } from '../domain/publicShareRecovery.ts'
 import type { ShareRecoveryChoices } from '../domain/publicShareRecovery.ts'
 import PublicShareRecoveryForm from './PublicShareRecoveryForm.vue'
 import { confirmAction } from '../services/confirmAction.ts'
@@ -11,7 +11,7 @@ import { generateUrl } from '@nextcloud/router'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcDialog from '@nextcloud/vue/components/NcDialog'
 import { downloadClientLinkQr, generateClientLinkQr } from '../services/qrCode.ts'
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 
 import {
 	createInvitationTemplate,
@@ -49,6 +49,9 @@ const templates = ref<InvitationTemplate[]>([])
 const templatesLoading = ref(false)
 const templateSaving = ref(false)
 const selectedTemplateId = ref<number | null>(null)
+const passwordError = ref('')
+const publishError = ref('')
+const passwordInput = useTemplateRef<HTMLInputElement>('passwordInput')
 const templateName = ref('')
 const qrDataUrl = ref('')
 const qrSvg = ref('')
@@ -167,6 +170,8 @@ async function publish(choices?: ShareRecoveryChoices) {
 	if (recoveryNeeded.value && !choices) return
 	const firstPublication = props.gallery.status !== 'published'
 	publishing.value = true
+	passwordError.value = ''
+	publishError.value = ''
 	try {
 		const result = await publishGallery(props.gallery.id, {
 			password: password.value || null,
@@ -183,7 +188,15 @@ async function publish(choices?: ShareRecoveryChoices) {
 		showSuccess(recoveryNotice.value || (firstPublication ? t('proofing_gallery', 'Gallery published. The client link is ready to share.') : t('proofing_gallery', 'Public gallery link updated.')))
 	} catch (error) {
 		if (missingPublicShare(error)) recoveryNeeded.value = true
-		else showError(publicShareError(error, t('proofing_gallery', 'The public link could not be updated.')))
+		else if (firstPublication && !choices) {
+			const message = publicShareError(error, t('proofing_gallery', 'Check your connection and try again.'))
+			if (rejectedPassword(error)) {
+				passwordError.value = message
+				publishError.value = t('proofing_gallery', 'The gallery was not published. Choose another password.')
+				await nextTick()
+				passwordInput.value?.focus()
+			} else publishError.value = t('proofing_gallery', 'The gallery was not published. {reason}', { reason: message })
+		} else showError(publicShareError(error, t('proofing_gallery', 'The public link could not be updated.')))
 	} finally {
 		publishing.value = false
 	}
@@ -250,7 +263,8 @@ function updateOpen(open: boolean) {
 		:name="t('proofing_gallery', 'Share gallery')"
 		size="normal"
 		@update:open="updateOpen">
-		<div class="sharing-dialog">
+		<!-- NcModal ignores Escape while a text field has focus, so the dialog handles it itself. -->
+		<div class="sharing-dialog" @keydown.esc.stop.prevent="emit('close')">
 			<div class="sharing-dialog__title">
 				<h2>{{ gallery.title }}</h2>
 			</div>
@@ -299,10 +313,15 @@ function updateOpen(open: boolean) {
 					<label class="sharing-field">
 						<span>{{ t('proofing_gallery', 'Password (optional)') }}</span>
 						<input id="proofing-gallery-share-password"
+							ref="passwordInput"
 							v-model="password"
 							name="password"
 							type="password"
-							autocomplete="new-password">
+							autocomplete="new-password"
+							:aria-invalid="passwordError ? 'true' : undefined"
+							:aria-describedby="passwordError ? 'proofing-gallery-share-password-error' : undefined"
+							@input="passwordError = publishError = ''">
+						<small v-if="passwordError" id="proofing-gallery-share-password-error" class="sharing-dialog__error">{{ passwordError }}</small>
 					</label>
 					<label class="sharing-field">
 						<span>{{ t('proofing_gallery', 'Expires on (optional)') }}</span>
@@ -323,6 +342,9 @@ function updateOpen(open: boolean) {
 					{{ mediaAvailable === null || gallery.mediaSummary.countState !== 'ready'
 						? t('proofing_gallery', 'Checking media availability…')
 						: t('proofing_gallery', 'Add at least one available image or video before publishing.') }}
+				</p>
+				<p v-if="publishError" class="sharing-dialog__error" role="alert">
+					{{ publishError }}
 				</p>
 				<NcButton variant="primary" :disabled="publishDisabled" @click="publish()">
 					{{ publishing ? t('proofing_gallery', 'Publishing…') : t('proofing_gallery', 'Publish gallery') }}
@@ -435,6 +457,8 @@ function updateOpen(open: boolean) {
 	padding-block-start: 16px;
 	border-block-start: 1px solid var(--color-border);
 }
+
+.sharing-dialog__error { margin: 0; color: var(--studio-danger); font-size: 13px; font-weight: 600; }
 
 .sharing-dialog__hint {
 	margin: 0;

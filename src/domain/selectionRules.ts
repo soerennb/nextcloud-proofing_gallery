@@ -14,6 +14,14 @@ export function selectionRangeLabel({ minimum, maximum }: SelectionRules): strin
 	return ''
 }
 
+// What still has to change before a selection fits the round, or '' when it fits.
+export function selectionCorrection(count: number, rules: SelectionRules): string {
+	const state = selectionProgress(count, rules)
+	if (state === 'low') return n('proofing_gallery', 'Choose %n more photo to send.', 'Choose %n more photos to send.', rules.minimum - count)
+	if (state === 'high') return n('proofing_gallery', 'Remove %n photo to send.', 'Remove %n photos to send.', count - rules.maximum)
+	return ''
+}
+
 // Whether a selection is below, within or above the round's limits.
 export function selectionProgress(count: number, { minimum, maximum }: SelectionRules): 'low' | 'ok' | 'high' {
 	if (minimum && count < minimum) return 'low'

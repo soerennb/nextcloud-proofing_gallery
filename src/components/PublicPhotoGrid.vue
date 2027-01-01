@@ -28,6 +28,11 @@ const props = defineProps<{
 	showFilenames: boolean
 	grouped: boolean
 	likes?: CollaborationState['likes']
+	/** The visitor's own stars and decisions by photo. */
+	marks?: Record<number, CollaborationState['ratings'][number]>
+	/** Photos before this page and in the whole folder, so positions count across pages. */
+	offset?: number
+	photoTotal?: number
 	commentBadges?: CommentBadges
 	selectedIds: number[]
 	selecting: boolean
@@ -44,7 +49,7 @@ const emit = defineEmits<{
 }>()
 
 // With file names hidden, screen readers hear the photo's position instead of its camera file name.
-const photoPositions = computed(() => new Map(props.items.filter(item => !item.folder).map((item, index, photos) => [item.id, { n: index + 1, total: photos.length }])))
+const photoPositions = computed(() => new Map(props.items.filter(item => !item.folder).map((item, index, photos) => [item.id, { n: (props.offset ?? 0) + index + 1, total: Math.max(props.photoTotal ?? 0, photos.length) }])))
 function photoName(item: MediaItem, verb: 'open' | 'choose'): string {
 	const position = photoPositions.value.get(item.id)
 	if (props.showFilenames || !position) return verb === 'open' ? t('proofing_gallery', 'Open {name}', { name: item.name }) : t('proofing_gallery', 'Choose {name}', { name: item.name })
@@ -92,6 +97,9 @@ function startsGroup(item: MediaItem, index: number): boolean {
 					class="media-tile__open"
 					type="button"
 					:aria-label="mediaAccessibleName(item)"
+					:data-media-id="item.id"
+					:tabindex="selecting && !item.folder ? -1 : undefined"
+					:aria-hidden="(selecting && !item.folder) || undefined"
 					:data-media-name="item.folder ? undefined : item.name"
 					:aria-pressed="selecting && !item.folder ? selectedIds.includes(item.id) : undefined"
 					@click="emit('open', item, $event)">
@@ -128,6 +136,10 @@ function startsGroup(item: MediaItem, index: number): boolean {
 						class="media-tile__likes"
 						aria-hidden="true">
 						♥ {{ likes[item.id].count }}
+					</span>
+					<span v-if="marks?.[item.id]" class="media-tile__marks" aria-hidden="true">
+						<span v-if="marks[item.id]!.pick !== 'none'">{{ marks[item.id]!.pick === 'pick' ? '✓' : '✕' }}</span>
+						<span v-if="marks[item.id]!.rating">{{ marks[item.id]!.rating }} ★</span>
 					</span>
 					<CommentBadge v-if="item.folder" :summary="commentBadges?.[item.id]" folder />
 				</button>

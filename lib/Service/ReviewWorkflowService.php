@@ -12,6 +12,7 @@ use OCA\ProofingGallery\Db\PublicLinkMapper;
 use OCA\ProofingGallery\Db\ReviewRoundRepository;
 use OCA\ProofingGallery\Dto\GallerySettings;
 use OCA\ProofingGallery\Exception\ReviewConflictException;
+use OCA\ProofingGallery\Exception\RuleViolationException;
 use OCA\ProofingGallery\Domain\CollaborationActor;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Db\TTransactional;
@@ -39,12 +40,17 @@ final class ReviewWorkflowService {
 	public function publicState(Gallery $gallery, PublicLink $link, ?CollaborationActor $actor = null): array {
 		$rules = $this->rules($gallery, $link);
 		$selection = $actor === null ? null : $this->collaboration->latestSelectionForLink((int)$gallery->getId(), (int)$link->getId(), $actor->guestId(), $actor->userUid());
+		$round = $link->getReviewEnabled() && $link->getStatus() !== PublicLink::STATUS_INACTIVE ? $this->ensure($gallery, $link) : null;
+		// Only the visitor's own open selection travels back, so a draft or returned choice can be continued.
+		$open = $link->getReviewEnabled() && $selection !== null && $selection['status'] === 'open';
 		return [
 			'enabled' => $link->getReviewEnabled(),
 			'dueDate' => $rules['dueDate'],
 			'rules' => ['minimum' => $rules['minimum'], 'maximum' => $rules['maximum']],
-			'progress' => $selection === null ? null : ['count' => (int)$selection['item_count'], 'status' => (string)$selection['status']],
-			'current' => $link->getReviewEnabled() && $link->getStatus() !== PublicLink::STATUS_INACTIVE ? $this->present($this->ensure($gallery, $link)) : null,
+			'progress' => $selection === null ? null : ['count' => (int)$selection['item_count'], 'status' => (string)$selection['status']]
+				+ ($open ? ['fileIds' => $this->collaboration->selectionFileIds((int)$selection['id']), 'message' => (string)$selection['message']] : []),
+			'current' => $round === null ? null : $this->present($round) + ['mine' => $actor !== null && $actor->submitted($round)],
+			'completed' => $gallery->getWorkflowState() === 'completed',
 		];
 	}
 
@@ -93,10 +99,10 @@ final class ReviewWorkflowService {
 		$rules = $this->rules($gallery, $link);
 		$now = $this->clock->getTime();
 		$selection = $this->collaboration->latestSelectionForLink((int)$gallery->getId(), (int)$link->getId(), $actor->guestId(), $actor->userUid());
-		if ($selection === null || $selection['status'] !== 'open') throw new \InvalidArgumentException('Save a selection draft before submitting');
+		if ($selection === null || $selection['status'] !== 'open') throw new RuleViolationException('selection_missing', 'Save a selection draft before submitting');
 		$count = (int)$selection['item_count'];
-		if ($count < $rules['minimum']) throw new \InvalidArgumentException('Select at least ' . $rules['minimum'] . ' photos before submitting');
-		if ($rules['maximum'] > 0 && $count > $rules['maximum']) throw new \InvalidArgumentException('Select no more than ' . $rules['maximum'] . ' photos before submitting');
+		if ($count < $rules['minimum']) throw new RuleViolationException('selection_minimum', 'Select at least ' . $rules['minimum'] . ' photos before submitting', $rules['minimum']);
+		if ($rules['maximum'] > 0 && $count > $rules['maximum']) throw new RuleViolationException('selection_maximum', 'Select no more than ' . $rules['maximum'] . ' photos before submitting', $rules['maximum']);
 		$this->atomic(function () use ($gallery, $selection, $link, $current, $actor, $now, $rules): void {
 			if (!$this->collaboration->submitSelection((int)$selection['id'], (int)$link->getId(), $now)
 				|| !$this->rounds->submit((int)$current['id'], (int)$selection['id'], $actor->guestId(), $actor->userUid(), $now, $rules['dueDate'])) {

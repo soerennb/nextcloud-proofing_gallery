@@ -94,7 +94,7 @@ export function usePublicGalleryNavigation(options: {
 		options.scrollToGrid()
 	}
 
-	watch([layout, sortBy, sortDirection, sortOverride, groupBy, search], () => {
+	watch([layout, sortBy, sortDirection, sortOverride, groupBy], () => {
 		if (options.preview) return
 		safelyStore(() => sessionStorage.setItem(layoutSessionStorageKey(options.token), layout.value))
 		safelyStore(() => localStorage.setItem(viewStorageKey(options.token), JSON.stringify({
@@ -102,7 +102,6 @@ export function usePublicGalleryNavigation(options: {
 			sortBy: sortBy.value,
 			sortDirection: sortDirection.value,
 			groupBy: groupBy.value,
-			search: search.value,
 		})))
 	})
 	function synchronize(page: PublicGalleryPage) {

@@ -44,6 +44,8 @@ const props = withDefaults(defineProps<{
 	total: number
 	page: number
 	pageCount: number
+	/** Photos of the open folder, when all of them are loaded. */
+	folderPhotos?: number
 	mobile: boolean
 	panel: Panel
 	canFolderGroup: boolean
@@ -53,6 +55,10 @@ const props = withDefaults(defineProps<{
 	downloadScope: 'none' | 'individual' | 'selection' | 'all'
 	gallerySummary?: { fileCount: number, totalBytes: number } | null
 	selectedCount: number
+	/** Why sending failed; shown next to the button, because the sheet covers the page message. */
+	selectionError?: string
+	/** What the review round's photo limits still ask for; sending waits until it is empty. */
+	selectionCorrection?: string
 	/** Small previews of the first chosen photos, so the client sees what goes out before sending. */
 	selectionPreviews?: string[]
 	contactSheet: boolean
@@ -64,12 +70,14 @@ const props = withDefaults(defineProps<{
 	albumRoot: boolean
 	theme: 'auto' | 'light' | 'dark'
 	canShare?: boolean
+	/** The gallery has a watermark text or image; without one the download option would do nothing. */
+	hasWatermark?: boolean
 	menuEvent?: Event | null
 	hideChrome?: boolean
 	/** No guest identity yet: the send form asks for the sender's name itself, so sending stays one step. */
 	askIdentity?: boolean
 	viewer?: { displayName: string; email: string | null } | null
-}>(), { hideChrome: false, menuEvent: null, selectionPreviews: () => [], viewer: null, gallerySummary: null })
+}>(), { hideChrome: false, menuEvent: null, selectionPreviews: () => [], selectionError: '', selectionCorrection: '', folderPhotos: 0, viewer: null, gallerySummary: null })
 
 const sortBy = defineModel<MediaSortBy>('sortBy', { required: true })
 const sortDirection = defineModel<'asc' | 'desc'>('sortDirection', { required: true })
@@ -88,15 +96,16 @@ const emit = defineEmits<{
 	'select-downloads': []
 	'download-gallery': []
 	'download-selection': []
+	'download-folder': []
 	'contact-sheet': []
 	'start-selection': []
 	'compare-selection': []
-	'save-selection': [identity: { displayName: string; email: string } | null]
+	'save-selection': [identity: { displayName: string; email: string } | null, send: boolean]
 	share: []
 	appearance: []
 }>()
 
-const selectionLabel = computed(() => props.saveAsDraft ? t('proofing_gallery', 'Save draft') : t('proofing_gallery', 'Send selection'))
+const selectionLabel = computed(() => t('proofing_gallery', 'Send selection'))
 const canDownloadSelection = computed(() => ['selection', 'all'].includes(props.downloadScope))
 const actionSheetClass = computed(() => ['proofing-public-overlay', 'gallery-action-sheet', `proofing-action-sheet--${props.theme}`])
 const groupOptions = computed(() => [
@@ -164,14 +173,15 @@ const senderEmailInput = useTemplateRef<{ focus(): void }>('senderEmailInput')
 watch(senderName, () => { senderNameError.value = '' })
 watch(senderEmail, () => { senderEmailError.value = '' })
 // Who sends is asked in the same form as the message; the form says what is missing under the field.
-function submitSelection() {
-	if (!props.askIdentity) return emit('save-selection', null)
+function submitSelection(send = true) {
+	if (send && props.selectionCorrection) return
+	if (!props.askIdentity) return emit('save-selection', null, send)
 	const email = senderEmail.value.trim()
 	senderNameError.value = senderName.value.trim() ? '' : t('proofing_gallery', 'Please enter your name.')
 	senderEmailError.value = !email || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? '' : t('proofing_gallery', 'Please enter a valid email address, or leave it empty.')
 	if (senderNameError.value) return senderNameInput.value?.focus()
 	if (senderEmailError.value) return senderEmailInput.value?.focus()
-	emit('save-selection', { displayName: senderName.value.trim(), email })
+	emit('save-selection', { displayName: senderName.value.trim(), email }, send)
 }
 
 function dismissMenu() {
@@ -272,7 +282,7 @@ function dismissMenu() {
 			<form v-else-if="panel === 'selection'"
 				class="gallery-sheet__section gallery-sheet__selection"
 				novalidate
-				@submit.prevent="submitSelection">
+				@submit.prevent="submitSelection()">
 				<ul v-if="selectionPreviews?.length" class="gallery-sheet__previews" :aria-label="t('proofing_gallery', 'Chosen photos')">
 					<li v-for="url in selectionPreviews" :key="url">
 						<img :src="url" alt="" loading="lazy">
@@ -281,8 +291,8 @@ function dismissMenu() {
 						+{{ selectedCount - selectionPreviews.length }}
 					</li>
 				</ul>
-				<p v-if="saveAsDraft">
-					{{ t('proofing_gallery', 'Save your draft first. Then choose “Send feedback” to submit it for review.') }}
+				<p v-if="selectionCorrection" class="gallery-sheet__correction">
+					{{ selectionCorrection }}
 				</p>
 				<p v-else>
 					{{ n('proofing_gallery', 'Your photographer receives %n photo and your message.', 'Your photographer receives %n photos and your message.', selectedCount) }}
@@ -309,19 +319,32 @@ function dismissMenu() {
 					:label="t('proofing_gallery', 'Message (optional)')"
 					multiline
 					:maxlength="2000" />
+				<p v-if="selectionError && !savingSelection" class="gallery-sheet__error" role="alert">
+					{{ selectionError }}
+				</p>
 				<IonButton expand="block"
 					type="submit"
 					class="gallery-sheet__submit"
-					:disabled="savingSelection">
-					{{ saveAsDraft ? selectionLabel : savingSelection ? t('proofing_gallery', 'Sending…') : n('proofing_gallery', 'Send %n photo', 'Send %n photos', selectedCount) }}
+					:disabled="savingSelection || !!selectionCorrection">
+					{{ savingSelection ? t('proofing_gallery', 'Sending…') : n('proofing_gallery', 'Send %n photo', 'Send %n photos', selectedCount) }}
+				</IonButton>
+				<IonButton v-if="saveAsDraft"
+					expand="block"
+					fill="clear"
+					type="button"
+					:disabled="savingSelection"
+					@click="submitSelection(false)">
+					{{ t('proofing_gallery', 'Save draft') }}
 				</IonButton>
 			</form>
 
-			<IonList v-else inset class="gallery-sheet__downloads">
+			<div v-else class="gallery-sheet__downloads">
 				<!-- The whole gallery always comes as original files, so it stands above the size choice. -->
-				<IonItem v-if="downloadScope === 'all'" button @click="emit('download-gallery')">
-					<IonIcon slot="start" aria-hidden="true" :icon="downloadOutline" /><IonLabel><strong>{{ t('proofing_gallery', 'Download entire gallery') }}</strong><p>{{ gallerySummaryText }}</p></IonLabel>
-				</IonItem>
+				<IonList v-if="downloadScope === 'all'" inset>
+					<IonItem button @click="emit('download-gallery')">
+						<IonIcon slot="start" aria-hidden="true" :icon="downloadOutline" /><IonLabel><strong>{{ t('proofing_gallery', 'Download entire gallery') }}</strong><p>{{ gallerySummaryText }}</p></IonLabel>
+					</IonItem>
+				</IonList>
 				<!-- The size belongs to single and chosen photos only, so it opens their own group. -->
 				<h3 v-if="downloadScope === 'all'" class="gallery-sheet__group">
 					{{ selectedCount ? t('proofing_gallery', 'Selected photos') : t('proofing_gallery', 'One or more photos') }}
@@ -329,22 +352,27 @@ function dismissMenu() {
 				<div class="gallery-sheet__fields">
 					<PublicField v-model="downloadPreset" :label="t('proofing_gallery', 'File size')" :options="downloadPresetOptions" />
 				</div>
-				<IonItem v-if="downloadPreset !== 'original'" lines="full">
+				<div v-if="hasWatermark && downloadPreset !== 'original'" class="gallery-sheet__fields">
 					<label class="gallery-sheet__check"><input v-model="downloadWatermark" type="checkbox"> {{ t('proofing_gallery', 'Add the gallery watermark') }}</label>
-				</IonItem>
-				<IonItem v-if="downloadScope === 'individual'" lines="none">
-					<IonIcon slot="start" aria-hidden="true" :icon="imagesOutline" /><IonLabel><strong>{{ t('proofing_gallery', 'Open a photo to download it') }}</strong></IonLabel>
-				</IonItem>
-				<IonItem v-if="canDownloadSelection" button @click="emit('select-downloads')">
-					<IonIcon slot="start" aria-hidden="true" :icon="imagesOutline" /><IonLabel><strong>{{ selectedCount ? t('proofing_gallery', 'Change selection') : t('proofing_gallery', 'Choose photos') }}</strong><p>{{ canSelect ? t('proofing_gallery', 'Use the same photos for downloads and feedback. Downloading does not send them.') : t('proofing_gallery', 'Choose the photos you want and download them together.') }}</p></IonLabel>
-				</IonItem>
-				<IonItem v-if="canDownloadSelection && selectedCount > 0" button @click="emit('download-selection')">
-					<IonIcon slot="start" aria-hidden="true" :icon="downloadOutline" /><IonLabel><strong>{{ n('proofing_gallery', 'Download %n selected photo', 'Download %n selected photos', selectedCount) }}</strong><p>{{ t('proofing_gallery', 'Saved together as one file') }}</p></IonLabel>
-				</IonItem>
-				<IonItem v-if="contactSheet && selectedCount > 0" button @click="emit('contact-sheet')">
-					<IonIcon slot="start" aria-hidden="true" :icon="imagesOutline" /><IonLabel><strong>{{ t('proofing_gallery', 'Create contact sheet') }}</strong><p>{{ t('proofing_gallery', 'Printable PDF') }}</p></IonLabel>
-				</IonItem>
-			</IonList>
+				</div>
+				<IonList inset>
+					<IonItem v-if="canDownloadSelection && folderPhotos" button @click="emit('download-folder')">
+						<IonIcon slot="start" aria-hidden="true" :icon="downloadOutline" /><IonLabel><strong>{{ n('proofing_gallery', 'Download this folder (%n photo)', 'Download this folder (%n photos)', folderPhotos) }}</strong><p>{{ t('proofing_gallery', 'Saved together as one file') }}</p></IonLabel>
+					</IonItem>
+					<IonItem v-if="downloadScope === 'individual'" lines="none">
+						<IonIcon slot="start" aria-hidden="true" :icon="imagesOutline" /><IonLabel><strong>{{ t('proofing_gallery', 'Open a photo to download it') }}</strong></IonLabel>
+					</IonItem>
+					<IonItem v-if="canDownloadSelection" button @click="emit('select-downloads')">
+						<IonIcon slot="start" aria-hidden="true" :icon="imagesOutline" /><IonLabel><strong>{{ selectedCount ? t('proofing_gallery', 'Change selection') : t('proofing_gallery', 'Choose photos') }}</strong><p>{{ canSaveSelection ? t('proofing_gallery', 'Use the same photos for downloads and feedback. Downloading does not send them.') : t('proofing_gallery', 'Choose the photos you want and download them together.') }}</p></IonLabel>
+					</IonItem>
+					<IonItem v-if="canDownloadSelection && selectedCount > 0" button @click="emit('download-selection')">
+						<IonIcon slot="start" aria-hidden="true" :icon="downloadOutline" /><IonLabel><strong>{{ n('proofing_gallery', 'Download %n selected photo', 'Download %n selected photos', selectedCount) }}</strong><p>{{ t('proofing_gallery', 'Saved together as one file') }}</p></IonLabel>
+					</IonItem>
+					<IonItem v-if="contactSheet && selectedCount > 0" button @click="emit('contact-sheet')">
+						<IonIcon slot="start" aria-hidden="true" :icon="imagesOutline" /><IonLabel><strong>{{ t('proofing_gallery', 'Create contact sheet') }}</strong><p>{{ t('proofing_gallery', 'Printable PDF') }}</p></IonLabel>
+					</IonItem>
+				</IonList>
+			</div>
 		</div>
 	</IonModal>
 </template>

@@ -5,7 +5,7 @@ import { t } from '../l10n.ts'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import {
 	deleteNotificationSubscription,
@@ -22,6 +22,8 @@ const recipients = ref<Array<{ uid: string; label: string }>>([])
 const loading = ref(true)
 const loadFailed = ref(false)
 const saving = ref(false)
+const saveFailed = ref(false)
+const savedOnce = ref(false)
 const recipientUid = ref(props.gallery.ownerUid)
 const frequency = ref<'immediate' | 'daily'>('daily')
 const locale = ref<'auto' | 'en' | 'de'>('auto')
@@ -40,8 +42,42 @@ const eventOptions: Array<{ value: NotificationEventType; label: string }> = [
 	{ value: 'upload.rejected', label: t('proofing_gallery', 'Rejected uploads') },
 ]
 const selectedExisting = computed(() => subscriptions.value.find(item => item.recipientUid === recipientUid.value))
+const incomplete = computed(() => (!emailEnabled.value && !nativeEnabled.value)
+	|| (emailEnabled.value && eventTypes.value.length === 0)
+	|| (nativeEnabled.value && nativeEventTypes.value.length === 0))
+const draft = computed(() => ({
+	recipientUid: recipientUid.value,
+	eventTypes: [...eventTypes.value],
+	frequency: frequency.value,
+	locale: locale.value,
+	emailEnabled: emailEnabled.value,
+	nativeEnabled: nativeEnabled.value,
+	nativeEventTypes: [...nativeEventTypes.value],
+}))
+// An existing subscription saves itself like every other gallery setting; only a new recipient needs "Subscribe".
+let lastSaved = ''
+let pending: { value: typeof draft.value } | null = null
+let timer: number | undefined
+let queue: Promise<void> = Promise.resolve()
+
+watch(draft, value => {
+	if (!selectedExisting.value || JSON.stringify(value) === lastSaved) return
+	window.clearTimeout(timer)
+	pending = incomplete.value ? null : { value }
+	if (pending) timer = window.setTimeout(flush, 500)
+}, { flush: 'sync' })
+
+function flush() {
+	window.clearTimeout(timer)
+	const next = pending?.value
+	pending = null
+	if (next) queue = queue.then(() => persist(next, true))
+}
+onBeforeUnmount(flush)
 
 async function load() {
+	flush()
+	await queue
 	loading.value = true
 	loadFailed.value = false
 	try {
@@ -62,7 +98,23 @@ async function load() {
 	}
 }
 
+function chooseRecipient(event: Event) {
+	// Send open changes before the form switches to another person.
+	flush()
+	recipientUid.value = (event.target as HTMLSelectElement).value
+	selectRecipient()
+}
+
 function selectRecipient() {
+	saveFailed.value = savedOnce.value = false
+	lastSaved = ''
+	applyRecipient()
+	lastSaved = JSON.stringify(draft.value)
+	window.clearTimeout(timer)
+	pending = null
+}
+
+function applyRecipient() {
 	const existing = subscriptions.value.find(item => item.recipientUid === recipientUid.value)
 	if (!existing) {
 		frequency.value = 'daily'
@@ -82,25 +134,22 @@ function selectRecipient() {
 }
 
 async function save() {
-	if ((!emailEnabled.value && !nativeEnabled.value)
-		|| (emailEnabled.value && eventTypes.value.length === 0)
-		|| (nativeEnabled.value && nativeEventTypes.value.length === 0)) return
+	if (!incomplete.value) await persist(draft.value, false)
+}
+
+async function persist(value: typeof draft.value, quiet: boolean) {
 	saving.value = true
+	saveFailed.value = false
 	try {
-		const subscription = await saveNotificationSubscription(props.gallery.id, {
-			recipientUid: recipientUid.value,
-			eventTypes: eventTypes.value,
-			frequency: frequency.value,
-			locale: locale.value,
-			emailEnabled: emailEnabled.value,
-			nativeEnabled: nativeEnabled.value,
-			nativeEventTypes: nativeEventTypes.value,
-		})
+		const subscription = await saveNotificationSubscription(props.gallery.id, value)
+		if (value.recipientUid === recipientUid.value) lastSaved = JSON.stringify(value)
 		const index = subscriptions.value.findIndex(item => item.id === subscription.id)
 		if (index === -1) subscriptions.value.push(subscription)
 		else subscriptions.value[index] = subscription
-		showSuccess(t('proofing_gallery', 'Notification subscription saved.'))
+		if (quiet) savedOnce.value = true
+		else showSuccess(t('proofing_gallery', 'Notification subscription saved.'))
 	} catch {
+		if (value.recipientUid === recipientUid.value) saveFailed.value = true
 		showError(t('proofing_gallery', 'The notification subscription could not be saved.'))
 	} finally {
 		saving.value = false
@@ -109,6 +158,9 @@ async function save() {
 
 async function remove() {
 	if (!selectedExisting.value) return
+	window.clearTimeout(timer)
+	pending = null
+	await queue
 	try {
 		await deleteNotificationSubscription(props.gallery.id, selectedExisting.value.id)
 		subscriptions.value = subscriptions.value.filter(item => item.id !== selectedExisting.value?.id)
@@ -148,7 +200,7 @@ defineExpose({ load })
 			<div class="notification-fields notification-fields--recipient">
 				<label>
 					<span>{{ t('proofing_gallery', 'Recipient') }}</span>
-					<select v-model="recipientUid" name="notificationRecipient" @change="selectRecipient">
+					<select :value="recipientUid" name="notificationRecipient" @change="chooseRecipient">
 						<option v-for="recipient in recipients" :key="recipient.uid" :value="recipient.uid">{{ recipient.label }}</option>
 					</select>
 				</label>
@@ -203,13 +255,20 @@ defineExpose({ load })
 					</NcCheckboxRadioSwitch>
 				</fieldset>
 			</section>
-			<p v-if="(!emailEnabled && !nativeEnabled) || (emailEnabled && eventTypes.length === 0) || (nativeEnabled && nativeEventTypes.length === 0)" class="notification-warning">
-				{{ t('proofing_gallery', 'Choose at least one event.') }}
+			<p v-if="incomplete" class="notification-warning" role="status">
+				{{ selectedExisting ? t('proofing_gallery', 'Choose at least one event. Until then the last saved setting applies.') : t('proofing_gallery', 'Choose at least one event.') }}
 			</p>
 			<div class="notification-actions">
-				<NcButton variant="primary" :disabled="saving || (!emailEnabled && !nativeEnabled) || (emailEnabled && eventTypes.length === 0) || (nativeEnabled && nativeEventTypes.length === 0)" @click="save">
-					{{ saving ? t('proofing_gallery', 'Saving…') : selectedExisting ? t('proofing_gallery', 'Update subscription') : t('proofing_gallery', 'Subscribe') }}
+				<NcButton v-if="!selectedExisting"
+					variant="primary"
+					:disabled="saving || incomplete"
+					@click="save">
+					{{ saving ? t('proofing_gallery', 'Saving…') : t('proofing_gallery', 'Subscribe') }}
 				</NcButton>
+				<NcButton v-else-if="saveFailed" :disabled="saving || incomplete" @click="save">
+					{{ t('proofing_gallery', 'Save again') }}
+				</NcButton>
+				<span v-else class="notification-actions__state" role="status">{{ saving ? t('proofing_gallery', 'Saving…') : savedOnce && !incomplete ? t('proofing_gallery', 'Saved') : t('proofing_gallery', 'Changes are saved automatically.') }}</span>
 				<NcButton v-if="selectedExisting"
 					class="studio-button--danger"
 					variant="tertiary"
@@ -297,8 +356,11 @@ defineExpose({ load })
 	font-weight: 600;
 }
 
+.notification-actions__state { color: var(--studio-muted); font-size: 13px; }
+
 .notification-actions {
 	display: flex;
+	align-items: center;
 	flex-wrap: wrap;
 	gap: 8px;
 }

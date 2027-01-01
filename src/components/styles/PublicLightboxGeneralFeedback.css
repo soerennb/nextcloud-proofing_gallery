@@ -13,11 +13,16 @@
 
 .guest-rating__stars, .guest-rating__decision { display: flex; align-items: center; gap: 6px; }
 
-.guest-rating__stars span { margin-inline-end: auto; font-size: 12px; font-weight: 700; }
+/* The label has its own line, so the fifth star stays inside the panel. */
+.guest-rating__stars { flex-wrap: wrap; }
+
+.guest-rating__stars span { flex-basis: 100%; font-size: 12px; font-weight: 700; }
 
 .guest-rating button { display: inline-flex; min-width: 38px; align-items: center; justify-content: center; padding-inline: 8px; background: var(--ion-background-color); transition: background 120ms ease, color 120ms ease, box-shadow 120ms ease; }
 
-.guest-rating button[aria-pressed='true'] { background: var(--gallery-accent); color: var(--proofing-public-accent-contrast, #000); }
+.guest-rating__stars button[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--ion-text-color); }
+
+.guest-rating__decision button[aria-pressed='true'] { background: var(--gallery-accent); color: var(--proofing-public-accent-contrast, #000); }
 
 .guest-rating__decision button:first-child { --btn-accent: #1eaf73; }
 
@@ -25,7 +30,7 @@
 
 .guest-rating button:hover:not([aria-pressed='true']) { background: color-mix(in srgb, var(--btn-accent, var(--gallery-accent)) 14%, var(--ion-background-color)); color: color-mix(in srgb, var(--btn-accent, var(--gallery-accent)) 55%, var(--ion-text-color)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--btn-accent, var(--gallery-accent)) 45%, transparent); }
 
-.guest-star--filled { color: #f1be3d; }
+.guest-star--filled { color: color-mix(in srgb, #b27a00 78%, var(--ion-text-color)); }
 
 .guest-rating small, .saved-selections small { color: var(--ion-color-medium); }
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref, watch } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { queuedPreview } from '../services/previewQueue.ts'
 
 const props = withDefaults(defineProps<{
@@ -19,6 +19,7 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{ load: [event: Event]; error: [] }>()
 const loadedSource = ref('')
 const ready = ref(false)
+const failed = ref(false)
 let controller: AbortController | undefined
 
 function release() {
@@ -41,11 +42,21 @@ watch(() => props.src, async source => {
 	try {
 		loadedSource.value = await queuedPreview(source, controller, props.priority)
 	} catch (error) {
-		if (!(error instanceof DOMException && error.name === 'AbortError')) emit('error')
+		if (!(error instanceof DOMException && error.name === 'AbortError')) fail()
 	}
 }, { immediate: true })
 
-onBeforeUnmount(release)
+// A preview lost to a dropped connection comes back with it.
+function retry() {
+	if (!failed.value) return
+	failed.value = false
+	const source = props.src
+	loadedSource.value = ''
+	void nextTick(() => { if (props.src === source) loadedSource.value = source })
+}
+function fail() { failed.value = true; emit('error') }
+onMounted(() => window.addEventListener('online', retry))
+onBeforeUnmount(() => { window.removeEventListener('online', retry); release() })
 </script>
 
 <template>
@@ -57,8 +68,8 @@ onBeforeUnmount(release)
 			:fetchpriority="priority ? 'high' : fetchPriority"
 			:loading="priority ? 'eager' : 'lazy'"
 			decoding="async"
-			@load="ready = true; emit('load', $event)"
-			@error="emit('error')">
+			@load="ready = true; failed = false; emit('load', $event)"
+			@error="fail">
 	</span>
 </template>
 

@@ -45,4 +45,8 @@ const filter = defineModel<PublicGalleryFilter>({ required: true })
 .gallery-filter button[aria-checked='true'] { border-color: var(--gallery-text); background: var(--gallery-text); color: var(--gallery-bg); }
 
 .gallery-filter button:focus-visible { outline: 2px solid var(--gallery-accent-readable); outline-offset: 2px; }
+
+@media (forced-colors: active) {
+	.gallery-filter button[aria-checked='true'] { border-color: Highlight; outline: 2px solid Highlight; }
+}
 </style>

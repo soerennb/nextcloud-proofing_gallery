@@ -29,6 +29,14 @@ describe('public gallery status', () => {
 		expect(publicGalleryStatus({ delivered: false, canDownload: false, review: review(null), sentAt: null })).toBeNull()
 	})
 
+	it('does not thank a visitor for a selection somebody else sent', () => {
+		const round = review('submitted')
+		round.current!.mine = false
+		const status = publicGalleryStatus({ delivered: false, canDownload: false, review: round, sentAt: null })
+		expect(status?.title).not.toContain('thank you')
+		expect(status?.tone).toBe('sent')
+	})
+
 	it('never treats a saved draft as a submitted review', () => {
 		const state = { delivered: false, canDownload: false, sentAt: 1797152400 }
 		expect(publicGalleryStatus({ ...state, review: review('awaiting_feedback') })).toBeNull()

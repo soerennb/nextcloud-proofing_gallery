@@ -269,11 +269,9 @@ starts a ZIP and otherwise asks the visitor to try again in a minute. Single
 originals are limited only per address (240 an hour). Size the PHP worker pool
 for these long transfers in addition to page traffic.
 
-The app does not hand files to the web server with `X-Accel-Redirect` or
-`X-Sendfile` in 1.0. Nextcloud storage may be external (S3, SMB) or
-server-side encrypted, where no plain file path exists, and every request must
-pass the share, password, expiry and download-policy checks in PHP; only local,
-unencrypted storage behind a matching web server configuration could use it.
+The web server can take over single originals; see
+[Hand originals to the web server](#hand-originals-to-the-web-server). ZIP
+downloads, previews and converted videos always go through PHP.
 
 Preview and thumbnail responses are deliberately marked `private`: browsers
 cache them, shared caches and CDNs must not. Watermarked previews carry
@@ -284,6 +282,57 @@ policy was rejected because a CDN would keep serving a gallery's images after
 its link is revoked, expired, or protected with a password, until the CDN entry
 expires; access checks must run on every request. Do not override these headers
 in a reverse proxy or CDN for `/apps/proofing_gallery/public/` paths.
+
+### Hand originals to the web server
+
+Optional, off by default. PHP still checks the link, password, expiry and
+download policy of every request, but then only names the file, and nginx or
+Apache sends it. The PHP worker is free again at once instead of waiting for a
+slow mobile connection.
+
+This applies to original files and original videos in the local data directory.
+Files on external or object storage, encrypted files and files outside the data
+directory are still streamed by PHP, without further configuration.
+
+Configure the web server first, then the app. Until the web server handles the
+header, downloads are empty and the response names an internal path.
+
+**nginx** — add this to the server block of Nextcloud, with the real path of the
+data directory. `^~` keeps Nextcloud's own rules from answering first. nginx
+must be allowed to read the data directory; it usually runs as the same user as
+PHP.
+
+```nginx
+location ^~ /proofing-gallery-data/ {
+    internal;
+    alias /var/www/nextcloud/data/;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Robots-Tag "noindex, nofollow" always;
+}
+```
+
+```bash
+occ config:system:set proofing_gallery.file_offload --value=x-accel-redirect
+```
+
+**Apache** — install `mod_xsendfile` and allow the data directory. Releases that
+know `XSendFileUnescape` also need `XSendFileUnescape Off`.
+
+```apache
+XSendFile On
+XSendFilePath /var/www/nextcloud/data
+```
+
+```bash
+occ config:system:set proofing_gallery.file_offload --value=x-sendfile
+```
+
+Then download one original through a client link and compare its size and
+content with the source. Also open
+`https://your-server/proofing-gallery-data/`: nginx must answer 404. To return
+to PHP streaming, run
+`occ config:system:delete proofing_gallery.file_offload`. With several web
+servers, all of them need the same rule before you switch the setting on.
 
 ### Controlled deletion and Nextcloud retention
 

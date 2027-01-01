@@ -119,7 +119,8 @@ ion-toolbar { --min-height: 58px; --padding-start: max(4px, env(safe-area-inset-
 
 ion-button { --color: #fff; --border-radius: 999px; width: 44px; height: 44px; margin: 0 1px; }
 
-ion-title { padding-inline: 8px; text-align: start; }
+/* Ionic's iOS title is an absolute layer over the whole bar; in the flow it cannot cover the buttons. */
+ion-title { position: static; width: auto; height: auto; padding-inline: 8px; text-align: start; }
 
 ion-title small { display: block; margin-top: 1px; color: rgb(255 255 255 / 72%); font-size: 12px; font-variant-numeric: tabular-nums; font-weight: 500; line-height: 1.2; }
 

@@ -2,6 +2,66 @@
 
 ## Unreleased
 
+## 0.17.0 — 2027-01-01
+
+Upgrade note: the update adds two database migrations for review submissions.
+Older submissions without a clear link to a selection cannot be approved. The
+Studio says so; create a new review link and ask the client to send again.
+
+- Review: an approval or change request now belongs to exactly the selection the
+  client submitted, even if another guest saves a draft later. Drafts, requested
+  changes and submissions after the due date are shown separately.
+- Review: clicking a numbered note in the client comments opens the conversation
+  at its marked spot in the photo.
+- Client gallery: downloading and sending feedback are separate steps that share
+  one selection. An open selection is picked up again in the same tab.
+- Client gallery: if a selection cannot be sent, the message appears next to the
+  button. After sending, the bar keeps its message readable on phones.
+- Client gallery: on iPhones, the title no longer covers buttons in the gallery and
+  photo viewer. Comment actions are larger on touchscreens, and errors are
+  readable in the light theme.
+- Review: clients send a selection in one step; the photos shown are the photos
+  sent. Saved drafts say that they are not sent yet and can be changed or sent from
+  the bar. After a change request, clients continue their previous selection.
+- Review: other visitors of a link see that a selection was sent, without being
+  thanked for it. Sending again after a lost answer no longer creates a duplicate.
+- Client gallery: failed likes, ratings, names and comments show an understandable
+  message where they happened, and unsent comments are kept. A withdrawn link or an
+  expired password is named, with a way to reload.
+- Client gallery: rating one photo no longer hides the likes of other photos. Going
+  back leaves a folder, and an old search is no longer applied on the next visit.
+- Client gallery: comparing three or more photos shows them pair by pair and never
+  removes a photo that was not shown. Story galleries list their subfolders.
+- Client gallery: an open folder or event album can be downloaded as a whole. The
+  grid shows a visitor's own stars, Keep and Set aside.
+- Accessibility: visible keyboard focus, one tab stop per photo while choosing,
+  pinch zoom, a usable layout at 400 % zoom, and a focus trap in the comparison.
+- Uploads: guests see which files did not arrive and why, can send only those again,
+  and uploads continue when the connection returns. Progress counts by file size.
+- Events: invitation emails name the guest and say whether a PIN or password is
+  needed. A guest's own album comes first.
+- Downloads: archive names no longer end in `.zip.zip` or `.zip.tar`.
+- Uploads: a gallery with guest uploads can be published before its first photo.
+  Its empty page invites guests to add photos.
+- Studio: publishing names a rejected password at its field. Changes to
+  notification subscriptions are saved automatically. Escape closes the new
+  gallery and share dialogs from text fields, too.
+- Studio: selection lists show their arrow again, and destructive actions use the
+  warning colour.
+- Culling: sorting, tools and retries stay reachable on narrow displays and
+  touchscreens.
+- Events: applying new downloads to active client links reports each link that
+  failed, with its reason and a retry. Successful links keep the change.
+- Administration: pending changes are listed before saving and lead back to their
+  field. Health warnings say what is affected and what to do next.
+- Administration: **Maximum active guest sessions per gallery** limits guest access
+  (default 10,000).
+- Performance: optionally, nginx or Apache can deliver originals directly, which
+  frees PHP workers during large downloads. The setting is off by default; see
+  the operations guide.
+- Performance: opening the comments of a photo in the Studio loads only this
+  photo's comments.
+
 ## 0.16.3 — 2026-12-29
 
 Security note: update as soon as possible, especially if you gave other

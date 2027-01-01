@@ -31,9 +31,9 @@ export function publicGalleryStatus(state: { delivered: boolean; canDownload: bo
 	const { current: round, dueDate: due } = state.review
 	switch (round?.status) {
 		case 'submitted':
-			return sentStatus(round.submittedAt, round.submittedLate)
+			return round.mine === false ? otherSentStatus(round.submittedAt) : sentStatus(round.submittedAt, round.submittedLate)
 		case 'approved':
-			return { tone: 'approved', title: t('proofing_gallery', 'Your selection is approved'), text: round.submittedLate ? t('proofing_gallery', 'Submitted late') : t('proofing_gallery', 'Your photographer is now finishing your photos.') }
+			return { tone: 'approved', title: t('proofing_gallery', 'Your selection is approved'), text: t('proofing_gallery', 'Your photographer is now finishing your photos.') }
 		case 'changes_requested':
 			return { tone: 'changes', title: t('proofing_gallery', 'Your photographer asked for changes'), text: due && !isOverdue(due) ? t('proofing_gallery', 'Please update your selection by {date}', { date: formatDate(due) }) : t('proofing_gallery', 'Please update your selection.') }
 		case 'awaiting_feedback':
@@ -43,6 +43,16 @@ export function publicGalleryStatus(state: { delivered: boolean; canDownload: bo
 				: { tone: 'due', title: t('proofing_gallery', 'Please choose by {date}', { date: formatDate(due) }), text: '' }
 		default:
 			return null
+	}
+}
+
+// Someone else on this link, or a visitor the page does not know yet, must not read that they sent something.
+function otherSentStatus(submittedAt: number | null): PublicGalleryStatus | null {
+	if (submittedAt === null) return null
+	return {
+		tone: 'sent',
+		title: t('proofing_gallery', 'A selection was sent on {date}', { date: formatDate(submittedAt) }),
+		text: t('proofing_gallery', 'The photographer is now looking at it.'),
 	}
 }
 

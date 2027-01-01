@@ -9,7 +9,7 @@ import { usePublicSelection } from './usePublicSelection.ts'
 const token = 'tok123'
 const key = `proofing-gallery-selection:${token}`
 
-function setup(mode = 'collaboration', mutate = vi.fn(async () => true), downloadScope = 'all') {
+function setup(mode = 'collaboration', mutate = vi.fn(async () => true), downloadScope = 'all', review?: Parameters<typeof usePublicSelection>[0]['review']) {
 	return usePublicSelection({
 		token,
 		preview: false,
@@ -17,6 +17,7 @@ function setup(mode = 'collaboration', mutate = vi.fn(async () => true), downloa
 		mediaItems: ref([] as MediaItem[]),
 		closePanel: vi.fn(),
 		mutate,
+		review,
 	})
 }
 const item = (id: number) => ({ id }) as MediaItem
@@ -87,10 +88,61 @@ describe('usePublicSelection', () => {
 		for (const id of [4, 9, 12, 20]) selection.toggleSelection(item(id))
 		selection.openSelectionCompare()
 		expect(selection.compareOpen.value).toBe(true)
-		selection.keepCompared(9)
+		selection.keepCompared(9, [4, 9, 12, 20])
 		expect(selection.compareOpen.value).toBe(false)
 		expect(selection.selectedIds.value).toEqual([9])
 	})
+
+	it('never drops a photo the comparison did not show', () => {
+		const selection = setup()
+		for (const id of [4, 9, 12]) selection.toggleSelection(item(id))
+		selection.openSelectionCompare()
+		selection.keepCompared(4, [4, 9])
+		expect(selection.selectedIds.value).toEqual([4, 12])
+		expect(selection.compareOpen.value).toBe(true)
+		expect(selection.compareItems.value.map(value => value.id)).toEqual([4, 12])
+		selection.removeCompared(12)
+		expect(selection.selectedIds.value).toEqual([4])
+		expect(selection.compareOpen.value).toBe(false)
+	})
+
+})
+
+describe('usePublicSelection in a review round', () => {
+	beforeEach(() => { localStorage.clear(); sessionStorage.clear() })
+
+	it('continues a returned selection and sends exactly the photos shown', async () => {
+		const mutate = vi.fn(async () => true)
+		const submit = vi.fn(async () => true)
+		const selection = setup('collaboration', mutate, 'all', { openDraft: () => ({ fileIds: [1, 2, 3], message: 'Cover first' }), submit, refresh: vi.fn(async () => {}) })
+		selection.startSelectionMode()
+		expect(selection.selectedIds.value).toEqual([1, 2, 3])
+		expect(selection.selectionMessage.value).toBe('Cover first')
+		selection.toggleSelection(item(6))
+		await selection.saveSelection('Mia')
+		expect(mutate).toHaveBeenCalledWith('selections', 'POST', { name: 'Mia', message: 'Cover first', fileIds: [1, 2, 3, 6] })
+		expect(submit).toHaveBeenCalledOnce()
+		expect(selection.sentMoment.value).toEqual({ count: 4, coverId: 1 })
+		expect(selection.selectedIds.value).toEqual([])
+	})
+
+	it('keeps the ticks when the round refuses the selection, and never thanks for a draft', async () => {
+		const refresh = vi.fn(async () => {})
+		const refused = setup('collaboration', vi.fn(async () => true), 'all', { openDraft: () => null, submit: async () => false, refresh })
+		refused.toggleSelection(item(5))
+		await refused.saveSelection('Ben')
+		expect(refused.selectedIds.value).toEqual([5])
+		expect(refused.sentMoment.value).toBeNull()
+		await refused.saveSelection('Ben', false)
+		expect(refused.sentMoment.value).toBeNull()
+		expect(refused.selectedIds.value).toEqual([])
+		expect(refresh).toHaveBeenCalled()
+	})
+
+})
+
+describe('usePublicSelection drafts', () => {
+	beforeEach(() => { localStorage.clear(); sessionStorage.clear() })
 
 	it('offers to undo a cleared selection', async () => {
 		const selection = setup()

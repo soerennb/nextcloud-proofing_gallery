@@ -31,6 +31,8 @@ interface PublicGalleryState {
 const state = loadState<PublicGalleryState>('proofing_gallery', 'public-gallery')
 
 async function mount() {
+	// Nextcloud's base layout forbids zooming; visitors with low vision need it.
+	document.querySelector('meta[name="viewport"]')?.setAttribute('content', 'width=device-width, initial-scale=1, viewport-fit=cover')
 	// Load the coordinator and locale together; keep the server image until mount.
 	const [{ default: PublicApp }] = await Promise.all([
 		import('./PublicApp.vue'),

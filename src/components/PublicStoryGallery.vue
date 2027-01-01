@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { t } from '../l10n.ts'
-import { computed } from 'vue'
+import { computed, reactive } from 'vue'
 import CheckIcon from 'vue-material-design-icons/Check.vue'
 
 import type { GalleryStorySection } from '../domain/gallerySettings.ts'
@@ -17,6 +17,8 @@ const props = defineProps<{
 	previewUrl(item: MediaItem, width?: number, height?: number, mode?: 'cover' | 'fit'): string
 }>()
 const emit = defineEmits<{ open: [item: MediaItem, event: MouseEvent] }>()
+const missingPosters = reactive(new Set<number>())
+const label = (item: MediaItem) => props.showFilenames ? item.name : t('proofing_gallery', 'Photo {number}', { number: props.items.indexOf(item) + 1 })
 const itemById = computed(() => new Map(props.items.map(item => [item.id, item])))
 const assigned = computed(() => new Set(props.sections.flatMap(section => section.mediaIds)))
 const remaining = computed(() => props.items.filter(item => !item.folder && !assigned.value.has(item.id)))
@@ -41,9 +43,9 @@ function mediaFor(section: GalleryStorySection): MediaItem[] {
 				<figure v-for="item in mediaFor(section)" :key="item.id" :class="{ 'story-gallery__selected': selectedIds?.includes(item.id) }">
 					<button type="button"
 						class="story-gallery__open"
-						:aria-label="t('proofing_gallery', 'Open {name}', { name: item.name })"
+						:aria-label="t('proofing_gallery', 'Open {name}', { name: label(item) })"
 						@click="emit('open', item, $event)">
-						<ProgressiveImage :src="previewUrl(item, 1800, 1400, 'fit')" direct :alt="item.name" />
+						<ProgressiveImage :src="previewUrl(item, 1800, 1400, 'fit')" direct :alt="label(item)" />
 					</button>
 					<figcaption v-if="showFilenames">
 						{{ item.name }}
@@ -57,7 +59,12 @@ function mediaFor(section: GalleryStorySection): MediaItem[] {
 			<div>
 				<figure v-for="item in remaining" :key="item.id" :class="{ 'story-gallery__selected': selectedIds?.includes(item.id) }">
 					<button type="button" @click="emit('open', item, $event)">
-						<ProgressiveImage :src="previewUrl(item, 900, 900, 'fit')" direct :alt="item.name" />
+						<span v-if="missingPosters.has(item.id)" class="story-gallery__video">{{ t('proofing_gallery', 'Video') }}</span>
+						<ProgressiveImage v-else
+							:src="previewUrl(item, 900, 900, 'fit')"
+							direct
+							:alt="label(item)"
+							@error="item.mimeType.startsWith('video/') && missingPosters.add(item.id)" />
 					</button>
 					<figcaption v-if="showFilenames">
 						{{ item.name }}

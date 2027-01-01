@@ -1,4 +1,4 @@
-import { t } from '../l10n.ts'
+import { n, t } from '../l10n.ts'
 import type { GallerySettings } from './gallerySettings.ts'
 import type { CapabilityName, EffectiveCapabilities } from '../types.ts'
 
@@ -55,7 +55,19 @@ export function inheritedFeedback(settings: GallerySettings): FeedbackPermission
 	return Object.fromEntries(feedbackFeatures.map(feature => [feature, feature === 'annotations' ? settings.review.annotations && settings.review.comments : settings.review[feature]])) as FeedbackPermissions
 }
 
-export function publicFeedbackError(status: number, code?: string): string {
+/**
+ * What a visitor reads when feedback could not be saved: the reason and the next step, never a raw error.
+ *
+ * @param status HTTP status, or 0 when no usable answer arrived
+ * @param code   machine-readable reason from the server
+ * @param limit  photo limit behind a selection rule
+ */
+export function publicFeedbackError(status: number, code?: string, limit = 0): string {
+	if (status === 0 || status >= 500) return t('proofing_gallery', 'That did not work. Check your connection and try again. Nothing you entered is lost.')
+	if (status === 429) return t('proofing_gallery', 'Too many requests from your network. Wait a minute, then try again.')
+	if (code === 'review_closed' || code === 'review_conflict') return t('proofing_gallery', 'A selection was already sent for this link, so it can no longer be changed.')
+	if (code === 'selection_minimum') return n('proofing_gallery', 'Please choose at least %n photo.', 'Please choose at least %n photos.', limit)
+	if (code === 'selection_maximum') return n('proofing_gallery', 'Please choose no more than %n photo.', 'Please choose no more than %n photos.', limit)
 	if (code === 'thread_resolved') return t('proofing_gallery', 'Restore this conversation before changing its messages.')
 	return status === 403
 		? t('proofing_gallery', 'This feedback is no longer available for this link. Check the updated review options.')

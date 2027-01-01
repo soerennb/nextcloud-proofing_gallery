@@ -67,7 +67,7 @@ Auf dem Smartphone führt das Bereichsmenü zu allen Einstellungen. Die Änderun
 
 Bildanmerkungen sind nur mit Kommentaren verfügbar. Beim Ausschalten der Kommentare bleibt die Einstellung für Bildanmerkungen gespeichert.
 
-Der Systemstatus zeigt Warnungen zuerst. Ein neues Ereignis darf auf den nächsten Hintergrundlauf warten. Prüfe bei wiederholten oder endgültigen Fehlern die Hintergrundaufgaben und das Nextcloud-Protokoll. Vergleiche nach dem Aktualisieren den Zeitpunkt des ältesten Ereignisses mit dem vorherigen Stand.
+Der Systemstatus zeigt Warnungen zuerst. Ein neues Ereignis darf auf den nächsten Hintergrundlauf warten. Prüfe bei wiederholten oder endgültigen Fehlern die Hintergrundaufgaben und das Nextcloud-Protokoll. Vergleiche nach dem Aktualisieren den Zeitpunkt des ältesten Ereignisses mit dem vorherigen Stand. Warnungen zu Medienindex, Aufnahmedaten und Medienzählung nennen die Folge für Galerien und den nächsten Schritt.
 
 Öffne **Ungespeicherte Änderungen** am unteren Rand und wähle ein Feld, um es vor dem gemeinsamen Speichern zu prüfen. Geänderte Bereiche sind markiert. Beim Neuladen oder Verlassen warnt der Browser vor offenen Änderungen. Schlägt die Gruppensuche fehl, wiederhole sie direkt am Feld. Bereits gewählte Gruppen bleiben erhalten.
 
@@ -277,6 +277,13 @@ begrenzte OpenMetrics-Werte zu Galerie-Lebenszyklen, Warteschlangen,
 Integrationszustand, letzter Bereinigung und Ableitungsgröße bereit. Sie
 enthalten keine Nutzer-, Galerie-, Datei-, Pfad-, Link- oder Gastkennungen. Der
 Zugriff sollte mit `openmetrics_allowed_clients` eingeschränkt werden.
+
+Große Originale belegen normalerweise einen PHP-Prozess, bis die Übertragung
+endet. Auf lokalem Speicher können nginx oder Apache sie stattdessen ausliefern,
+nachdem PHP den Link geprüft hat. Das ist standardmäßig aus und braucht zuerst
+eine Webserver-Regel; siehe
+[Operations](https://github.com/soerennb/nextcloud-proofing_gallery/blob/main/docs/OPERATIONS.md#hand-originals-to-the-web-server)
+(englisch).
 
 ## Videoverarbeitung
 

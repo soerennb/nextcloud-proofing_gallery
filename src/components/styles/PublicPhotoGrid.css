@@ -84,6 +84,8 @@
 	transform: none;
 }
 
+.media-grid--list .media-tile__folder { width: 48px; height: 36px; }
+
 .media-tile {
 	position: relative;
 	overflow: hidden;
@@ -286,6 +288,8 @@
 	background: linear-gradient(to top, rgb(0 0 0 / 68%), transparent);
 	color: #fff;
 }
+
+.media-tile__marks { position: absolute; inset: auto 8px 8px auto; display: flex; gap: 6px; padding: 4px 8px; border-radius: 999px; background: rgb(0 0 0 / 72%); color: #fff; font-size: 11px; font-weight: 600; }
 
 .media-tile__likes {
 	position: absolute;
