@@ -143,7 +143,7 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
 			await page.getByRole('button', { name: 'Close feedback', exact: true }).click()
 			if (viewport.width <= 520) await page.locator('.public-filmstrip__item[data-media-name="next.jpg"]').click()
 			else await page.getByRole('button', { name: 'Next photo', exact: true }).click()
-			await expect(page.locator('.lightbox-shell')).toHaveAttribute('aria-label', 'next.jpg')
+			await expect(page.locator('.lightbox-shell')).toHaveAttribute('aria-label', 'Photo 2 of 2')
 			await expect(page.locator('.annotation-marker')).toHaveCount(0)
 			await page.locator('.lightbox-shell').getByRole('button', { name: 'Close', exact: true }).click()
 			await expect(thumbnail).toBeVisible()

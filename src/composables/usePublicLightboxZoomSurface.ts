@@ -135,8 +135,10 @@ function getPinchGeometry(touches: Map<number, { x: number; y: number }>) {
 }
 
 function isZoomTouchTarget(target: EventTarget | null): boolean {
-	return target instanceof Element && target.closest('.pswp__scroll-wrap') !== null
-		&& target.closest('button, a, input, textarea, select') === null
+	if (!(target instanceof Element) || target.closest('.pswp__scroll-wrap') === null) return false
+	// Pins have generous tap areas on the photograph itself; a finger resting on one still pinches and pans.
+	const control = target.closest('button, a, input, textarea, select')
+	return control === null || control.matches('.annotation-marker')
 }
 
 function releasePanCapture(image: HTMLImageElement | null, pointerId: number) {
