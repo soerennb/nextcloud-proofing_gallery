@@ -7,14 +7,19 @@ defineProps<{
 	options: Array<{ value: T; label: string }>
 	label: string
 	name?: string
+	compactDirection?: boolean
 	directionName?: string
 	directionLabels?: { asc: string; desc: string }
-	hint?: string
 }>()
 const value = defineModel<T>({ required: true })
 const direction = defineModel<'asc' | 'desc'>('direction')
 const emit = defineEmits<{ change: [] }>()
 const hintId = useId()
+
+function compactLabel(ascending: boolean) {
+	if (value.value === 'name') return ascending ? 'A→Z' : 'Z→A'
+	return ascending ? '↑' : '↓'
+}
 </script>
 
 <template>
@@ -25,7 +30,7 @@ const hintId = useId()
 			<select v-model="value"
 				:name="name"
 				:aria-label="label"
-				:aria-describedby="hint ? hintId : undefined"
+				:aria-describedby="$slots.hint ? hintId : undefined"
 				@change="emit('change')">
 				<option v-for="option in options" :key="option.value" :value="option.value">{{ option.label }}</option>
 			</select>
@@ -36,15 +41,15 @@ const hintId = useId()
 			:name="directionName"
 			:aria-label="t('proofing_gallery', 'Sort direction')"
 			@change="emit('change')">
-			<option value="asc">
-				{{ directionLabels?.asc ?? t('proofing_gallery', 'Ascending') }}
+			<option value="asc" :aria-label="directionLabels?.asc">
+				{{ compactDirection ? compactLabel(true) : directionLabels?.asc ?? t('proofing_gallery', 'Ascending') }}
 			</option>
-			<option value="desc">
-				{{ directionLabels?.desc ?? t('proofing_gallery', 'Descending') }}
+			<option value="desc" :aria-label="directionLabels?.desc">
+				{{ compactDirection ? compactLabel(false) : directionLabels?.desc ?? t('proofing_gallery', 'Descending') }}
 			</option>
 		</select>
 		<!-- The hint sits under the field it explains and is read with it. -->
-		<small v-if="hint" :id="hintId" class="owner-sort__hint">{{ hint }}</small>
+		<small v-if="$slots.hint" :id="hintId" class="owner-sort__hint"><slot name="hint" /></small>
 	</div>
 </template>
 

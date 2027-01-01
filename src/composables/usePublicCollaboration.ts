@@ -57,9 +57,10 @@ export function usePublicCollaboration(options: PublicCollaborationOptions) {
 				body: JSON.stringify({ displayName: identity.displayName, email: identity.email || null }),
 			})
 			if (disposed) return
-			const payload = await response.json() as { guest?: GuestIdentity, nonce?: string, message?: string }
+			const payload = await response.json() as { guest?: GuestIdentity, nonce?: string, message?: string, code?: string }
 			if (disposed) return
 			if (!response.ok || !payload.guest || !payload.nonce) {
+				if (payload.code === 'guest_session_limit') throw new Error(t('proofing_gallery', 'This gallery has reached its guest limit. Please contact the photographer.'))
 				throw new Error(t('proofing_gallery', 'Could not start review session'))
 			}
 			restoreIdentity(payload.guest, payload.nonce)
@@ -73,7 +74,7 @@ export function usePublicCollaboration(options: PublicCollaborationOptions) {
 		}
 	}
 
-	const { badges: commentBadges, refreshBadges } = usePublicCommentReview({
+	const { badges: commentBadges, badgeError, refreshBadges } = usePublicCommentReview({
 		items: options.badgeItems ?? options.mediaItems,
 		nonce,
 		request: requestAsGuest,
@@ -91,6 +92,13 @@ export function usePublicCollaboration(options: PublicCollaborationOptions) {
 		guestDialogOpen.value = false
 	}
 
+	function mutationFailure(path: string, method: string) {
+		if (!path.split('/').includes('comments')) return t('proofing_gallery', 'The review change could not be saved.')
+		if (method === 'DELETE') return t('proofing_gallery', 'Could not delete the comment. Try again.')
+		if (method === 'PUT') return t('proofing_gallery', 'Could not edit the comment. Check your connection and save again.')
+		return t('proofing_gallery', 'Could not send the comment. Check your connection and send again.')
+	}
+
 	async function performMutation(path: string, method: 'POST' | 'PUT' | 'DELETE', body?: unknown, mayRecover = true): Promise<boolean> {
 		try {
 			const response = await requestAsGuest(`collaboration/${path}`, {
@@ -106,13 +114,13 @@ export function usePublicCollaboration(options: PublicCollaborationOptions) {
 					if (!deferredMutation.isCompleting()) return deferredMutation.defer(path, method, body)
 				}
 				if (response.status === 403) await (payload.code === 'thread_resolved' ? loadCollaboration() : options.reloadPage())
-				collaborationError.value = publicFeedbackError(response.status, payload.code)
+				collaborationError.value = response.status >= 500 ? mutationFailure(path, method) : publicFeedbackError(response.status, payload.code)
 				return false
 			}
 			await loadCollaboration()
 			return true
 		} catch {
-			collaborationError.value = t('proofing_gallery', 'The review change could not be saved.')
+			collaborationError.value = mutationFailure(path, method)
 			return false
 		}
 	}
@@ -127,5 +135,5 @@ export function usePublicCollaboration(options: PublicCollaborationOptions) {
 		disposed = true
 		deferredMutation.cancel()
 	})
-	return { guest, collaboration, commentBadges, nonce, requestAsGuest, clearIdentity, joining, collaborationError, guestDialogOpen, initializeCollaboration, loadCollaboration, joinCollaboration, mutateCollaboration, cancelPendingMutation }
+	return { guest, collaboration, commentBadges, badgeError, refreshBadges, nonce, requestAsGuest, clearIdentity, joining, collaborationError, guestDialogOpen, initializeCollaboration, loadCollaboration, joinCollaboration, mutateCollaboration, cancelPendingMutation }
 }

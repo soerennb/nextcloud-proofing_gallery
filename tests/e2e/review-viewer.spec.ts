@@ -109,7 +109,7 @@ test('touch panning reaches both image edges and never creates a pin after a dra
 			return Math.abs(bounds.x + bounds.width - before.x - before.width)
 		}).toBeLessThan(2)
 		await expect(page.locator('.annotation-composer')).toHaveCount(0)
-		await expect(page.getByRole('dialog', { name: 'proof.png', exact: true })).toBeVisible()
+		await expect(page.getByRole('dialog', { name: 'Photo 1 of 1', exact: true })).toBeVisible()
 		await page.screenshot({ path: 'test-results/review-touch-390.png' })
 		await touch.detach()
 	} finally {

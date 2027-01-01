@@ -33,6 +33,7 @@ final class PolicyService {
 	private const DEFINITIONS = [
 		'maxUploadBytes' => ['default' => 2147483648, 'min' => 1048576, 'max' => 21474836480],
 		'maxSelectionFiles' => ['default' => 100, 'min' => 1, 'max' => 1000],
+		'maxGuestSessionsPerGallery' => ['default' => 10000, 'min' => 1, 'max' => 100000],
 		'maxGalleryDownloadFiles' => ['default' => 1000, 'min' => 1, 'max' => 1000],
 		'maxSelectionBytes' => ['default' => 1073741824, 'min' => 1048576, 'max' => 21474836480],
 		'eventRetentionDays' => ['default' => 180, 'min' => 7, 'max' => 3650],

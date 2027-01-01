@@ -2,7 +2,7 @@ import { computed, ref, watch } from 'vue'
 import type { Ref } from 'vue'
 import type { GallerySettings } from '../domain/gallerySettings.ts'
 import type { MediaItem } from '../publicTypes.ts'
-import { loadPublicGalleryCompareIds, loadPublicSelectionDraft, safelyStore, selectionDraftStorageKey } from '../domain/publicGalleryPreferences.ts'
+import { loadPublicGalleryCompareIds, loadPublicSelectionDraft, readBrowserStorage, safelyStore, selectionDraftStorageKey } from '../domain/publicGalleryPreferences.ts'
 
 export function usePublicSelection(options: {
 	token: string
@@ -10,16 +10,23 @@ export function usePublicSelection(options: {
 	settings: Ref<GallerySettings>
 	mediaItems: Ref<MediaItem[]>
 	closePanel(): void
+	onDraftSaved?(count: number): void
 	mutate(path: string, method: 'POST' | 'PUT' | 'DELETE', body?: unknown): Promise<boolean>
 }) {
 	const { settings, mediaItems } = options
 	const persistDraft = !options.preview && settings.value.mode === 'collaboration'
 	// A started selection survives a reload: clients often pause and come back to the link later.
 	const selectedIds = ref<number[]>(persistDraft ? loadPublicSelectionDraft(options.token) : [])
-	const selectionMode = ref(selectedIds.value.length > 0)
+	const intentKey = selectionDraftStorageKey(options.token) + ':intent'
+	const intent = selectedIds.value.length ? readBrowserStorage('session', intentKey) : null
+	const downloadIntent = ref(intent === 'download' && ['selection', 'all'].includes(settings.value.delivery.downloadScope))
+	const selectionMode = ref(downloadIntent.value || intent === 'feedback')
 	/** Photos the client just cleared; kept briefly so the discard can be undone. */
 	const discardedIds = ref<number[]>([])
 	if (persistDraft) {
+		watch([selectionMode, downloadIntent, selectedIds], ([active, download, ids]) => safelyStore(() => active && ids.length
+			? sessionStorage.setItem(intentKey, download ? 'download' : 'feedback')
+			: sessionStorage.removeItem(intentKey)))
 		watch(selectedIds, ids => safelyStore(() => ids.length
 			? localStorage.setItem(selectionDraftStorageKey(options.token), JSON.stringify(ids))
 			: localStorage.removeItem(selectionDraftStorageKey(options.token))))
@@ -44,7 +51,8 @@ export function usePublicSelection(options: {
 			message: selectionMessage.value,
 			fileIds: selectedIds.value,
 		})) {
-			sentMoment.value = { count: selectedIds.value.length, coverId: selectedIds.value[0] }
+			if (options.onDraftSaved) options.onDraftSaved(selectedIds.value.length)
+			else sentMoment.value = { count: selectedIds.value.length, coverId: selectedIds.value[0] }
 			selectionMessage.value = ''
 			selectedIds.value = []
 			discardedIds.value = []
@@ -60,7 +68,8 @@ export function usePublicSelection(options: {
 			: [...selectedIds.value, item.id]
 	}
 
-	function startSelectionMode() {
+	function startSelectionMode(forDownload = false) {
+		downloadIntent.value = forDownload
 		selectionMode.value = true
 		options.closePanel()
 	}
@@ -114,5 +123,5 @@ export function usePublicSelection(options: {
 		if (!options.preview) safelyStore(() => localStorage.setItem(`proofing-gallery-compare:${options.token}`, JSON.stringify(compareIds.value)))
 		compareOpen.value = false
 	}
-	return { discardedCount, keepCompared, sentMoment, selectedIds, selectionMode, discardedIds, undoDiscardSelection, discardSelection, forgetDiscardedSelection, compareIds, compareOpen, compareItems, selectionMessage, savingSelection, saveSelection, toggleSelection, startSelectionMode, finishSelectionMode, openSelectionCompare, toggleCompare }
+	return { downloadIntent, discardedCount, keepCompared, sentMoment, selectedIds, selectionMode, discardedIds, undoDiscardSelection, discardSelection, forgetDiscardedSelection, compareIds, compareOpen, compareItems, selectionMessage, savingSelection, saveSelection, toggleSelection, startSelectionMode, finishSelectionMode, openSelectionCompare, toggleCompare }
 }

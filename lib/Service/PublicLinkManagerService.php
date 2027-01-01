@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace OCA\ProofingGallery\Service;
 
-use DateTime;
 use OCA\ProofingGallery\AppInfo\Application;
 use OCA\ProofingGallery\Db\Gallery;
 use OCA\ProofingGallery\Db\GalleryMapper;
@@ -13,7 +12,7 @@ use OCA\ProofingGallery\Db\PublicLink;
 use OCA\ProofingGallery\Db\PublicLinkMapper;
 use OCA\ProofingGallery\Db\PublicLinkRootRepository;
 use OCA\ProofingGallery\Domain\DownloadScope;
-use OCA\ProofingGallery\Domain\PublicLinkPolicy;
+use OCA\ProofingGallery\Dto\EventRecipientChange;
 use OCA\ProofingGallery\Dto\PublicLinkConfiguration;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Db\TTransactional;
@@ -22,10 +21,10 @@ use OCP\Files\Folder;
 use OCP\IURLGenerator;
 use OCP\IDBConnection;
 use OCP\Share\IManager;
-use OCP\Share\IShare;
 use OCP\Share\Exceptions\ShareNotFound;
 use Psr\Log\LoggerInterface;
 
+/** @phpstan-import-type BatchResult from EventDownloadPolicyBatch */
 final class PublicLinkManagerService {
 	use TTransactional;
 
@@ -52,6 +51,9 @@ final class PublicLinkManagerService {
 		private PolicyService $instancePolicies,
 		private PublicShareRecoveryService $recovery,
 		private PublicShareTargetService $targets,
+		private EventDownloadPolicyBatch $downloadBatch,
+		private PublicLinkShareWriter $writer,
+		private NativeShareRollback $rollback,
 	) {
 	}
 
@@ -113,40 +115,25 @@ final class PublicLinkManagerService {
 		if ($gallery->getSourceType() === 'folder') SourceSharingRights::assertShareable($this->folders->resolveFolder($gallery->getOwnerUid(), $gallery->getFolderId()));
 		if (!$eventOperation) $this->primaryLinks->assertBelowLimit($gallery);
 		$config = $this->validateScope($gallery, $config);
-		$initial = new PublicLink();
-		$config = $this->inheritance->configure($gallery, $initial, $config);
-		$policyJson = json_encode($config->policy, JSON_THROW_ON_ERROR);
+		$link = new PublicLink();
+		$config = $this->inheritance->configure($gallery, $link, $config);
+		$this->applyConfiguration($link, $config);
 		$roots = $this->stableRoots($gallery, $config->allowedRoots, $privateRoot, $groupRoots);
-		$share = $this->newShare($gallery);
 		$anchor = $config->allowedRoots === [] ? null : $this->anchors->create($gallery->getOwnerUid());
 		try {
-			$this->applyShare($share, $gallery, $config, true, $anchor);
-			$share = $this->shareManager->createShare($share);
+			$share = $this->writer->write($gallery, $config, $anchor);
 		} catch (\Throwable $exception) {
 			if ($anchor !== null) $this->deleteAnchor($anchor, $exception);
 			throw $exception;
 		}
 		$now = $this->clock->getTime();
-		$link = new PublicLink();
 		$link->setGalleryId($gallery->getId());
 		$link->setCoreShareId((int)$share->getId());
 		$link->setScopeAnchorId($anchor?->getId());
 		$link->setToken($share->getToken());
-		$link->setName($config->name);
 		$link->setStatus('active');
 		$link->setIsPrimary(false);
-		$link->setPolicy($policyJson);
-		$link->setStartPath($config->startPath);
-		$link->setAllowedRootList($config->allowedRoots);
 		$link->setScopeMode($config->allowedRoots === [] ? 'legacy' : 'nodes');
-		$link->setViewMode($config->viewMode);
-		$link->setGroupDepth($config->groupDepth);
-		$link->setMinOwnerRating($config->minOwnerRating);
-		$link->setPublicLocale($config->publicLocale);
-		$link->setReviewEnabled($config->reviewEnabled);
-		$link->setReviewDueDate($config->reviewEnabled ? $config->reviewDueDate : null);
-		$link->setReviewSelectionMin($config->reviewEnabled ? $config->reviewSelectionMinimum : null);
-		$link->setReviewSelectionMax($config->reviewEnabled ? $config->reviewSelectionMaximum : null);
 		$link->setCreatedAt($now);
 		$link->setUpdatedAt($now);
 		try {
@@ -231,12 +218,7 @@ final class PublicLinkManagerService {
 		});
 	}
 
-	/** @return array<string, mixed> */
-	private function updateInactive(Gallery $gallery, PublicLink $link, PublicLinkConfiguration $config): array {
-		if ($gallery->getStatus() === 'archived' || $gallery->getArchivedAt() !== null) throw new \InvalidArgumentException('Archived galleries cannot change public links');
-		if (in_array('inherit', [$config->feedbackPolicyMode, $config->permissionsPolicyMode, $config->navigationPolicyMode], true)) throw new \InvalidArgumentException('Only the standard primary link can inherit feedback permissions');
-		if ($config->viewMode === 'recursive') $this->capabilities->assertFeature('recursiveGalleries');
-		$config = $this->validateScope($gallery, $config);
+	private function applyConfiguration(PublicLink $link, PublicLinkConfiguration $config): void {
 		$link->setName($config->name);
 		$link->setPolicy(json_encode($config->policy, JSON_THROW_ON_ERROR));
 		$link->setFeedbackPolicyMode($config->feedbackPolicyMode ?? 'custom');
@@ -252,6 +234,15 @@ final class PublicLinkManagerService {
 		$link->setReviewDueDate($config->reviewEnabled ? $config->reviewDueDate : null);
 		$link->setReviewSelectionMin($config->reviewEnabled ? $config->reviewSelectionMinimum : null);
 		$link->setReviewSelectionMax($config->reviewEnabled ? $config->reviewSelectionMaximum : null);
+	}
+
+	/** @return array<string, mixed> */
+	private function updateInactive(Gallery $gallery, PublicLink $link, PublicLinkConfiguration $config): array {
+		if ($gallery->getStatus() === 'archived' || $gallery->getArchivedAt() !== null) throw new \InvalidArgumentException('Archived galleries cannot change public links');
+		if (in_array('inherit', [$config->feedbackPolicyMode, $config->permissionsPolicyMode, $config->navigationPolicyMode], true)) throw new \InvalidArgumentException('Only the standard primary link can inherit feedback permissions');
+		if ($config->viewMode === 'recursive') $this->capabilities->assertFeature('recursiveGalleries');
+		$config = $this->validateScope($gallery, $config);
+		$this->applyConfiguration($link, $config);
 		$link->setUpdatedAt($this->clock->getTime());
 		return $this->present($gallery, $this->links->update($link));
 	}
@@ -294,33 +285,27 @@ final class PublicLinkManagerService {
 	}
 
 	/**
-	 * @param list<string> $allowedRoots
-	 * @param list<string> $groupRoots
+	 * @param callable():void|null $persistRecipient Runs in the link transaction.
 	 * @return array<string, mixed>
-	 * @param callable():void|null $persistRecipient
 	 */
-	public function updateEventRecipient(Gallery $gallery, int $linkId, string $name, array $allowedRoots, string $privateRoot, ?string $locale, ?string $password = null, array $groupRoots = [], bool $recoverMissingShare = false, ?string $expiresAt = null, ?callable $persistRecipient = null): array {
-		return $this->recovery->locked((int)$gallery->getId(), fn (): array => $this->updateEventRecipientLocked($this->galleries->find((int)$gallery->getId()), $linkId, $name, $allowedRoots, $privateRoot, $locale, $password, $groupRoots, $recoverMissingShare, $expiresAt, $persistRecipient));
+	public function updateEventRecipient(Gallery $gallery, EventRecipientChange $change, ?callable $persistRecipient = null): array {
+		return $this->recovery->locked((int)$gallery->getId(), function () use ($gallery, $change, $persistRecipient): array {
+			$current = $this->galleries->find((int)$gallery->getId());
+			$link = $this->owned($current, $change->linkId);
+			$config = $this->eventConfiguration($current, $link, $change);
+			return $this->updateLocked($current, $link, $config, $change->privateRoot, $change->groupRoots, $change->recoverMissingShare, $persistRecipient);
+		});
 	}
 
-	/** @param list<string> $allowedRoots
-	 * @param list<string> $groupRoots
-	 * @return array<string, mixed>
-	 * @param callable():void|null $persistRecipient
-	 */
-	private function updateEventRecipientLocked(Gallery $gallery, int $linkId, string $name, array $allowedRoots, string $privateRoot, ?string $locale, ?string $password, array $groupRoots, bool $recoverMissingShare, ?string $expiresAt, ?callable $persistRecipient): array {
-		if ($gallery->getDeliveryMode() !== 'event') throw new \InvalidArgumentException('Event link operation requires an event project');
-		$link = $this->owned($gallery, $linkId);
-		return $this->updateInternal($gallery, $linkId, $this->eventConfiguration($link, $name, $allowedRoots, $locale, $password, $recoverMissingShare, $expiresAt), $privateRoot, $groupRoots, $recoverMissingShare, $persistRecipient);
+	/** @param list<int>|null $linkIds
+	 * @return BatchResult */
+	public function applyEventDownloadPolicy(Gallery $gallery, string $downloadScope, ?array $linkIds = null): array {
+		return $this->recovery->locked((int)$gallery->getId(), fn (): array => $this->applyEventDownloadPolicyLocked($this->galleries->find((int)$gallery->getId()), $downloadScope, $linkIds));
 	}
 
-	/** @return array{updated: int, skipped: int} */
-	public function applyEventDownloadPolicy(Gallery $gallery, string $downloadScope): array {
-		return $this->recovery->locked((int)$gallery->getId(), fn (): array => $this->applyEventDownloadPolicyLocked($this->galleries->find((int)$gallery->getId()), $downloadScope));
-	}
-
-	/** @return array{updated: int, skipped: int} */
-	private function applyEventDownloadPolicyLocked(Gallery $gallery, string $downloadScope): array {
+	/** @param list<int>|null $linkIds
+	 * @return BatchResult */
+	private function applyEventDownloadPolicyLocked(Gallery $gallery, string $downloadScope, ?array $linkIds = null): array {
 		if ($gallery->getDeliveryMode() !== 'event') throw new \InvalidArgumentException('Download policy application requires an event project');
 		$scope = DownloadScope::tryFrom($downloadScope);
 		if ($scope === null) throw new \InvalidArgumentException('Invalid event download scope');
@@ -329,54 +314,41 @@ final class PublicLinkManagerService {
 		if ($settings->delivery->downloadScope->restrict($scope) !== $scope) {
 			throw new \InvalidArgumentException('The active-link policy cannot exceed the gallery download policy');
 		}
-		$updated = 0; $skipped = 0;
-		foreach ($this->links->findForGallery($gallery->getId()) as $link) {
-			if ($link->getIsPrimary() || $link->getStatus() !== 'active') { $skipped++; continue; }
-			$policy = PublicLinkPolicy::fromArray(json_decode($link->getPolicy(), true, flags: JSON_THROW_ON_ERROR))->jsonSerialize();
-			$policy['downloadScope'] = $scope->value;
-			$policy = $this->policies->validate($policy);
-			$share = $this->shareManager->getShareByToken($link->getToken());
-			$snapshot = $this->shareSnapshot($share);
-			try {
-				$share->setHideDownload(!$scope->allowsIndividual());
-				$this->shareManager->updateShare($share);
-				$link->setPolicy(json_encode($policy, JSON_THROW_ON_ERROR));
-				$link->setUpdatedAt($this->clock->getTime());
-				$this->links->update($link);
-			} catch (\Throwable $exception) {
-				$this->compensateShare($share, $snapshot, $exception);
-				throw $exception;
-			}
-			$updated++;
-		}
-		return compact('updated', 'skipped');
+		return $this->downloadBatch->apply(
+			$this->links->findForGallery((int)$gallery->getId()), $scope, $linkIds,
+			function (PublicLink $link): void { $this->links->update($link); },
+		);
 	}
 
 	/**
-	 * Create an event replacement link. The caller switches its recipient reference before revoking the old link.
-	 * @param list<string> $allowedRoots
+	 * The caller switches the recipient reference before revoking the old link.
+	 * @return array<string, mixed>
+	 */
+	public function createEventRecipientReplacement(Gallery $gallery, EventRecipientChange $change): array {
+		return $this->recovery->locked((int)$gallery->getId(), function () use ($gallery, $change): array {
+			$current = $this->galleries->find((int)$gallery->getId());
+			$old = $this->owned($current, $change->linkId);
+			$config = $this->eventConfiguration($current, $old, $change);
+			return $this->createLocked($current, $config, true, $change->privateRoot, $change->groupRoots, null);
+		});
+	}
+
+	/**
 	 * @param list<string> $groupRoots
 	 * @return array<string, mixed>
 	 */
-	public function createEventRecipientReplacement(Gallery $gallery, int $linkId, string $name, array $allowedRoots, string $privateRoot, ?string $locale, string $password, array $groupRoots = []): array {
-		$old = $this->owned($gallery, $linkId);
-		return $this->create($gallery, $this->eventConfiguration($old, $name, $allowedRoots, $locale, $password), true, $privateRoot, $groupRoots);
+	private function updateInternal(Gallery $gallery, int $linkId, PublicLinkConfiguration $config, ?string $privateRoot = null, array $groupRoots = [], bool $recoverMissingShare = false): array {
+		return $this->recovery->locked((int)$gallery->getId(), function () use ($gallery, $linkId, $config, $privateRoot, $groupRoots, $recoverMissingShare): array {
+			$current = $this->galleries->find((int)$gallery->getId());
+			return $this->updateLocked($current, $this->owned($current, $linkId), $config, $privateRoot, $groupRoots, $recoverMissingShare);
+		});
 	}
 
 	/** @param list<string> $groupRoots
 	 * @return array<string, mixed>
 	 * @param callable():void|null $persistRecipient
 	 */
-	private function updateInternal(Gallery $gallery, int $linkId, PublicLinkConfiguration $config, ?string $privateRoot = null, array $groupRoots = [], bool $recoverMissingShare = false, ?callable $persistRecipient = null): array {
-		return $this->recovery->locked((int)$gallery->getId(), fn (): array => $this->updateLocked($this->galleries->find((int)$gallery->getId()), $linkId, $config, $privateRoot, $groupRoots, $recoverMissingShare, $persistRecipient));
-	}
-
-	/** @param list<string> $groupRoots
-	 * @return array<string, mixed>
-	 * @param callable():void|null $persistRecipient
-	 */
-	private function updateLocked(Gallery $gallery, int $linkId, PublicLinkConfiguration $config, ?string $privateRoot, array $groupRoots, bool $recoverMissingShare, ?callable $persistRecipient): array {
-		$link = $this->owned($gallery, $linkId);
+	private function updateLocked(Gallery $gallery, PublicLink $link, PublicLinkConfiguration $config, ?string $privateRoot, array $groupRoots, bool $recoverMissingShare, ?callable $persistRecipient = null): array {
 		if ($link->getStatus() === PublicLink::STATUS_INACTIVE) return $this->updateInactive($gallery, $link, $config);
 		$config = $this->inheritance->configure($gallery, $link, $config);
 		$repairingScope = $gallery->getDeliveryMode() !== 'event' && $link->getStatus() === 'suspended' && $link->getScopeMode() === 'empty';
@@ -394,38 +366,23 @@ final class PublicLinkManagerService {
 		} catch (\OCA\ProofingGallery\Exception\PublicShareMissingException $exception) {
 			if (!$recoverMissingShare) throw $exception;
 			if ($config->password === null) throw new \InvalidArgumentException('Choose a replacement password or no password');
-			$share = $this->newShare($gallery);
+			$share = null;
 			$recreated = true;
 		}
-		$snapshot = $recreated ? null : $this->shareSnapshot($share);
+		$this->applyConfiguration($link, $config);
+		$snapshot = $share === null ? null : $this->rollback->capture($share);
 		$newAnchor = $config->allowedRoots === [] ? null : ($oldAnchor ?? $this->anchors->create($gallery->getOwnerUid()));
 		try {
-			$this->applyShare($share, $gallery, $config, $recreated, $newAnchor);
-			$share = $recreated ? $this->recovery->create($share, $previousToken) : $this->shareManager->updateShare($share);
+			$share = $this->writer->write($gallery, $config, $newAnchor, $share, $recreated ? $previousToken : null);
 		} catch (\Throwable $exception) {
 			if ($oldAnchor === null && $newAnchor !== null) $this->deleteAnchor($newAnchor, $exception);
 			throw $exception;
 		}
-		$link->setName($config->name);
 		if ($repairingScope) $link->setStatus('active');
 		$link->setCoreShareId((int)$share->getId());
 		$link->setToken($share->getToken());
-		$link->setPolicy(json_encode($config->policy, JSON_THROW_ON_ERROR));
-		$link->setFeedbackPolicyMode($config->feedbackPolicyMode ?? 'custom');
-		$link->setPermissionsPolicyMode($config->permissionsPolicyMode ?? 'custom');
-		$link->setNavigationPolicyMode($config->navigationPolicyMode ?? 'custom');
-		$link->setStartPath($config->startPath);
-		$link->setAllowedRootList($config->allowedRoots);
 		$link->setScopeMode($config->allowedRoots === [] ? 'legacy' : 'nodes');
 		$link->setScopeAnchorId($newAnchor?->getId());
-		$link->setViewMode($config->viewMode);
-		$link->setGroupDepth($config->groupDepth);
-		$link->setMinOwnerRating($config->minOwnerRating);
-		$link->setPublicLocale($config->publicLocale);
-		$link->setReviewEnabled($config->reviewEnabled);
-		$link->setReviewDueDate($config->reviewEnabled ? $config->reviewDueDate : null);
-		$link->setReviewSelectionMin($config->reviewEnabled ? $config->reviewSelectionMinimum : null);
-		$link->setReviewSelectionMax($config->reviewEnabled ? $config->reviewSelectionMaximum : null);
 		$link->setUpdatedAt($this->clock->getTime());
 		try {
 			$link = $this->atomic(function () use ($gallery, $link, $config, $privateRoot, $groupRoots, $repairingScope, $persistRecipient): PublicLink {
@@ -450,7 +407,7 @@ final class PublicLinkManagerService {
 						$this->links->update($link);
 					} catch (\Throwable $compensation) { $this->logCompensationFailure('register a disabled replacement public share', $compensation, $exception); }
 				}
-			} elseif ($snapshot !== null) $this->compensateShare($share, $snapshot, $exception);
+			} elseif ($snapshot !== null) $this->rollback->restore($share, $snapshot, $exception);
 			if ($oldAnchor === null && $newAnchor !== null) $this->deleteAnchor($newAnchor, $exception);
 			throw $exception;
 		}
@@ -458,21 +415,17 @@ final class PublicLinkManagerService {
 		return [...$this->present($gallery, $link), 'recovery' => $recreated ? ($link->getToken() === $previousToken ? 'restored' : 'replaced') : null];
 	}
 
-	/** @param list<string> $allowedRoots */
-	private function eventConfiguration(PublicLink $link, string $name, array $allowedRoots, ?string $locale, ?string $password, bool $recoverMissingShare = false, ?string $expiresAt = null): PublicLinkConfiguration {
-		$gallery = $this->galleries->find($link->getGalleryId());
+	private function eventConfiguration(Gallery $gallery, PublicLink $link, EventRecipientChange $change): PublicLinkConfiguration {
+		if ($gallery->getDeliveryMode() !== 'event') throw new \InvalidArgumentException('Event link operation requires an event project');
 		$node = $this->targets->resolve($gallery, $link);
-		$share = null;
-		try { $share = $this->recovery->resolve($gallery, $link, $link->getToken(), (int)$node->getId()); }
-		catch (\OCA\ProofingGallery\Exception\PublicShareMissingException $exception) { if (!$recoverMissingShare) throw $exception; }
-		if ($recoverMissingShare && ($password === null || $expiresAt === null)) throw new \InvalidArgumentException('Choose a replacement password or no password, and an expiry or no expiry');
-		return PublicLinkConfiguration::fromArray([
-			'name' => $name, 'policy' => json_decode($link->getPolicy(), true, flags: JSON_THROW_ON_ERROR),
-			'startPath' => '', 'allowedRoots' => $allowedRoots, 'viewMode' => 'folder', 'groupDepth' => $link->getGroupDepth(),
-			'minOwnerRating' => $link->getMinOwnerRating(), 'publicLocale' => $locale, 'password' => $password,
-			'expiresAt' => $recoverMissingShare ? $expiresAt : $share?->getExpirationDate()?->format('Y-m-d'), 'reviewEnabled' => $link->getReviewEnabled(), 'reviewDueDate' => $link->getReviewDueDate(),
-			'reviewSelectionMinimum' => $link->getReviewSelectionMin(), 'reviewSelectionMaximum' => $link->getReviewSelectionMax(),
-		]);
+		try {
+			$share = $this->recovery->resolve($gallery, $link, $link->getToken(), (int)$node->getId());
+			$expiry = $share->getExpirationDate()?->format('Y-m-d');
+		} catch (\OCA\ProofingGallery\Exception\PublicShareMissingException $exception) {
+			if (!$change->recoverMissingShare) throw $exception;
+			$expiry = null;
+		}
+		return $change->configuration($link, $expiry);
 	}
 
 	/** @return array<string, mixed> */
@@ -630,7 +583,7 @@ final class PublicLinkManagerService {
 		$share = $this->shareManager->getShareByToken($link->getToken());
 		$oldAnchor = $link->getScopeAnchorId() === null ? null : $this->anchors->resolve($gallery->getOwnerUid(), $link->getScopeAnchorId());
 		$anchor = $oldAnchor ?? $this->anchors->create($gallery->getOwnerUid());
-		$snapshot = $this->shareSnapshot($share);
+		$snapshot = $this->rollback->capture($share);
 		try {
 			$share->setNode($anchor);
 			$this->shareManager->updateShare($share);
@@ -644,7 +597,7 @@ final class PublicLinkManagerService {
 			$this->links->update($link);
 			$this->rootRows->replace((int)$link->getId(), $this->stableRoots($gallery, $config->allowedRoots));
 		} catch (\Throwable $exception) {
-			$this->compensateShare($share, $snapshot, $exception);
+			$this->rollback->restore($share, $snapshot, $exception);
 			if ($oldAnchor === null) $this->deleteAnchor($anchor, $exception);
 			throw $exception;
 		}
@@ -721,54 +674,6 @@ final class PublicLinkManagerService {
 			throw new \InvalidArgumentException('Only published galleries can manage active public links');
 		}
 		$this->readiness->assertPublishable($gallery);
-	}
-
-	private function newShare(Gallery $gallery): IShare {
-		$share = $this->shareManager->newShare();
-		$share->setShareType(IShare::TYPE_LINK);
-		$share->setNode($this->folders->resolveFolder($gallery->getOwnerUid(), $gallery->getFolderId()));
-		$share->setSharedBy($gallery->getOwnerUid());
-		$share->setShareOwner($gallery->getOwnerUid());
-		return $share;
-	}
-
-	private function applyShare(IShare $share, Gallery $gallery, PublicLinkConfiguration $config, bool $creating, ?Folder $anchor = null): void {
-		$root = $this->folders->resolveFolder($gallery->getOwnerUid(), $gallery->getFolderId());
-		if ($config->allowedRoots !== [] && $anchor === null) throw new \LogicException('Multi-folder links require a native share anchor');
-		$share->setNode($config->allowedRoots !== [] ? $anchor : ($config->startPath === '' ? $root : $root->get($config->startPath)));
-		$share->setLabel($this->recovery->label($gallery, $config->name));
-		$share->setPermissions(NativeShareAccess::PERMISSIONS);
-		$settings = \OCA\ProofingGallery\Dto\GallerySettings::fromArray(json_decode($gallery->getSettings(), true, flags: JSON_THROW_ON_ERROR));
-		$share->setHideDownload(!($this->capabilities->feature('downloads') && $this->policies->effectiveDownloadScope($settings, $config->policy)->allowsIndividual()));
-		if ($creating || $config->password !== null) $share->setPassword($config->password === '' ? null : $config->password);
-		$share->setExpirationDate($config->expiresAt);
-	}
-
-	/** @return array{node: \OCP\Files\Node, label: string, permissions: int, hideDownload: bool, password: ?string, expiration: ?DateTime} */
-	private function shareSnapshot(IShare $share): array {
-		return [
-			'node' => $share->getNode(),
-			'label' => (string)$share->getLabel(),
-			'permissions' => (int)$share->getPermissions(),
-			'hideDownload' => $share->getHideDownload(),
-			'password' => $share->getPassword(),
-			'expiration' => $share->getExpirationDate(),
-		];
-	}
-
-	/** @param array{node: \OCP\Files\Node, label: string, permissions: int, hideDownload: bool, password: ?string, expiration: ?DateTime} $snapshot */
-	private function compensateShare(IShare $share, array $snapshot, \Throwable $original): void {
-		try {
-			$share->setNode($snapshot['node']);
-			$share->setLabel($snapshot['label']);
-			$share->setPermissions($snapshot['permissions']);
-			$share->setHideDownload($snapshot['hideDownload']);
-			$share->setPassword($snapshot['password']);
-			$share->setExpirationDate($snapshot['expiration']);
-			$this->shareManager->updateShare($share);
-		} catch (\Throwable $compensation) {
-			$this->logCompensationFailure('restore a public share', $compensation, $original);
-		}
 	}
 
 	private function logCompensationFailure(string $action, \Throwable $compensation, \Throwable $original): void {

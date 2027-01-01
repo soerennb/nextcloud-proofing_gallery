@@ -5,7 +5,7 @@ import axios from '@nextcloud/axios'
 import { generateOcsUrl, generateUrl } from '@nextcloud/router'
 import { versionedPreviewUrl } from '../domain/mediaPreviewUrl.ts'
 
-import type { CollectionDocument, CullingXmpReport, Gallery, GalleryPage, GalleryPublicLink, GalleryReadiness, GuestRatingAggregate, GuestRatingPromotion, IndexedMediaPage, InvitationTemplate, LivePushCredential, LivePushOverview, MediaCull, MediaItem, MediaMetadata, MediaPage, MediaVersion, OwnerSelection, PublicLinkPolicy, ReviewOverview, ShareAuditItem, SourceRebindReport } from '../types'
+import type { CollectionDocument, CullingXmpReport, Gallery, GalleryPage, GalleryPublicLink, GalleryReadiness, GuestRatingAggregate, GuestRatingPromotion, IndexedMediaPage, InvitationTemplate, LivePushCredential, LivePushOverview, MediaCull, MediaItem, MediaMetadata, MediaPage, MediaVersion, PublicLinkPolicy, ReviewOverview, SelectionFilter, SelectionPage, ShareAuditItem, SourceRebindReport } from '../types'
 import type { CanonicalGallerySettings, GallerySettings } from '../domain/gallerySettings'
 
 export { archiveGallery, fetchGallery, fetchGalleryPage, restoreGallery } from './galleryOverviewApi.ts'
@@ -157,8 +157,8 @@ export async function fetchReviewOverview(id: number): Promise<ReviewOverview> {
 	return data
 }
 
-export async function transitionReview(id: number, linkId: number, action: 'approve' | 'request-changes' | 'reopen'): Promise<ReviewOverview> {
-	const { data } = await axios.post<ReviewOverview>(`${galleriesUrl}/${id}/public-links/${linkId}/review/${action}`)
+export async function transitionReview(id: number, linkId: number, action: 'approve' | 'request-changes' | 'reopen', expectedSelection: string): Promise<ReviewOverview> {
+	const { data } = await axios.post<ReviewOverview>(`${galleriesUrl}/${id}/public-links/${linkId}/review/${action}`, { expectedSelection })
 	return data
 }
 
@@ -419,12 +419,13 @@ export function ownerMediaDownloadUrl(id: number, fileIds: number[]): string {
 	return url.toString()
 }
 
-export async function fetchOwnerSelections(id: number, cursor: string | null = null, linkId?: number | null): Promise<{ items: OwnerSelection[]; total: number; nextCursor: string | null }> {
-	const { data } = await axios.get<{ items: OwnerSelection[]; total: number; nextCursor: string | null }>(`${galleriesV2Url}/${id}/selections`, { params: { limit: 50, cursor, linkId } })
+export async function fetchOwnerSelections(id: number, cursor: string | null, linkId: number | null | undefined, filter: SelectionFilter, signal: AbortSignal): Promise<SelectionPage> {
+	const { data } = await axios.get<SelectionPage>(`${galleriesV2Url}/${id}/selections`, { params: { limit: 50, cursor, linkId, filter }, signal })
 	return data
 }
 
 export interface OwnerComment {
+	pinNumber?: number | null
 	id: number
 	fileId: number
 	fileName: string | null
@@ -455,8 +456,8 @@ export async function fetchOwnerImageComments(galleryId: number, fileId: number,
 	return data
 }
 
-export async function updateOwnerSelection(galleryId: number, selection: OwnerSelection): Promise<void> {
-	await axios.put(`${galleriesUrl}/${galleryId}/selections/${selection.id}`, { name: selection.name, status: selection.status })
+export async function updateOwnerSelection(galleryId: number, id: string, change: { name: string } | { status: 'open' | 'completed' }): Promise<void> {
+	await axios.put(`${galleriesUrl}/${galleryId}/selections/${id}`, change)
 }
 
 export async function deleteOwnerSelection(galleryId: number, selectionId: string): Promise<void> {
@@ -518,7 +519,7 @@ export function ownerPreviewUrl(galleryId: number, fileId: number, width = 560, 
 export function ownerDesignPreviewUrl(
 	galleryId: number,
 	fileId: number,
-	presentation: GallerySettings['presentation'],
+	presentation: Partial<GallerySettings['presentation']>,
 	width = 560,
 	height = 360,
 	mode: 'cover' | 'fit' = 'cover',
@@ -534,7 +535,7 @@ export async function removeGalleryRetention(id: number): Promise<Gallery['reten
 
 export async function publishGallery(
 	id: number,
-	payload: { password: string | null; expiresAt: string; expectedRevision: number; recoverMissingShare?: boolean },
+	payload: { password: string | null; expiresAt: string; expectedRevision: number; downloadScope?: PublicLinkPolicy['downloadScope']; recoverMissingShare?: boolean },
 ): Promise<{ gallery: Gallery; url: string; recovery?: PublicShareRecovery }> {
 	const { data } = await axios.post<{ gallery: Gallery; url: string; recovery?: PublicShareRecovery }>(
 		`${galleriesUrl}/${id}/publish`,

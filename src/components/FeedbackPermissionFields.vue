@@ -17,6 +17,15 @@ const props = defineProps<{
 const emit = defineEmits<{ change: [feature: FeedbackFeature, enabled: boolean] }>()
 const fieldId = useId()
 const labels = feedbackLabels()
+const descriptions = {
+	likes: t('proofing_gallery', 'Clients tap the heart to mark a favourite photo.'),
+	comments: t('proofing_gallery', 'Clients can write messages about a whole photo.'),
+	annotations: t('proofing_gallery', 'Clients can pin a comment to a specific detail in a photo.'),
+	selections: t('proofing_gallery', 'Clients can group photos into a named selection and send it to you.'),
+	ratings: t('proofing_gallery', 'Clients can rate each photo from one to five stars.'),
+	pick: t('proofing_gallery', 'Clients can mark each photo to keep or set aside while sorting.'),
+}
+
 // Features the administrator turned off are named once instead of shown as dead switches.
 const administratorDisabled = computed(() => feedbackFeatures.filter(feature => feature !== 'colors' && reason(feature) === 'administrator'))
 // Colour labels stay a photographer tool: clients no longer see them, so the switch is gone too.
@@ -29,7 +38,8 @@ function hint(feature: FeedbackFeature): string {
 	if (blocked) return blocked
 	// Clients get one gesture: with selections on, they choose photos instead of liking them.
 	if (likesReplaced(feature)) return t('proofing_gallery', 'Off while saved selections are on: clients choose photos instead of liking them.')
-	return props.inherited ? t('proofing_gallery', 'Inherited from the gallery.') : ''
+	if (props.inherited) return t('proofing_gallery', 'Inherited from the gallery.')
+	return feature === 'colors' ? '' : descriptions[feature]
 }
 // The switch shows what clients get, so likes read as off while selections replace the heart.
 function likesReplaced(feature: FeedbackFeature): boolean {

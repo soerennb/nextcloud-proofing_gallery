@@ -18,11 +18,12 @@ const emit = defineEmits<{ close: []; created: [gallery: Gallery] }>()
 const options = ref<ProjectCreationOptions>(fallbackProjectCreationOptions())
 const step = ref<1 | 2>(1)
 
+let interacted = false
 function focusSetupStep() {
 	if (step.value !== 2) return
 	// The step fades in; whoever already clicked or typed into it keeps that
 	// focus, or the title would be selected and replaced by the next key.
-	if (document.activeElement?.closest('.source-setup')) return
+	if (interacted) return
 	const input = document.querySelector<HTMLInputElement>('#proofing-gallery-title')
 	input?.focus()
 	input?.select()
@@ -198,6 +199,7 @@ async function chooseFolder(kind: 'source' | 'parent') {
 
 function continueToSource() {
 	purposeChosen = true
+	interacted = false
 	step.value = 2
 	if (parentFolderId.value !== null) return
 	try {
@@ -240,7 +242,7 @@ function reportCreationError(error: unknown) {
 	if (sourceMode.value === 'new' && ['Invalid filename', 'The project folder cannot be created or already exists', 'Folder was not found or is not readable'].includes(message ?? '')) {
 		folderCreationError.value = t('proofing_gallery', 'Choose a writable location and a folder name that is not already in use.')
 	} else {
-		showError(message || t('proofing_gallery', 'The gallery could not be created.'))
+		showError(message || t('proofing_gallery', 'The gallery could not be created. Your entries are still here. Check your connection and try again.'))
 	}
 }
 
@@ -290,7 +292,10 @@ function reset() {
 				name="wizard-step"
 				mode="out-in"
 				@after-enter="focusSetupStep">
-				<div v-if="step === 1" key="purpose" class="purpose-step">
+				<div v-if="step === 1"
+					key="purpose"
+					class="purpose-step"
+					@keydown.esc.stop.prevent="emit('close')">
 					<header class="wizard-intro">
 						<h2>{{ t('proofing_gallery', 'What should happen with these photos?') }}</h2><p>{{ t('proofing_gallery', 'Your choice prepares the right tools. Everything can still be refined inside the gallery.') }}</p>
 					</header>
@@ -306,7 +311,12 @@ function reset() {
 							@change="kiosk = true"><span class="purpose-marker" aria-hidden="true" /><span><strong>{{ t('proofing_gallery', 'Photo booth') }}</strong><small>{{ t('proofing_gallery', 'Publish an event gallery for continuous uploads and photo QR codes.') }}</small></span><span class="purpose-arrow" aria-hidden="true">→</span></label>
 					</div>
 				</div>
-				<div v-else key="setup" class="source-setup">
+				<div v-else
+					key="setup"
+					class="source-setup"
+					@pointerdown="interacted = true"
+					@keydown="interacted = true"
+					@input="interacted = true">
 					<header class="selected-purpose">
 						<div><h2>{{ copy.title }}</h2><p>{{ copy.description }}</p></div><button type="button" @click="step = 1">
 							{{ t('proofing_gallery', 'Change') }}
@@ -361,7 +371,7 @@ function reset() {
 			</Transition>
 		</div>
 		<template #actions>
-			<template v-if="!(kiosk && step === 2)">
+			<div v-if="!(kiosk && step === 2)" class="wizard-actions">
 				<p v-if="step === 2 && creationAllowed && missingFields.length" class="wizard-missing">
 					{{ t('proofing_gallery', 'Still needed: {fields}', { fields: missingFields.join(', ') }) }}
 				</p>
@@ -369,15 +379,18 @@ function reset() {
 					{{ t('proofing_gallery', 'Cancel') }}
 				</NcButton><NcButton v-else @click="step = 1">
 					{{ t('proofing_gallery', 'Back') }}
-				</NcButton><NcButton v-if="step === 1" variant="primary" @click="continueToSource">
-					{{ t('proofing_gallery', 'Continue with {type}', { type: kiosk ? t('proofing_gallery', 'Photo booth') : copy.title }) }}
+				</NcButton><NcButton v-if="step === 1"
+					variant="primary"
+					:aria-label="t('proofing_gallery', 'Continue with {type}', { type: kiosk ? t('proofing_gallery', 'Photo booth') : copy.title })"
+					@click="continueToSource">
+					{{ t('proofing_gallery', 'Continue') }}
 				</NcButton><NcButton v-else
 					type="submit"
 					variant="primary"
 					:disabled="!canSubmit || !creationAllowed">
 					{{ saving ? t('proofing_gallery', 'Creating…') : t('proofing_gallery', 'Create gallery') }}
 				</NcButton>
-			</template>
+			</div>
 		</template>
 	</NcDialog>
 </template>
@@ -387,7 +400,7 @@ function reset() {
 
 .wizard-policy-message{margin:0 0 14px;padding:10px 12px;border:1px solid var(--color-element-warning);border-radius:8px;background:var(--studio-surface-raised,var(--color-background-dark))}
 
-.wizard-progress{display:grid;grid-template-columns:1fr 1fr;margin-bottom:24px;border-bottom:1px solid var(--wizard-line);color:var(--wizard-muted)}
+.wizard-progress{display:grid;grid-template-columns:auto 1fr;column-gap:clamp(16px,4vw,36px);margin-bottom:24px;border-bottom:1px solid var(--wizard-line);color:var(--wizard-muted)}
 
 .wizard-progress span{display:flex;align-items:center;gap:8px;padding:12px 0;border-bottom:2px solid transparent}
 
@@ -467,7 +480,9 @@ function reset() {
 
 .design-choice label{display:grid;gap:6px}
 
-.wizard-missing{margin:0 auto 0 0;color:var(--wizard-muted,var(--color-text-maxcontrast));font-size:13px;line-height:1.4;align-self:center}
+.wizard-actions { display: flex; width: 100%; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+
+.wizard-missing{flex-basis:100%;margin:0 auto 0 0;color:var(--wizard-muted,var(--color-text-maxcontrast));font-size:13px;line-height:1.4;align-self:center}
 
 .design-choice select{min-height:44px;padding:0 10px;border:1px solid var(--studio-line-strong,var(--color-border-maxcontrast));border-radius:9px;background:var(--studio-surface,var(--color-main-background));color:inherit}
 

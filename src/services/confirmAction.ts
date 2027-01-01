@@ -30,7 +30,10 @@ async function open(props: Record<string, unknown>): Promise<boolean | string | 
 	try {
 		// Loaded on first use so callers do not pull the dialog into their initial bundle.
 		const { default: ConfirmActionDialog } = await import('../components/ConfirmActionDialog.vue')
-		return await spawnDialog(ConfirmActionDialog, props) as boolean | string | null
+		const trigger = document.activeElement
+		const result = await spawnDialog(ConfirmActionDialog, props) as boolean | string | null
+		if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true })
+		return result
 	} catch {
 		return null
 	}

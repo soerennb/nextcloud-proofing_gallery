@@ -186,9 +186,10 @@ final class EventController extends Controller {
 	#[ApiRoute(verb: 'POST', url: '/api/v2/galleries/{id}/event/recipients/bulk')]
 	public function bulkRecipients(int $id, array $recipientIds, string $action): DataResponse { return $this->respond(fn () => $this->recipients->bulk($this->gallery($id), $recipientIds, $action, $this->userId())); }
 
+	/** @param list<int>|null $linkIds */
 	#[NoAdminRequired]
 	#[ApiRoute(verb: 'POST', url: '/api/v2/galleries/{id}/event/download-policy')]
-	public function applyDownloadPolicy(int $id, string $downloadScope): DataResponse { return $this->respond(fn () => $this->recipients->applyDownloadPolicy($this->gallery($id), $downloadScope, $this->userId())); }
+	public function applyDownloadPolicy(int $id, string $downloadScope, ?array $linkIds = null): DataResponse { return $this->respond(fn () => $this->recipients->applyDownloadPolicy($this->gallery($id), $downloadScope, $this->userId(), $linkIds)); }
 
 	#[NoAdminRequired]
 	#[ApiRoute(verb: 'POST', url: '/api/v2/galleries/{id}/event/reconcile')]

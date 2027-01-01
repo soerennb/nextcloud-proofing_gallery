@@ -38,6 +38,23 @@ describe('comment update delivery', () => {
 })
 
 describe('personal comment summaries', () => {
+	it('distinguishes a failed summary from zero and preserves known counts across retries', async () => {
+		const fetch = vi.fn().mockRejectedValueOnce(new Error()).mockResolvedValueOnce({ 10: { count: 2, hasUnread: true } }).mockRejectedValueOnce(new Error())
+		let review!: ReturnType<typeof useCommentBadges>
+		const wrapper = mount(defineComponent({ setup() {
+			review = useCommentBadges({ items: ref([{ id: 10 }]), enabled: () => true, identity: () => 'alice', fetch, acknowledge: async () => true })
+			return () => null
+		} }))
+		await flushPromises()
+		expect(review.badgeError.value).toBe(true)
+		await review.refreshBadges()
+		expect(review.badgeError.value).toBe(false)
+		await review.refreshBadges()
+		expect(review.badgeError.value).toBe(true)
+		expect(review.badges.value[10]).toEqual({ count: 2, hasUnread: true })
+		wrapper.unmount()
+	})
+
 	it('stops fetching old thumbnail batches after navigation', async () => {
 		vi.useFakeTimers()
 		const items = ref(Array.from({ length: 201 }, (_, i) => ({ id: i + 1 })))

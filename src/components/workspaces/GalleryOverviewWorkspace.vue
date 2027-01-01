@@ -13,7 +13,7 @@ import { ownerPreviewUrl } from '../../services/galleryApi.ts'
 import type { Gallery, MediaItem } from '../../types.ts'
 import { formatDateTime } from '../../domain/dateFormat.ts'
 
-const props = defineProps<{ gallery: Gallery; settings: GallerySettings; previewMedia: MediaItem[]; rebinding: boolean }>()
+const props = defineProps<{ gallery: Gallery; publishReady: boolean; settings: GallerySettings; previewMedia: MediaItem[]; rebinding: boolean }>()
 const emit = defineEmits<{ 'choose-source': []; complete: []; navigate: [workspace: GalleryWorkspace] }>()
 
 function previewUrl(fileId: number): string {
@@ -22,7 +22,7 @@ function previewUrl(fileId: number): string {
 </script>
 
 <template>
-	<GalleryStatusPanel :gallery="gallery" @navigate="emit('navigate', $event)" />
+	<GalleryStatusPanel :gallery="gallery" :publish-ready="publishReady" @navigate="emit('navigate', $event)" />
 	<section class="settings-section">
 		<div class="section-heading">
 			<h2>{{ t('proofing_gallery', 'Gallery details') }}</h2><p>{{ t('proofing_gallery', 'What the gallery contains and where it comes from.') }}</p>

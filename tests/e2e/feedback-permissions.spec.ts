@@ -141,6 +141,10 @@ test(`owners understand and configure feedback restrictions at ${width}px`, asyn
 		await checked(await request.put(settingsApi, { headers, data: { instanceSettings: { features: { guestRatings: true, comments: true } } } }))
 		await page.reload()
 		await expect(ratings).toBeEnabled()
+		await expect(page.locator('.feedback-rules [name^=colorLabel]')).toHaveCount(0)
+		await expect(page.getByText('Clients can rate each photo from one to five stars.')).toBeVisible()
+		await expect(page.getByText('Clients can mark each photo to keep or set aside while sorting.')).toBeVisible()
+		await page.locator('.feedback-permission-fields').first().screenshot({ path: testInfo.outputPath('switches.png') })
 		const saved = page.waitForResponse(response => response.request().method() === 'PUT' && response.url().includes(`/galleries/${id}`))
 		await page.getByText('Star ratings', { exact: true }).click()
 		await expect(ratings).not.toBeChecked(); expect((await saved).status()).toBe(200)
@@ -180,5 +184,74 @@ test(`owners understand and configure feedback restrictions at ${width}px`, asyn
 		await context.close()
 		if (id !== null) await cleanup(request, id)
 		await checked(await request.put(settingsApi, { headers, data: { instanceSettings: original.instanceSettings } }))
+	}
+})
+
+test('owners preview draft watermarks on a gallery photo without changing the cover', async ({ request, page }, testInfo) => {
+	test.setTimeout(90_000)
+	const { id } = await create(request, 'proofing')
+	const file = `Sample-${id}.jpg`
+	const dav = `/remote.php/dav/files/admin/ProofingGalleryE2E/${file}`
+	try {
+		expect((await request.put(dav, { headers, data: await readFile('tests/e2e/fixtures/kiosk.jpg') })).ok()).toBe(true)
+		await login(page)
+		await page.goto(`/apps/proofing_gallery/#gallery/${id}/share`)
+		const text = page.locator('[name=watermarkText]')
+		const preview = page.locator('.watermark-preview img')
+		await expect(text).toBeVisible()
+		await expect(preview).toHaveCount(0)
+		await text.fill('PROOF')
+		await page.getByRole('button', { name: 'Choose preview photo' }).click()
+		const choice = page.locator('.artwork-picker__grid button').filter({ hasText: file })
+		const photoId = (await choice.locator('img').getAttribute('src'))?.match(/\/media\/\d+\/(\d+)\//)?.[1]
+		expect(photoId).toBeTruthy()
+		await choice.click()
+		await expect(preview).toHaveAttribute('src', new RegExp(`/media/${id}/${photoId}/design-preview`))
+		await expect(page.getByText('This photo is only used for the preview.')).toBeVisible()
+		await expect.poll(() => preview.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(1)
+		const tiled = await preview.screenshot()
+		await page.locator('[name=watermarkTextPosition]').selectOption('center')
+		await expect(preview).toHaveAttribute('src', /center/)
+		await expect.poll(() => preview.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(1)
+		expect((await preview.screenshot()).equals(tiled)).toBe(false)
+		for (const width of [1280, 390]) {
+			await page.setViewportSize({ width, height: 900 })
+			const panel = page.locator('.watermark-settings')
+			await panel.screenshot({ path: testInfo.outputPath(`watermark-${width}.png`) })
+			expect(await panel.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1)
+		}
+		await text.fill('')
+		await expect(preview).toHaveCount(0)
+		expect((await gallery(request, id)).settings.presentation.coverFileId).toBeNull()
+	} finally {
+		await cleanup(request, id)
+		await request.delete(dav, { headers })
+	}
+})
+
+test('guest session limits reject new sessions but preserve existing guests', async ({ request, baseURL }) => {
+	const { policies } = await checked<{ policies: Record<string, number> }>(await request.get(settingsApi, { headers }))
+	const set = (maxGuestSessionsPerGallery: number) => request.put(settingsApi, { headers, data: { policies: { maxGuestSessionsPerGallery } } })
+	const { id } = await create(request, 'proofing')
+	const guest = await requests.newContext({ baseURL })
+	const next = await requests.newContext({ baseURL })
+	try {
+		const { gallery } = await checked<{ gallery: Gallery }>(await request.post(`${api}/${id}/publish?format=json`, { headers }))
+		const session = `/apps/proofing_gallery/public/${gallery.shareToken}/session`
+		for (const bad of [0, 100001]) expect((await set(bad)).status()).toBe(422)
+		await checked(await set(1))
+		const clients = [guest, next]
+		const responses = await Promise.all(clients.map((client, index) => client.post(session, { data: { displayName: `Guest ${index}` } })))
+		expect(responses.map(r => r.status()).sort()).toEqual([201, 422])
+		const admitted = responses.findIndex(r => r.status() === 201)
+		const first = await checked<{ guest: { id: string } }>(responses[admitted], 201)
+		expect(await checked(responses[1 - admitted], 422)).toMatchObject({ code: 'guest_session_limit' })
+		await checked(await set(2))
+		await checked(await clients[1 - admitted].post(session, { data: { displayName: 'Retry' } }), 201)
+		await checked(await set(1))
+		expect(await checked(await clients[admitted].get(session))).toMatchObject({ guest: { id: first.guest.id } })
+	} finally {
+		await checked(await set(policies.maxGuestSessionsPerGallery))
+		await Promise.all([guest.dispose(), next.dispose(), cleanup(request, id)])
 	}
 })

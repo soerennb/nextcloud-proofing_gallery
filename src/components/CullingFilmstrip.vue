@@ -74,12 +74,22 @@ function clientNote(fileId: number): string {
 	].filter(Boolean).join(', ')
 }
 
-watch(() => props.activeId, async activeId => {
+// A placement change switches the scroll axis. Re-anchor the same photo
+// after Vue has applied the new track dimensions.
+watch([() => props.activeId, horizontal], async ([activeId], [previousId]) => {
 	if (activeId === null) return
 	const index = props.items.findIndex(item => item.id === activeId)
 	if (index < 0) return
+	const focused = document.activeElement
+	const follow = previousId !== activeId && focused instanceof HTMLElement && root.value?.contains(focused)
 	await nextTick()
-	virtualizer.value.scrollToIndex(index, { align: 'auto' })
+	virtualizer.value.scrollToIndex(index, { align: previousId === activeId ? 'center' : 'auto' })
+	if (follow) {
+		await nextTick()
+		if (document.activeElement === focused && activeId === props.activeId) {
+			root.value?.querySelector<HTMLButtonElement>('.filmstrip-item__focus[aria-current="true"]')?.focus({ preventScroll: true })
+		}
+	}
 })
 
 watch(virtualItems, visible => {

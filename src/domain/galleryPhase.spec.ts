@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@nextcloud/l10n', () => ({
 	getCanonicalLocale: () => 'en-US',
+	getLanguage: () => 'en',
 	t: (_app: string, text: string, values: Record<string, string | number> = {}) => text.replace(/\{(\w+)\}/g, (_match, key: string) => String(values[key])),
 	n: (_app: string, singular: string, plural: string, count: number) => (count === 1 ? singular : plural).replace('%n', String(count)),
 }))

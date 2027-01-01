@@ -90,6 +90,10 @@ guests and event recipients stay with the original.
 
 ## Image sorting
 
+In a folder gallery, open **Photos** to adjust the thumbnail size and your
+own sort order. On phones, open **File tools** first. Select **Order for guests**
+beside the sort controls to go directly to the client settings.
+
 New galleries copy the studio default sort. In **Photos → What clients see →
 Order for guests**, choose
 filename, capture date, last modified date or file size and the direction. **Use
@@ -135,6 +139,12 @@ individual files, saved selections, or files plus the entire gallery. The
 setting applies to every shared, group, and private folder in the round, while
 each recipient remains restricted to their assigned folders. Existing released
 links are not broadened automatically when a later round uses a wider policy.
+Choose **Apply to active links** to update existing client links. The
+confirmation starts on **Cancel**. Press Tab to move to **Apply to all links**
+and Enter to confirm. Successful
+changes stay in place. If a link fails, check the reason and choose **Retry**
+beside that link. If restoring a share failed, check its download permissions
+in Nextcloud before retrying.
 
 Folder names provide initial recipient names. For large lists, expand the CSV
 import in the recipient step and use `folder`, `name`, `email`, `locale`, `pin`,
@@ -188,7 +198,9 @@ The gallery workspace separates the common tasks:
   permission is on, the status, and copy, edit, and more actions. Revoked and
   expired secondary links fold away under **Inactive links**. Password, expiry,
   and downloads are changed per link. **Preview watermark** marks previews in
-  every client link; originals are never watermarked. Event deliveries show **Event
+  every client link. Originals stay unchanged. Enter text or upload a watermark
+  image to see the result as you adjust position, size and opacity. Choosing
+  another photo for this preview leaves the gallery cover unchanged. Event deliveries show **Event
   delivery** here; a photo booth shows **Kiosk & Live Push** with the QR code,
   the connection configuration, the kiosk's live upload status, and camera
   uploads.
@@ -198,7 +210,8 @@ The gallery workspace separates the common tasks:
   newest first), exports, and upload moderation. Selections are filtered by
   **Open** (sent by a client and not yet marked completed by you; selections
   submitted in a review round are labelled **Submitted for decision** and come
-  first), **Completed** and **All**. It appears for galleries that collect decisions (choose photos,
+  first), **Completed** and **All**.
+  Counts cover all pages of the gallery or selected link. It appears for galleries that collect decisions (choose photos,
   review together, collect uploads, custom) and for any gallery whose clients
   are waiting for an answer.
 - **Settings** is divided into **General** (title, client interaction, client
@@ -261,6 +274,10 @@ the studio.
 
 The search in a client gallery looks at file names only; its field says so.
 
+If the view fails to load after an upload, choose **Refresh view**. This reloads
+the folder or event list without uploading files again. Use **Try again** beside
+a failed file to retry its transfer to the original folder.
+
 When an owner uploads files whose names already exist, Proofing Gallery opens
 the standard Nextcloud conflict dialog before transferring them. Each incoming
 file can replace the existing file, be kept under a numbered name, or be
@@ -274,6 +291,8 @@ previews again. A running photo booth also updates replaced photos that are
 already on screen.
 
 ## Cull and organize photographs
+
+While **Indexing photos…** is visible, the list is incomplete. Keep working. The filmstrip updates when indexing finishes. **Index limit reached** means the administrator’s limit prevents further photos from appearing. When moving with the arrow keys from the filmstrip, Tab reaches the selection control for the current photo.
 
 The culling view is keyboard friendly. Arrow keys move between images, number
 keys 0–5 set ratings, **P** toggles pick, **X** toggles reject, **U** clears the
@@ -306,6 +325,12 @@ the write and are reported for review.
 
 ## Publish and share
 
+The overview shows the download policy before publication. Set a password and expiry date in the dialog. If copying fails, copy the highlighted address manually.
+
+When first publishing a gallery, change download access alongside the password and expiry date. **Share** takes you back to the links. When comments are the only feedback, they appear before the collapsed rounds and selections. You can retry loading older comments without losing the current list.
+
+When the gallery is ready, the overview reminds you to check link protection and downloads before publishing. For events, check the personal links in Event delivery.
+
 The readiness list next to a draft's status shows what still blocks publishing.
 It also warns, without blocking, when clients would see neither a studio name
 nor a logo; the arrow opens **Design**.
@@ -332,6 +357,10 @@ can have its own start folder, folder depth, language, presentation, password,
 expiry, download scope, metadata fields, feedback, upload permission, and
 minimum owner rating. Proofing Gallery uses native Nextcloud public-link rules
 and can make instance policy stricter, never weaker.
+
+Anyone with a protected link can see the gallery title, studio name and
+design before entering a PIN or password. Choose a title suitable for sharing.
+The sign-in page uses the link language or the gallery default.
 
 Copy the link or send an invitation through the configured Nextcloud mail
 server. Leaving an existing password field empty preserves the password; use
@@ -371,7 +400,9 @@ Set an expiry date on the client link under **Share**. Once it expires, clients 
 
 New **Review together** galleries start with client feedback and star ratings and
 pick/reject enabled. Under **Settings → Feedback rules**, configure each
-feedback feature. While **Saved selections** is on, **Likes** shows as off:
+feedback feature. Stars express a preference from one to five. **Pick or reject**
+lets clients sort photos into keepers and photos to set aside. A saved selection
+groups photos under a name for submission. While **Saved selections** is on, **Likes** shows as off:
 clients choose photos instead of liking them. Leave **Maximum photos** empty for
 no limit. **Guest uploads** has its own part below the feedback switches. A
 disabled switch explains the administrative restriction;
@@ -386,7 +417,7 @@ work when client ratings are disabled.
 Proofing mode lets guests identify themselves and, when enabled, like, rate,
 pick, reject, label, comment, annotate, and save named selections. A bar at the
 bottom of the gallery offers **Choose photos**; while selecting, it shows the
-count, the selection rules and the due date, and **Send selection** opens one
+count, the selection rules and the due date, and **Send selection** (or **Save draft** in a review round) opens one
 form: an optional message and, for a guest who has not given a name yet, the
 name and an optional email address. The selection is saved as “Selection by”
 followed by the guest’s name; the studio can rename it. Guests do
@@ -403,20 +434,19 @@ Guests see customer wording instead of photographer vocabulary:
 | Pins | **Marked spots**, with numbered **Notes** |
 | Review round | **Review round**, **Send feedback**, **Your feedback** |
 
-In the viewer, a bar at the bottom offers the choices the gallery allows for the
-open photo: **Choose** (add it to the selection, with the count and the round's
-limits) where the gallery collects a selection, otherwise **Like**, and, with
-pick/reject enabled, **Keep** or **Set aside**. Clients get one way to say they
-want a photo, so a gallery with selections hides the heart.
-On phones it sits in the thumb zone above the thumbnails. The keys **L**, **P**
-and **X** like, choose (or keep) and set aside; screen readers announce the
-new state. Colour labels are a photographer tool and do not appear in the
+Use **Choose** or **P** to add the open photo to your selection. In galleries with selection, **Keep** and **Set aside** are separate ratings in **Feedback**. Tap the same decision again to undo it. Use **×** beside the stars to clear a star rating. Neither action changes the photo selection. Without selection, the viewer can offer **Like** (**L**), **Keep** (**P**) and **Set aside** (**X**).
+
+In the Studio, click a numbered note in the client comments to open the corresponding conversation at its marked spot.
+
+Downloads and feedback share one selection. **Download** opens file size and download options. Downloading never submits feedback. Finish choosing and use **Review selection** to send the same list to the studio.
+
+Colour labels are a photographer tool and do not appear in the
 client view. **Feedback** names the photo by its position, such as
 **Photo 3 of 8**, unless the gallery shows file names.
 
-A started selection survives a reload in the same browser. **Done choosing**
+The same tab remembers whether you were choosing photos for download or for the studio. If the browser has a saved selection without a goal for this tab, use **Review selection**. **Done choosing**
 (the X) leaves selection mode and keeps the chosen photos; the bar then offers
-**Continue choosing**. **Clear selection** (the bin) empties it and offers
+**Review selection**. **Clear selection** (the bin) empties it and offers
 **Undo** for a few seconds. Keyboard users reach the bar with **Skip to
 selection**, the first link on the page. The send
 dialog shows the chosen photos before they go out.
@@ -430,7 +460,19 @@ in does not claim them. Account identity does not bypass gallery or link rules.
 Uploads still require a guest session; signed-in reviewers can open the link
 in a private browser window when they need to upload files.
 
-**Feedback** opens **Whole photo**, newest first beneath the input.
+Tap the comment count on a photo to open **Feedback** directly. Each tab
+shows its active comment count. Use the arrow keys to switch tabs. If all
+comments are on pins, **Marked spots** opens first. **Whole photo** shows
+the newest comment below the input. Switching photos in the filmstrip closes
+the note. Drafts stay with their photo or pin while the viewer is open.
+If saving fails, send the draft again. Confirm or cancel deletion beside
+the comment.
+
+The photographer sees how many guests chose **Set aside** for each photo.
+Tap it again to undo your choice. A dot marks unread comments. If counts
+fail to load, use **Retry**. On touchscreens the Studio shows filenames
+in the grid. Check the download permissions beside each link before sharing.
+
 The **Marked spots** tab groups notes on a spot into expandable rows. Expand a row
 to read its replies, or use its separate open button to show the conversation
 beside the pin. These panels do not dim the image.
@@ -496,11 +538,22 @@ decision. Review the UTF-8 CSV preview before downloading or copying it.
 ## Review rounds and Nextcloud follow-up
 
 Each active client link can inherit or override the gallery's minimum, maximum,
-and due date for selections. Guests may save incomplete drafts, but submission
-enforces those rules and locks the submitted selection. The gallery owner can
-approve it, request changes, or reopen an approved result in the same round.
+and due date for selections. When you change or remove the gallery due date,
+including through a settings rollout, the overview counts and filters follow
+the new date for links that inherit it. **Save draft** lets clients save an incomplete
+selection. The studio can see the draft. Only **Send feedback** submits the
+selection for a decision, checks the photo count and locks it.
+The due date includes the whole day in UTC. Later submissions are accepted
+and marked **Submitted late** in the gallery and studio. Changing the due
+date later does not change this mark. When you request changes, clients
+can save a revised draft and submit it again. You can also reopen an approved
+selection in the same round.
 This is a workflow decision, not an electronic
 signature or a frozen legal snapshot.
+
+You can rename a submitted or approved selection. Use the review round to change its status. Deletion is locked while the selection belongs to the round.
+
+The preview and approval refer to the same submission, even if another guest saves a draft later. If an older submission cannot be identified, the Studio blocks decisions. Create a new review link and ask the client to resubmit.
 
 Under **Client results → Review rounds**, each round shows its client, status and due date, the
 submitted photos (click one to see it large), with
@@ -517,6 +570,8 @@ details and readiness, and searching gallery filenames. Publishing and owner
 decisions remain in the Proofing Gallery interface.
 
 ## Downloads and guest uploads
+
+With photos selected, the download button opens the size chooser. Choose the original for printing. The menu still offers the entire gallery if the link allows it. For individual downloads only, open the photo.
 
 Depending on link policy, guests can have **no downloads**, download individual
 files, download a ZIP of a saved selection, or download the complete gallery.

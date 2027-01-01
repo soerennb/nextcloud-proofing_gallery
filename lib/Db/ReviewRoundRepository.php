@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OCA\ProofingGallery\Db;
 
+use OCA\ProofingGallery\Domain\ReviewRound;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
 use OCP\IUserManager;
@@ -50,26 +51,52 @@ final class ReviewRoundRepository {
 		])->executeStatement();
 	}
 
-	public function updateDueDate(int $id, ?string $dueDate, int $now): void {
+	/** Called under the gallery lock. Only the latest round inherits future deadline changes. */
+	public function synchronizeInheritedDates(int $galleryId, ?string $dueDate, int $now): void {
+		$qb = $this->db->getQueryBuilder();
+		$expr = $qb->expr();
+		$ids = QueryResult::column($qb->select('r.id')->from('proofing_review_rounds', 'r')
+			->innerJoin('r', 'proofing_public_links', 'l', $expr->eq('l.id', 'r.public_link_id'))
+			->leftJoin('r', 'proofing_review_rounds', 'newer', $expr->andX(
+				$expr->eq('newer.public_link_id', 'r.public_link_id'),
+				$expr->gt('newer.round_number', 'r.round_number'),
+			))
+			->where($expr->eq('r.gallery_id', $qb->createNamedParameter($galleryId, IQueryBuilder::PARAM_INT)))
+			->andWhere($expr->isNull('newer.id'))
+			->andWhere($expr->eq('l.review_enabled', $qb->createNamedParameter(true, IQueryBuilder::PARAM_BOOL)))
+			->andWhere($expr->isNull('l.review_due_date'))
+			->andWhere($dueDate === null ? $expr->isNotNull('r.due_date')
+				: $expr->orX($expr->isNull('r.due_date'), $expr->neq('r.due_date', $qb->createNamedParameter($dueDate))))
+			->executeQuery());
+
+		foreach (array_chunk($ids, 500) as $batch) {
+			$this->updateDueDates(array_map(intval(...), $batch), $dueDate, $now);
+		}
+	}
+
+	/** @param list<int> $ids */
+	public function updateDueDates(array $ids, ?string $dueDate, int $now): void {
 		$qb = $this->db->getQueryBuilder();
 		$qb->update('proofing_review_rounds')
 			->set('due_date', $qb->createNamedParameter($dueDate))
 			->set('updated_at', $qb->createNamedParameter($now, IQueryBuilder::PARAM_INT))
-			->where($qb->expr()->eq('id', $qb->createNamedParameter($id, IQueryBuilder::PARAM_INT)))
+			->where($qb->expr()->in('id', $qb->createNamedParameter($ids, IQueryBuilder::PARAM_INT_ARRAY)))
 			->executeStatement();
 	}
 
-	public function submit(int $id, ?int $guestId, ?string $actorUid, int $now): bool {
+	public function submit(int $id, int $selectionId, ?int $guestId, ?string $actorUid, int $now, ?string $dueDate): bool {
 		if (($guestId === null) === ($actorUid === null)) throw new \InvalidArgumentException('Review actor must be either a guest or a user');
 		$qb = $this->db->getQueryBuilder();
 		return $qb->update('proofing_review_rounds')
 			->set('status', $qb->createNamedParameter('submitted'))
+			->set('selection_id', $qb->createNamedParameter($selectionId, IQueryBuilder::PARAM_INT))
 			->set('submitted_by_guest_id', $qb->createNamedParameter($guestId, IQueryBuilder::PARAM_INT))
 			->set('submitted_by_actor_uid', $qb->createNamedParameter($actorUid))
+			->set('submitted_due_date', $qb->createNamedParameter($dueDate))
 			->set('submitted_at', $qb->createNamedParameter($now, IQueryBuilder::PARAM_INT))
 			->set('updated_at', $qb->createNamedParameter($now, IQueryBuilder::PARAM_INT))
 			->where($qb->expr()->eq('id', $qb->createNamedParameter($id, IQueryBuilder::PARAM_INT)))
-			->andWhere($qb->expr()->eq('status', $qb->createNamedParameter('awaiting_feedback')))
+			->andWhere($qb->expr()->in('status', $qb->createNamedParameter(ReviewRound::OPEN, IQueryBuilder::PARAM_STR_ARRAY)))
 			->executeStatement() === 1;
 	}
 
@@ -86,29 +113,22 @@ final class ReviewRoundRepository {
 		return $row;
 	}
 
-	public function decide(int $id, string $from, string $to, int $now): bool {
+	public function decide(int $id, int $selectionId, string $from, string $to, int $now): bool {
 		$qb = $this->db->getQueryBuilder();
-		return $qb->update('proofing_review_rounds')
-			->set('status', $qb->createNamedParameter($to))
-			->set('decided_at', $qb->createNamedParameter($now, IQueryBuilder::PARAM_INT))
+		$qb->update('proofing_review_rounds')
 			->set('updated_at', $qb->createNamedParameter($now, IQueryBuilder::PARAM_INT))
 			->where($qb->expr()->eq('id', $qb->createNamedParameter($id, IQueryBuilder::PARAM_INT)))
-			->andWhere($qb->expr()->eq('status', $qb->createNamedParameter($from)))
-			->executeStatement() === 1;
-	}
-
-	public function reopen(int $id, string $from, int $now): bool {
-		$qb = $this->db->getQueryBuilder();
-		return $qb->update('proofing_review_rounds')
-			->set('status', $qb->createNamedParameter('awaiting_feedback'))
-			->set('submitted_by_guest_id', $qb->createNamedParameter(null))
-			->set('submitted_by_actor_uid', $qb->createNamedParameter(null))
-			->set('submitted_at', $qb->createNamedParameter(null))
-			->set('decided_at', $qb->createNamedParameter(null))
-			->set('updated_at', $qb->createNamedParameter($now, IQueryBuilder::PARAM_INT))
-			->where($qb->expr()->eq('id', $qb->createNamedParameter($id, IQueryBuilder::PARAM_INT)))
-			->andWhere($qb->expr()->eq('status', $qb->createNamedParameter($from)))
-			->executeStatement() === 1;
+			->andWhere($qb->expr()->eq('selection_id', $qb->createNamedParameter($selectionId, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->eq('status', $qb->createNamedParameter($from)));
+		$qb->set('status', $qb->createNamedParameter($to));
+		if ($to === 'approved') {
+			$qb->set('decided_at', $qb->createNamedParameter($now, IQueryBuilder::PARAM_INT));
+		} else {
+			foreach (['submitted_due_date', 'selection_id', 'submitted_by_guest_id', 'submitted_by_actor_uid', 'submitted_at', 'decided_at'] as $column) {
+				$qb->set($column, $qb->createNamedParameter(null));
+			}
+		}
+		return $qb->executeStatement() === 1;
 	}
 
 	/** @return array{open: int, submitted: int, approved: int, overdue: int} */
@@ -128,7 +148,7 @@ final class ReviewRoundRepository {
 			->groupBy('r.status')->executeQuery());
 		foreach ($rows as $row) {
 			$status = (string)$row['status'];
-			if ($status === 'awaiting_feedback') $counts['open'] += (int)$row['count'];
+			if (in_array($status, ReviewRound::OPEN, true)) $counts['open'] += (int)$row['count'];
 			if ($status === 'submitted') $counts['submitted'] += (int)$row['count'];
 			if ($status === 'approved') $counts['approved'] += (int)$row['count'];
 		}
@@ -139,7 +159,7 @@ final class ReviewRoundRepository {
 				$overdue->expr()->gt('newer.round_number', 'r.round_number'),
 			))
 			->innerJoin('r', 'proofing_public_links', 'l', $overdue->expr()->eq('l.id', 'r.public_link_id'))
-			->where($overdue->expr()->eq('r.status', $overdue->createNamedParameter('awaiting_feedback')))
+			->where($overdue->expr()->in('r.status', $overdue->createNamedParameter(ReviewRound::OPEN, IQueryBuilder::PARAM_STR_ARRAY)))
 			->andWhere($overdue->expr()->lt('r.due_date', $overdue->createNamedParameter($today)))
 			->andWhere($overdue->expr()->isNull('newer.id'))
 			->andWhere($overdue->expr()->eq('l.status', $overdue->createNamedParameter('active')));

@@ -56,7 +56,8 @@ const taskArea = ref(initialTask.area)
 const showCompletion = ref(false), rebinding = ref(false)
 const sourceRebind = ref<SourceRebindReport | null>(null)
 const showSharing = ref(false)
-const designPreviewOpen = ref(false), clientViewOpen = ref(false)
+const designPreviewOpen = ref(false)
+const clientView = ref<InstanceType<typeof GalleryClientViewSettings> | null>(null)
 const designAssetUploading = ref<'logo' | 'watermark' | null>(null)
 const designAssets = ref<DesignAsset[]>([])
 const media = ref<MediaItem[]>([])
@@ -153,7 +154,8 @@ const nextStep = computed(() => {
 	if ((waiting || gallery.workflowState === 'response_received') && canOpen('review')) {
 		return { label: t('proofing_gallery', 'Review client results'), tab: 'review' as const }
 	}
-	return canOpen('share') ? { label: t('proofing_gallery', 'Manage delivery'), tab: 'share' as const } : null
+	const share = availableTabs.value.find(item => item.id === 'share')
+	return share ? { label: share.label, tab: 'share' as const } : null
 })
 
 function canOpen(tab: GalleryWorkspace) {
@@ -580,11 +582,12 @@ onBeforeUnmount(() => {
 				:exit="reduceMotion ? { opacity: 0 } : { opacity: 0, x: -18 }"
 				:transition="{ duration: reduceMotion ? 0 : 0.2, ease: [0.2, 0.75, 0.25, 1] }">
 				<GalleryClientViewSettings v-if="activeTab === 'photos' && gallery.source.state !== 'missing'"
+					ref="clientView"
 					v-model:settings="draft.settings"
-					v-model:open="clientViewOpen"
 					:gallery="gallery" />
 				<GalleryOverviewWorkspace
 					v-if="activeTab === 'overview'"
+					:publish-ready="publishReady && canOpen('share')"
 					:gallery="gallery"
 					:settings="draft.settings"
 					:preview-media="previewMedia"
@@ -596,12 +599,12 @@ onBeforeUnmount(() => {
 				<CollectionContent
 					v-else-if="activeTab === 'photos' && gallery.sourceType === 'collection'"
 					:gallery="gallery"
-					@guest-order="clientViewOpen = true"
+					@guest-order="clientView?.showOrder()"
 					@changed="collectionChanged" />
 				<FolderContent
 					v-else-if="activeTab === 'photos' && gallery.sourceType === 'folder'"
 					:gallery="gallery"
-					@guest-order="clientViewOpen = true"
+					@guest-order="clientView?.showOrder()"
 					@changed="collectionChanged" />
 				<CullingWorkspace
 					v-else-if="activeTab === 'cull'"

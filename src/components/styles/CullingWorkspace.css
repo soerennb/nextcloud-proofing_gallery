@@ -10,8 +10,6 @@
 
 .culling-progress { display: grid; min-width: 150px; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 12px; }
 
-.culling-progress strong { font-size: 26px; }
-
 .culling-progress span { color: var(--color-text-maxcontrast); font-size: 12px; }
 
 .culling-progress i { grid-column: 1 / -1; height: 4px; overflow: hidden; border-radius: 9px; background: linear-gradient(90deg, var(--studio-accent) var(--progress), var(--color-border) var(--progress)); }
@@ -30,7 +28,7 @@
 
 .culling-save { margin-inline-start: auto; align-self: center; color: var(--color-text-maxcontrast); font-size: 12px; }
 
-.culling-save__retry { min-height: 32px; padding: 0 12px; border: 1px solid #e0a3a3; border-radius: 999px; background: #3a1f22; color: #ffd7d7; font-size: 12px; font-weight: 600; cursor: pointer; }
+.culling-save__retry { min-height: 32px; padding: 0 12px; border: 1px solid var(--cull-red); border-radius: 999px; background: color-mix(in srgb, var(--cull-red) 16%, transparent); color: color-mix(in srgb, var(--cull-red) 28%, white); font-size: 12px; font-weight: 600; cursor: pointer; }
 
 .shortcut-sheet { display: flex; flex-wrap: wrap; gap: 12px 20px; padding: 12px 16px; border-radius: 10px; background: var(--color-background-hover); color: var(--color-text-maxcontrast); }
 
@@ -401,7 +399,7 @@ kbd { padding: 2px 6px; border: 1px solid var(--color-border-maxcontrast); borde
 
 .culling-progress { min-width: 132px; }
 
-.culling-progress strong { font-size: 18px; }
+.culling-progress strong { font-size: 16px; }
 
 .culling-progress span { color: #969ba8; }
 
@@ -508,13 +506,14 @@ kbd { padding: 2px 6px; border: 1px solid var(--color-border-maxcontrast); borde
 	.culling-toolbar { display: block; }
 	.culling-toolbar__primary { flex-wrap: wrap; padding-inline: 6px; }
 	.culling-toolbar__primary :deep(.button-vue) { width: auto; min-width: max-content; min-height: 40px; }
-	.culling-toolbar__primary .culling-save { display: none; }
+	.culling-toolbar__primary .culling-save:not(:empty) { flex: 1 0 100%; margin: 0; text-align: center; }
+	.culling-toolbar__primary .culling-save__retry { min-height: 44px; }
 	.culling-toolbar__secondary { inset-inline: 6px; display: grid; grid-template-columns: minmax(0, 1fr); align-items: end; }
 	.culling-tools__group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	.culling-tools__heading { grid-column: 1 / -1; }
 	.culling-toolbar__secondary :deep(.button-vue) { width: 100%; min-height: 44px; }
 	.semantic-search { grid-column: 1 / -1; }
-	.culling-save { min-width: max-content; width: auto; margin: 0 4px; }
+	.culling-save { width: auto; margin: 0; }
 	.culling-stage,
 	.culling-stage--side,
 	.culling-stage--bottom { width: 100%; height: 100%; min-width: 0; min-height: 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 102px; }
@@ -553,15 +552,22 @@ kbd { padding: 2px 6px; border: 1px solid var(--color-border-maxcontrast); borde
 
 .culling-toolbar__primary .owner-sort__choice { display: flex; color: #f5f7fa; }
 
-.culling-toolbar__primary .owner-sort select { min-width: 0; background-color: #17191f; color: #f5f7fa; }
-/* Phones keep one toolbar row: Undo, sort, Tools and a menu for focus, fullscreen and shortcuts. */
+.culling-toolbar__primary .owner-sort select { min-width: 0; appearance: none; background: #17191f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 6 5 5 5-5' fill='none' stroke='%23f5f7fa' stroke-width='2'/%3E%3C/svg%3E") right 5px center / 14px no-repeat; color: #f5f7fa; }
+
+[dir='rtl'] .culling-toolbar__primary .owner-sort select { background-position: left 5px center; }
+
+@media (pointer: coarse) and (hover: none) {
+	.decision-buttons kbd { display: none; }
+}
+/* Keep sort controls together. Let tools wrap when translations need more space. */
 .culling-more { display: none; }
 @media (max-width: 800px) {
-	.culling-toolbar__primary { flex-wrap: nowrap; }
+	.culling-toolbar__primary .culling-save:empty { position: absolute; }
 	.culling-toolbar__primary > .button-vue { flex: none; min-width: max-content; min-height: 44px; padding-inline: 6px; }
-	.culling-toolbar__primary .owner-sort { flex: 1 1 auto; flex-wrap: nowrap; min-width: 0; gap: 2px; }
-	.culling-toolbar__primary .owner-sort > select { flex: 0 1 auto; width: 92px; min-height: 40px; }
-	.culling-toolbar__primary .owner-sort__choice { min-width: 0; }
+	.culling-toolbar__primary .owner-sort { flex: 1 0 188px; flex-wrap: nowrap; min-width: 0; gap: 2px; }
+	.culling-toolbar__primary .owner-sort > select { flex: 0 0 66px; width: 66px; min-height: 40px; padding-inline: 5px 20px; }
+	.culling-toolbar__primary .owner-sort__choice { flex: 1 1 0; min-width: 0; padding-inline: 5px 2px; }
+	.culling-toolbar__primary .owner-sort__choice select { width: 100%; }
 	.culling-toolbar__primary .owner-sort__choice > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 	.culling-toolbar__primary .owner-sort select { min-width: 0; max-width: 100%; text-overflow: ellipsis; }
 	.culling-toolbar__primary :is(.culling-shortcuts-toggle, .culling-focus-toggle, .culling-fullscreen-toggle) { display: none; }

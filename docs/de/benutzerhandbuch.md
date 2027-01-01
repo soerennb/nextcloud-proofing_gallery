@@ -97,6 +97,11 @@ Event-Empfänger bleiben beim Original.
 
 ## Bilder sortieren
 
+In Ordnergalerien kannst du unter **Fotos** die Vorschaubildgröße und deine
+eigene Sortierung ändern. Öffne auf dem Smartphone zuerst **Dateiwerkzeuge**.
+Über **Reihenfolge für Gäste** neben der Sortierung gelangst du direkt zu den
+Einstellungen für die Kundenansicht.
+
 Neue Galerien übernehmen eine Kopie des Studiostandards. Unter **Fotos → Was
 Kunden sehen → Reihenfolge für Gäste** stehen Dateiname, Aufnahmedatum, letztes Änderungsdatum und
 Dateigröße mit auf- oder absteigender Richtung zur Verfügung. **Studiostandard
@@ -149,6 +154,13 @@ gesamter Galerie. Die Einstellung gilt für gemeinsame, Gruppen- und private
 Ordner der Welle; jeder Empfänger bleibt auf seine Ordner beschränkt. Bereits
 veröffentlichte Links werden durch eine spätere, großzügigere Einstellung nicht
 automatisch erweitert.
+Mit **Auf aktive Links anwenden** aktualisierst du bestehende Kundenlinks.
+Im Dialog ist zuerst **Abbrechen** ausgewählt. Mit der Tabulatortaste wechselst
+du zur Bestätigung und mit der Eingabetaste führst du sie aus.
+Erfolgreiche Änderungen bleiben erhalten. Bei einem Fehler siehst du den Grund
+und kannst beim betroffenen Link **Erneut versuchen** wählen. Falls die
+Wiederherstellung scheitert, prüfe vorher die Downloadrechte der Freigabe
+in Nextcloud.
 
 Ordnernamen dienen als Empfängervorschlag. Für große Listen öffnest du beim
 Empfängerschritt den CSV-Import mit den Spalten `folder`, `name`, `email`,
@@ -208,7 +220,10 @@ Der Arbeitsbereich ist nach Aufgaben gegliedert:
   weitere Aktionen. Widerrufene und abgelaufene Nebenlinks klappen unter
   **Inaktive Links** zusammen. Passwort, Ablaufdatum und Downloads werden pro
   Link geändert. **Vorschau-Wasserzeichen** markiert Vorschauen in allen
-  Kundenlinks; Originale werden niemals mit einem Wasserzeichen verändert. Event-Auslieferungen
+  Kundenlinks. Die Originale bleiben unverändert. Gib Text ein oder lade ein
+  Wasserzeichen hoch. Die Vorschau zeigt Änderungen an Position, Größe und
+  Deckkraft direkt an. Ein anderes Foto für die Vorschau ändert das Titelbild
+  der Galerie nicht. Event-Auslieferungen
   zeigen hier **Event-Auslieferung**; eine Fotobox zeigt **Kiosk & Live Push**
   mit QR-Code, Verbindungskonfiguration, Live-Status der Kiosk-Uploads und
   Kamera-Uploads.
@@ -219,6 +234,7 @@ Der Arbeitsbereich ist nach Aufgaben gegliedert:
   **Offen** (vom Kunden geschickt und von dir noch nicht abgeschlossen;
   Auswahlen aus einer Prüfrunde tragen **Zur Entscheidung eingereicht** und stehen
   zuerst), **Abgeschlossen** und **Alle** filtern.
+  Die Zahlen gelten für alle Seiten der Galerie oder des gewählten Links.
   Der Bereich erscheint bei Galerien, die Entscheidungen sammeln (Fotos
   auswählen, gemeinsam abstimmen, Uploads sammeln, eigene Einrichtung), und bei
   jeder Galerie, deren Kunden auf eine Antwort warten.
@@ -286,6 +302,11 @@ persönlichen Link brauchen. Ohne Kontakt nennen diese Seiten nur das Studio.
 Die Suche in einer Kundengalerie berücksichtigt nur Dateinamen; das Suchfeld
 sagt das auch.
 
+Falls die Ansicht nach einem Upload nicht lädt, wähle **Ansicht aktualisieren**.
+Damit lädst du die Ordner- oder Eventliste neu, ohne Dateien erneut hochzuladen.
+Mit **Erneut versuchen** neben einer fehlgeschlagenen Datei wiederholst du die
+Übertragung in den ursprünglichen Zielordner.
+
 Lädt ein Eigentümer Dateien hoch, deren Namen bereits vorhanden sind, öffnet
 Proofing Gallery vor der Übertragung den üblichen Nextcloud-Konfliktdialog. Jede
 eingehende Datei kann die vorhandene ersetzen, unter nummeriertem Namen erhalten
@@ -300,6 +321,8 @@ Bild noch laden sie unveränderte Vorschauen erneut. Eine laufende Fotobox
 aktualisiert auch ersetzte Fotos, die bereits angezeigt werden.
 
 ## Fotos sichten
+
+Solange **Fotos werden erfasst…** erscheint, ist die Liste unvollständig. Du kannst weiterarbeiten. Der Filmstreifen aktualisiert sich nach Abschluss automatisch. Bei **Indexgrenze erreicht** verhindert das eingestellte Limit die Anzeige weiterer Fotos. Nach einem Bildwechsel mit den Pfeiltasten im Filmstreifen führt Tab zur Auswahl des aktuellen Fotos.
 
 Die Sichtung ist per Tastatur bedienbar. Pfeiltasten wechseln das Bild, 0–5
 setzt die Bewertung, **P** schaltet Pick, **X** Ablehnung, **U** entfernt die
@@ -334,6 +357,12 @@ ausdrücklich prüfst und ausführst. Gleichzeitige Änderungen an Original oder
 Sidecar stoppen den Schreibvorgang und werden als Konflikt gemeldet.
 
 ## Veröffentlichen und teilen
+
+Die Übersicht zeigt die Downloadrechte vor der Veröffentlichung. Schlägt das Kopieren fehl, ist die vollständige Adresse bereits zum manuellen Kopieren markiert.
+
+Beim ersten Veröffentlichen kannst du die Downloadrechte direkt neben Passwort und Ablaufdatum ändern. Mit **Teilen** gelangst du später wieder zu den Links. Wenn es nur Kommentare gibt, erscheinen sie vor den eingeklappten Freigaberunden und Auswahlen. Bei einem Ladefehler kannst du ältere Kommentare erneut abrufen.
+
+Ist die Galerie bereit, erinnert dich die Übersicht vor der Veröffentlichung an Linkschutz und Downloadrechte. Bei Events prüfst du die persönlichen Links in der Event-Auslieferung.
 
 Die Bereitschaftsliste neben dem Status eines Entwurfs zeigt, was die
 Veröffentlichung noch verhindert. Sie warnt außerdem, ohne zu blockieren, wenn
@@ -379,7 +408,10 @@ Admin- und Galeriesperren gelten weiterhin für jeden Link.
 
 Neue Galerien zum gemeinsamen Abstimmen starten mit Kundenfeedback,
 Sternebewertungen und Auswahl oder Ablehnung. Unter **Einstellungen →
-Feedback-Regeln** kannst du die Funktionen einstellen. Solange **Gespeicherte
+Feedback-Regeln** kannst du die Funktionen einstellen. Mit einem bis fünf
+Sternen bewerten Kunden jedes Foto. Mit **Auswahl oder Ablehnung** sortieren
+sie die Bilder vor. Eine gespeicherte Auswahl fasst Fotos unter einem Namen
+zur Abgabe zusammen. Solange **Gespeicherte
 Auswahlen** an ist, steht **Likes** auf aus: Kunden wählen Fotos aus, statt sie
 zu liken. Ein leeres Feld **Höchstzahl Fotos** bedeutet kein Limit. **Gast-Uploads**
 haben einen eigenen Teil unter den Feedback-Schaltern. Gesperrte Schalter erklären
@@ -396,6 +428,10 @@ Link besitzt eigenen Startordner, Ordnertiefe, Sprache, Darstellung, Passwort,
 Ablaufdatum, Downloadumfang, Metadaten, Feedbackrechte, Uploadrecht und eine
 optionale Mindestbewertung. Die App verwendet native Nextcloud-Freigaben und
 kann Instanzregeln nur verschärfen, nie lockern.
+
+Wer einen geschützten Link hat, sieht Galerietitel, Studionamen und Gestaltung
+schon vor der Eingabe von PIN oder Passwort. Wähle einen Titel, den du teilen
+möchtest. Die Seite verwendet die Sprache des Links oder die der Galerie.
 
 Kopiere den Link oder versende eine Einladung über den Nextcloud-Mailserver.
 Ein leeres vorhandenes Passwortfeld behält das Passwort; entferne es nur über
@@ -416,12 +452,17 @@ Setze unter **Teilen** beim Kundenlink ein Ablaufdatum. Nach dem Ablauf können 
 
 ## Abstimmung und Kundenauswahl
 
+Klicke im Studio in den Kundenkommentaren auf eine nummerierte Notiz, um das Gespräch direkt an der markierten Stelle im Foto zu öffnen.
+
+Für Download und Rückmeldung gilt dieselbe Auswahl. **Herunterladen** öffnet die Größen- und Downloadoptionen. Ein Download sendet keine Rückmeldung. Nach dem Ende der Auswahl führt **Auswahl prüfen** zum Versand an das Studio.
+
 Im Abstimmungsmodus können Gäste sich benennen und – sofern freigegeben – Likes,
 Bewertungen, Picks, Ablehnungen, Farben, Kommentare, Markierungen und benannte
 Auswahlen speichern. Eine Leiste am unteren Rand bietet **Fotos auswählen**;
 während der Auswahl zeigt sie Anzahl, Auswahlregeln und Frist, und **Auswahl
-abschicken** öffnet ein einziges Formular: eine optionale Nachricht und, wenn der
-Gast sich noch nicht benannt hat, Name und optionale E-Mail-Adresse. Die Auswahl
+abschicken** (in einer Prüfrunde **Entwurf speichern**) öffnet ein Formular für
+eine optionale Nachricht. Wer sich noch nicht benannt hat, gibt dort auch den Namen
+und auf Wunsch eine E-Mail-Adresse an. Die Auswahl
 heißt danach „Auswahl von“ und dem Namen des Gastes; im Studio lässt sie sich umbenennen. Ein Nextcloud-Konto
 ist nicht nötig. Identität und
 Änderungstoken liegen in einer privaten Browsersitzung; gelöschte Website-Daten
@@ -437,22 +478,14 @@ Gäste sehen Kundenbegriffe statt Fotografen-Vokabular:
 | Markierungen (Pins) | **Markierte Stellen**, mit nummerierten **Notizen** |
 | Prüfrunde | **Freigaberunde**, **Feedback abschicken**, **Ihr Feedback** |
 
-Im Viewer bietet eine Leiste am unteren Rand die Entscheidungen, die die
-Galerie für das geöffnete Foto erlaubt: **Auswählen** (fürs Album, mit Anzahl
-und den Grenzen der Freigaberunde), wenn die Galerie eine Auswahl sammelt,
-sonst **Gefällt mir**, und bei aktivierter Pick/Ablehnen-Funktion **Behalten**
-oder **Aussortieren**. Kunden bekommen nur eine Geste für „das will ich“; eine
-Galerie mit Auswahl blendet das Herz deshalb aus. Auf Smartphones
-liegt sie in Daumenreichweite über den Miniaturen. Die Tasten **L**, **P** und
-**X** setzen Gefällt mir, Auswählen (bzw. Behalten) und Aussortieren;
-Screenreader sagen den neuen Zustand an. Farbmarkierungen sind ein Werkzeug
+**Auswählen** oder **P** fügt das Foto der Auswahl hinzu. In Galerien mit Auswahl stehen **Behalten** und **Aussortieren** als getrennte Bewertung unter **Feedback**. Eine erneute Wahl hebt die Entscheidung auf. Sterne löschst du mit **×** neben den Sternen. Die Fotoauswahl bleibt dabei unverändert. Ohne Auswahl bietet der Viewer je nach Freigabe **Gefällt mir** (**L**), **Behalten** (**P**) und **Aussortieren** (**X**) an. Farbmarkierungen sind ein Werkzeug
 für Fotografen und erscheinen nicht in der Kundenansicht. **Feedback** nennt
 das Foto nach seiner Position, etwa **Foto 3 von 8**, sofern die Galerie keine
 Dateinamen zeigt.
 
-Eine begonnene Auswahl übersteht ein Neuladen im selben Browser. **Auswahl
+Im selben Tab bleibt beim Neuladen erhalten, ob du Fotos für den Download oder für das Studio auswählst. Fehlt im Tab ein Ziel für die gespeicherte Liste, erscheint **Auswahl prüfen**. **Auswahl
 fertig** (das X) beendet den Auswahlmodus und behält die gewählten Fotos; die
-Leiste bietet dann **Weiter auswählen**. **Auswahl aufheben** (der Papierkorb)
+Leiste bietet dann **Auswahl prüfen**. **Auswahl aufheben** (der Papierkorb)
 leert sie und bietet einige Sekunden lang **Rückgängig**. Per Tastatur führt
 **Zur Auswahl springen**, der erste Link der Seite, direkt zur Leiste. Der Sendedialog zeigt die gewählten Fotos vor dem Absenden.
 
@@ -466,8 +499,21 @@ die Anmeldung übernimmt sie nicht. Galerie- und Linkregeln gelten weiterhin.
 Uploads benötigen weiterhin eine Gastsitzung. Öffne dafür als angemeldeter
 Benutzer den Link in einem privaten Browserfenster.
 
-**Feedback** öffnet **Ganzes Foto**, mit den neuesten Beiträgen direkt
-unter dem Eingabefeld. **Markierte Stellen** gruppiert Notizen zu einer Stelle in
+Tippe auf die Sprechblase am Bild, um **Feedback** direkt zu öffnen. Die
+Reiter zeigen die Anzahl der aktiven Kommentare. Mit den Pfeiltasten wechselst
+du zwischen ihnen. Gibt es nur Pins, öffnet sich **Markierte Stellen** zuerst.
+Unter **Ganzes Foto** steht der neueste Beitrag unter dem Eingabefeld.
+Beim Bildwechsel im Filmstreifen schließt sich die Notiz. Solange die
+Bildansicht geöffnet bleibt, bleibt dein Entwurf beim jeweiligen Foto oder
+Pin. Nach einem Speicherfehler kannst du den Text erneut senden. Bestätige
+das Löschen direkt am Kommentar oder brich es dort ab.
+
+Das Studio sieht pro Foto, wie oft Gäste **Aussortieren** gewählt haben.
+Ein erneutes Antippen nimmt deine Entscheidung zurück. Ein Punkt am
+Kommentarzähler zeigt ungelesene Beiträge an. Bei einem Ladefehler kannst
+du die Zähler erneut abrufen. Auf Touchgeräten zeigt das Studio Dateinamen
+im Raster und beim Teilen den Downloadumfang direkt am Link.
+ **Markierte Stellen** gruppiert Notizen zu einer Stelle in
 aufklappbaren Zeilen. Klappe eine Zeile zum Lesen auf oder öffne das Gespräch über dessen
 separate Schaltfläche neben dem Punkt. Diese Fenster verdunkeln das Bild nicht.
 Jeder Punkt hat ein eigenes Gespräch, auch bei identischen Bildkoordinaten.
@@ -531,12 +577,23 @@ erneut, ohne das Bild zu schließen.
 ## Prüfrunden und Nextcloud-Nachverfolgung
 
 Jeder aktive Kundenlink kann Mindestanzahl, Höchstanzahl und Frist der Galerie
-erben oder überschreiben. Gäste dürfen unvollständige Entwürfe speichern; bei
-der Abgabe werden die Regeln geprüft und die Auswahl gesperrt. Der Eigentümer
-kann freigeben, Änderungen anfordern oder die Freigabe in derselben Runde
-erneut öffnen. Dies ist eine
+erben oder überschreiben. Änderst oder entfernst du die Galeriefrist, passen
+sich Zähler und Filter in der Übersicht für alle Links mit geerbter Frist an.
+Das gilt auch beim Übernehmen von Vorlagen. Mit **Entwurf speichern** können Gäste eine
+unvollständige Auswahl speichern. Sie ist im Studio sichtbar. Erst **Feedback
+abschicken** reicht die Auswahl zur Entscheidung ein, prüft die Fotoanzahl
+und sperrt die Auswahl. Die Frist umfasst den gesamten angegebenen Tag in UTC.
+Spätere Einreichungen sind möglich und tragen in Galerie und Studio den Hinweis
+**Verspätet eingereicht**. Eine nachträgliche Friständerung ändert diese
+Kennzeichnung nicht. Wenn du Änderungen anforderst, können Gäste einen neuen
+Entwurf speichern und erneut einreichen. Eine Freigabe kannst du in derselben
+Runde wieder öffnen. Dies ist eine
 Workflow-Entscheidung, keine elektronische Signatur oder rechtlich fixierte
 Momentaufnahme.
+
+Eingereichte und freigegebene Auswahlen kannst du umbenennen. Den Status änderst du in der Prüfrunde. Solange die Auswahl an die Runde gebunden ist, bleibt das Löschen gesperrt.
+
+Vorschau und Freigabe beziehen sich auf dieselbe Einreichung, auch wenn ein anderer Gast später einen Entwurf speichert. Lässt sich eine ältere Einreichung nicht eindeutig zuordnen, sperrt das Studio die Entscheidung. Erstelle einen neuen Prüflink und bitte den Kunden, die Auswahl erneut einzureichen.
 
 Unter **Kundenergebnisse → Prüfrunden** zeigt jede Runde Kunde, Status, Frist und die eingereichten
 Fotos (ein Klick zeigt sie groß), nach dem
@@ -555,6 +612,8 @@ sowie zur Suche nach Dateinamen. Veröffentlichung und Eigentümerentscheidungen
 bleiben in der Oberfläche von Proofing Gallery.
 
 ## Downloads und Gast-Uploads
+
+Mit markierten Fotos öffnet die Downloadtaste zuerst die Größenwahl. Für den Druck wählst du das Original. Über das Menü kannst du auch bei bestehender Auswahl die gesamte Galerie laden, wenn der Link dies erlaubt. Bei reinen Einzelrechten öffnest du das gewünschte Foto.
 
 Abhängig von der Linkregel gibt es **keine Downloads**, einzelne Dateien, ein
 ZIP gespeicherter Auswahlen oder die komplette Galerie. Die komplette Galerie

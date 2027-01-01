@@ -95,3 +95,7 @@
 @media (max-width: 420px) {
 	.gallery-app-header__compare ion-icon { display: none; }
 }
+
+@media (max-width: 379px) {
+	.gallery-app-header__secondary-download { display: none; }
+}

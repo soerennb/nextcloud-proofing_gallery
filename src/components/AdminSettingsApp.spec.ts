@@ -22,6 +22,7 @@ vi.mock('./AdminDocumentation.vue', () => ({ default: { template: '<div />' } })
 vi.mock('./SettingsSaveBar.vue', () => ({ default: { template: '<div />' } }))
 import type { AdminSettingsState } from '../types/adminSettings.ts'
 import { canonicalGallerySettings, createDefaultGallerySettings } from '../domain/gallerySettings.ts'
+import AdminHealthChecks from './AdminHealthChecks.vue'
 import AdminSettingsApp from './AdminSettingsApp.vue'
 
 function state(): AdminSettingsState {
@@ -41,8 +42,8 @@ function state(): AdminSettingsState {
 		galleryDefaults: canonicalGallerySettings(createDefaultGallerySettings()),
 		coreSharing: {},
 		health: {
-			cleanup: { state: 'healthy', lastRunAt: 1 },
-			integrations: { outbox: { pending: 0 } },
+			cleanup: { state: 'healthy', lastAttemptAt: 1, lastSuccessAt: 1 },
+			integrations: { outbox: { pending: 0, retrying: 0, dead: 0, oldestCreatedAt: null } },
 			mediaIndex: { running: 0, stalled: 0, lastCompletedAt: 1 },
 			retention: { assigned: 0, failed: 0 },
 			backlogs: { purges: { scheduled: 0, running: 0, due: 0, oldestExecuteAfter: null }, lifecycleDue: 0, expiredGuests: 0, mediaFolders: 0 },
@@ -93,6 +94,19 @@ describe('AdminSettingsApp domain operations', () => {
 		get.mockReset()
 		del.mockReset()
 		window.location.hash = ''
+	})
+
+	it('puts retrying and permanently failed events before healthy services', () => {
+		const initial = state()
+		initial.health.integrations.outbox = { pending: 3, retrying: 2, dead: 1, oldestCreatedAt: 1700000000 }
+		const wrapper = mount(AdminHealthChecks, { props: { health: initial.health } })
+		const checks = wrapper.get('.admin-health')
+		expect(checks.get('strong').text()).toBe('Integration queue')
+		expect(checks.text()).toContain('Oldest event from')
+		expect(checks.text()).toContain('2 awaiting retry')
+		expect(checks.text()).toContain('1 failed permanently')
+		expect(checks.text()).toContain('Last successful cleanup on')
+		wrapper.unmount()
 	})
 
 	it('loads bounded pages and revokes a domain without reloading the page', async () => {

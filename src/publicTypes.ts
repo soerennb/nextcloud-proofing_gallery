@@ -52,6 +52,7 @@ export interface ReviewRound {
 	status: ReviewStatus
 	dueDate: string | null
 	submittedAt: number | null
+	submittedLate: boolean
 	decidedAt: number | null
 	updatedAt: number
 	submittedBy?: string | null
@@ -107,7 +108,7 @@ export interface CollaborationState {
 		deletedAt: number | null
 		annotations: Array<{ x: number; y: number; width: number; height: number }>
 	}>
-	selections: Array<{ id: string; name: string; message: string; status: 'open' | 'completed'; fileIds: number[]; author: string; mine: boolean; updatedAt: number }>
+	selections: Array<{ id: string; name: string; message: string; status: 'open' | 'submitted' | 'completed'; fileIds: number[]; author: string; mine: boolean; createdAt: number; updatedAt: number }>
 	ratings: Array<{ fileId: number; rating: number; pick: 'none' | 'pick' | 'reject'; updatedAt: number }>
 	events?: Array<{ id: number; type: string; payload: { fileId?: number; commentId?: number; selectionId?: string; deleted?: boolean; reason?: string }; createdAt: number }>
 	cursor: number

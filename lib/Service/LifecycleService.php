@@ -41,17 +41,7 @@ final class LifecycleService {
 	/** @return array<string, int> */
 	public function cleanup(): array {
 		$now = $this->clock->getTime();
-		$failure = null;
-		// Every step runs even if another one fails; automatic revoking must never wait for housekeeping.
-		$step = function (callable $run) use (&$failure): int {
-			try {
-				return $run();
-			} catch (\Throwable $exception) {
-				$this->logger->error('A gallery cleanup step failed', ['exception' => $exception]);
-				$failure ??= $exception;
-				return 0;
-			}
-		};
+		$step = new CleanupSteps($this->logger);
 		$automation = ['revoked' => 0, 'archived' => 0, 'processed' => 0];
 		$step(function () use (&$automation, $now): int {
 			$automation = $this->automateGalleries($now);
@@ -69,15 +59,18 @@ final class LifecycleService {
 		$uploads = $step(fn (): int => $this->privateInbox->cleanup(self::BATCH_SIZE))
 			+ $step(fn (): int => $this->cleanupUploads($now))
 			+ $step(fn (): int => $this->cleanupOwnerUploads($now - $this->policies->get('pendingUploadRetentionHours') * 3600));
-		$previews = $step(fn (): int => $this->derivatives->cleanup($days('previewRetentionDays'), self::BATCH_SIZE))
-			+ $step(fn (): int => $this->derivatives->removeLegacyFolders());
+		['previews' => $previews, 'remaining' => $morePreviews] = $step->previews(
+			self::BATCH_SIZE,
+			fn (int $limit): int => $this->derivatives->cleanup($days('previewRetentionDays'), $limit),
+			$this->derivatives->removeLegacyFolders(...),
+		);
 		$video = $step(fn (): int => $this->cleanupVideoDerivatives($days('videoDerivativeRetentionDays')));
 		$orphans = $step(fn (): int => $this->cleanupOrphanMetadata());
 		$collectionAnchors = $step(fn (): int => $this->collectionAnchors->reconcile(false)['deleted']);
 		$publicLinkAnchors = $step(fn (): int => $this->publicLinkAnchors->reconcile()['deleted']);
 		$versions = $step(fn (): int => $this->versions->cleanupExpired(self::BATCH_SIZE));
 		// The administrator still sees that something failed, but only after all steps ran.
-		if ($failure !== null) throw $failure;
+		$step->finish();
 		$remaining = (int)($events === self::BATCH_SIZE
 			|| $shareAudit === self::BATCH_SIZE
 			|| $notificationQueue === self::BATCH_SIZE
@@ -85,7 +78,7 @@ final class LifecycleService {
 			|| $agentRequests === self::BATCH_SIZE
 			|| $pinHandoffs === self::BATCH_SIZE
 			|| $uploads >= self::BATCH_SIZE
-			|| $previews === self::BATCH_SIZE
+			|| $morePreviews === 1
 			|| $video === self::BATCH_SIZE
 			|| $versions === self::BATCH_SIZE
 			|| $orphans >= self::BATCH_SIZE

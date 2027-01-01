@@ -59,6 +59,7 @@ const props = withDefaults(defineProps<{
 	canSelect: boolean
 	canCompare: boolean
 	canSaveSelection: boolean
+	saveAsDraft: boolean
 	savingSelection: boolean
 	albumRoot: boolean
 	theme: 'auto' | 'light' | 'dark'
@@ -95,6 +96,7 @@ const emit = defineEmits<{
 	appearance: []
 }>()
 
+const selectionLabel = computed(() => props.saveAsDraft ? t('proofing_gallery', 'Save draft') : t('proofing_gallery', 'Send selection'))
 const canDownloadSelection = computed(() => ['selection', 'all'].includes(props.downloadScope))
 const actionSheetClass = computed(() => ['proofing-public-overlay', 'gallery-action-sheet', `proofing-action-sheet--${props.theme}`])
 const groupOptions = computed(() => [
@@ -123,10 +125,10 @@ const pageNumbers = computed(() => {
 })
 const menuButtons = computed(() => props.selectedCount > 0
 	? [
-			...(canDownloadSelection.value ? [{ text: t('proofing_gallery', 'Download selected'), icon: downloadOutline, handler: () => emit('download-selection') }] : []),
+			...(props.downloadScope !== 'none' ? [{ text: t('proofing_gallery', 'Download'), icon: downloadOutline, handler: () => emit('update:panel', 'download') }] : []),
 			...(props.contactSheet ? [{ text: t('proofing_gallery', 'Print contact sheet'), icon: printOutline, handler: () => emit('contact-sheet') }] : []),
 			...(props.canCompare ? [{ text: t('proofing_gallery', 'Compare'), icon: gitCompareOutline, handler: () => emit('compare-selection') }] : []),
-			...(props.canSaveSelection ? [{ text: t('proofing_gallery', 'Send selection'), icon: sendOutline, handler: () => emit('update:panel', 'selection') }] : []),
+			...(props.canSaveSelection ? [{ text: selectionLabel.value, icon: sendOutline, handler: () => emit('update:panel', 'selection') }] : []),
 			{ text: t('proofing_gallery', 'Cancel'), role: 'cancel' },
 		]
 	: [
@@ -152,7 +154,7 @@ watch(() => props.panel, panel => { if (panel && panel !== 'menu') sheetPanel.va
 const sheetTitle = computed(() => ({
 	view: t('proofing_gallery', 'View and order'),
 	pages: t('proofing_gallery', 'Choose page'),
-	selection: t('proofing_gallery', 'Send selection'),
+	selection: selectionLabel.value,
 })[sheetPanel.value as 'view' | 'pages' | 'selection'] ?? t('proofing_gallery', 'Download'))
 
 const senderName = ref(props.viewer?.displayName ?? ''), senderEmail = ref(props.viewer?.email ?? '')
@@ -279,7 +281,12 @@ function dismissMenu() {
 						+{{ selectedCount - selectionPreviews.length }}
 					</li>
 				</ul>
-				<p>{{ n('proofing_gallery', 'Your photographer receives %n photo and your message.', 'Your photographer receives %n photos and your message.', selectedCount) }}</p>
+				<p v-if="saveAsDraft">
+					{{ t('proofing_gallery', 'Save your draft first. Then choose “Send feedback” to submit it for review.') }}
+				</p>
+				<p v-else>
+					{{ n('proofing_gallery', 'Your photographer receives %n photo and your message.', 'Your photographer receives %n photos and your message.', selectedCount) }}
+				</p>
 				<template v-if="askIdentity">
 					<PublicField ref="senderNameInput"
 						v-model="senderName"
@@ -306,7 +313,7 @@ function dismissMenu() {
 					type="submit"
 					class="gallery-sheet__submit"
 					:disabled="savingSelection">
-					{{ savingSelection ? t('proofing_gallery', 'Sending…') : n('proofing_gallery', 'Send %n photo', 'Send %n photos', selectedCount) }}
+					{{ saveAsDraft ? selectionLabel : savingSelection ? t('proofing_gallery', 'Sending…') : n('proofing_gallery', 'Send %n photo', 'Send %n photos', selectedCount) }}
 				</IonButton>
 			</form>
 
@@ -317,7 +324,7 @@ function dismissMenu() {
 				</IonItem>
 				<!-- The size belongs to single and chosen photos only, so it opens their own group. -->
 				<h3 v-if="downloadScope === 'all'" class="gallery-sheet__group">
-					{{ t('proofing_gallery', 'Single photos') }}
+					{{ selectedCount ? t('proofing_gallery', 'Selected photos') : t('proofing_gallery', 'One or more photos') }}
 				</h3>
 				<div class="gallery-sheet__fields">
 					<PublicField v-model="downloadPreset" :label="t('proofing_gallery', 'File size')" :options="downloadPresetOptions" />
@@ -328,8 +335,8 @@ function dismissMenu() {
 				<IonItem v-if="downloadScope === 'individual'" lines="none">
 					<IonIcon slot="start" aria-hidden="true" :icon="imagesOutline" /><IonLabel><strong>{{ t('proofing_gallery', 'Open a photo to download it') }}</strong></IonLabel>
 				</IonItem>
-				<IonItem v-if="canDownloadSelection && selectedCount === 0" button @click="emit('select-downloads')">
-					<IonIcon slot="start" aria-hidden="true" :icon="imagesOutline" /><IonLabel><strong>{{ t('proofing_gallery', 'Choose photos') }}</strong><p>{{ t('proofing_gallery', 'Choose the photos you want and download them together.') }}</p></IonLabel>
+				<IonItem v-if="canDownloadSelection" button @click="emit('select-downloads')">
+					<IonIcon slot="start" aria-hidden="true" :icon="imagesOutline" /><IonLabel><strong>{{ selectedCount ? t('proofing_gallery', 'Change selection') : t('proofing_gallery', 'Choose photos') }}</strong><p>{{ canSelect ? t('proofing_gallery', 'Use the same photos for downloads and feedback. Downloading does not send them.') : t('proofing_gallery', 'Choose the photos you want and download them together.') }}</p></IonLabel>
 				</IonItem>
 				<IonItem v-if="canDownloadSelection && selectedCount > 0" button @click="emit('download-selection')">
 					<IonIcon slot="start" aria-hidden="true" :icon="downloadOutline" /><IonLabel><strong>{{ n('proofing_gallery', 'Download %n selected photo', 'Download %n selected photos', selectedCount) }}</strong><p>{{ t('proofing_gallery', 'Saved together as one file') }}</p></IonLabel>

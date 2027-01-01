@@ -109,8 +109,7 @@ defineExpose({ openAppearance })
 					<IonIcon slot="icon-only" aria-hidden="true" :icon="closeOutline" />
 				</IonButton>
 			</IonButtons>
-			<!-- The bar at the bottom counts the photos; the header names the mode, so the count appears once. -->
-			<IonTitle>{{ t('proofing_gallery', 'Choose photos') }}</IonTitle>
+			<IonTitle>{{ t('proofing_gallery', 'Selection ({count})', { count: selectedCount }) }}</IonTitle>
 			<IonButtons slot="end">
 				<IonButton v-if="selectedCount > 0" :aria-label="t('proofing_gallery', 'Clear selection')" @click="emit('clear-selection')">
 					<IonIcon slot="icon-only" aria-hidden="true" :icon="trashOutline" />
@@ -119,12 +118,6 @@ defineExpose({ openAppearance })
 				<IonButton v-if="canCompare" class="gallery-app-header__compare" @click="emit('compare')">
 					<IonIcon slot="start" aria-hidden="true" :icon="gitCompareOutline" />
 					{{ t('proofing_gallery', 'Compare') }}
-				</IonButton>
-				<IonButton v-if="canDownload"
-					:aria-label="t('proofing_gallery', 'Download')"
-					:disabled="selectedCount === 0"
-					@click="emit('download')">
-					<IonIcon slot="icon-only" aria-hidden="true" :icon="downloadOutline" />
 				</IonButton>
 				<IonButton class="gallery-app-header__more" :aria-label="t('proofing_gallery', 'More options')" @click="emit('more', $event)">
 					<IonIcon slot="icon-only" aria-hidden="true" :icon="ellipsisHorizontal" />
@@ -163,7 +156,7 @@ defineExpose({ openAppearance })
 						@click="emit('toggle-search')">
 						<IonIcon slot="icon-only" aria-hidden="true" :icon="searchOutline" />
 					</IonButton>
-					<!-- One labelled main action; share, appearance and the rest live in the options menu. -->
+					<!-- On small screens the second action remains in More options. -->
 					<IonButton v-if="collaboration"
 						class="gallery-app-header__main-action"
 						:aria-label="t('proofing_gallery', 'Your feedback')"
@@ -171,7 +164,8 @@ defineExpose({ openAppearance })
 						<IonIcon slot="start" aria-hidden="true" :icon="chatbubblesOutline" />
 						<span class="gallery-app-header__label">{{ t('proofing_gallery', 'Feedback') }}</span>
 					</IonButton>
-					<IonButton v-else-if="canDownload && !deliveryLeads"
+					<IonButton v-if="canDownload && !deliveryLeads"
+						:class="{ 'gallery-app-header__secondary-download': collaboration }"
 						class="gallery-app-header__main-action"
 						:aria-label="t('proofing_gallery', 'Download')"
 						@click="emit('download')">

@@ -9,13 +9,14 @@ export type PublicGalleryFilter = 'all' | 'selected' | 'liked'
 // is not counted: it shows as ticks, and chips appearing mid-selection would shift the grid.
 export function usePublicGalleryFilter(options: { collaboration: Ref<CollaborationState | null> }) {
 	const filter = ref<PublicGalleryFilter>('all')
-	const chosenIds = computed(() => {
+	const latestSelection = computed(() => {
 		let latest: CollaborationState['selections'][number] | null = null
 		for (const selection of options.collaboration.value?.selections ?? []) {
-			if (selection.mine && (latest === null || selection.updatedAt > latest.updatedAt)) latest = selection
+			if (selection.mine && (latest === null || selection.createdAt > latest.createdAt)) latest = selection
 		}
-		return new Set(latest?.fileIds ?? [])
+		return latest
 	})
+	const chosenIds = computed(() => new Set(latestSelection.value?.fileIds ?? []))
 	const likedIds = computed(() => new Set(Object.entries(options.collaboration.value?.likes ?? {}).filter(([, like]) => like.mine).map(([id]) => Number(id))))
 	const counts = computed(() => ({ selected: chosenIds.value.size, liked: likedIds.value.size }))
 	// A filter that no longer matches anything falls back to all photos.
@@ -27,5 +28,5 @@ export function usePublicGalleryFilter(options: { collaboration: Ref<Collaborati
 		return items.filter(item => item.folder || ids.has(item.id))
 	}
 
-	return { filter, counts, apply }
+	return { filter, counts, apply, latestSelection }
 }

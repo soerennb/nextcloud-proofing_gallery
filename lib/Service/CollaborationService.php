@@ -7,7 +7,10 @@ namespace OCA\ProofingGallery\Service;
 use InvalidArgumentException;
 use OCA\ProofingGallery\Db\CollaborationRepository;
 use OCA\ProofingGallery\Db\Gallery;
-use OCA\ProofingGallery\Db\Guest;
+use OCA\ProofingGallery\Domain\SelectionExportFields;
+use OCA\ProofingGallery\Dto\PublicShareContext;
+use OCA\ProofingGallery\Exception\MediaNotFoundException;
+use OCP\Files\File;
 use OCA\ProofingGallery\Db\GuestRating;
 use OCA\ProofingGallery\Db\PublicLink;
 use OCA\ProofingGallery\Domain\CollaborationReadScope;
@@ -36,7 +39,8 @@ final class CollaborationService {
 		private CapabilityPolicyService $capabilities,
 		private CullingService $culling,
 		private GuestRatingService $guestRatings,
-		private CsvEncoder $csv,
+		private SelectionExport $exports,
+		private PublicMediaResolver $publicMedia,
 		private FeedbackPolicyService $feedback,
 		private PinThreadService $threads,
 	) {
@@ -140,18 +144,41 @@ final class CollaborationService {
 		];
 	}
 
-	/** @return array{items:list<array<string,mixed>>,total:int,nextCursor:?string} */
-	public function ownerSelectionPage(Gallery $gallery, int $limit, ?string $cursor, ScopedCursorCodec $cursors, ?int $linkId = null): array {
+	/** @return array{items:list<array<string,mixed>>,total:int,counts:array{open:int,completed:int,all:int},nextCursor:?string} */
+	public function ownerSelectionPage(Gallery $gallery, int $limit, ?string $cursor, ScopedCursorCodec $cursors, ?int $linkId = null, string $filter = 'all'): array {
 		$limit = max(1, min(100, $limit));
-		$scope = 'owner-selections:' . $gallery->getId();
-		if ($linkId !== null) $scope .= ':link:' . $linkId;
-		$rows = $this->repository->selectionPage($gallery->getId(), null, null, $cursors->decode($cursor, $scope), $limit + 1, $linkId);
-		$hasMore = count($rows) > $limit;
-		if ($hasMore) array_pop($rows);
+		$galleryId = (int)$gallery->getId();
+		// Read submitted and ordinary drafts as separate ID ranges, independent of DB collation.
+		$groups = match ($filter) {
+			'open' => ['submitted', 'open'],
+			'completed' => ['completed'],
+			'all' => ['all'],
+			default => throw new InvalidArgumentException('Invalid selection filter'),
+		};
+		$scope = 'owner-selections:' . $galleryId . ':' . ($linkId ?? 'all') . ':' . $filter . ':id-desc:';
+		$before = null;
+		if ($cursor !== null && $cursor !== '') {
+			[$group, $encoded] = array_pad(explode('.', $cursor, 2), 2, '');
+			if (!in_array($group, $groups, true) || $encoded === '') throw new InvalidArgumentException('Invalid cursor');
+			$before = $cursors->decode($encoded, $scope . $group);
+			if ($group === 'open') $groups = ['open'];
+		}
+		$rows = [];
+		foreach ($groups as $group) {
+			$rows = array_merge($rows, $this->repository->selectionPage($galleryId, null, null, $before, $limit + 1 - count($rows), $linkId, $group === 'all' ? null : $group));
+			if (count($rows) > $limit) break;
+			$before = null;
+		}
+		$next = null;
+		if (count($rows) > $limit) {
+			array_pop($rows);
+			$last = $rows[$limit - 1];
+			$group = $filter === 'all' ? 'all' : (string)$last['status'];
+			$next = $group . '.' . $cursors->encode($scope . $group, (int)$last['id']);
+		}
 		$this->repository->decorateSelections($rows);
-		$items = $this->presentSelections($rows, null);
-		$last = $rows === [] ? null : $rows[array_key_last($rows)];
-		return ['items' => $items, 'total' => $this->repository->selectionCount($gallery->getId(), $linkId), 'nextCursor' => $hasMore && $last !== null ? $cursors->encode($scope, (int)$last['id']) : null];
+		$counts = $this->repository->selectionCounts($galleryId, $linkId);
+		return ['items' => $this->presentOwnerSelections($rows), 'total' => $counts[$filter], 'counts' => $counts, 'nextCursor' => $next];
 	}
 
 	/**
@@ -174,6 +201,7 @@ final class CollaborationService {
 			'author' => (string)$row['author'],
 			'createdAt' => (int)$row['created_at'],
 			'annotated' => (bool)$row['annotated'],
+			'pinNumber' => $row['pinNumber'] ?? null,
 		], $rows);
 		$last = $rows === [] ? null : $rows[array_key_last($rows)];
 		return ['items' => $this->threads->decorate($gallery, $items, $threadViewer, true), 'total' => $this->repository->ownerCommentCount($gallery->getId(), $fileId), 'nextCursor' => $hasMore && $last !== null ? $cursors->encode($scope, (int)$last['id']) : null];
@@ -345,183 +373,118 @@ final class CollaborationService {
 		$this->repository->markResponseReceived($gallery->getId(), $now);
 	}
 
-	/**
-	 * @param list<string> $requestedFields
-	 * @return array{content: string, filename: string, mimeType: string}
-	 */
-	public function exportSelection(Gallery $gallery, ?Guest $guest, string $publicId, string $format, array $requestedFields = []): array {
-		$this->capabilities->assertFeature('selections');
-		$row = $this->repository->selection($gallery->getId(), $publicId);
-		if ($row === null
-			|| ($guest !== null && $this->settings($gallery)->review->visibility === FeedbackVisibility::Private
-				&& (int)$row['guest_id'] !== $guest->getId())) {
-			throw new InvalidArgumentException('Selection not found');
-		}
-		$fileIds = [];
-		foreach ($this->repository->selectionFileIds((int)$row['id']) as $fileId) {
-			try {
-				$this->resolveMedia($gallery, (int)$fileId);
-				$fileIds[] = (int)$fileId;
-			} catch (\Throwable) {
-				// Files removed after selection creation are intentionally omitted.
-			}
-		}
-		$names = array_map(fn (int $fileId): string => $this->resolveMedia($gallery, $fileId)->getName(), $fileIds);
-		$base = preg_replace('/[^a-z0-9._-]+/i', '-', (string)$row['name']) ?: 'selection';
-		if ($format === 'csv' || $format === 'preview') {
-			$fields = $guest === null
-				? \OCA\ProofingGallery\Domain\SelectionExportFields::owner($requestedFields, $this->capabilities->feature('guestRatings'))
-				: \OCA\ProofingGallery\Domain\SelectionExportFields::reviewer($requestedFields, $this->feedback->effective($this->settings($gallery)));
-			$rows = $this->composeExportRows($gallery, $guest, $fileIds, $fields, (string)$row['name']);
-			$content = "\xEF\xBB\xBF" . $this->csv->encode([$fields, ...array_map(
-				static fn (array $values): array => array_map(static fn (string $field): string => (string)($values[$field] ?? ''), $fields),
-				$rows,
-			)]);
-			return ['content' => $content, 'filename' => $base . ($format === 'preview' ? '-preview.csv' : '.csv'), 'mimeType' => 'text/csv; charset=utf-8'];
-		}
-		return match ($format) {
-			'search' => [
-				'content' => implode(' OR ', array_map(
-					static fn (string $name): string => 'name:"' . str_replace('"', '\\"', $name) . '"',
-					$names,
-				)),
-				'filename' => $base . '-search.txt',
-				'mimeType' => 'text/plain',
-			],
-			'plain' => [
-				'content' => implode("\n", $names) . "\n",
-				'filename' => $base . '.txt',
-				'mimeType' => 'text/plain',
-			],
-			default => throw new InvalidArgumentException('Unknown export format'),
-		};
-	}
-
-	/** @return list<int> */
-	public function guestSelectionFileIds(Gallery $gallery, Guest $guest, string $publicId): array {
-		$row = $this->repository->selection($gallery->getId(), $publicId);
-		if ($row === null || ($this->settings($gallery)->review->visibility === FeedbackVisibility::Private && (int)$row['guest_id'] !== $guest->getId())) {
-			throw new InvalidArgumentException('Selection not found');
-		}
-		return $this->repository->selectionFileIds((int)$row['id']);
-	}
-
-	/** @return list<int> */
-	public function actorSelectionFileIds(Gallery $gallery, CollaborationActor $actor, string $publicId): array {
-		$row = $this->repository->selection($gallery->getId(), $publicId);
-		if ($row === null || ($this->settings($gallery)->review->visibility === FeedbackVisibility::Private && !$actor->owns($row))) {
-			throw new InvalidArgumentException('Selection not found');
-		}
-		return $this->repository->selectionFileIds((int)$row['id']);
+	/** @return list<array<string, mixed>> */
+	public function ownerSelections(Gallery $gallery): array {
+		return array_reverse($this->presentOwnerSelections($this->repository->selections($gallery->getId(), null)));
 	}
 
 	/**
-	 * Authenticated reviewers export their selection without being treated as
-	 * either a guest-rating principal or a gallery owner.
-	 * @param list<string> $requestedFields
-	 * @return array{content: string, filename: string, mimeType: string}
-	 */
-	public function exportActorSelection(Gallery $gallery, CollaborationActor $actor, string $publicId, string $format, array $requestedFields = []): array {
-		$this->capabilities->assertFeature('selections');
-		$row = $this->repository->selection($gallery->getId(), $publicId);
-		if ($row === null || ($this->settings($gallery)->review->visibility === FeedbackVisibility::Private && !$actor->owns($row))) {
-			throw new InvalidArgumentException('Selection not found');
-		}
-		$fileIds = [];
-		$names = [];
-		foreach ($this->repository->selectionFileIds((int)$row['id']) as $fileId) {
-			try {
-				$fileIds[] = $fileId;
-				$names[] = $this->resolveMedia($gallery, $fileId)->getName();
-			} catch (\Throwable) {}
-		}
-		$base = preg_replace('/[^a-z0-9._-]+/i', '-', (string)$row['name']) ?: 'selection';
-		if ($format === 'csv' || $format === 'preview') {
-			$fields = \OCA\ProofingGallery\Domain\SelectionExportFields::reviewer($requestedFields, $this->feedback->effective($this->settings($gallery)));
-			$rows = $this->composeExportRows($gallery, null, $fileIds, $fields, (string)$row['name'], $actor);
-			$content = "\xEF\xBB\xBF" . $this->csv->encode([$fields, ...array_map(
-				static fn (array $values): array => array_map(static fn (string $field): string => (string)($values[$field] ?? ''), $fields),
-				$rows,
-			)]);
-			return ['content' => $content, 'filename' => $base . ($format === 'preview' ? '-preview.csv' : '.csv'), 'mimeType' => 'text/csv; charset=utf-8'];
-		}
-		return match ($format) {
-			'search' => ['content' => implode(' OR ', array_map(static fn (string $name): string => 'name:"' . str_replace('"', '\\"', $name) . '"', $names)), 'filename' => $base . '-search.txt', 'mimeType' => 'text/plain'],
-			'plain' => ['content' => implode("\n", $names) . "\n", 'filename' => $base . '.txt', 'mimeType' => 'text/plain'],
-			default => throw new InvalidArgumentException('Unknown export format'),
-		};
-	}
-
-	/**
-	 * @param list<int> $fileIds
 	 * @param list<string> $fields
-	 * @return list<array<string, int|float|string>>
+	 * @return array{content:string,filename:string,mimeType:string}
 	 */
-	private function composeExportRows(Gallery $gallery, ?Guest $guest, array $fileIds, array $fields, string $selectionName, ?CollaborationActor $actor = null): array {
-		if ($fileIds === []) return [];
-		$isOwner = $guest === null && $actor === null;
-		$culls = $isOwner ? $this->culling->forFiles($gallery->getOwnerUid(), $fileIds) : [];
-		$aggregates = $isOwner && array_intersect($fields, ['guestAverage', 'guestCount']) !== []
-			? array_column($this->guestRatings->aggregate($gallery, $fileIds)['items'], null, 'fileId') : [];
-		$ratingValues = array_intersect($fields, ['rating', 'pick']) === [] ? [] : ($guest !== null
-			? $this->guestRatings->forGuestFiles($guest, $fileIds)
-			: ($actor === null ? [] : $this->guestRatings->forActorFiles($gallery->getId(), $actor, $fileIds)));
-		$guestValues = array_column(array_map(static fn (\OCA\ProofingGallery\Db\GuestRating $value): array => $value->jsonSerialize(), $ratingValues), null, 'fileId');
-		$comments = [];
-		if ($isOwner && in_array('comments', $fields, true)) {
-			$comments = $this->repository->commentsByFileIds($gallery->getId(), $fileIds);
+	public function exportOwnerSelection(Gallery $gallery, string $publicId, string $format, array $fields = []): array {
+		$fields = SelectionExportFields::owner($fields, $this->capabilities->feature('guestRatings'));
+		$root = null;
+		$resolve = function (int $id) use ($gallery, &$root): ?File {
+			try {
+				if ($gallery->getSourceType() === 'collection') return $this->collections->resolveMedia($gallery, $id);
+				$root ??= $this->folders->resolveFolder($gallery->getOwnerUid(), $gallery->getFolderId());
+				return $this->folders->resolveMediaIn($root, $id);
+			} catch (MediaNotFoundException) {
+				return null;
+			}
+		};
+		return $this->exportSelection($gallery, null, $publicId, $format, $fields, $resolve);
+	}
+
+	/**
+	 * @param list<string> $fields
+	 * @return array{content:string,filename:string,mimeType:string}
+	 */
+	public function exportActorSelection(PublicShareContext $context, CollaborationActor $actor, string $publicId, string $format, array $fields): array {
+		$fields = SelectionExportFields::reviewer($fields, $this->feedback->effective($context->settings, $context->policy));
+		return $this->exportSelection($context->gallery, $actor, $publicId, $format, $fields,
+			fn (int $id): ?File => $this->publicMedia->resolveForExport($context, $id));
+	}
+
+	/**
+	 * @param list<string> $fields
+	 * @param callable(int):?File $resolve
+	 * @return array{content:string,filename:string,mimeType:string}
+	 */
+	private function exportSelection(Gallery $gallery, ?CollaborationActor $actor, string $publicId, string $format, array $fields, callable $resolve): array {
+		$this->capabilities->assertFeature('selections');
+		$row = $this->repository->selection($gallery->getId(), $publicId);
+		if ($row === null || ($actor !== null && $this->settings($gallery)->review->visibility === FeedbackVisibility::Private && !$actor->owns($row))) {
+			throw new InvalidArgumentException('Selection not found');
 		}
-		$root = $gallery->getSourceType() === 'folder' ? $this->folders->resolveFolder($gallery->getOwnerUid(), $gallery->getFolderId()) : null;
+		$name = (string)$row['name'];
+		return $this->exports->render($name, $format, $this->repository->selectionFileIds((int)$row['id']), $fields, $resolve,
+			fn (array $files): array => $this->composeExportRows($gallery, $files, $fields, $name, $actor));
+	}
+
+	/**
+	 * @param array<int,File> $files
+	 * @param list<string> $fields
+	 * @return list<list<string>>
+	 */
+	private function composeExportRows(Gallery $gallery, array $files, array $fields, string $selectionName, ?CollaborationActor $actor): array {
+		if (!$files) return [];
+		$fileIds = array_keys($files);
+		$culls = $actor === null && array_intersect($fields, ['ownerRating', 'ownerPick', 'ownerColor'])
+			? $this->culling->forFiles($gallery->getOwnerUid(), $fileIds) : [];
+		$aggregates = $actor === null && array_intersect($fields, ['guestAverage', 'guestCount'])
+			? array_column($this->guestRatings->aggregate($gallery, $fileIds)['items'], null, 'fileId') : [];
+		$ratings = $actor !== null && array_intersect($fields, ['rating', 'pick'])
+			? $this->guestRatings->forActorFiles($gallery->getId(), $actor, $fileIds) : [];
+		$guestValues = array_column(array_map(static fn (GuestRating $value): array => $value->jsonSerialize(), $ratings), null, 'fileId');
+		$comments = $actor === null && in_array('comments', $fields, true) ? $this->repository->commentsByFileIds($gallery->getId(), $fileIds) : [];
+		$root = in_array('path', $fields, true) && $gallery->getSourceType() === 'folder'
+			? $this->folders->resolveFolder($gallery->getOwnerUid(), $gallery->getFolderId()) : null;
 		$result = [];
-		foreach ($fileIds as $fileId) {
-			$file = $this->resolveMedia($gallery, $fileId);
+		foreach ($files as $fileId => $file) {
 			$cull = $culls[$fileId] ?? null;
-			$aggregate = $aggregates[$fileId] ?? null;
-			$rating = $guestValues[$fileId] ?? null;
-			$result[] = [
-				'filename' => $file->getName(),
-				'path' => $root === null ? $file->getName() : $root->getRelativePath($file->getPath()),
-				'mimeType' => $file->getMimeType(),
-				'size' => (int)$file->getSize(),
-				'modifiedAt' => gmdate(DATE_ATOM, $file->getMTime()),
-				'ownerRating' => $cull?->getRating() ?? 0,
-				'ownerPick' => $cull?->getPickState() ?? 'none',
-				'ownerColor' => $cull?->getColor() ?? 'none',
-				'guestAverage' => $aggregate['average'] ?? '',
-				'guestCount' => $aggregate['count'] ?? 0,
-				'selection' => $selectionName,
-				'comments' => implode(' | ', $comments[$fileId] ?? []),
-				'rating' => $rating['rating'] ?? 0,
-				'pick' => $rating['pick'] ?? 'none',
-			];
+			$values = [];
+			foreach ($fields as $field) {
+				$values[] = (string)match ($field) {
+					'filename' => $file->getName(),
+					'path' => $root === null ? $file->getName() : $root->getRelativePath($file->getPath()),
+					'mimeType' => $file->getMimeType(),
+					'size' => (int)$file->getSize(),
+					'modifiedAt' => gmdate(DATE_ATOM, $file->getMTime()),
+					'ownerRating' => $cull?->getRating() ?? 0,
+					'ownerPick' => $cull?->getPickState() ?? 'none',
+					'ownerColor' => $cull?->getColor() ?? 'none',
+					'guestAverage' => $aggregates[$fileId]['average'] ?? '',
+					'guestCount' => $aggregates[$fileId]['count'] ?? 0,
+					'selection' => $selectionName,
+					'comments' => implode(' | ', $comments[$fileId] ?? []),
+					'rating' => $guestValues[$fileId]['rating'] ?? 0,
+					'pick' => $guestValues[$fileId]['pick'] ?? 'none',
+					default => throw new InvalidArgumentException('Unknown export field'),
+				};
+			}
+			$result[] = $values;
 		}
 		return $result;
 	}
 
-	/** @return list<array<string, mixed>> */
-	public function ownerSelections(Gallery $gallery): array {
-		return array_reverse($this->presentSelections($this->repository->selections($gallery->getId(), null), null));
-	}
-
-	/**
-	 * @param list<string> $fields
-	 * @return array{content: string, filename: string, mimeType: string}
-	 */
-	public function exportOwnerSelection(Gallery $gallery, string $publicId, string $format, array $fields = []): array {
-		return $this->exportSelection($gallery, null, $publicId, $format, $fields);
-	}
-
-	public function updateOwnerSelection(Gallery $gallery, string $publicId, string $name, string $status): void {
+	public function updateOwnerSelection(Gallery $gallery, string $publicId, ?string $name, ?string $status): void {
 		$this->atomic(function () use ($gallery, $publicId, $name, $status): void {
-			$name = trim($name);
-			if ($name === '' || mb_strlen($name) > 120 || !in_array($status, ['open', 'completed'], true)) {
-				throw new InvalidArgumentException('Invalid selection name or status');
-			}
 			$selection = $this->repository->selection($gallery->getId(), $publicId);
 			if ($selection === null) throw new InvalidArgumentException('Selection not found');
+			if ($name === null && $status === null) throw new InvalidArgumentException('Missing selection change');
+			if ($name !== null) {
+				$name = trim($name);
+				if ($name === '' || mb_strlen($name) > 120) throw new InvalidArgumentException('Invalid selection name');
+			}
+			// Older clients echo the current status when renaming a selection.
+			if ($status === $selection['status']) $status = null;
+			if ($status !== null && !in_array($status, ['open', 'completed'], true)) throw new InvalidArgumentException('Invalid selection status');
+			if ($status === null && ($name === null || $name === $selection['name'])) return;
 			$now = $this->clock->getTime();
-			if (!$this->repository->updateSelection($gallery->getId(), $publicId, $name, $status, $now)) {
-				throw new InvalidArgumentException('Selection not found');
+			if (!$this->repository->updateSelection((int)$selection['id'], $selection['status'], $name, $status, $now)) {
+				throw new InvalidArgumentException('Selection is locked or has changed');
 			}
 			$this->repository->insertOwnerEvent(
 				$gallery->getId(), $selection['guest_id'] === null ? null : (int)$selection['guest_id'], $gallery->getOwnerUid(),
@@ -534,7 +497,7 @@ final class CollaborationService {
 		$this->atomic(function () use ($gallery, $publicId): void {
 			$selection = $this->repository->selection($gallery->getId(), $publicId);
 			if ($selection === null) throw new InvalidArgumentException('Selection not found');
-			if (!$this->repository->deleteSelection($gallery->getId(), $publicId)) throw new InvalidArgumentException('Selection not found');
+			if (!$this->repository->deleteSelection((int)$selection['id'], $selection['status'])) throw new InvalidArgumentException('Selection is locked or has changed');
 			$this->repository->insertOwnerEvent(
 				$gallery->getId(), $selection['guest_id'] === null ? null : (int)$selection['guest_id'], $gallery->getOwnerUid(),
 				'selection.deleted', ['selectionId' => $publicId, 'deleted' => true], $this->clock->getTime(), $selection['actor_uid'],
@@ -614,6 +577,18 @@ final class CollaborationService {
 	/** @param list<array<string, mixed>> $rows
 	 * @return list<array<string, mixed>>
 	 */
+	private function presentOwnerSelections(array $rows): array {
+		$bound = $this->repository->boundSelections(array_map(static fn (array $row): int => (int)$row['id'], $rows));
+		$items = $this->presentSelections($rows, null);
+		foreach ($rows as $index => $row) {
+			$items[$index]['reviewLocked'] = $row['status'] === 'submitted' || isset($bound[(int)$row['id']]);
+		}
+		return $items;
+	}
+
+	/** @param list<array<string, mixed>> $rows
+	 * @return list<array<string, mixed>>
+	 */
 	private function presentSelections(array $rows, ?CollaborationActor $viewer): array {
 		return array_map(static fn (array $row): array => [
 			'id' => $row['public_id'],
@@ -621,6 +596,7 @@ final class CollaborationService {
 			'message' => $row['message'],
 			'status' => $row['status'],
 			'fileIds' => $row['fileIds'],
+			'createdAt' => (int)$row['created_at'],
 			'updatedAt' => (int)$row['updated_at'],
 			'publicLinkId' => isset($row['public_link_id']) ? (int)$row['public_link_id'] : null,
 			'mine' => $viewer !== null && $viewer->owns($row),

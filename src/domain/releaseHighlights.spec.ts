@@ -43,6 +43,12 @@ describe('release highlights', () => {
 		expect(decideReleaseHighlights(on('0.13'), '', true, catalogue)).toEqual({ action: 'none' })
 	})
 
+	it('keeps the 1.0 highlights for the upgrade to 1.0', () => {
+		expect(decideReleaseHighlights(on('0.14'), '0.15.0', true)).toEqual({ action: 'record', version: '0.15' })
+		expect(decideReleaseHighlights(on('0.15'), '0.16.3', true)).toMatchObject({ action: 'show', release: { version: '0.16' } })
+		expect(decideReleaseHighlights(on('0.16'), '1.0.0', true)).toMatchObject({ action: 'show', release: { version: '1.0' } })
+	})
+
 	it('ships three to five highlights per release', () => {
 		for (const release of releaseHighlights) {
 			expect(releaseLine(release.version)).toBe(release.version)

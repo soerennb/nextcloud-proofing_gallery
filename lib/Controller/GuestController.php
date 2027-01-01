@@ -55,6 +55,8 @@ final class GuestController extends ResolvedPublicShareController {
 			$response->addHeader('Cache-Control', 'private, no-store');
 			$response->addCookie(GuestService::cookieName($this->gallery()), $session['secret'], new \DateTime('+30 days'), 'Lax');
 			return $response;
+		} catch (\OCA\ProofingGallery\Exception\GuestSessionLimitException $exception) {
+			return new JSONResponse(['code' => 'guest_session_limit', 'message' => $exception->getMessage()], Http::STATUS_UNPROCESSABLE_ENTITY);
 		} catch (InvalidArgumentException $exception) {
 			return new JSONResponse(['message' => $exception->getMessage()], Http::STATUS_UNPROCESSABLE_ENTITY);
 		}

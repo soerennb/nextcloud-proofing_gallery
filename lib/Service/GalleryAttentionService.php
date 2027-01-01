@@ -26,7 +26,7 @@ final class GalleryAttentionService {
 	public function summaries(array $galleryIds): array {
 		if ($galleryIds === []) return [];
 		$now = $this->time->getTime();
-		$today = (new \DateTimeImmutable('@' . $now))->setTimezone(new \DateTimeZone(date_default_timezone_get()))->format('Y-m-d');
+		$today = gmdate('Y-m-d', $now);
 		$selections = $this->rows->openSelections($galleryIds);
 		$uploads = $this->rows->uploadsAwaitingReview($galleryIds);
 		$submitted = $this->rows->submittedReviews($galleryIds);

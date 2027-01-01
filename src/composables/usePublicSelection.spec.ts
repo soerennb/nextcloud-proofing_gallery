@@ -9,11 +9,11 @@ import { usePublicSelection } from './usePublicSelection.ts'
 const token = 'tok123'
 const key = `proofing-gallery-selection:${token}`
 
-function setup(mode = 'collaboration', mutate = vi.fn(async () => true)) {
+function setup(mode = 'collaboration', mutate = vi.fn(async () => true), downloadScope = 'all') {
 	return usePublicSelection({
 		token,
 		preview: false,
-		settings: ref({ mode } as unknown as GallerySettings),
+		settings: ref({ mode, delivery: { downloadScope } } as unknown as GallerySettings),
 		mediaItems: ref([] as MediaItem[]),
 		closePanel: vi.fn(),
 		mutate,
@@ -22,7 +22,40 @@ function setup(mode = 'collaboration', mutate = vi.fn(async () => true)) {
 const item = (id: number) => ({ id }) as MediaItem
 
 describe('usePublicSelection', () => {
-	beforeEach(() => localStorage.clear())
+	beforeEach(() => { localStorage.clear(); sessionStorage.clear() })
+
+	it('resumes downloads in this tab and reviews a shared draft neutrally elsewhere', async () => {
+		const first = setup()
+		first.startSelectionMode(true)
+		first.toggleSelection(item(4))
+		first.toggleSelection(item(9))
+		await flushPromises()
+		const resumed = setup()
+		expect(resumed.selectionMode.value).toBe(true)
+		expect(resumed.downloadIntent.value).toBe(true)
+		expect(setup('collaboration', undefined, 'none').selectionMode.value).toBe(false)
+		sessionStorage.clear()
+		const fresh = setup()
+		expect(fresh.selectedIds.value).toEqual([4, 9])
+		expect(fresh.selectionMode.value).toBe(false)
+	})
+
+	it('changes the primary action without copying or sending the list', () => {
+		const mutate = vi.fn(async () => true)
+		const selection = setup('collaboration', mutate)
+		selection.startSelectionMode()
+		selection.toggleSelection(item(7))
+		selection.finishSelectionMode()
+		selection.startSelectionMode(true)
+		expect(selection.downloadIntent.value).toBe(true)
+		expect(selection.selectedIds.value).toEqual([7])
+		selection.toggleSelection(item(8))
+		selection.finishSelectionMode()
+		selection.startSelectionMode()
+		expect(selection.downloadIntent.value).toBe(false)
+		expect(selection.selectedIds.value).toEqual([7, 8])
+		expect(mutate).not.toHaveBeenCalled()
+	})
 
 	it('keeps an unsent selection across a reload', async () => {
 		const first = setup()

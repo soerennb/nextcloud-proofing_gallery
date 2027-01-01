@@ -165,7 +165,7 @@ function onComposerKeydown(event: KeyboardEvent) {
 		</p>
 		<div>
 			<button type="submit" :disabled="submitting || !body.trim()">
-				{{ submitting ? t('proofing_gallery', 'Saving…') : t('proofing_gallery', 'Comment') }}
+				{{ submitting ? t('proofing_gallery', 'Saving…') : t('proofing_gallery', 'Send comment') }}
 			</button>
 			<button type="button" :disabled="submitting" @click="emit('cancel')">
 				{{ t('proofing_gallery', 'Cancel') }}
@@ -176,6 +176,8 @@ function onComposerKeydown(event: KeyboardEvent) {
 
 <style scoped>
 .annotation-marker { position: absolute; z-index: 2; display: grid; box-sizing: border-box; width: 28px; min-width: 28px; max-width: 28px; height: 28px; min-height: 28px; max-height: 28px; aspect-ratio: 1; margin: 0 !important; padding: 0; border: 2px dashed #fff; border-radius: 50%; background: #18212b; box-shadow: 0 2px 6px rgb(0 0 0 / 42%); color: #fff; font-size: 11px; font-style: normal; font-weight: 750; line-height: 1; place-items: center; pointer-events: auto; transform: scale(var(--annotation-marker-scale, 1)) translate(-50%, -50%); transform-origin: 0 0; transition: background-color 120ms ease, box-shadow 120ms ease, filter 120ms ease; }
+
+button.annotation-marker::before { position: absolute; inset: -10px; border-radius: 50%; content: ''; }
 
 .annotation-marker:hover { filter: brightness(1.08); }
 

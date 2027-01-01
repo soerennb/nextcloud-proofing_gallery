@@ -105,7 +105,13 @@ test('event delivery exposes shared and assigned folders but rejects siblings', 
 	const downloadPolicyEndpoint = `${recipientsV2}/download-policy?format=json`
 	const selectionPolicy = await request.post(downloadPolicyEndpoint, { headers, data: { downloadScope: 'selection' } })
 	expect(selectionPolicy.status()).toBe(200)
-	expect(await selectionPolicy.json()).toMatchObject({ updated: 1, skipped: 1 })
+	const firstBatch = await selectionPolicy.json()
+	expect(firstBatch).toMatchObject({ updated: 1, skipped: 1, failed: 0, results: [{ linkId: expect.any(Number), error: null }] })
+	const linkId = firstBatch.results[0].linkId
+	for (const linkIds of [[], [linkId, -1]]) {
+		const invalid = await request.post(downloadPolicyEndpoint, { headers, data: { downloadScope: 'all', linkIds } })
+		expect(invalid.status(), await invalid.text()).toBe(422)
+	}
 	expect((await request.get(`${publicEndpoint}/media/${annaFileId}/download`)).status()).toBe(403)
 	const allDownloadsPolicy = await request.post(downloadPolicyEndpoint, { headers, data: { downloadScope: 'all' } })
 	expect(allDownloadsPolicy.status()).toBe(200)
@@ -139,7 +145,7 @@ test('event delivery exposes shared and assigned folders but rejects siblings', 
 	await expect(annaAlbum).toBeVisible()
 	await annaAlbum.locator('button').click()
 	await page.locator('.media-tile__open').click()
-	await page.getByRole('dialog', { name: 'anna.png' }).locator('ion-buttons ion-button').last().click()
+	await page.getByRole('dialog', { name: /^(Photo 1 of 1|Foto 1 von 1)$/ }).locator('ion-buttons ion-button').last().click()
 	const publicActions = page.locator('ion-action-sheet.proofing-public-overlay').last()
 	await expect(publicActions).toBeVisible()
 	expect(await publicActions.evaluate((element) => getComputedStyle(element).getPropertyValue('--background').trim())).toBe('#1c1a17')
@@ -208,6 +214,60 @@ test('event delivery exposes shared and assigned folders but rejects siblings', 
 	const ledger = page.locator('.recipient-ledger')
 	expect(await ledger.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1)
 
+	// Inject the partial response only. Retry the actual client link against Nextcloud.
+	await page.getByRole('button', { name: /Release/ }).click()
+	await page.route('**/event/download-policy*', route => route.fulfill({ json: {
+		updated: 2, skipped: 1, failed: 1, results: [
+			{ linkId: 90001, name: 'First', error: null },
+			{ linkId, name: 'Anna', error: 'policy_save_failed' },
+			{ linkId: 90003, name: 'Third', error: null },
+		],
+	} }), { times: 2 })
+	const trigger = page.getByRole('button', { name: 'Apply to active links' })
+	const errors: string[] = []
+	page.on('pageerror', error => errors.push(error.message))
+	for (const width of [1280, 390]) {
+		await page.setViewportSize({ width, height: 844 })
+		await expect(trigger).toBeEnabled()
+		await trigger.focus()
+		await page.keyboard.press('Enter')
+		const cancel = page.getByRole('button', { name: 'Cancel', exact: true })
+		await expect(cancel).toBeFocused()
+		const dialog = page.getByRole('dialog').filter({ has: cancel })
+		for (const key of ['Tab', 'Tab', 'Shift+Tab', 'Shift+Tab']) {
+			await page.keyboard.press(key)
+			expect(await dialog.evaluate(node => node.contains(document.activeElement))).toBe(true)
+		}
+		await expect(cancel).toBeFocused()
+		await page.keyboard.press('Enter')
+		await expect(trigger).toBeFocused()
+		await page.keyboard.press('Enter')
+		await expect(cancel).toBeFocused()
+		await page.keyboard.press('Tab')
+		await expect(page.getByRole('button', { name: 'Apply to all links' })).toBeFocused()
+		const applied = page.waitForResponse(response => response.url().includes('/event/download-policy'))
+		await page.keyboard.press('Enter')
+		expect((await applied).ok()).toBe(true)
+		await expect(page.locator('.download-results')).toContainText('2 updated · 1 failed · 1 skipped')
+		await expect(trigger).toBeEnabled()
+		await expect(trigger).toBeFocused()
+	}
+	expect(errors).toEqual([])
+	const report = page.locator('.download-results')
+	await expect(report).toContainText('2 updated · 1 failed · 1 skipped')
+	await expect(report).toContainText('The link settings could not be saved.')
+	expect(await workflow.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1)
+	await page.setViewportSize({ width: 1280, height: 900 })
+	const retry = page.waitForRequest(request => request.url().includes('/event/download-policy'))
+	await report.getByRole('button', { name: 'Retry' }).click()
+	expect((await retry).postDataJSON()).toEqual({ downloadScope: 'all', linkIds: [linkId] })
+	await expect(report).toContainText('3 updated · 0 failed · 1 skipped')
+	await expect(report.getByRole('button')).toHaveCount(0)
+	const stepSaved = page.waitForResponse(response => response.url().includes('/event/setup')
+		&& response.request().method() === 'PUT' && response.request().postDataJSON()?.setup?.currentStep === 'recipients')
+	await page.getByRole('button', { name: /Recipients & links/ }).click()
+	expect((await stepSaved).ok()).toBe(true)
+
 	const annaRecipient = (await request.get(`${recipientsV2}/recipients?format=json&query=Anna`, { headers }).then((response) => response.json()) as { items: Array<{ id: number }> }).items[0]
 	const pinRotation = await request.post(`${recipientsV2}/recipients/${annaRecipient.id}/rotate?format=json`, { headers, data: { mode: 'pin' } })
 	expect(pinRotation.status()).toBe(200)
@@ -218,6 +278,13 @@ test('event delivery exposes shared and assigned folders but rejects siblings', 
 	const reconcile = await request.post(`${recipientsV2}/reconcile?format=json`, { headers })
 	expect(reconcile.status()).toBe(200)
 	const eventAudit = await request.get(`${recipientsV2}/audit?format=json`, { headers }).then((response) => response.json()) as { items: Array<{ action: string }> }
+	expect(eventAudit.items.filter(item => item.action === 'download_policy_apply')).toEqual([
+		expect.objectContaining({ publicLinkId: linkId, outcome: 'success' }),
+		expect.objectContaining({ publicLinkId: linkId, outcome: 'success' }),
+		expect.objectContaining({ publicLinkId: null, outcome: 'failed' }),
+		expect.objectContaining({ publicLinkId: null, outcome: 'failed' }),
+		expect.objectContaining({ publicLinkId: linkId, outcome: 'success' }),
+	])
 	expect(eventAudit.items.map((item) => item.action)).toEqual(expect.arrayContaining(['recipient_edit', 'recipient_delete', 'recipient_export', 'recipient_pin_rotate', 'recipient_link_rotate', 'recipient_reconcile', 'download_policy_apply']))
 
 	expect((await request.delete(`${dav}/Anna-Renamed`, { headers })).status()).toBe(204)

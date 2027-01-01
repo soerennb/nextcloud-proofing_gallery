@@ -43,8 +43,11 @@ import type { PublicLightboxPaging } from '../composables/usePublicLightboxNavig
 
 const props = defineProps<{
 	readOnly?: boolean
+	initialFeedback?: boolean
+	initialCommentId?: number
 	feedbackLoading?: boolean
 	feedbackError?: boolean
+	mutationError?: string
 	feedbackMore?: boolean
 	setThreadResolved?(fileId: number, threadId: number, resolved: boolean): Promise<boolean>
 	mediaItems: MediaItem[]
@@ -137,6 +140,9 @@ const { loop, canStepPrevious, canStepNext, step, startTouch, endTouch, waitingF
 })
 const displayPosition = computed(() => activeIndex.value + (props.paging?.offset ?? 0) + 1)
 const displayCount = computed(() => props.paging && (props.paging.before || props.paging.after) ? props.paging.total : props.mediaItems.length)
+const photoLabel = computed(() => props.settings.presentation.showFilenames && activeItem.value
+	? activeItem.value.name
+	: t('proofing_gallery', 'Photo {position} of {count}', { position: displayPosition.value, count: displayCount.value ?? '…' }))
 const { slideshow, slideshowSuspended, slideshowCycle, slideshowDuration, fullscreen, scheduleSlideshow, setSlideshow, toggleFullscreen } = usePublicLightboxPlayback({
 	shell,
 	preview: () => !!props.previewScene,
@@ -198,17 +204,16 @@ const {
 const annotationNumbers = computed(() => annotationNumbersByComment(activeComments.value))
 const selectedAnnotationComment = computed(() => findSelectedAnnotationComment(activeComments.value, selectedCommentId.value))
 const threadResolution = useLightboxPinThreadResolution(activeItem, selectedAnnotationComment, props)
-const { commentBody, annotationReplyBody, editingCommentId, editingCommentBody, addComment, addAnnotationReply, editComment, saveEditedComment } = usePublicLightboxComments({ item: activeItem, annotation: selectedAnnotationComment, mutate: props.mutate })
+const { commentBody, annotationReplyBody, editingCommentId, editingCommentBody, addComment, addAnnotationReply, editComment, saveEditedComment, deleteComment, commentError } = usePublicLightboxComments({ error: () => props.mutationError, item: activeItem, annotation: selectedAnnotationComment, mutate: props.mutate })
 const visibleComments = computed(() => commentsForAnnotationThread(activeComments.value, selectedCommentId.value))
 /** Feedback opens only when it holds something: comments, or the guest's own rating, pick or selections. */
 const canFeedback = computed(() => {
 	if (props.settings.mode !== 'collaboration') return false
 	const features = props.collaboration?.policy.features
 	const allowed = (key: 'comments' | 'ratings' | 'pick') => props.settings.review[key] && features?.[key] !== false
-	if (allowed('comments')) return true
+	if (allowed('comments') || allowed('ratings') || allowed('pick')) return true
 	if (!props.collaboration?.guest) return false
-	return allowed('ratings') || allowed('pick')
-		|| (props.collaboration.selections ?? []).some(selection => selection.mine && selection.fileIds.includes(activeItem.value.id))
+	return (props.collaboration.selections ?? []).some(selection => selection.mine && selection.fileIds.includes(activeItem.value.id))
 })
 const generalComments = computed(() => activeComments.value.filter(comment => comment.annotations.length === 0))
 const selectedAnnotationPoint = computed(() => {
@@ -232,7 +237,10 @@ const feedbackPanelStyle = computed(() => ({
 	'--feedback-panel-bottom': `${viewportBottom.value}px`,
 }))
 
-function showAllFeedback() { selectedCommentId.value = null; feedbackTab.value = 'comments' }
+function showAllFeedback() {
+	selectedCommentId.value = null
+	feedbackTab.value = activeComments.value.some(c => c.annotations.length && typeof c.resolvedAt !== 'number') && !generalComments.value.length ? 'pins' : 'comments'
+}
 function openFeedback() { showAllFeedback(); feedbackOpen.value = true; metadataOpen.value = false }
 
 function bindPhotoSwipeEvents() {
@@ -333,7 +341,14 @@ onMounted(async () => {
 	bindPhotoSwipeEvents()
 	pswp.init()
 	wakeChrome()
-	nextTick(() => shell.value?.focus())
+	nextTick(() => {
+		if (props.initialCommentId) annotations.select(props.initialCommentId)
+		else if (props.initialFeedback) openFeedback()
+		else shell.value?.focus()
+	})
+})
+watch(() => props.feedbackLoading, loading => {
+	if (!loading && feedbackOpen.value && !selectedCommentId.value && !generalComments.value.length) showAllFeedback()
 })
 
 onBeforeUnmount(() => {
@@ -350,7 +365,7 @@ watch(feedbackOpen, () => { wakeChrome(); nextTick(() => pswp?.updateSize(true))
 watch(metadataOpen, () => { wakeChrome(); nextTick(() => pswp?.updateSize(true)) })
 watch(shortcutsOpen, wakeChrome)
 watch(actionMenuOpen, wakeChrome)
-watch(selectedCommentId, () => { annotationReplyBody.value = '' })
+
 watch([actionMenuOpen, feedbackOpen, metadataOpen, shortcutsOpen], () => {
 	if (slideshow.value) scheduleSlideshow()
 })
@@ -438,7 +453,7 @@ function onKeydown(event: KeyboardEvent) {
 		:class="{ 'lightbox-shell--compact': compactLayout, 'lightbox-shell--motion-off': motionPreset === 'off', 'lightbox-shell--chrome-hidden': chromeHidden, 'lightbox-shell--filmstrip-side': filmstripPlacement === 'side', 'lightbox-shell--annotatable': canAnnotate, 'lightbox-shell--panel-docked': panelDocked }"
 		role="dialog"
 		aria-modal="true"
-		:aria-label="activeItem.name"
+		:aria-label="photoLabel"
 		tabindex="-1"
 		@pointermove="onShellPointerMove"
 		@focusin="onViewerFocus">
@@ -449,7 +464,7 @@ function onKeydown(event: KeyboardEvent) {
 			:position="displayPosition"
 			:count="displayCount"
 			:is-image="activeItem.mimeType.startsWith('image/')"
-			:comment-count="activeComments.filter(comment => typeof comment.resolvedAt !== 'number').length"
+			:comment-count="activeComments.filter(comment => comment.deletedAt === null && typeof comment.resolvedAt !== 'number').length"
 			:can-feedback="canFeedback"
 			:can-download="canDownloadIndividual"
 			:has-metadata="hasPublicMetadata"
@@ -471,8 +486,8 @@ function onKeydown(event: KeyboardEvent) {
 			:sheet="compactLayout"
 			dark
 			:css-class="['proofing-public-overlay', 'lightbox-action-sheet']"
-			:header="activeItem.name"
-			:sub-header="`${displayPosition} / ${displayCount ?? '…'}`"
+			:header="photoLabel"
+			:sub-header="settings.presentation.showFilenames ? `${displayPosition} / ${displayCount ?? '…'}` : undefined"
 			:buttons="actionSheetButtons"
 			@dismiss="actionMenuOpen = false" />
 		<button v-if="chromeHidden"
@@ -497,7 +512,7 @@ function onKeydown(event: KeyboardEvent) {
 				v-bind="decisionBindings"
 				@like="toggleLike"
 				@select="emit('toggle-select', activeItem)"
-				@decide="pick => setGuestRating(activeGuestRating.rating, pick)" />
+				@decide="touchHint = false; setGuestRating(activeGuestRating.rating, $event)" />
 			<PublicLightboxFilmstrip
 				v-if="filmstripPlacement !== 'hidden'"
 				:items="mediaItems"
@@ -519,7 +534,7 @@ function onKeydown(event: KeyboardEvent) {
 			{{ t('proofing_gallery', 'Try again') }}
 		</button>
 		<Transition v-else name="touch-hint">
-			<p v-if="touchHint && !chromeHidden" class="lightbox-touch-hint" role="status">
+			<p v-if="touchHint && !chromeHidden && !feedbackOpen" class="lightbox-touch-hint" role="status">
 				{{ t('proofing_gallery', 'Swipe to browse · pinch to zoom · pull down to close') }}
 			</p>
 		</Transition>
@@ -590,7 +605,7 @@ function onKeydown(event: KeyboardEvent) {
 			<IonContent class="lightbox-feedback">
 				<div class="lightbox-feedback__body ion-padding" :tabindex="readOnly ? 0 : undefined">
 					<p v-if="!selectedAnnotationComment" class="lightbox-sheet__filename lightbox-sheet__filename--feedback">
-						{{ settings.presentation.showFilenames ? activeItem.name : t('proofing_gallery', 'Photo {position} of {count}', { position: displayPosition, count: displayCount ?? '…' }) }}
+						{{ photoLabel }}
 					</p>
 					<PublicLightboxFeedbackTabs v-if="!selectedAnnotationComment && (collaboration || (!feedbackLoading && !feedbackError))"
 						v-model="feedbackTab"
@@ -606,7 +621,7 @@ function onKeydown(event: KeyboardEvent) {
 						@save="saveEditedComment"
 						@update:editing-comment-body="editingCommentBody = $event"
 						@cancel-edit="editingCommentId = null"
-						@delete="mutate(`comments/${$event}`, 'DELETE')">
+						@delete="deleteComment">
 						<template #comments>
 							<PublicLightboxGeneralFeedback
 								v-model:comment-body="commentBody"
@@ -625,7 +640,7 @@ function onKeydown(event: KeyboardEvent) {
 								@save="saveEditedComment"
 								@update:editing-comment-body="editingCommentBody = $event"
 								@cancel-edit="editingCommentId = null"
-								@delete="mutate(`comments/${$event}`, 'DELETE')" />
+								@delete="deleteComment" />
 						</template>
 					</PublicLightboxFeedbackTabs>
 					<PublicLightboxComments v-else-if="settings.review?.comments !== false"
@@ -639,7 +654,7 @@ function onKeydown(event: KeyboardEvent) {
 						@save="saveEditedComment"
 						@update:editing-comment-body="editingCommentBody = $event"
 						@cancel-edit="editingCommentId = null"
-						@delete="mutate(`comments/${$event}`, 'DELETE')" />
+						@delete="deleteComment" />
 					<PublicLightboxFeedbackStatus :loading="feedbackLoading"
 						:error="feedbackError"
 						:more="feedbackMore"
@@ -649,6 +664,9 @@ function onKeydown(event: KeyboardEvent) {
 			</IonContent>
 			<p v-if="selectedAnnotationComment && threadResolution.resolved.value" class="conversation-status" role="status">
 				{{ t('proofing_gallery', 'Resolved — restore this conversation to continue.') }}
+			</p>
+			<p v-if="commentError" class="conversation-status" role="alert">
+				{{ commentError }}
 			</p>
 			<p v-if="threadResolution.error.value" class="conversation-status" role="alert">
 				{{ threadResolution.error.value }}
@@ -661,7 +679,7 @@ function onKeydown(event: KeyboardEvent) {
 					:placeholder="t('proofing_gallery', 'Write a comment…')"
 					:aria-label="t('proofing_gallery', 'Comment')" />
 				<button type="submit" :disabled="!annotationReplyBody.trim()">
-					{{ t('proofing_gallery', 'Comment') }}
+					{{ t('proofing_gallery', 'Send comment') }}
 				</button>
 			</form>
 		</IonModal>

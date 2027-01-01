@@ -1,4 +1,4 @@
-import { getCanonicalLocale } from '@nextcloud/l10n'
+import { getCanonicalLocale, getLanguage } from '@nextcloud/l10n'
 
 export type DateInput = number | string | Date | null | undefined
 
@@ -51,10 +51,10 @@ export function formatTime(value: DateInput): string {
 	return date ? new Intl.DateTimeFormat(locale(), { timeStyle: 'short' }).format(date) : ''
 }
 
-// A calendar due date is overdue once the whole due day has passed.
+// Review deadlines use the same UTC calendar day as the server.
 export function isOverdue(dueDate: string | null | undefined, now = new Date()): boolean {
 	if (!dueDate || !/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) return false
-	return new Date(`${dueDate}T23:59:59.999`).getTime() < now.getTime()
+	return now.toISOString().slice(0, 10) > dueDate
 }
 
 // Short relative time such as “2 hours ago”, falling back to the date after a week.
@@ -69,5 +69,5 @@ export function formatRelative(value: DateInput, now = new Date()): string {
 		: absolute < 3600
 			? [Math.round(seconds / 60), 'minute']
 			: absolute < 86400 ? [Math.round(seconds / 3600), 'hour'] : [Math.round(seconds / 86400), 'day']
-	return new Intl.RelativeTimeFormat(locale(), { numeric: 'auto' }).format(amount, unit)
+	return new Intl.RelativeTimeFormat(getLanguage().split(/[-_]/)[0] || locale(), { numeric: 'auto' }).format(amount, unit)
 }

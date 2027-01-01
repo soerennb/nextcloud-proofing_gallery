@@ -5,8 +5,9 @@ import { generateUrl } from '@nextcloud/router'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import ClientLinkAddress from './ClientLinkAddress.vue'
 import { usePreviewWarming } from '../composables/usePreviewWarming.ts'
-import { computed, defineAsyncComponent, ref } from 'vue'
+import { computed, defineAsyncComponent, nextTick, ref } from 'vue'
 
+import { downloadScopeLabels } from '../domain/downloadScopeLabels.ts'
 import { formatRelative } from '../domain/dateFormat.ts'
 import { attentionItems, galleryPhase } from '../domain/galleryPhase.ts'
 import { galleryPhaseHint } from '../domain/galleryPhaseHint.ts'
@@ -17,6 +18,7 @@ import type { Gallery } from '../types.ts'
 const ClientLinkQrDialog = defineAsyncComponent(() => import('./ClientLinkQrDialog.vue'))
 const props = defineProps<{
 	gallery: Gallery
+	publishReady: boolean
 }>()
 const emit = defineEmits<{ navigate: [workspace: GalleryWorkspace] }>()
 
@@ -31,6 +33,9 @@ const lastActivity = computed(() => props.gallery.attention?.lastClientActivityA
 	? formatRelative(props.gallery.attention.lastClientActivityAt)
 	: null)
 
+const manualCopy = ref(false)
+const manualAddress = ref<HTMLInputElement | null>(null)
+const scopes = downloadScopeLabels()
 const qrOpen = ref(false)
 // After publishing, previews are prepared in the background; the card says how far that is.
 const { percent: warmingPercent } = usePreviewWarming(() => props.gallery.id, () => props.gallery.status === 'published')
@@ -39,9 +44,14 @@ async function copyLink() {
 	if (!shareUrl.value) return
 	try {
 		await navigator.clipboard.writeText(shareUrl.value)
+		manualCopy.value = false
 		showSuccess(t('proofing_gallery', 'Client link copied'))
 	} catch {
-		showError(t('proofing_gallery', 'The link could not be copied.'))
+		manualCopy.value = true
+		await nextTick()
+		manualAddress.value?.focus()
+		manualAddress.value?.select()
+		showError(t('proofing_gallery', 'Copy the selected link manually.'))
 	}
 }
 </script>
@@ -59,7 +69,11 @@ async function copyLink() {
 			<h2 class="status-panel__title">
 				{{ t('proofing_gallery', 'Next step') }}
 			</h2>
-			<p>{{ galleryPhaseHint(phase, { event: gallery.deliveryMode === 'event', collectsResults }) }}</p>
+			<p>{{ galleryPhaseHint(phase, { publishReady, event: gallery.deliveryMode === 'event', collectsResults }) }}</p>
+			<p v-if="gallery.status === 'draft' && publishReady && gallery.deliveryMode === 'standard'">
+				{{ scopes[gallery.availableCapabilities.downloads?.allowed === false ? 'none' : gallery.settings.delivery.downloadScope] }} ·
+				{{ t('proofing_gallery', 'No password or expiry date set yet. Set them in the publishing dialog.') }}
+			</p>
 			<ul v-if="gallery.status === 'published' && items.length" class="status-panel__tasks">
 				<li v-for="item in items" :key="item.key" :data-tone="item.tone">
 					<button type="button" @click="emit('navigate', item.workspace)">
@@ -92,7 +106,13 @@ async function copyLink() {
 				{{ t('proofing_gallery', 'Clients cannot open this link until you choose another source folder.') }}
 			</p>
 			<template v-else-if="shareUrl && gallery.deliveryMode !== 'event'">
-				<ClientLinkAddress class="status-panel__link" :url="shareUrl" />
+				<input v-if="manualCopy"
+					ref="manualAddress"
+					readonly
+					:value="shareUrl"
+					:aria-label="t('proofing_gallery', 'Client link')"
+					@focus="manualAddress?.select()">
+				<ClientLinkAddress v-else class="status-panel__link" :url="shareUrl" />
 				<div class="status-panel__actions">
 					<NcButton variant="secondary" @click="copyLink">
 						{{ t('proofing_gallery', 'Copy link') }}

@@ -1,3 +1,4 @@
+import { showError } from '@nextcloud/dialogs'
 import { defineComponent } from 'vue'
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
@@ -45,4 +46,61 @@ it('keeps each directory upload path while preparing and running bounded workers
 	expect(vi.mocked(prepareOwnerUploadSessions).mock.lastCall?.[1].map(entry => entry.path)).toEqual(['Client A', 'Client B'])
 	expect(vi.mocked(uploadGalleryMedia).mock.calls.slice(-2).map(call => call[2])).toEqual(['Client A', 'Client B'])
 	wrapper.unmount()
+})
+
+describe('upload and refresh failures', () => {
+	it.each(['initial', 'manual retry'])('keeps the file uploaded when the %s refresh fails', async phase => {
+		vi.clearAllMocks()
+		const file = new File(['image'], 'photo.jpg')
+		const reload = vi.fn().mockRejectedValueOnce(new Error('Offline')).mockResolvedValue(undefined)
+		const changed = vi.fn()
+		const session = { id: 'one', state: 'pending' as const, chunkSize: 5, chunks: 1, uploadedChunks: [] }
+		vi.mocked(prepareOwnerUploadSessions).mockResolvedValue([session])
+		if (phase === 'manual retry') vi.mocked(uploadGalleryMedia).mockRejectedValueOnce({ response: { status: 422 } })
+		vi.mocked(uploadGalleryMedia).mockResolvedValueOnce({ id: 1 } as Awaited<ReturnType<typeof uploadGalleryMedia>>)
+		let queue!: ReturnType<typeof useOwnerUploadQueue>
+		const wrapper = mount(defineComponent({
+			setup() {
+				queue = useOwnerUploadQueue({ gallery: () => ({ id: 9, ownerUid: 'owner', title: 'Event' }), path: () => '', changed, reload })
+				return () => null
+			},
+		}))
+		await queue.uploadEntries([{ file, path: 'Folder', resolution: { conflict: 'rename' } }])
+		const item = queue.uploadQueue.value[0]
+		if (phase === 'manual retry') {
+			expect(item.state).toBe('failed')
+			expect(reload).not.toHaveBeenCalled()
+			await queue.retryUpload(item)
+		}
+		expect(item.state).toBe('done')
+		expect(queue.refreshFailed.value).toBe(true)
+		expect(showError).not.toHaveBeenCalledWith(expect.stringContaining('prepared'))
+		await queue.retryUpload(item)
+		await queue.retryRefresh()
+		expect(queue.refreshFailed.value).toBe(false)
+		expect(reload).toHaveBeenCalledTimes(2)
+		expect(changed).toHaveBeenCalledTimes(1)
+		expect(uploadGalleryMedia).toHaveBeenCalledTimes(phase === 'initial' ? 1 : 2)
+		wrapper.unmount()
+	})
+
+	it('reports a preparation failure without starting a transfer or a reload', async () => {
+		vi.clearAllMocks()
+		const reload = vi.fn()
+		vi.mocked(prepareOwnerUploadSessions).mockRejectedValueOnce(new Error('No session'))
+		let queue!: ReturnType<typeof useOwnerUploadQueue>
+		const wrapper = mount(defineComponent({
+			setup() {
+				queue = useOwnerUploadQueue({ gallery: () => ({ id: 9, ownerUid: 'owner', title: 'Event' }), path: () => '', changed: vi.fn(), reload })
+				return () => null
+			},
+		}))
+		await queue.uploadEntries([{ file: new File(['image'], 'photo.jpg'), path: '', resolution: { conflict: 'rename' } }])
+		expect(queue.uploadQueue.value[0].state).toBe('failed')
+		expect(queue.refreshFailed.value).toBe(false)
+		expect(showError).toHaveBeenCalledWith(expect.stringContaining('prepared'))
+		expect(uploadGalleryMedia).not.toHaveBeenCalled()
+		expect(reload).not.toHaveBeenCalled()
+		wrapper.unmount()
+	})
 })

@@ -8,6 +8,7 @@ use DateTime;
 use InvalidArgumentException;
 use OCA\ProofingGallery\Db\Gallery;
 use OCA\ProofingGallery\Db\GalleryMapper;
+use OCA\ProofingGallery\Db\ReviewRoundRepository;
 use OCA\ProofingGallery\Dto\GallerySettings;
 use OCA\ProofingGallery\Domain\GalleryStatus;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -27,6 +28,7 @@ final class PublicShareService {
 	public function __construct(
 		private IManager $shareManager,
 		private GalleryMapper $galleries,
+		private ReviewRoundRepository $rounds,
 		private FolderService $folders,
 		private CollectionService $collections,
 		private ITimeFactory $clock,
@@ -129,7 +131,8 @@ final class PublicShareService {
 			$updated = $this->atomic(function () use ($gallery, $share, $scopeAnchor): Gallery {
 				$updated = $this->galleries->update($gallery);
 				$this->publicLinks->ensurePrimary($updated, (int)$share->getId(), $scopeAnchor?->getId());
-				$this->synchronizeNativeDownloads($updated);
+				$settings = GallerySettings::fromArray(json_decode($updated->getSettings(), true, flags: JSON_THROW_ON_ERROR));
+				$this->synchronizeNativeDownloads($updated, $settings);
 				return $updated;
 			}, $this->db);
 		} catch (Throwable $exception) {
@@ -340,19 +343,20 @@ final class PublicShareService {
 	}
 
 	/** Persist a gallery and its native download flags under the same lifecycle lock. */
-	public function updateGallery(Gallery $gallery, int $revision): Gallery {
-		return $this->recovery->locked((int)$gallery->getId(), function () use ($gallery, $revision): Gallery {
-			return $this->atomic(function () use ($gallery, $revision): Gallery {
+	public function updateGallery(Gallery $gallery, int $revision, bool $syncDownloads = true): Gallery {
+		return $this->recovery->locked((int)$gallery->getId(), function () use ($gallery, $revision, $syncDownloads): Gallery {
+			return $this->atomic(function () use ($gallery, $revision, $syncDownloads): Gallery {
 				$updated = $this->galleries->updateDocument($gallery, $revision);
-				$this->synchronizeNativeDownloads($updated);
+				$settings = GallerySettings::fromArray(json_decode($updated->getSettings(), true, flags: JSON_THROW_ON_ERROR));
+				$this->rounds->synchronizeInheritedDates((int)$updated->getId(), $settings->review->selectionDueDate, $this->clock->getTime());
+				if ($syncDownloads) $this->synchronizeNativeDownloads($updated, $settings);
 				return $updated;
 			}, $this->db);
 		});
 	}
 
-	private function synchronizeNativeDownloads(Gallery $gallery): void {
+	private function synchronizeNativeDownloads(Gallery $gallery, GallerySettings $settings): void {
 		if ($gallery->getShareToken() === null || $gallery->getStatus() !== GalleryStatus::Published->value) return;
-		$settings = GallerySettings::fromArray(json_decode($gallery->getSettings(), true, flags: JSON_THROW_ON_ERROR));
 		$changed = [];
 		try {
 			foreach ($this->publicLinks->list($gallery) as $link) {

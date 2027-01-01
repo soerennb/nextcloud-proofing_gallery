@@ -200,6 +200,7 @@ export interface GuestRatingPromotion {
 }
 
 export interface IndexedMediaPage {
+	indexState?: 'unindexed' | 'running' | 'limit_reached' | 'ready'
 	sortRevision?: string
 	items: IndexedMediaItem[]
 	previousCursor: string | null
@@ -257,7 +258,11 @@ export interface MediaVersion {
 	createdAt: number
 }
 
+export type SelectionFilter = 'open' | 'completed' | 'all'
+export type SelectionPage = { items: OwnerSelection[]; total: number; counts: Record<SelectionFilter, number>; nextCursor: string | null }
+
 export interface OwnerSelection {
+	reviewLocked: boolean
 	id: string
 	publicLinkId?: number | null
 	name: string
@@ -337,7 +342,7 @@ export interface ReviewLinkOverview {
 	enabled: boolean
 	dueDate: string | null
 	rules: { minimum: number; maximum: number; dueDate: string | null }
-	progress: { count: number; status: 'open' | 'submitted' | 'completed'; fileIds?: number[] } | null
+	progress: { selectionId: string; count: number; status: 'open' | 'submitted' | 'completed'; fileIds?: number[] } | null
 	current: ReviewRound | null
 	history: ReviewRound[]
 }

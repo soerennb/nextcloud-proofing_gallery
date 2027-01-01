@@ -28,11 +28,17 @@
 
 .breadcrumbs { flex-wrap: wrap; min-height: 36px; }
 
+.breadcrumbs--root { display: none; }
+
+.guest-order-link { min-height: 32px; margin: 0; padding: 0 4px; border: 0; background: transparent; color: var(--studio-accent); font: inherit; text-decoration: underline; cursor: pointer; }
+
 .breadcrumbs button { padding: 4px; border: 0; background: transparent; color: var(--studio-accent); cursor: pointer; }
 
 .folder-toolbar { display: flex; flex-wrap: wrap; width: 100%; }
 
 .folder-toolbar > :first-child { flex: 1; min-width: 220px; }
+
+.folder-toolbar > .owner-sort { flex: 1 1 310px; }
 
 .folder-toolbar > label { display: flex; align-items: center; gap: 6px; color: var(--color-text-maxcontrast); }
 
@@ -92,6 +98,10 @@
 .file-card--comments .file-card__meta { padding-inline-end: 52px; }
 
 .file-card:is(:hover, :focus-within) .file-card__meta, .file-card__meta--always { opacity: 1; }
+
+@media (hover: none) {
+	.file-card:not(:has(.file-card__folder)) .file-card__meta { top: 42px; bottom: auto; padding: 4px 6px; border-radius: 0; background: rgb(0 0 0 / 76%); opacity: 1; }
+}
 
 @media (prefers-reduced-motion: reduce) { .file-card__meta { transition: none; } }
 
@@ -179,7 +189,8 @@
 	.folder-workspace__actions { justify-content: flex-start; }
 	.folder-workspace__actions > .button-vue { min-height: 44px; }
 	.folder-tools-toggle.button-vue { display: inline-flex; }
-	.breadcrumbs--root, .folder-workspace:not(.folder-workspace--tools-open) .folder-toolbar,
+	.guest-order-link { min-height: 44px; }
+	.folder-workspace:not(.folder-workspace--tools-open) .folder-toolbar,
 	.folder-workspace:not(.folder-workspace--tools-open) .folder-tool,
 	.folder-workspace:not(.folder-workspace--tools-open) .metadata-filters { display: none; }
 	.folder-workspace:not(.folder-workspace--tools-open) .folder-toolbar-row:has(.breadcrumbs--root) { display: none; }
@@ -197,7 +208,7 @@
 
 .file-card__feedback > span { display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; border-radius: 999px; background: var(--color-main-background); box-shadow: 0 1px 4px var(--color-box-shadow); color: var(--studio-ink, var(--color-main-text)); font-size: 12px; font-weight: 650; }
 
-.tile-size { display: inline-flex; min-height: 44px; align-items: center; gap: 8px; margin-inline-start: auto; }
+.tile-size { display: inline-flex; flex-wrap: wrap; min-height: 44px; align-items: center; gap: 8px; margin-inline-start: auto; }
 
 .tile-size input { width: 96px; min-height: 44px; margin: 0; accent-color: var(--studio-accent); }
 

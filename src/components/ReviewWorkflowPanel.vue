@@ -14,6 +14,7 @@ import { useLiveRefresh } from '../composables/useLiveRefresh.ts'
 import { createReviewCalendarEvent, createReviewTalkConversation, deleteReviewTalkConversation, fetchReviewOverview, ownerPreviewUrl, registerReviewDeckCard, transitionReview } from '../services/galleryApi.ts'
 import { useReviewIntegrationTargets } from '../composables/useReviewIntegrationTargets.ts'
 import type { ReviewLinkOverview, ReviewOverview } from '../types.ts'
+import { reviewIsOpen } from '../domain/publicGalleryStatus.ts'
 import { formatDate, isOverdue } from '../domain/dateFormat.ts'
 
 const props = defineProps<{ galleryId: number; canManageAccess?: boolean; focusedLinkId?: number | null; taskFilter?: 'reviews' | 'overdue' }>()
@@ -23,7 +24,7 @@ function openRound(fileIds: number[], position: number) {
 	viewerPhotos.value = fileIds.map((id, number) => ({ id, name: t('proofing_gallery', 'Photo {number}', { number: number + 1 }) }))
 	viewerIndex.value = position
 }
-const emit = defineEmits<{ 'open-link-settings': [linkId?: number] }>()
+const emit = defineEmits<{ empty: [empty: boolean]; 'open-link-settings': [linkId?: number] }>()
 const overview = ref<ReviewOverview | null>(null)
 const loading = ref(true)
 const busyLink = ref<number | null>(null)
@@ -32,6 +33,7 @@ const loadFailed = ref(false)
 const enabledLinks = computed(() => overview.value?.items.filter(link => link.enabled || link.history.length) ?? [])
 const reviewSection = ref<HTMLElement | null>(null)
 const filter = ref<'all' | 'attention' | 'approved' | 'reviews' | 'overdue'>(props.taskFilter ?? 'all')
+watch(enabledLinks, links => { emit('empty', overview.value !== null && !links.length) })
 const visibleLinks = computed(() => enabledLinks.value.filter(link => {
 	if (filter.value === 'reviews') return link.current?.status === 'submitted'
 	if (filter.value === 'overdue') return overdue(link)
@@ -108,15 +110,16 @@ async function toggleTalk(link: ReviewLinkOverview) {
 }
 
 async function transition(link: ReviewLinkOverview, action: 'approve' | 'request-changes' | 'reopen') {
+	if (!link.progress) return
 	busyLink.value = link.linkId
 	try {
-		overview.value = await transitionReview(props.galleryId, link.linkId, action)
+		overview.value = await transitionReview(props.galleryId, link.linkId, action, link.progress.selectionId)
 		showSuccess(action === 'approve' ? t('proofing_gallery', 'Review approved.') : action === 'request-changes' ? t('proofing_gallery', 'Review reopened for changes.') : t('proofing_gallery', 'Review reopened.'))
 	} catch { showError(t('proofing_gallery', 'The review state changed. Reload and try again.')) } finally { busyLink.value = null }
 }
 
 function overdue(link: ReviewLinkOverview): boolean {
-	return ['awaiting_feedback', 'changes_requested'].includes(link.current?.status ?? 'awaiting_feedback') && isOverdue(link.dueDate)
+	return reviewIsOpen(link.current) && isOverdue(link.dueDate)
 }
 
 function statusTone(link: ReviewLinkOverview): string {
@@ -129,17 +132,21 @@ function editable(link: ReviewLinkOverview): boolean {
 	return Boolean(overview.value?.canEdit && link.linkStatus === 'active' && !link.expired)
 }
 
+function missingSubmission(link: ReviewLinkOverview): boolean {
+	return (link.current?.status === 'submitted' || link.current?.status === 'approved') && !link.progress
+}
+
 function hasMoreActions(link: ReviewLinkOverview): boolean {
 	const available = integrations.value
 	return Boolean((props.canManageAccess && link.linkStatus !== 'revoked') || linked(link.linkId, 'calendar') || linked(link.linkId, 'deck') || linked(link.linkId, 'talk')
-		|| (editable(link) && (link.current?.status === 'approved' || available?.calendar.available || available?.deck.available || available?.talk.available)))
+		|| (editable(link) && ((link.current?.status === 'approved' && !missingSubmission(link)) || available?.calendar.available || available?.deck.available || available?.talk.available)))
 }
 
 function roundStatus(link: ReviewLinkOverview): string {
 	if (link.linkStatus === 'revoked') return t('proofing_gallery', 'Revoked')
 	if (link.linkStatus === 'suspended') return t('proofing_gallery', 'Suspended')
 	if (link.expired) return t('proofing_gallery', 'Expired')
-	return overdue(link) ? t('proofing_gallery', 'Overdue') : labels.value[link.current?.status ?? 'awaiting_feedback']
+	return overdue(link) && link.current?.status === 'awaiting_feedback' ? t('proofing_gallery', 'Overdue') : labels.value[link.current?.status ?? 'awaiting_feedback']
 }
 
 onMounted(load)
@@ -197,10 +204,13 @@ onMounted(load)
 					<h3>{{ link.name }}</h3>
 					<span class="review-round__chip" :data-tone="statusTone(link)">{{ roundStatus(link) }}</span>
 					<span class="review-round__meta">
-						{{ t('proofing_gallery', 'Round {round}', { round: link.current?.round ?? 1 }) }}<template v-if="link.dueDate"> · {{ overdue(link) ? t('proofing_gallery', 'Was due {date}', { date: formatDate(link.dueDate) }) : t('proofing_gallery', 'Due {date}', { date: formatDate(link.dueDate) }) }}</template>
+						{{ t('proofing_gallery', 'Round {round}', { round: link.current?.round ?? 1 }) }}<template v-if="link.current?.submittedLate"> · {{ t('proofing_gallery', 'Submitted late') }}</template><template v-else-if="link.dueDate"> · {{ overdue(link) ? t('proofing_gallery', 'Was due {date}', { date: formatDate(link.dueDate) }) : t('proofing_gallery', 'Due {date}', { date: formatDate(link.dueDate) }) }}</template>
 					</span>
 				</header>
-				<p v-if="link.current?.submittedBy" class="review-round__detail">
+				<p v-if="missingSubmission(link)" class="review-round__detail">
+					{{ t('proofing_gallery', 'The submitted photos could not be identified. Ask the client to submit again using a new review link.') }}
+				</p>
+				<p v-else-if="link.current?.submittedBy" class="review-round__detail">
 					{{ t('proofing_gallery', 'Submitted by {name}', { name: link.current.submittedBy }) }} · {{ n('proofing_gallery', '%n photo', '%n photos', link.progress?.count ?? 0) }}
 					<span v-if="link.current.submittedAt"> · {{ formatDate(link.current.submittedAt) }}</span>
 				</p>
@@ -221,7 +231,7 @@ onMounted(load)
 					</li>
 				</ul>
 				<div class="review-panel__actions">
-					<template v-if="overview?.canEdit && link.linkStatus === 'active' && !link.expired && link.current?.status === 'submitted'">
+					<template v-if="editable(link) && !missingSubmission(link) && link.current?.status === 'submitted'">
 						<NcButton variant="primary" :disabled="busyLink === link.linkId" @click="transition(link, 'approve')">
 							{{ t('proofing_gallery', 'Approve') }}
 						</NcButton>
@@ -230,7 +240,7 @@ onMounted(load)
 						</NcButton>
 					</template>
 					<GalleryActionsMenu v-if="hasMoreActions(link)" :label="t('proofing_gallery', 'More actions for {name}', { name: link.name })">
-						<button v-if="editable(link) && link.current?.status === 'approved'"
+						<button v-if="editable(link) && !missingSubmission(link) && link.current?.status === 'approved'"
 							role="menuitem"
 							type="button"
 							:disabled="busyLink === link.linkId"

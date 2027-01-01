@@ -30,7 +30,7 @@ export function usePublicLightboxDecisions(options: {
 			// One gesture per gallery: where clients choose an album selection, the heart would mean the same thing twice.
 			canLike: photo && !!review && review.likes !== false && !options.selection()?.enabled,
 			canSelect: photo && !!options.selection()?.enabled,
-			canDecide: photo && !!review?.pick,
+			canDecide: photo && !!review?.pick && !options.selection()?.enabled,
 		}
 	})
 	const offered = computed(() => offers.value.canLike || offers.value.canSelect || offers.value.canDecide)

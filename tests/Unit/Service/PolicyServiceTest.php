@@ -31,6 +31,7 @@ final class PolicyServiceTest extends TestCase {
 
 		$policies = new PolicyService($config);
 
+		self::assertSame(10000, $policies->get('maxGuestSessionsPerGallery'));
 		self::assertSame(100, $policies->get('maxSelectionFiles'));
 		self::assertSame(1000, $policies->get('maxGalleryDownloadFiles'));
 		self::assertSame(30, $policies->get('previewRetentionDays'));

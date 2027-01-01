@@ -173,7 +173,7 @@
 
 /* Docked side panel: feedback and image information sit beside the photograph instead of over it. */
 :global(ion-modal.lightbox-sheet.lightbox-sheet--dock),
-:global(ion-modal.lightbox-sheet.lightbox-feedback-sheet--dock) { --width: 380px; --height: 100%; --border-radius: 0; align-items: stretch; justify-content: flex-end; padding: 0; }
+:global(ion-modal.lightbox-sheet.lightbox-feedback-sheet--dock) { --width: 380px; width: var(--width); inset-inline-start: auto; --height: 100%; --border-radius: 0; align-items: stretch; justify-content: flex-end; padding: 0; }
 
 :global(body.proofing-gallery-public-page ion-modal.lightbox-sheet.lightbox-sheet--dock::part(content)),
 :global(body.proofing-gallery-public-page ion-modal.lightbox-sheet.lightbox-feedback-sheet--dock::part(content)) { box-sizing: border-box; height: 100%; max-height: none; border-width: 0 0 0 1px; box-shadow: none; }

@@ -2,7 +2,7 @@
 import { t } from '../l10n.ts'
 import NcButton from '@nextcloud/vue/components/NcButton'
 
-defineProps<{ visible: boolean; saving: boolean }>()
+defineProps<{ visible: boolean; saving: boolean; saveLabel?: string }>()
 defineEmits<{ discard: []; save: [] }>()
 </script>
 
@@ -11,12 +11,12 @@ defineEmits<{ discard: []; save: [] }>()
 		class="settings-save-bar"
 		role="region"
 		:aria-label="t('proofing_gallery', 'Unsaved changes')">
-		<span>{{ t('proofing_gallery', 'Unsaved changes') }}</span>
+		<slot><span>{{ t('proofing_gallery', 'Unsaved changes') }}</span></slot>
 		<NcButton :disabled="saving" @click="$emit('discard')">
 			{{ t('proofing_gallery', 'Discard') }}
 		</NcButton>
 		<NcButton variant="primary" :disabled="saving" @click="$emit('save')">
-			{{ saving ? t('proofing_gallery', 'Saving…') : t('proofing_gallery', 'Save changes') }}
+			{{ saving ? t('proofing_gallery', 'Saving…') : saveLabel ?? t('proofing_gallery', 'Save changes') }}
 		</NcButton>
 	</footer>
 </template>
@@ -27,6 +27,8 @@ defineEmits<{ discard: []; save: [] }>()
 .settings-save-bar span { margin-inline-end: 8px; font-weight: 600; }
 @media (max-width: 700px) {
 	.settings-save-bar { inset-inline: 8px; bottom: max(8px, env(safe-area-inset-bottom)); }
+	.settings-save-bar:has(details) { flex-wrap: wrap; justify-content: flex-end; }
+	.settings-save-bar :deep(details) { flex-basis: 100%; }
 	.settings-save-bar span { margin-inline-end: auto; }
 }
 </style>

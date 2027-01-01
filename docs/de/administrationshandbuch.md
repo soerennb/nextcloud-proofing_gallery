@@ -63,6 +63,21 @@ bewahre Backup und Logs auf, bevor du den neuen Fehler untersuchst.
 
 ## Zugriff und Richtlinien
 
+Auf dem Smartphone führt das Bereichsmenü zu allen Einstellungen. Die Änderungsübersicht zeigt bisherige und neue Rechte und Grenzwerte. Ein Klick auf eine Änderung führt direkt zum Feld. Bei ungültigen Grenzwerten führt **Fehler prüfen** zum ersten Fehler. Schaltest du FFmpeg bei einer ungültigen Anzahl paralleler Transkodierungen aus, setzt die App die Anzahl auf den letzten gültigen Wert zurück. Sperren für Downloads und neue Gast-Uploads greifen nach dem Speichern. Vor dem Verwerfen mehrerer Änderungen nennt die Bestätigung alle betroffenen Bereiche. Bei einer fehlgeschlagenen Statusaktualisierung bleiben die bisherigen Daten bis zum erneuten Versuch sichtbar.
+
+Bildanmerkungen sind nur mit Kommentaren verfügbar. Beim Ausschalten der Kommentare bleibt die Einstellung für Bildanmerkungen gespeichert.
+
+Der Systemstatus zeigt Warnungen zuerst. Ein neues Ereignis darf auf den nächsten Hintergrundlauf warten. Prüfe bei wiederholten oder endgültigen Fehlern die Hintergrundaufgaben und das Nextcloud-Protokoll. Vergleiche nach dem Aktualisieren den Zeitpunkt des ältesten Ereignisses mit dem vorherigen Stand.
+
+Öffne **Ungespeicherte Änderungen** am unteren Rand und wähle ein Feld, um es vor dem gemeinsamen Speichern zu prüfen. Geänderte Bereiche sind markiert. Beim Neuladen oder Verlassen warnt der Browser vor offenen Änderungen. Schlägt die Gruppensuche fehl, wiederhole sie direkt am Feld. Bereits gewählte Gruppen bleiben erhalten.
+
+Unter **Limits und Freigaben** kannst du **Maximale aktive Gastsitzungen pro Galerie**
+zwischen 1 und 100.000 festlegen (Standard 10.000). Alle Links einer Galerie
+teilen sich die Grenze. Jede Gastsitzung zählt 30 Tage, auch in getrennten
+Browsern. Eine niedrigere Grenze beendet keine laufenden Sitzungen. Ist die
+Grenze erreicht, erhalten neue Gastsitzungen HTTP 422, bis Sitzungen ablaufen
+oder du die Grenze erhöhst. Angemeldete Personen belegen keinen Gastplatz.
+
 **Sternebewertungen und Auswahl oder Ablehnung durch Kunden** gibt beide
 privaten Feedbackfunktionen frei. Bei Neuinstallationen ist diese Freigabe
 standardmäßig aktiv. Upgrades erhalten den bisherigen Zustand einschließlich

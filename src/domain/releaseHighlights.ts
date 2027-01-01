@@ -22,6 +22,36 @@ export interface ReleaseHighlights {
  */
 export const releaseHighlights: ReleaseHighlights[] = [
 	{
+		version: '1.0',
+		highlights: () => [
+			{
+				icon: 'gallery',
+				title: t('proofing_gallery', 'Duplicate a gallery'),
+				text: t('proofing_gallery', 'Start a draft with the same source, settings and design. Client feedback stays in the original gallery.'),
+			},
+			{
+				icon: 'workspace',
+				title: t('proofing_gallery', 'QR codes for client links'),
+				text: t('proofing_gallery', 'Open the QR code from the gallery list or overview and save it as a PNG or SVG.'),
+			},
+			{
+				icon: 'feedback',
+				title: t('proofing_gallery', 'Client results'),
+				text: t('proofing_gallery', 'Find review rounds, selections and comments together. Each selection shows who sent it.'),
+			},
+			{
+				icon: 'workspace',
+				title: t('proofing_gallery', 'Request a personal event link again'),
+				text: t('proofing_gallery', 'Invited guests can open the main event link to have their personal link emailed again.'),
+			},
+			{
+				icon: 'gallery',
+				title: t('proofing_gallery', 'Track preview progress'),
+				text: t('proofing_gallery', 'After publishing, check the overview to see how many previews are ready for guests.'),
+			},
+		],
+	},
+	{
 		version: '0.16',
 		highlights: () => [
 			{

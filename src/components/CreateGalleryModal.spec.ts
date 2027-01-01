@@ -67,7 +67,7 @@ describe('CreateGalleryModal with late preferences', () => {
 
 	it('keeps the job after continuing with the preselected one', async () => {
 		const { wrapper, press, respond } = mountWithPendingPreferences()
-		await press('Continue with')
+		await press('Continue')
 		await respond()
 		expect(wrapper.find('.selected-purpose h2').text()).toBe('Deliver finished photos')
 	})
@@ -84,7 +84,7 @@ describe('CreateGalleryModal with late preferences', () => {
 		pickNodes.mockResolvedValue([{ fileid: 42, displayname: 'Picked parent' }])
 		const { wrapper, radio, press, respond } = mountWithPendingPreferences()
 		await radio('uploads').trigger('click')
-		await press('Continue with')
+		await press('Continue')
 		await wrapper.find('.new-folder-fields button').trigger('click')
 		await flushPromises()
 		expect(wrapper.text()).toContain('Picked parent')

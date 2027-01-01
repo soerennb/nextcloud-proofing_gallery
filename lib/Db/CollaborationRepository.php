@@ -108,14 +108,53 @@ final class CollaborationRepository {
 		if ($fileId !== null) $qb->andWhere($qb->expr()->eq('file_id', $qb->createNamedParameter($fileId, IQueryBuilder::PARAM_INT)));
 		$comments = QueryResult::rows($qb->executeQuery());
 		$annotations = $this->annotations(array_map(static fn (array $row): int => (int)$row['id'], $comments));
+		$numbers = $this->pinNumbers($galleryId, $comments, $annotations);
 		$guestNames = $this->guestNames($this->guestIds($comments));
 		$userNames = $this->userNames($this->actorUids($comments));
 		foreach ($comments as &$comment) {
+			$comment['pinNumber'] = $numbers[$comment['parent_id'] ?? $comment['id']] ?? null;
 			$comment['author'] = $this->authorName($comment, $guestNames, $userNames);
 			$comment['annotated'] = ($annotations[(int)$comment['id']] ?? []) !== [];
 		}
 		unset($comment);
 		return $comments;
+	}
+
+	/**
+	 * Match annotationNumbersByComment across page boundaries, counting replies only once.
+	 * @param list<array<string, mixed>> $comments
+	 * @param array<int, mixed> $annotations
+	 * @return array<int, int>
+	 */
+	private function pinNumbers(int $galleryId, array $comments, array $annotations): array {
+		$files = [];
+		foreach ($comments as $comment) {
+			if (!empty($annotations[(int)$comment['id']])) $files[] = (int)$comment['file_id'];
+		}
+		if ($files === []) return [];
+		$qb = $this->db->getQueryBuilder();
+		$result = $qb->select('c.id', 'c.file_id')->from('proofing_comments', 'c')
+			->innerJoin('c', 'proofing_annotations', 'a', $qb->expr()->eq('a.comment_id', 'c.id'))
+			->leftJoin('c', 'proofing_comments', 'reply', $qb->expr()->andX(
+				$qb->expr()->eq('reply.parent_id', 'c.id'), $qb->expr()->isNull('reply.deleted_at')
+			))
+			->where($qb->expr()->eq('c.gallery_id', $qb->createNamedParameter($galleryId, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->in('c.file_id', $qb->createNamedParameter(array_values(array_unique($files)), IQueryBuilder::PARAM_INT_ARRAY)))
+			->andWhere($qb->expr()->isNull('c.parent_id'))
+			->andWhere($qb->expr()->orX($qb->expr()->isNull('c.deleted_at'), $qb->expr()->isNotNull('reply.id')))
+			->orderBy('c.created_at', 'ASC')->addOrderBy('c.id', 'ASC')->executeQuery();
+		$numbers = $counts = [];
+		try {
+			while ($row = $result->fetch()) {
+				$id = (int)$row['id'];
+				if (isset($numbers[$id])) continue;
+				$file = (int)$row['file_id'];
+				$numbers[$id] = $counts[$file] = ($counts[$file] ?? 0) + 1;
+			}
+		} finally {
+			$result->closeCursor();
+		}
+		return $numbers;
 	}
 
 	public function ownerCommentCount(int $galleryId, ?int $fileId = null): int {
@@ -135,7 +174,7 @@ final class CollaborationRepository {
 	}
 
 	/** @return list<array<string, mixed>> */
-	public function selectionPage(int $galleryId, ?int $guestId, ?string $actorUid, ?int $beforeId, int $limit, ?int $linkId = null): array {
+	public function selectionPage(int $galleryId, ?int $guestId, ?string $actorUid, ?int $beforeId, int $limit, ?int $linkId = null, ?string $status = null): array {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('*')->from('proofing_selections')
 			->where($qb->expr()->eq('gallery_id', $qb->createNamedParameter($galleryId, IQueryBuilder::PARAM_INT)))
@@ -143,15 +182,21 @@ final class CollaborationRepository {
 		$this->actorCondition($qb, $guestId, $actorUid);
 		if ($beforeId !== null) $qb->andWhere($qb->expr()->lt('id', $qb->createNamedParameter($beforeId, IQueryBuilder::PARAM_INT)));
 		if ($linkId !== null) $qb->andWhere($qb->expr()->eq('public_link_id', $qb->createNamedParameter($linkId, IQueryBuilder::PARAM_INT)));
+		if ($status !== null) $qb->andWhere($qb->expr()->eq('status', $qb->createNamedParameter($status)));
 		return QueryResult::rows($qb->executeQuery());
 	}
 
-	public function selectionCount(int $galleryId, ?int $linkId = null): int {
+	/** @return array{open:int, completed:int, all:int} */
+	public function selectionCounts(int $galleryId, ?int $linkId): array {
 		$qb = $this->db->getQueryBuilder();
-		$qb->select($qb->func()->count())->from('proofing_selections')
-			->where($qb->expr()->eq('gallery_id', $qb->createNamedParameter($galleryId, IQueryBuilder::PARAM_INT)));
+		$qb->select('status')->selectAlias($qb->func()->count('id'), 'item_count')->from('proofing_selections')
+			->where($qb->expr()->eq('gallery_id', $qb->createNamedParameter($galleryId, IQueryBuilder::PARAM_INT)))
+			->groupBy('status');
 		if ($linkId !== null) $qb->andWhere($qb->expr()->eq('public_link_id', $qb->createNamedParameter($linkId, IQueryBuilder::PARAM_INT)));
-		return (int)QueryResult::value($qb->executeQuery());
+		$groups = array_column(QueryResult::rows($qb->executeQuery()), 'item_count', 'status');
+		$open = (int)($groups['open'] ?? 0) + (int)($groups['submitted'] ?? 0);
+		$completed = (int)($groups['completed'] ?? 0);
+		return ['open' => $open, 'completed' => $completed, 'all' => $open + $completed];
 	}
 
 	/** @param list<array<string, mixed>> $selections */
@@ -370,43 +415,41 @@ final class CollaborationRepository {
 				$qb->expr()->eq('s.public_link_id', $qb->createNamedParameter($publicLinkId, IQueryBuilder::PARAM_INT)),
 				$qb->expr()->isNull('s.public_link_id'),
 			))
-			->groupBy('s.id')->orderBy('s.updated_at', 'DESC')->addOrderBy('s.id', 'DESC')->setMaxResults(1);
+			->groupBy('s.id')->orderBy('s.created_at', 'DESC')->addOrderBy('s.id', 'DESC')->setMaxResults(1);
 		$this->actorCondition($qb, $guestId, $actorUid, 's.');
 		$row = QueryResult::firstRow($qb->executeQuery());
 		return $row === false ? null : $row;
 	}
 
 	/** @return array<string, mixed>|null */
-	public function latestSubmittedSelectionForLink(int $galleryId, int $publicLinkId): ?array {
+	public function reviewProgress(int $galleryId, int $publicLinkId, ?int $selectionId): ?array {
 		$qb = $this->db->getQueryBuilder();
-		$row = QueryResult::firstRow($qb->select('s.*', $qb->func()->count('i.id', 'item_count'))
+		$qb->select('s.*', $qb->func()->count('i.id', 'item_count'))
 			->from('proofing_selections', 's')
 			->leftJoin('s', 'proofing_selection_items', 'i', $qb->expr()->eq('i.selection_id', 's.id'))
 			->where($qb->expr()->eq('s.gallery_id', $qb->createNamedParameter($galleryId, IQueryBuilder::PARAM_INT)))
 			->andWhere($qb->expr()->eq('s.public_link_id', $qb->createNamedParameter($publicLinkId, IQueryBuilder::PARAM_INT)))
-			->andWhere($qb->expr()->in('s.status', $qb->createNamedParameter(['submitted', 'completed'], IQueryBuilder::PARAM_STR_ARRAY)))
-			->groupBy('s.id')->orderBy('s.updated_at', 'DESC')->addOrderBy('s.id', 'DESC')->setMaxResults(1)->executeQuery());
+			->groupBy('s.id')->setMaxResults(1);
+		if ($selectionId !== null) {
+			$qb->andWhere($qb->expr()->eq('s.id', $qb->createNamedParameter($selectionId, IQueryBuilder::PARAM_INT)));
+		} else {
+			$qb->andWhere($qb->expr()->eq('s.status', $qb->createNamedParameter('open')))
+				->orderBy('s.created_at', 'DESC')->addOrderBy('s.id', 'DESC');
+		}
+		$row = QueryResult::firstRow($qb->executeQuery());
 		return $row === false ? null : $row;
 	}
 
-	/** @return array<string, mixed>|null */
-	public function latestSelectionForLinkOwner(int $galleryId, int $publicLinkId): ?array {
+	public function transitionSelection(int $id, string $from, string $to, int $now, ?string $expectedSelection): bool {
 		$qb = $this->db->getQueryBuilder();
-		$row = QueryResult::firstRow($qb->select('s.*', $qb->func()->count('i.id', 'item_count'))
-			->from('proofing_selections', 's')
-			->leftJoin('s', 'proofing_selection_items', 'i', $qb->expr()->eq('i.selection_id', 's.id'))
-			->where($qb->expr()->eq('s.gallery_id', $qb->createNamedParameter($galleryId, IQueryBuilder::PARAM_INT)))
-			->andWhere($qb->expr()->eq('s.public_link_id', $qb->createNamedParameter($publicLinkId, IQueryBuilder::PARAM_INT)))
-			->groupBy('s.id')->orderBy('s.updated_at', 'DESC')->addOrderBy('s.id', 'DESC')->setMaxResults(1)->executeQuery());
-		return $row === false ? null : $row;
-	}
-
-	public function transitionSelection(int $id, string $from, string $to, int $now): bool {
-		$qb = $this->db->getQueryBuilder();
-		return $qb->update('proofing_selections')->set('status', $qb->createNamedParameter($to))
+		$qb->update('proofing_selections')->set('status', $qb->createNamedParameter($to))
 			->set('updated_at', $qb->createNamedParameter($now, IQueryBuilder::PARAM_INT))
 			->where($qb->expr()->eq('id', $qb->createNamedParameter($id, IQueryBuilder::PARAM_INT)))
-			->andWhere($qb->expr()->eq('status', $qb->createNamedParameter($from)))->executeStatement() === 1;
+			->andWhere($qb->expr()->eq('status', $qb->createNamedParameter($from)));
+		if ($expectedSelection !== null) {
+			$qb->andWhere($qb->expr()->eq('public_id', $qb->createNamedParameter($expectedSelection)));
+		}
+		return $qb->executeStatement() === 1;
 	}
 
 	public function submitSelection(int $id, int $publicLinkId, int $now): bool {
@@ -443,7 +486,7 @@ final class CollaborationRepository {
 		$qb = $this->db->getQueryBuilder();
 		return array_map('intval', QueryResult::column($qb->select('file_id')->from('proofing_selection_items')
 			->where($qb->expr()->eq('selection_id', $qb->createNamedParameter($selectionId, IQueryBuilder::PARAM_INT)))
-			->executeQuery()));
+			->orderBy('id', 'ASC')->executeQuery()));
 	}
 
 	/** @param list<int> $fileIds
@@ -462,33 +505,55 @@ final class CollaborationRepository {
 		return $result;
 	}
 
-	public function updateSelection(int $galleryId, string $publicId, string $name, string $status, int $now): bool {
-		$qb = $this->db->getQueryBuilder();
-		return $qb->update('proofing_selections')
-			->set('name', $qb->createNamedParameter($name))
-			->set('status', $qb->createNamedParameter($status))
-			->set('updated_at', $qb->createNamedParameter($now, IQueryBuilder::PARAM_INT))
-			->where($qb->expr()->eq('gallery_id', $qb->createNamedParameter($galleryId, IQueryBuilder::PARAM_INT)))
-			->andWhere($qb->expr()->eq('public_id', $qb->createNamedParameter($publicId)))
-			->executeStatement() === 1;
+	/** @param list<int> $ids
+	 * @return array<int, true>
+	 */
+	public function boundSelections(array $ids): array {
+		$bound = [];
+		foreach (array_chunk($ids, 500) as $chunk) {
+			$qb = $this->db->getQueryBuilder();
+			$matches = QueryResult::column($qb->select('selection_id')->from('proofing_review_rounds')
+				->where($qb->expr()->in('selection_id', $qb->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)))
+				->executeQuery());
+			foreach ($matches as $id) $bound[(int)$id] = true;
+		}
+		return $bound;
 	}
 
-	public function deleteSelection(int $galleryId, string $publicId): bool {
-		$row = $this->selection($galleryId, $publicId);
-		if ($row === null) return false;
-		$ownsTransaction = !$this->db->inTransaction();
-		if ($ownsTransaction) $this->db->beginTransaction();
-		try {
-			$qb = $this->db->getQueryBuilder();
-			$qb->delete('proofing_selection_items')->where($qb->expr()->eq('selection_id', $qb->createNamedParameter((int)$row['id'], IQueryBuilder::PARAM_INT)))->executeStatement();
-			$qb = $this->db->getQueryBuilder();
-			$qb->delete('proofing_selections')->where($qb->expr()->eq('id', $qb->createNamedParameter((int)$row['id'], IQueryBuilder::PARAM_INT)))->executeStatement();
-			if ($ownsTransaction) $this->db->commit();
-			return true;
-		} catch (\Throwable $exception) {
-			if ($ownsTransaction) $this->db->rollBack();
-			throw $exception;
+	// Check the binding in the write itself. A draft can be submitted after the Studio loaded it.
+	private function requireUnbound(IQueryBuilder $qb, int $id): void {
+		$bound = $this->db->getQueryBuilder();
+		$bound->select('id')->from('proofing_review_rounds')
+			->where($bound->expr()->eq('selection_id', $qb->createNamedParameter($id, IQueryBuilder::PARAM_INT)));
+		$qb->andWhere($qb->expr()->neq('status', $qb->createNamedParameter('submitted')))
+			->andWhere($qb->createFunction('NOT EXISTS (' . $bound->getSQL() . ')'));
+	}
+
+	public function updateSelection(int $id, string $previous, ?string $name, ?string $status, int $now): bool {
+		$qb = $this->db->getQueryBuilder();
+		$qb->update('proofing_selections')
+			->set('updated_at', $qb->createNamedParameter($now, IQueryBuilder::PARAM_INT))
+			->where($qb->expr()->eq('id', $qb->createNamedParameter($id, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->eq('status', $qb->createNamedParameter($previous)));
+		if ($name !== null) $qb->set('name', $qb->createNamedParameter($name));
+		if ($status !== null) {
+			$this->requireUnbound($qb, $id);
+			$qb->set('status', $qb->createNamedParameter($status));
 		}
+		return $qb->executeStatement() === 1;
+	}
+
+	/** The caller owns the transaction covering both deletes and the corresponding event. */
+	public function deleteSelection(int $id, string $previous): bool {
+		$qb = $this->db->getQueryBuilder();
+		$qb->delete('proofing_selections')
+			->where($qb->expr()->eq('id', $qb->createNamedParameter($id, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->eq('status', $qb->createNamedParameter($previous)));
+		$this->requireUnbound($qb, $id);
+		if ($qb->executeStatement() !== 1) return false;
+		$qb = $this->db->getQueryBuilder();
+		$qb->delete('proofing_selection_items')->where($qb->expr()->eq('selection_id', $qb->createNamedParameter($id, IQueryBuilder::PARAM_INT)))->executeStatement();
+		return true;
 	}
 
 	/** @param array<string, mixed> $payload */

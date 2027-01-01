@@ -37,7 +37,7 @@ const props = defineProps<{
 // Videos show a poster when Nextcloud can render one (Movie preview provider); otherwise the play badge stands alone.
 const missingPosters = reactive(new Set<number>())
 const emit = defineEmits<{
-	open: [item: MediaItem, event: MouseEvent]
+	open: [item: MediaItem, event: MouseEvent, feedback?: boolean]
 	select: [item: MediaItem]
 	dimensions: [item: MediaItem, event: Event]
 	'visible-items': [items: MediaItem[]]
@@ -129,8 +129,12 @@ function startsGroup(item: MediaItem, index: number): boolean {
 						aria-hidden="true">
 						♥ {{ likes[item.id].count }}
 					</span>
-					<CommentBadge :summary="commentBadges?.[item.id]" :folder="item.folder" />
+					<CommentBadge v-if="item.folder" :summary="commentBadges?.[item.id]" folder />
 				</button>
+				<CommentBadge v-if="!item.folder"
+					action
+					:summary="commentBadges?.[item.id]"
+					@click="emit('open', item, $event, true)" />
 				<button
 					v-if="selecting && !item.folder"
 					class="media-tile__select"

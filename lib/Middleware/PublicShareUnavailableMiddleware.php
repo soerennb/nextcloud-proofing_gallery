@@ -6,6 +6,9 @@ namespace OCA\ProofingGallery\Middleware;
 
 use OCA\ProofingGallery\AppInfo\Application;
 use OCA\ProofingGallery\Db\PublicLinkMapper;
+use OCA\ProofingGallery\Db\GalleryMapper;
+use OCA\ProofingGallery\Share\PublicAccessPage;
+use OCP\Share\IShare;
 use OCA\ProofingGallery\Service\CustomDomainService;
 use OCA\ProofingGallery\Share\PublicUnavailablePage;
 use OCP\AppFramework\Controller;
@@ -25,7 +28,14 @@ use OCP\IRequest;
 final class PublicShareUnavailableMiddleware extends Middleware {
 	private const SHARE_CONTROLLER = 'OCA\Files_Sharing\Controller\ShareController';
 
-	public function __construct(private IRequest $request, private PublicLinkMapper $links, private PublicUnavailablePage $page, private CustomDomainService $domains) {
+	public function __construct(
+		private IRequest $request,
+		private PublicLinkMapper $links,
+		private PublicUnavailablePage $page,
+		private CustomDomainService $domains,
+		private GalleryMapper $galleries,
+		private PublicAccessPage $accessPage,
+	) {
 	}
 
 	/**
@@ -34,7 +44,12 @@ final class PublicShareUnavailableMiddleware extends Middleware {
 	 */
 	#[\Override]
 	public function afterController(Controller $controller, string $methodName, Response $response): Response {
-		if ($methodName !== 'showShare' || !is_a($controller, self::SHARE_CONTROLLER) || $response->getStatus() !== Http::STATUS_NOT_FOUND) {
+		if (!is_a($controller, self::SHARE_CONTROLLER)) return $response;
+		if (in_array($methodName, ['showAuthenticate', 'authenticate'], true) && $response instanceof TemplateResponse
+			&& $response->getApp() === 'core' && $response->getTemplateName() === 'publicshareauth') {
+			return $this->authentication($response);
+		}
+		if ($methodName !== 'showShare' || $response->getStatus() !== Http::STATUS_NOT_FOUND) {
 			return $response;
 		}
 		// Our own provider already rendered the gallery's page.
@@ -52,5 +67,23 @@ final class PublicShareUnavailableMiddleware extends Middleware {
 			return is_string($domain['token'] ?? null) ? $this->page->renderUnknown($domain['token']) : $response;
 		}
 		return $this->page->render($token, shareGone: true);
+	}
+
+	/**
+	 * @param TemplateResponse<Http::STATUS_*, array<string, mixed>> $core
+	 * @return TemplateResponse<covariant Http::STATUS_*, covariant array<string, mixed>>
+	 */
+	private function authentication(TemplateResponse $core): TemplateResponse {
+		$params = $core->getParams();
+		$share = $params['share'] ?? null;
+		if (!$share instanceof IShare || $share->getShareType() !== IShare::TYPE_LINK || isset($params['identityOk'])) return $core;
+		try {
+			$link = $this->links->findByToken($share->getToken());
+			if ($link->getCoreShareId() !== (int)$share->getId() || $link->getRevokedAt() !== null) return $core;
+			$gallery = $this->galleries->find($link->getGalleryId());
+			return $this->accessPage->render($core, $gallery, $link);
+		} catch (\OCP\AppFramework\Db\DoesNotExistException|\OCP\AppFramework\Db\MultipleObjectsReturnedException) {
+			return $core;
+		}
 	}
 }

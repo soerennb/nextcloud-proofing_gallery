@@ -45,6 +45,16 @@ test('culling exposes sorting while tools are closed and keeps media inside the 
 		const sort = page.getByRole('combobox', { name: 'Sort files' })
 		await expectReachable(sort)
 		await expectSortReadable(sort)
+		const direction = page.getByRole('combobox', { name: 'Sort direction' })
+		await expectReachable(direction)
+		await expectSortReadable(direction)
+		for (const select of [sort, direction]) await expect(select).toHaveCSS('background-image', /f5f7fa/i)
+		const tools = await page.locator('.culling-tools-toggle').boundingBox()
+		expect(await direction.evaluate((node, button) => {
+			const sortBox = node.getBoundingClientRect()
+			const toolBox = button!
+			return sortBox.right <= toolBox.x || sortBox.bottom <= toolBox.y
+		}, tools)).toBe(true)
 		await expect(page.getByRole('button', { name: 'Tools', exact: true })).toHaveAttribute('aria-expanded', 'false')
 		expect(await sort.evaluate(node => node.getBoundingClientRect().width)).toBeGreaterThanOrEqual(100)
 		const filmstrip = page.getByRole('navigation', { name: 'Photo filmstrip' })
@@ -254,11 +264,43 @@ test('the Studio shows what clients wrote in Review and in the culling loupe', a
 
 		await page.setViewportSize({ width: 1440, height: 900 })
 		await login(page)
+		// Other cases can leave selections in the shared fixture.
+		await page.route(`**/galleries/${galleryId}/selections*`, route => route.fulfill({
+			json: { items: [], counts: { all: 0, pending: 0, completed: 0 }, nextCursor: null, total: 0 },
+		}))
+		await page.route(`**/galleries/${galleryId}/reviews*`, route => route.fulfill({ json: { items: [] } }))
+		let retry = false
+		await page.route(`**/galleries/${galleryId}/comments*`, async route => {
+			if (new URL(route.request().url()).searchParams.has('cursor')) {
+				if (retry) return route.fulfill({ json: { items: [], total: 1, nextCursor: null } })
+				retry = true
+				return route.fulfill({ status: 503, json: {} })
+			}
+			const response = await route.fetch()
+			await route.fulfill({ response, json: { ...await response.json(), nextCursor: 'older' } })
+		})
 		await page.goto(`/apps/proofing_gallery/#gallery/${galleryId}/review`)
 		const comments = page.locator('.client-comments')
 		await expect(comments.getByRole('heading', { name: 'Client comments' })).toBeVisible()
 		await expect(comments.getByText(body, { exact: true })).toBeVisible()
 		await expect(comments.getByRole('heading', { name: 'proof.png', level: 3 })).toBeVisible()
+
+		const expand = page.getByRole('button', { name: 'Show rounds and selections' })
+		await expect(expand).toBeVisible()
+		await expect(page.locator('.selection-manager')).toBeHidden()
+		await expand.click()
+		await expect(page.locator('.selection-manager')).toBeVisible()
+		await page.getByRole('button', { name: 'Hide rounds and selections' }).click()
+		await comments.getByRole('button', { name: 'Show older comments' }).click()
+		await expect(comments.getByRole('alert')).toContainText('Older comments could not be loaded.')
+		await expect(comments.getByText(body, { exact: true })).toBeVisible()
+		await comments.getByRole('button', { name: 'Try again' }).click()
+		await expect(comments.getByRole('alert')).toHaveCount(0)
+		await expect(comments.getByRole('button', { name: 'Show older comments' })).toHaveCount(0)
+		await page.unroute(`**/galleries/${galleryId}/comments*`)
+		await page.goto(`/apps/proofing_gallery/#gallery/${galleryId}/review/round/1`)
+		await expect(page.locator('.review-panel')).toBeVisible()
+		await expect(expand).toHaveCount(0)
 
 		await page.setViewportSize({ width: 390, height: 844 })
 		await page.goto(`/apps/proofing_gallery/#gallery/${galleryId}/cull`)
@@ -326,4 +368,49 @@ test('help offers the photo booth guide and fits a phone, glossary table include
 	const glossary = page.locator('.proofing-help__content table').first()
 	await expect(glossary).toBeAttached()
 	expect(await glossary.evaluate(node => node.getBoundingClientRect().right)).toBeLessThanOrEqual(390)
+})
+
+test('the studio offers manual copying and labels the mobile copy action', async ({ page }) => {
+	const { galleryId } = JSON.parse(await readFile('test-results-e2e-state.json', 'utf8'))
+	await login(page)
+	await page.setViewportSize({ width: 390, height: 844 })
+	await page.goto(`/apps/proofing_gallery/#gallery/${galleryId}/overview`)
+	await page.evaluate(() => {
+		Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: () => Promise.reject(new Error('Unavailable')) } })
+	})
+	const status = page.locator('.status-panel')
+	await status.getByRole('button', { name: 'Copy link' }).click()
+	const link = status.getByRole('textbox', { name: 'Client link' })
+	await expect(link).toBeFocused()
+	expect(await link.evaluate((node: HTMLInputElement) => node.value.length > 0 && node.selectionStart === 0 && node.selectionEnd === node.value.length)).toBe(true)
+	await expectNoOverflow(page)
+	await status.getByRole('button', { name: 'All links' }).click()
+	const copy = page.locator('.link-row__actions').getByRole('button', { name: 'Copy link' }).first()
+	await expect(copy.getByText('Copy', { exact: true })).toBeVisible()
+	await copy.scrollIntoViewIfNeeded()
+	await expectReachable(copy)
+	await expectNoOverflow(page)
+	const scope = page.locator('.link-row__scope').first()
+	for (const width of [390, 1440]) {
+		await page.setViewportSize({ width, height: 844 })
+		await expect(scope).toContainText('Follows the gallery settings')
+		expect(await scope.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight + 1)).toBe(true)
+	}
+})
+
+test.describe('Touch culling', () => {
+	test.use({ hasTouch: true })
+	test('culling hides keyboard labels on touch screens', async ({ page }) => {
+		await login(page)
+		const { galleryId } = JSON.parse(await readFile('test-results-e2e-state.json', 'utf8'))
+		await page.goto(`/apps/proofing_gallery/#gallery/${galleryId}/cull`)
+		for (const width of [1440, 390]) {
+			await page.setViewportSize({ width, height: 844 })
+			const buttons = page.locator('.decision-buttons')
+			await expect(buttons).toBeVisible()
+			await expect(buttons.locator('kbd')).toHaveCount(2)
+			await expect(buttons.locator('kbd:visible')).toHaveCount(0)
+			await expectNoOverflow(page)
+		}
+	})
 })

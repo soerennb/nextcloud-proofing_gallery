@@ -2,6 +2,7 @@ import { computed, ref, watch } from 'vue'
 import type { ComputedRef, Ref } from 'vue'
 import type { GallerySettings } from '../domain/gallerySettings.ts'
 import type { GuestIdentity, PublicReviewState } from '../publicTypes.ts'
+import { reviewIsOpen } from '../domain/publicGalleryStatus.ts'
 import type { PublicGalleryStatus } from '../domain/publicGalleryStatus.ts'
 
 // The public page has one bottom bar at a time: the selection bar for review galleries,
@@ -36,7 +37,7 @@ export function usePublicBottomBars(options: {
 	}))
 	// The lightbox offers the same album selection as the grid: while the guest chooses, or wherever the gallery collects one.
 	const lightboxSelection = computed(() => ({
-		enabled: selectionBar.value.selecting || selectionBar.value.canSave,
+		enabled: selectionBar.value.selecting || (selectionBar.value.canSave && (!options.review.value.enabled || reviewIsOpen(options.review.value.current))),
 		ids: options.selectedIds.value,
 		rules: options.review.value.enabled ? options.review.value.rules : { minimum: 0, maximum: 0 },
 	}))

@@ -6,19 +6,20 @@ import { t } from '../l10n.ts'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { requestLifetime } from '../services/requestLifetime.ts'
 import { useLiveRefresh } from '../composables/useLiveRefresh.ts'
 import { useMediaNames } from '../composables/useMediaNames.ts'
 import OwnerPhotoViewer from './OwnerPhotoViewer.vue'
 import type { ViewerPhoto } from './OwnerPhotoViewer.vue'
 
 import { deleteOwnerSelection, exportOwnerSelectionXmp, fetchOwnerSelectionExportPreview, fetchOwnerSelections, ownerPreviewUrl, ownerSelectionExportUrl, updateOwnerSelection } from '../services/galleryApi.ts'
-import type { OwnerSelection } from '../types.ts'
+import type { OwnerSelection, SelectionFilter as StatusFilter } from '../types.ts'
 import { formatDateTime } from '../domain/dateFormat.ts'
 import GalleryActionsMenu from './GalleryActionsMenu.vue'
 
 const props = defineProps<{ galleryId: number; editable: boolean; ratingsAvailable?: boolean; linkId?: number | null; canManageAccess?: boolean }>()
-const emit = defineEmits<{ 'clear-link': []; 'open-link-settings': [linkId: number] }>()
+const emit = defineEmits<{ empty: [empty: boolean]; 'clear-link': []; 'open-link-settings': [linkId: number] }>()
 const items = ref<OwnerSelection[]>([])
 const loading = ref(true)
 const loadingMore = ref(false)
@@ -28,25 +29,13 @@ const total = ref(0)
 const workingId = ref('')
 const loadFailed = ref(false)
 const composerId = ref('')
+const editedName = ref('')
 const renamingId = ref('')
-// "Open" means what the overview counts: everything a client sent that the photographer has not
-// completed yet. A selection submitted in a review round is open too and only carries its own label.
-type StatusFilter = 'open' | 'completed' | 'all'
 const STATUS_FILTERS: StatusFilter[] = ['open', 'completed', 'all']
-const chosenFilter = ref<StatusFilter | null>(props.linkId ? 'all' : null)
-const isOpen = (item: OwnerSelection) => item.status !== 'completed'
-const counts = computed(() => ({
-	open: items.value.filter(isOpen).length,
-	completed: items.value.filter(item => item.status === 'completed').length,
-	all: items.value.length,
-}))
-const statusFilter = computed<StatusFilter>(() => chosenFilter.value ?? 'open')
-const visibleItems = computed(() => {
-	if (statusFilter.value === 'all') return items.value
-	if (statusFilter.value === 'completed') return items.value.filter(item => item.status === 'completed')
-	// Review submissions wait for an answer, so they lead the open list.
-	return items.value.filter(isOpen).sort((a, b) => Number(b.status === 'submitted') - Number(a.status === 'submitted'))
-})
+const statusFilter = ref<StatusFilter>(props.linkId ? 'all' : 'open')
+const counts = ref({ open: 0, completed: 0, all: 0 })
+const requests = requestLifetime()
+onBeforeUnmount(requests.dispose)
 function filterLabel(filter: StatusFilter) {
 	return { open: t('proofing_gallery', 'Open'), completed: t('proofing_gallery', 'Completed'), all: t('proofing_gallery', 'All') }[filter]
 }
@@ -74,43 +63,51 @@ const exportOptions = [
 const availableExportOptions = computed(() => exportOptions.filter(([field]) => props.ratingsAvailable !== false || !['guestAverage', 'guestCount'].includes(field)))
 const activeExportFields = computed(() => exportFields.value.filter(field => availableExportOptions.value.some(([allowed]) => allowed === field)))
 
-async function load(append = false) {
-	if (append && (!nextCursor.value || loadingMore.value)) return
-	append ? loadingMore.value = true : loading.value = true
+function loadMore() {
+	if (nextCursor.value && !loadingMore.value) void load(true)
+}
+
+async function load(append = false, quiet = false) {
+	const request = requests.begin()
+	loadingMore.value = append
+	loading.value = !append && !quiet
 	loadFailed.value = false
 	try {
-		const page = await fetchOwnerSelections(props.galleryId, append ? nextCursor.value : null, props.linkId)
+		const page = await fetchOwnerSelections(props.galleryId, append ? nextCursor.value : null, props.linkId, statusFilter.value, request.signal)
+		if (!request.current() || (quiet && editing())) return
 		items.value = append ? [...items.value, ...page.items] : page.items
 		if (!append) pageSize.value = Math.max(page.items.length, 1)
+		counts.value = page.counts
+		emit('empty', page.counts.all === 0)
 		total.value = page.total
 		nextCursor.value = page.nextCursor
 	} catch {
-		loadFailed.value = true
+		if (request.current() && !quiet) loadFailed.value = true
 	} finally {
-		loading.value = false
-		loadingMore.value = false
+		if (request.current()) {
+			loading.value = false
+			loadingMore.value = false
+		}
 	}
 }
 
-// New selections arrive on their own while the first page is shown and nothing is being edited.
 const root = ref<HTMLElement | null>(null)
+function editing() {
+	return workingId.value || composerId.value || renamingId.value
+		|| (root.value?.contains(document.activeElement) && document.activeElement?.matches('input, textarea, select'))
+}
 async function refreshQuietly() {
-	if (loading.value || loadingMore.value || loadFailed.value || workingId.value || composerId.value || renamingId.value || items.value.length > pageSize.value) return
-	if (root.value?.contains(document.activeElement) && document.activeElement?.matches('input, textarea, select')) return
-	try {
-		const page = await fetchOwnerSelections(props.galleryId, null, props.linkId)
-		items.value = page.items
-		total.value = page.total
-		nextCursor.value = page.nextCursor
-		pageSize.value = Math.max(page.items.length, 1)
-	} catch { /* the next tick tries again */ }
+	if (loading.value || loadingMore.value || loadFailed.value || editing() || items.value.length > pageSize.value) return
+	await load(false, true)
 }
 useLiveRefresh(refreshQuietly)
 
 async function save(selection: OwnerSelection) {
 	workingId.value = selection.id
 	try {
-		await updateOwnerSelection(props.galleryId, selection)
+		const name = editedName.value.trim()
+		await updateOwnerSelection(props.galleryId, selection.id, { name })
+		selection.name = name
 		renamingId.value = ''
 		showSuccess(t('proofing_gallery', 'Selection updated.'))
 	} catch {
@@ -120,15 +117,13 @@ async function save(selection: OwnerSelection) {
 	}
 }
 
-async function setStatus(selection: OwnerSelection, status: OwnerSelection['status']) {
-	const previous = selection.status
-	selection.status = status
+async function setStatus(selection: OwnerSelection, status: 'open' | 'completed') {
 	workingId.value = selection.id
 	try {
-		await updateOwnerSelection(props.galleryId, selection)
+		await updateOwnerSelection(props.galleryId, selection.id, { status })
+		await load()
 		showSuccess(status === 'completed' ? t('proofing_gallery', 'Selection marked as completed.') : t('proofing_gallery', 'Selection reopened.'))
 	} catch {
-		selection.status = previous
 		showError(t('proofing_gallery', 'The selection could not be updated.'))
 	} finally {
 		workingId.value = ''
@@ -162,7 +157,7 @@ async function remove(selection: OwnerSelection) {
 	workingId.value = selection.id
 	try {
 		await deleteOwnerSelection(props.galleryId, selection.id)
-		items.value = items.value.filter(item => item.id !== selection.id)
+		await load()
 		showSuccess(t('proofing_gallery', 'Selection deleted.'))
 	} catch {
 		showError(t('proofing_gallery', 'The selection could not be deleted.'))
@@ -217,7 +212,18 @@ async function copyPreview() {
 	showSuccess(t('proofing_gallery', 'CSV preview copied.'))
 }
 
-onMounted(load)
+watch([() => props.galleryId, () => props.linkId], () => {
+	statusFilter.value = props.linkId ? 'all' : 'open'
+	counts.value = { open: 0, completed: 0, all: 0 }
+	viewerIndex.value = null
+})
+watch([() => props.galleryId, () => props.linkId, statusFilter], () => {
+	items.value = []
+	nextCursor.value = null
+	composerId.value = ''
+	renamingId.value = ''
+	void load()
+}, { immediate: true })
 // Guests who never named their selection all send "My selection" in their language; the guest's name tells them apart.
 const defaultSelectionNames = new Set(['My selection', 'Meine Auswahl', t('proofing_gallery', 'My selection')])
 function selectionTitle(selection: { name: string; author: string }) {
@@ -257,33 +263,33 @@ function selectionTitle(selection: { name: string; author: string }) {
 				</NcButton>
 			</template>
 		</NcEmptyContent>
-		<NcEmptyContent v-else-if="items.length === 0"
+		<NcEmptyContent v-else-if="counts.all === 0"
 			:name="t('proofing_gallery', 'No saved selections yet')"
 			:description="t('proofing_gallery', 'Client selections will appear here with their files and export options.')" />
-		<template v-else>
+		<template v-if="counts.all > 0">
 			<div class="selection-manager__filters" role="group" :aria-label="t('proofing_gallery', 'Show selections')">
 				<button v-for="filter in STATUS_FILTERS"
 					:key="filter"
 					type="button"
 					:aria-pressed="statusFilter === filter"
-					@click="chosenFilter = filter">
+					@click="statusFilter = filter">
 					{{ filterLabel(filter) }}
 					<span>{{ counts[filter] }}</span>
 				</button>
 			</div>
-			<p v-if="visibleItems.length === 0" class="selection-manager__none">
+			<p v-if="!loading && !loadFailed && !items.length" class="selection-manager__none">
 				{{ statusFilter === 'open' ? t('proofing_gallery', 'No open selections. Completed selections stay available under “Completed”.') : t('proofing_gallery', 'No selections in this view.') }}
 			</p>
 		</template>
-		<ul v-if="!loading && !loadFailed && visibleItems.length">
-			<li v-for="selection in visibleItems" :key="selection.id" :data-status="selection.status">
+		<ul v-if="!loading && !loadFailed && items.length">
+			<li v-for="selection in items" :key="selection.id" :data-status="selection.status">
 				<div class="selection-card__head">
 					<div class="selection-card__identity">
 						<form v-if="renamingId === selection.id" class="selection-card__rename" @submit.prevent="save(selection)">
-							<StudioTextField v-model="selection.name"
+							<StudioTextField v-model="editedName"
 								:disabled="workingId === selection.id"
 								:label="t('proofing_gallery', 'Selection name')" />
-							<NcButton type="submit" :disabled="workingId === selection.id || !selection.name.trim()">
+							<NcButton type="submit" :disabled="workingId === selection.id || !editedName.trim()">
 								{{ t('proofing_gallery', 'Save') }}
 							</NcButton>
 						</form>
@@ -296,7 +302,7 @@ function selectionTitle(selection: { name: string; author: string }) {
 						</p>
 					</div>
 					<div class="selection-manager__actions">
-						<NcButton v-if="editable"
+						<NcButton v-if="editable && !selection.reviewLocked"
 							variant="secondary"
 							:disabled="workingId === selection.id"
 							@click="setStatus(selection, selection.status === 'completed' ? 'open' : 'completed')">
@@ -315,7 +321,7 @@ function selectionTitle(selection: { name: string; author: string }) {
 							<button v-if="editable"
 								role="menuitem"
 								type="button"
-								@click="renamingId = selection.id">
+								@click="editedName = selection.name; renamingId = selection.id">
 								{{ t('proofing_gallery', 'Rename') }}
 							</button>
 							<button role="menuitem" type="button" @click="openComposer(selection)">
@@ -330,7 +336,7 @@ function selectionTitle(selection: { name: string; author: string }) {
 								@click="exportXmp(selection)">
 								{{ t('proofing_gallery', 'Write XMP sidecars') }}
 							</button>
-							<button v-if="editable"
+							<button v-if="editable && !selection.reviewLocked"
 								role="menuitem"
 								type="button"
 								class="selection-card__danger"
@@ -384,7 +390,7 @@ function selectionTitle(selection: { name: string; author: string }) {
 			<NcButton v-if="nextCursor"
 				variant="tertiary"
 				:disabled="loadingMore"
-				@click="load(true)">
+				@click="loadMore">
 				{{ t('proofing_gallery', 'Load more') }}
 			</NcButton>
 		</footer>

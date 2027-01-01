@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
+import { ref } from 'vue'
+
+import { usePublicGalleryFilter } from '../composables/usePublicGalleryFilter.ts'
 import type { CollaborationState } from '../publicTypes.ts'
 import {
 	feedbackVisible,
@@ -59,6 +62,7 @@ describe('mergeCollaborationState', () => {
 			fileIds: [7],
 			author: 'Guest',
 			mine: true,
+			createdAt: 1,
 			updatedAt: 1,
 		}
 		const merged = mergeCollaborationState(
@@ -79,15 +83,17 @@ describe('mergeCollaborationState', () => {
 			fileIds: [7],
 			author: 'Guest',
 			mine: true,
+			createdAt: 1,
 			updatedAt: 1,
 		}
-		const other = { ...original, id: 'selection-2', name: 'Other' }
-		const updated = { ...original, name: 'Approved', status: 'completed' as const, updatedAt: 2 }
+		const other = { ...original, id: 'selection-2', name: 'Other', createdAt: 2, updatedAt: 2 }
+		const updated = { ...original, name: 'Approved', status: 'completed' as const, updatedAt: 3 }
 		const merged = mergeCollaborationState(
 			state({ selections: [original, other] }),
 			state({ delta: true, cursor: 2, selections: [updated], events: [{ id: 2, type: 'selection.updated', payload: { selectionId: original.id }, createdAt: 2 }] }),
 			[],
 		)
 		expect(merged.selections).toEqual([other, updated])
+		expect(usePublicGalleryFilter({ collaboration: ref(merged) }).latestSelection.value?.id).toBe(other.id)
 	})
 })

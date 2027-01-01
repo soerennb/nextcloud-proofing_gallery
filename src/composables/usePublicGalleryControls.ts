@@ -1,3 +1,5 @@
+import type { PublicReviewState } from '../publicTypes.ts'
+import { reviewIsOpen } from '../domain/publicGalleryStatus.ts'
 import { computed } from 'vue'
 import type { Ref } from 'vue'
 import type { GallerySettings } from '../domain/gallerySettings.ts'
@@ -23,11 +25,13 @@ export function usePublicGalleryControls(state: {
 	eventAlbumRoot: Ref<boolean>
 	/** A delivered (completed) gallery no longer takes selections; choosing remains only for downloads. */
 	delivered: Ref<boolean>
+	review: Ref<PublicReviewState>
 }) {
 	return computed(() => {
 		const settings = state.settings.value
 		const collaboration = settings.mode === 'collaboration'
 		const canSaveSelection = collaboration && settings.review?.selections !== false && !state.delivered.value
+			&& (!state.review.value.enabled || reviewIsOpen(state.review.value.current))
 		return {
 			total: state.total.value,
 			page: state.currentPage.value,
@@ -44,6 +48,7 @@ export function usePublicGalleryControls(state: {
 			canSelect: !state.eventAlbumRoot.value && (['selection', 'all'].includes(settings.delivery.downloadScope) || canSaveSelection),
 			canCompare: collaboration && state.selectedIds.value.length >= 2,
 			canSaveSelection,
+			saveAsDraft: state.review.value.enabled,
 			savingSelection: state.savingSelection.value,
 			theme: state.effectiveTheme.value,
 			albumRoot: state.eventAlbumRoot.value,

@@ -4,7 +4,7 @@ import { createDefaultGallerySettings } from '../domain/gallerySettings.ts'
 import type { EffectiveCapabilities } from '../types.ts'
 import FeedbackPermissionFields from './FeedbackPermissionFields.vue'
 
-vi.mock('@nextcloud/l10n', () => ({ t: (_app: string, message: string) => message }))
+vi.mock('@nextcloud/l10n', () => ({ t: (_app: string, message: string, values?: { features: string }) => message.replace('{features}', values?.features ?? '') }))
 vi.mock('@nextcloud/vue/components/NcCheckboxRadioSwitch', () => ({ default: {
 	props: ['modelValue', 'disabled'],
 	emits: ['update:modelValue'],
@@ -24,13 +24,21 @@ describe('FeedbackPermissionFields', () => {
 		props.settings.review.ratings = true
 		props.availableCapabilities.guestRatings.allowed = false
 		const wrapper = mount(FeedbackPermissionFields, { props })
-		const fields = wrapper.findAll('.feedback-permission-field')
-		for (const field of fields.slice(4)) {
-			expect(field.get('input').attributes('disabled')).toBeDefined()
-			expect(field.get('p').text()).toContain('Disabled by administrator')
-			expect(field.get('label').attributes('aria-describedby')?.split(' ')).toContain(field.get('p').attributes('id'))
-		}
+		expect(wrapper.findAll('.feedback-permission-field')).toHaveLength(4)
+		expect(wrapper.text()).toContain('Star ratings, Pick or reject')
 		expect(props.settings.review.ratings).toBe(true)
+	})
+
+	it('describes every option and connects each hint to its switch', () => {
+		const props = fixture()
+		props.settings.review.selections = false
+		const fields = mount(FeedbackPermissionFields, { props }).findAll('.feedback-permission-field')
+		expect(fields).toHaveLength(6)
+		for (const [index, phrase] of ['heart', 'whole photo', 'specific detail', 'named selection', 'five stars', 'set aside'].entries()) {
+			const field = fields[index]
+			expect(field.get('p').text()).toContain(phrase)
+			expect(field.get('label').attributes('aria-describedby')).toBe(field.get('p').attributes('id'))
+		}
 	})
 
 	it('allows enabling gallery ratings and preparing link rights while the gallery feature is off', async () => {

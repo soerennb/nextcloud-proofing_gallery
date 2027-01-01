@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { t } from '../l10n.ts'
 import { formatDateTime } from '../domain/dateFormat.ts'
-import { computed } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import DeleteOutlineIcon from 'vue-material-design-icons/DeleteOutline.vue'
 import PencilOutlineIcon from 'vue-material-design-icons/PencilOutline.vue'
 
@@ -23,6 +23,18 @@ const emit = defineEmits<{
 	'cancel-edit': []
 	delete: [commentId: number]
 }>()
+const confirming = ref<number | null>(null)
+let trigger: HTMLElement | null = null
+async function askDelete(id: number, event: MouseEvent) {
+	trigger = event.currentTarget as HTMLElement
+	confirming.value = id
+	await nextTick()
+	trigger.closest('li')?.querySelector<HTMLButtonElement>('.confirm-delete button')?.focus()
+}
+function cancelDelete() {
+	confirming.value = null
+	trigger?.focus()
+}
 const editingBody = computed({
 	get: () => props.editingCommentBody,
 	set: value => emit('update:editing-comment-body', value),
@@ -67,13 +79,13 @@ function authorName(author: string): string {
 							<button type="button"
 								:aria-label="t('proofing_gallery', 'Edit')"
 								:title="t('proofing_gallery', 'Edit')"
-								@click="emit('edit', comment)">
+								@click="confirming = null; emit('edit', comment)">
 								<PencilOutlineIcon :size="14" aria-hidden="true" />
 							</button>
 							<button type="button"
 								:aria-label="t('proofing_gallery', 'Delete')"
 								:title="t('proofing_gallery', 'Delete')"
-								@click="emit('delete', comment.id)">
+								@click="askDelete(comment.id, $event)">
 								<DeleteOutlineIcon :size="14" aria-hidden="true" />
 							</button>
 						</span>
@@ -95,6 +107,18 @@ function authorName(author: string): string {
 			<p v-else>
 				{{ comment.deletedAt === null ? comment.body : t('proofing_gallery', 'Comment deleted') }}
 			</p>
+			<div v-if="confirming === comment.id && comment.mine && !readOnly && comment.deletedAt === null && typeof comment.resolvedAt !== 'number'"
+				class="comment-edit confirm-delete"
+				role="group"
+				:aria-label="t('proofing_gallery', 'Delete this comment?')">
+				<strong>{{ t('proofing_gallery', 'Delete this comment?') }}</strong>
+				<button type="button" @click="cancelDelete">
+					{{ t('proofing_gallery', 'Cancel') }}
+				</button>
+				<button type="button" @click="confirming = null; emit('delete', comment.id)">
+					{{ t('proofing_gallery', 'Delete') }}
+				</button>
+			</div>
 		</li>
 	</ul>
 </template>
@@ -148,6 +172,10 @@ function authorName(author: string): string {
 .comment-edit button { min-height: 40px; padding: 0 14px; border: 1px solid var(--ion-border-color); border-radius: 10px; background: var(--ion-background-color); color: var(--ion-text-color); font: inherit; font-size: 12px; font-weight: 650; }
 
 .comment-edit { display: grid; grid-template-columns: 1fr auto auto; gap: 7px; }
+
+.confirm-delete { grid-template-columns: 1fr 1fr; }
+.confirm-delete strong { grid-column: 1 / -1; }
+.confirm-delete button { min-height: 44px; }
 
 .comment-edit textarea { box-sizing: border-box; grid-column: 1 / -1; width: 100%; min-width: 0; max-width: 100%; min-height: 82px; padding: 12px; border: 1px solid var(--ion-border-color); border-radius: 10px; background: var(--ion-background-color); color: var(--ion-text-color); font: inherit; resize: vertical; }
 @media (max-width: 520px) { .comment-list__header > div { gap: 6px; } }

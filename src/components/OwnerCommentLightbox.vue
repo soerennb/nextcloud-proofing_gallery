@@ -19,6 +19,8 @@ const props = defineProps<{
 	gallery: Gallery
 	items: MediaItem[]
 	initialIndex: number
+	initialFeedback?: boolean
+	initialCommentId?: number
 	state: CollaborationState | null
 	loading: boolean
 	error: boolean
@@ -43,6 +45,8 @@ const preview = (item: MediaItem, width = 1600, height = 1200, mode: 'cover' | '
 		<div class="owner-comment-viewer" :style="publicGalleryThemeStyle(settings)">
 			<PublicLightbox :media-items="items"
 				:initial-index="initialIndex"
+				:initial-feedback="initialFeedback"
+				:initial-comment-id="initialCommentId"
 				:settings="settings"
 				:collaboration="state"
 				:feedback-loading="loading"
@@ -68,7 +72,7 @@ const preview = (item: MediaItem, width = 1600, height = 1200, mode: 'cover' | '
 
 :global(.owner-comment-viewer ion-button), :global(.owner-comment-overlay ion-button) { box-sizing: border-box; margin: 0; padding: 0; border: 0; background: transparent !important; color: var(--color, var(--ion-color-primary)) !important; text-transform: none; }
 
-:global(.owner-comment-overlay) { --ion-background-color: var(--color-main-background); --ion-text-color: var(--color-main-text); --ion-toolbar-background: var(--color-main-background); --ion-border-color: var(--color-border); --gallery-surface: var(--color-main-background); --gallery-surface-raised: var(--color-background-hover); --gallery-text: var(--color-main-text); --gallery-muted: var(--color-text-maxcontrast); --gallery-border: var(--color-border); }
+:global(.owner-comment-overlay) { --ion-background-color: var(--color-main-background); --ion-text-color: var(--color-main-text); --ion-toolbar-background: var(--color-main-background); --ion-color-light: var(--color-background-hover); --ion-color-medium: var(--color-text-maxcontrast); --ion-border-color: var(--color-border); --gallery-surface: var(--color-main-background); --gallery-surface-raised: var(--color-background-hover); --gallery-text: var(--color-main-text); --gallery-muted: var(--color-text-maxcontrast); --gallery-border: var(--color-border); }
 
 :global(ion-modal.owner-comment-overlay.lightbox-sheet.lightbox-feedback-sheet--dock) { --height: 100%; }
 

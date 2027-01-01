@@ -60,7 +60,10 @@ const settings = defineModel<GallerySettings>('settings', { required: true })
 				<DownloadPolicyFields v-model:delivery="settings.delivery" />
 			</div>
 		</section>
-		<GalleryWatermarkSettings v-if="!gallery.photoBooth" v-model="settings.presentation" />
+		<GalleryWatermarkSettings v-if="!gallery.photoBooth"
+			:key="gallery.id"
+			v-model="settings.presentation"
+			:gallery="gallery" />
 	</div>
 </template>
 

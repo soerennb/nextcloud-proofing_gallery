@@ -14,6 +14,7 @@ import GalleryActionsMenu from './GalleryActionsMenu.vue'
 import CheckCircleOutlineIcon from 'vue-material-design-icons/CheckCircleOutline.vue'
 import CloseIcon from 'vue-material-design-icons/Close.vue'
 import CommentOutlineIcon from 'vue-material-design-icons/CommentOutline.vue'
+import BadgeRetry from './BadgeRetry.vue'
 import CommentBadge from './CommentBadge.vue'
 import { commentBadgeActionLabel } from '../domain/commentBadges.ts'
 import DotsHorizontalIcon from 'vue-material-design-icons/DotsHorizontal.vue'
@@ -26,6 +27,7 @@ import { useOwnerMediaFeedback } from '../composables/useOwnerMediaFeedback.ts'
 import { useOwnerMediaMetadata } from '../composables/useOwnerMediaMetadata.ts'
 import { useOwnerMediaVersions } from '../composables/useOwnerMediaVersions.ts'
 import WorkspaceSkeleton from './WorkspaceSkeleton.vue'
+import UploadRefreshNotice from './UploadRefreshNotice.vue'
 import { useOwnerUploadQueue } from '../composables/useOwnerUploadQueue.ts'
 import { usePhotoTileSize } from '../composables/usePhotoTileSize.ts'
 import { useClientVisibility } from '../composables/useClientVisibility.ts'
@@ -93,7 +95,7 @@ const sortDirection = ref(props.gallery.settings.navigation.sortDirection)
 // Starts as loading so the empty state never flashes before the first page arrives.
 const loading = ref(true)
 const loadingMore = ref(false)
-const { uploadQueue, uploading, uploadFiles, retryUpload } = useOwnerUploadQueue({ gallery: () => props.gallery, path: () => path.value, changed: () => emit('changed'), reload: () => load() })
+const { uploadQueue, uploading, uploadFiles, retryUpload, refreshFailed, refreshing, retryRefresh } = useOwnerUploadQueue({ gallery: () => props.gallery, path: () => path.value, changed: () => emit('changed'), reload: () => load(0, true) })
 const fileInput = ref<HTMLInputElement | null>(null)
 const replacementInput = ref<HTMLInputElement | null>(null)
 const { versionItem, versions, versionsLoading, showVersions, replaceVersion, restoreVersion } = useOwnerMediaVersions({ galleryId: () => props.gallery.id, reload: () => load(), changed: () => emit('changed') })
@@ -121,7 +123,7 @@ function isCancelledRequest(error: unknown): boolean {
 		|| (typeof error === 'object' && error !== null && 'code' in error && error.code === 'ERR_CANCELED')
 }
 
-async function load(offset = 0) {
+async function load(offset = 0, afterUpload = false) {
 	if (offset > 0 && loadingMore.value) return
 	if (offset === 0) loadController?.abort()
 	const controller = new AbortController()
@@ -144,6 +146,7 @@ async function load(offset = 0) {
 		if (offset === 0) await nextTick(restoreScroll)
 	} catch (error) {
 		if (isCancelledRequest(error)) return
+		if (afterUpload) throw error
 		showError(t('proofing_gallery', 'Gallery files could not be loaded.'))
 	} finally {
 		if (loadController === controller) {
@@ -362,6 +365,7 @@ onBeforeUnmount(() => {
 
 <template>
 	<section class="folder-workspace" :class="{ 'folder-workspace--tools-open': folderToolsOpen }">
+		<BadgeRetry v-if="review.badgeError.value" @retry="review.refreshBadges" />
 		<header class="folder-workspace__header">
 			<h2>{{ t('proofing_gallery', 'Gallery files') }} <small>{{ total }}</small></h2>
 			<div class="folder-workspace__actions">
@@ -374,7 +378,7 @@ onBeforeUnmount(() => {
 					multiple
 					@change="upload">
 				<NcButton variant="primary"
-					:disabled="uploading"
+					:disabled="uploading || refreshing"
 					:title="t('proofing_gallery', 'Interrupted uploads resume when you select the same files again.')"
 					@click="fileInput?.click()">
 					{{ uploading ? t('proofing_gallery', 'Uploading…') : t('proofing_gallery', 'Upload files') }}
@@ -403,11 +407,15 @@ onBeforeUnmount(() => {
 			</div>
 		</header>
 
+		<UploadRefreshNotice v-if="refreshFailed" :busy="refreshing || uploading" @refresh="retryRefresh" />
 		<ul v-if="uploadQueue.length" class="owner-upload-queue" aria-live="polite">
 			<li v-for="item in uploadQueue" :key="item.id">
 				<div><strong>{{ item.file.name }}</strong><span>{{ item.state === 'done' ? t('proofing_gallery', 'Uploaded') : item.state === 'skipped' ? t('proofing_gallery', 'Skipped') : item.state === 'failed' ? t('proofing_gallery', 'Upload failed') : `${item.progress}%` }}</span></div>
 				<progress :value="item.progress" max="100" />
-				<NcButton v-if="item.state === 'failed'" variant="tertiary" @click="retryUpload(item)">
+				<NcButton v-if="item.state === 'failed'"
+					variant="tertiary"
+					:disabled="refreshing || uploading"
+					@click="retryUpload(item)">
 					{{ t('proofing_gallery', 'Try again') }}
 				</NcButton>
 			</li>
@@ -428,11 +436,23 @@ onBeforeUnmount(() => {
 					v-model:direction="sortDirection"
 					:options="mediaSortOptions(gallery.sourceType === 'collection')"
 					:label="t('proofing_gallery', 'Sort files')"
-					:direction-labels="{ asc: sortDirectionLabel(sortBy, 'asc'), desc: sortDirectionLabel(sortBy, 'desc') }"
-					:hint="t('proofing_gallery', 'This order is only for you. Guests see the order chosen under “Order for guests”.')" />
+					:direction-labels="{ asc: sortDirectionLabel(sortBy, 'asc'), desc: sortDirectionLabel(sortBy, 'desc') }">
+					<template #hint>
+						{{ t('proofing_gallery', 'This order is only for you.') }}
+						<button class="guest-order-link" type="button" @click="emit('guest-order')">
+							{{ t('proofing_gallery', 'Order for guests') }}
+						</button>
+					</template>
+				</OwnerSortControl>
 				<NcButton variant="tertiary" :aria-expanded="metadataFiltersOpen" @click="metadataFiltersOpen = !metadataFiltersOpen">
 					{{ t('proofing_gallery', 'Metadata filters') }}
 				</NcButton>
+				<label v-if="selectableItems.length" class="tile-size">{{ t('proofing_gallery', 'Thumbnail size') }}<input v-model.number="tileSize"
+					type="range"
+					min="0"
+					max="2"
+					step="1"
+					:aria-valuetext="[t('proofing_gallery', 'Small'), t('proofing_gallery', 'Medium'), t('proofing_gallery', 'Large')][tileSize]"></label>
 			</div>
 		</div>
 		<div v-if="metadataFiltersOpen" class="metadata-filters">
@@ -449,12 +469,6 @@ onBeforeUnmount(() => {
 		<div v-if="selectableItems.length" class="selection-control">
 			<label><input type="checkbox" :checked="allVisibleSelected" @change="toggleAllVisible"> {{ t('proofing_gallery', 'Select all visible files') }}</label>
 			<span>{{ t('proofing_gallery', '{count} selected', { count: selectedIds.length }) }}</span>
-			<label class="tile-size">{{ t('proofing_gallery', 'Thumbnail size') }}<input v-model.number="tileSize"
-				type="range"
-				min="0"
-				max="2"
-				step="1"
-				:aria-valuetext="[t('proofing_gallery', 'Small'), t('proofing_gallery', 'Medium'), t('proofing_gallery', 'Large')][tileSize]"></label>
 		</div>
 
 		<div v-if="selectedIds.length"
@@ -484,7 +498,7 @@ onBeforeUnmount(() => {
 		</div>
 		<NcEmptyContent v-else-if="items.length === 0" :name="t('proofing_gallery', 'This folder is empty')" :description="t('proofing_gallery', 'Upload images or videos to start the gallery.')">
 			<template #action>
-				<NcButton variant="primary" :disabled="uploading" @click="fileInput?.click()">
+				<NcButton variant="primary" :disabled="uploading || refreshing" @click="fileInput?.click()">
 					{{ t('proofing_gallery', 'Upload files') }}
 				</NcButton>
 			</template>
@@ -525,8 +539,11 @@ onBeforeUnmount(() => {
 						<span v-else class="file-card__preview file-card__video">
 							<PlayIcon :size="28" /> <span>{{ t('proofing_gallery', 'Video') }}</span>
 						</span>
-						<CommentBadge :summary="review.badges.value[item.id]" />
 					</button>
+					<CommentBadge v-if="!item.folder"
+						action
+						:summary="review.badges.value[item.id]"
+						@click="review.openImage(item, true)" />
 					<!-- The photo leads; its name shows on hover or focus, feedback stays visible as small badges. -->
 					<div class="file-card__meta" :class="{ 'file-card__meta--always': item.folder }">
 						<strong :title="item.folder ? item.name : `${item.name} · ${formatSize(item.size)}`"><span class="file-card__stem">{{ fileNameParts(item.name)[0] }}</span>{{ fileNameParts(item.name)[1] }}</strong>
@@ -571,6 +588,7 @@ onBeforeUnmount(() => {
 			:gallery="gallery"
 			:items="review.images.value"
 			:initial-index="review.activeIndex.value"
+			:initial-feedback="review.initialFeedback.value"
 			:state="review.state.value"
 			:loading="review.loading.value"
 			:error="review.error.value"

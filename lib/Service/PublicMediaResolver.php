@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\ProofingGallery\Service;
 
 use OCA\ProofingGallery\Dto\PublicShareContext;
+use OCA\ProofingGallery\Exception\MediaNotFoundException;
 use OCP\Files\File;
 use OCP\Files\NotFoundException;
 
@@ -47,18 +48,33 @@ final class PublicMediaResolver {
 		$this->visibility->prime($context, $fileIds);
 	}
 
-	private function resolveInScope(PublicShareContext $context, int $fileId): File {
+	public function resolveForExport(PublicShareContext $context, int $fileId): ?File {
+		try {
+			$file = $this->resolveInScope($context, $fileId, true);
+			if (!$this->visibility->allows($context, $fileId)) throw new NotFoundException();
+			return $file;
+		} catch (MediaNotFoundException) {
+			return null;
+		} catch (NotFoundException) {
+			throw new \InvalidArgumentException('Selection not found');
+		}
+	}
+
+	private function resolveInScope(PublicShareContext $context, int $fileId, bool $export = false): File {
 		if ($context->gallery->getSourceType() === 'collection') {
 			if ($context->link->getStartPath() !== '') throw new NotFoundException('Media file not found');
 			try {
 				$file = $this->collections->resolveMedia($context->gallery, $fileId);
-			} catch (\Throwable) {
+			} catch (\Throwable $exception) {
+				if ($export) throw $exception;
 				throw new NotFoundException('Media file not found');
 			}
 			if (!$this->mediaTypes->supports($file)) throw new NotFoundException('Media file not found');
 			return $file;
 		}
-		foreach ($context->root->getById($fileId) as $node) {
+		$nodes = $context->root->getById($fileId);
+		if ($export && !$nodes && $context->link->getStartPath() === '') throw new MediaNotFoundException();
+		foreach ($nodes as $node) {
 			if ($node instanceof File && $this->nodeInScope($context, $node)) return $node;
 		}
 		throw new NotFoundException('Media file not found');

@@ -354,3 +354,34 @@ for (const state of ['expired', 'deleted'] as const) {
 		} finally { await cleanup(request, created.id) }
 	})
 }
+
+test('protected gallery uses localized access form and native authentication', async ({ request, page }, testInfo) => {
+	const title = 'Autumn & Winter <2026>'
+	const created = await gallery(request, { title, settings: { publicLocale: 'de', presentation: { theme: 'dark', accentColor: '#906aaa' } } })
+	try {
+		const password = 'Gallery-Access-2026!'
+		const published = await publish(request, created.id, { password })
+		const response = await page.goto(`/s/${published.gallery.shareToken}`)
+		const form = page.locator('.proofing-access--dark')
+		await expect(form.getByRole('heading', { name: title })).toBeVisible()
+		expect(response?.headers()['cache-control']).toContain('no-store')
+		await expect(form).toHaveAttribute('lang', 'de')
+		await expect(form.locator('input[name=requesttoken]')).not.toHaveValue('')
+		await expect(page.locator('#proofing_gallery_public')).toHaveCount(0)
+		for (const width of [1280, 390]) {
+			await page.setViewportSize({ width, height: 840 })
+			expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1)
+			await expect(form).toHaveCSS('width', `${width}px`)
+			await expect(form).toHaveCSS('height', '840px')
+			await page.screenshot({ path: testInfo.outputPath(`access-${width}.png`) })
+		}
+		const input = form.getByLabel('PIN oder Passwort')
+		await input.fill('Incorrect')
+		await input.press('Enter')
+		await expect(form.getByRole('alert')).toContainText('PIN oder Passwort falsch')
+		await expect(input).toHaveValue('')
+		await input.fill(password)
+		await form.getByRole('button', { name: 'Galerie öffnen' }).click()
+		await expect(page.locator('.public-gallery-app')).toBeVisible()
+	} finally { await cleanup(request, created.id) }
+})

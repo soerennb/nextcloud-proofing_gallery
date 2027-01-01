@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { t } from '../l10n.ts'
+import { n, t } from '../l10n.ts'
 import { computed, ref, watch } from 'vue'
 
 import type { PublicReviewState } from '../publicTypes.ts'
+import { reviewIsOpen } from '../domain/publicGalleryStatus.ts'
 import { formatDate, isOverdue } from '../domain/dateFormat.ts'
 
 const props = defineProps<{
@@ -15,7 +16,7 @@ const props = defineProps<{
 const emit = defineEmits<{ identify: []; updated: [state: PublicReviewState]; error: [message: string] }>()
 const submitting = ref(false)
 const awaitingIdentity = ref(false)
-const overdue = computed(() => (props.review.current?.status ?? 'awaiting_feedback') === 'awaiting_feedback' && isOverdue(props.review.dueDate))
+const overdue = computed(() => reviewIsOpen(props.review.current) && isOverdue(props.review.dueDate))
 function label() {
 	return ({
 		awaiting_feedback: t('proofing_gallery', 'Waiting for your feedback'),
@@ -48,7 +49,19 @@ watch(() => props.dialogOpen, open => { if (!open && !props.guest) awaitingIdent
 
 <template>
 	<aside class="public-review-bar" :data-state="review.current?.status" aria-live="polite">
-		<div><span>{{ t('proofing_gallery', 'Review round {round}', { round: review.current?.round ?? 1 }) }}</span><strong>{{ label() }}</strong><small v-if="review.rules.minimum || review.rules.maximum">{{ t('proofing_gallery', '{minimum}–{maximum} photos', { minimum: review.rules.minimum, maximum: review.rules.maximum || '∞' }) }}</small><small v-if="review.dueDate" :class="{ 'public-review-bar__overdue': overdue }">{{ overdue ? t('proofing_gallery', 'Was due {date}', { date: formatDate(review.dueDate) }) : t('proofing_gallery', 'Due {date}', { date: formatDate(review.dueDate) }) }}</small></div><button v-if="review.current?.status === 'awaiting_feedback'"
+		<div>
+			<span>{{ t('proofing_gallery', 'Review round {round}', { round: review.current?.round ?? 1 }) }}</span>
+			<strong>{{ label() }}</strong>
+			<small v-if="review.current?.submittedLate">{{ t('proofing_gallery', 'Submitted late') }}</small>
+			<small v-if="review.progress?.status === 'open' && reviewIsOpen(review.current)">
+				{{ n('proofing_gallery', 'Draft saved with %n photo', 'Draft saved with %n photos', review.progress.count) }}
+			</small>
+			<small v-if="review.rules.minimum || review.rules.maximum">{{ t('proofing_gallery', '{minimum}–{maximum} photos', { minimum: review.rules.minimum, maximum: review.rules.maximum || '∞' }) }}</small>
+			<small v-if="review.dueDate && reviewIsOpen(review.current)" :class="{ 'public-review-bar__overdue': overdue }">
+				{{ overdue ? t('proofing_gallery', 'Was due {date}', { date: formatDate(review.dueDate) }) : t('proofing_gallery', 'Due {date}', { date: formatDate(review.dueDate) }) }}
+			</small>
+		</div>
+		<button v-if="reviewIsOpen(review.current)"
 			type="button"
 			:disabled="submitting"
 			@click="submit">

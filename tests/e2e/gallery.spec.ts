@@ -3,7 +3,7 @@ import type { BrowserContext, Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import { execFile } from 'node:child_process'
-import { readFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { promisify } from 'node:util'
 
@@ -13,7 +13,7 @@ import { decodeImages } from './images.ts'
 
 const execFileAsync = promisify(execFile)
 
-async function state(): Promise<{ galleryId: number, token: string, folderId: number, largeFolderId: number, largeExtension: 'png' | 'webp' }> {
+async function state(): Promise<{ galleryId: number, token: string, folderId: number, largeFolderId: number, largeImageCount: number, largeExtension: 'png' | 'webp' }> {
 	return JSON.parse(await readFile(path.join(process.cwd(), 'test-results-e2e-state.json'), 'utf8'))
 }
 
@@ -41,12 +41,16 @@ test('project wizard adapts audience and sources to the selected job', async ({ 
 	await login(page, baseURL)
 	await page.getByRole('button', { name: 'New gallery' }).click()
 	const dialog = page.getByRole('dialog', { name: 'New gallery' })
+	await dialog.getByRole('radio', { name: /Receive files/ }).press('Escape')
+	await expect(dialog).toBeHidden()
+	await page.getByRole('button', { name: 'New gallery' }).click()
 	await dialog.getByRole('radio', { name: /Receive files/ }).check()
 	await dialog.getByRole('button', { name: /Continue with Receive files/ }).click()
 	await expect(dialog.getByRole('heading', { name: 'Receive files', exact: true })).toBeVisible()
 	await expect(dialog.locator('strong').filter({ hasText: 'One upload inbox' })).toBeVisible()
 	await expect(dialog.getByRole('radio', { name: /Curated collection/ })).toHaveCount(0)
 	await expect(dialog.getByText('Separate client deliveries')).toHaveCount(0)
+	await expect(dialog.getByRole('textbox', { name: 'Gallery title' })).toBeFocused()
 	await dialog.getByRole('textbox', { name: 'Gallery title' }).fill('Remember this title')
 	await dialog.getByRole('button', { name: 'Change' }).click()
 	await dialog.getByRole('radio', { name: /Collect a selection/ }).check()
@@ -94,9 +98,12 @@ test('mobile gallery wizard creates the suggested folder and offers the right dr
 		await login(page, baseURL)
 		await page.getByRole('button', { name: 'New gallery', exact: true }).click()
 		const dialog = page.getByRole('dialog', { name: 'New gallery' })
+		const clipped = () => dialog.locator('.wizard-actions button *').evaluateAll(elements => elements.some(el => el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1))
+		expect(await clipped()).toBe(false)
 		await dialog.getByRole('button', { name: /^Continue with/ }).click()
 		// A disabled Create button says what is still missing.
 		await expect(dialog.getByText(/^Still needed: gallery title/)).toBeVisible()
+		expect(await clipped()).toBe(false)
 		await dialog.getByRole('textbox', { name: 'Gallery title' }).fill(title)
 		await dialog.getByRole('radio', { name: /New folder for this gallery/ }).check()
 		await expect(dialog.getByText(/^Still needed/)).toHaveCount(0)
@@ -116,6 +123,11 @@ test('mobile gallery wizard creates the suggested folder and offers the right dr
 		await page.keyboard.press('Escape')
 		await page.getByRole('button', { name: 'File tools' }).click()
 		await expect(page.getByRole('searchbox', { name: 'Search this folder' })).toBeVisible()
+		const guestOrder = page.locator('.owner-sort__hint').getByRole('button', { name: 'Order for guests' })
+		for (let attempt = 0; attempt < 2; attempt++) {
+			await guestOrder.click()
+			await expect(page.getByRole('combobox', { name: 'Order for guests' })).toBeFocused()
+		}
 
 		expect((await request.delete(`${api}/galleries/${galleryId}?format=json`, { headers })).ok()).toBe(true)
 		await page.reload()
@@ -318,6 +330,67 @@ test('upload feedback remains accessible with Dialogs 8 on desktop and mobile', 
 	}
 })
 
+for (const event of [false, true]) {
+	test(`refreshing a failed ${event ? 'event' : 'folder'} view never resends an uploaded file`, async ({ page, request, baseURL }, testInfo) => {
+		test.setTimeout(90_000)
+		const headers = { Authorization: `Basic ${Buffer.from('admin:admin').toString('base64')}`, 'OCS-APIRequest': 'true' }
+		const api = '/ocs/v2.php/apps/proofing_gallery/api/v1'
+		const { folderId, galleryId } = await state()
+		const name = `refresh-${Date.now()}.png`
+		const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64')
+		let id = galleryId
+		const folder = `Refresh-${Date.now()}`
+		if (event) {
+			const created = await request.post(`${api}/projects?format=json`, { headers, data: { folderId, title: 'E2E event upload refresh', sourceMode: 'existing', deliveryMode: 'event' } })
+			expect(created.status(), await created.text()).toBe(201)
+			id = (await created.json()).id
+		}
+		try {
+			await login(page, baseURL)
+			if (event) {
+				await page.setViewportSize({ width: 390, height: 844 })
+				await page.goto(`/apps/proofing_gallery/#gallery/${id}/share`)
+				await expect(page.locator('.directory-drop')).toBeVisible()
+			} else {
+				await page.locator('.gallery-row').filter({ has: page.locator('strong', { hasText: /^E2E Gallery$/ }) }).locator('.gallery-row__main').click()
+				await page.getByRole('button', { name: 'Photos', exact: true }).click()
+				await expect(page.getByRole('button', { name: 'Actions for proof.png' })).toBeVisible()
+			}
+			let transfers = 0
+			let failed = false
+			page.on('request', req => {
+				if (/owner-uploads\/[^/]+\/(content|finalize)/.test(req.url())) transfers++
+			})
+			await page.route(event ? '**/event/setup*' : '**/media?*', route => {
+				if (!failed && transfers && route.request().method() === 'GET' && (event || route.request().url().includes('limit=200'))) {
+					failed = true
+					return route.fulfill({ status: 503, json: {} })
+				}
+				return route.continue()
+			})
+			if (event) {
+				const directory = testInfo.outputPath('event-upload')
+				await mkdir(path.join(directory, folder), { recursive: true })
+				await writeFile(path.join(directory, folder, name), png)
+				await page.locator('.directory-drop input').setInputFiles(directory)
+			} else {
+				await page.getByLabel('Choose files to upload').setInputFiles({ name, mimeType: 'image/png', buffer: png })
+			}
+			const refresh = page.getByRole('button', { name: 'Refresh view' })
+			await expect(refresh).toBeVisible()
+			if (!event) await expect(page.locator('.owner-upload-queue')).toContainText('Uploaded')
+			await refresh.click()
+			await expect(refresh).toHaveCount(0)
+			expect(transfers).toBe(1)
+			const file = await request.get(`/remote.php/dav/files/admin/ProofingGalleryE2E/${event ? folder + '/' : ''}${name}`, { headers })
+			expect(file.status()).toBe(200)
+		} finally {
+			if (event) await request.delete(`${api}/galleries/${id}?format=json`, { headers })
+			await request.delete(`/remote.php/dav/files/admin/ProofingGalleryE2E/${event ? folder : name}`, { headers })
+		}
+	})
+}
+
 test('owner duplicate uploads open the native conflict dialog on desktop and mobile', async ({ browser, baseURL }) => {
 	const context = await browser.newContext({ viewport: { width: 1280, height: 900 } })
 	const page = await context.newPage()
@@ -358,7 +431,7 @@ test('guest completes an accessible proofing flow', async ({ page, baseURL }) =>
 	await page.setViewportSize({ width: 1280, height: 900 })
 	await page.goto(`${baseURL}/s/${token}`)
 	await page.locator('.media-tile__open[data-media-name="proof.png"]').click()
-	const lightbox = page.getByRole('dialog', { name: 'proof.png' })
+	const lightbox = page.getByRole('dialog', { name: 'Photo 1 of 1' })
 	await expect(lightbox).toBeVisible()
 	await page.waitForTimeout(2800)
 	await expect(lightbox).not.toHaveClass(/lightbox-shell--chrome-hidden/)
@@ -385,7 +458,7 @@ test('guest completes an accessible proofing flow', async ({ page, baseURL }) =>
 	expect(textareaBounds!.x).toBeGreaterThanOrEqual(composerBounds!.x)
 	expect(textareaBounds!.x + textareaBounds!.width).toBeLessThanOrEqual(composerBounds!.x + composerBounds!.width)
 	await page.getByRole('textbox', { name: 'Note on this spot' }).fill('Retouch this point')
-	await page.getByRole('button', { name: 'Comment', exact: true }).click()
+	await page.getByRole('button', { name: 'Send comment', exact: true }).click()
 	await page.getByRole('textbox', { name: 'Your name' }).fill('Playwright Reviewer')
 	const identityButton = page.getByRole('button', { name: 'Continue' })
 	await expect(identityButton).toContainText('Continue')
@@ -459,8 +532,9 @@ test('guest completes an accessible proofing flow', async ({ page, baseURL }) =>
 	await lightbox.getByRole('button', { name: /^Feedback(?:, \d+)?$/ }).click()
 	await expect(page.locator('ion-modal.lightbox-feedback-sheet').getByRole('button', { name: 'Like' })).toHaveCount(0)
 	await expect(page.locator('ion-modal.lightbox-feedback-sheet .lightbox-sheet__filename')).toHaveText(/^Photo \d+ of \d+$/)
+	await page.getByRole('tab', { name: 'Whole photo' }).click()
 	await page.getByRole('textbox', { name: 'Comment' }).fill('Approved in automated review')
-	await page.getByRole('button', { name: 'Comment', exact: true }).click()
+	await page.getByRole('button', { name: 'Send comment', exact: true }).click()
 	await expect(page.getByText('Approved in automated review')).toBeVisible()
 	await page.getByRole('button', { name: 'Close feedback' }).click()
 	await lightbox.getByRole('button', { name: 'Close', exact: true }).click()
@@ -818,10 +892,10 @@ test('guest and owner complete a link-scoped review round', async ({ page, reque
 		await expect(page.getByRole('button', { name: 'Download entire gallery' })).toHaveCount(0)
 		await page.getByRole('button', { name: 'Cancel', exact: true }).click()
 		await page.locator('.media-tile__open[data-media-name="proof.png"]').click()
-		const lightbox = page.getByRole('dialog', { name: 'proof.png' })
+		const lightbox = page.getByRole('dialog', { name: 'Photo 1 of 1' })
 		await lightbox.getByRole('button', { name: /^Feedback(?:, \d+)?$/ }).click()
 		await page.getByRole('textbox', { name: 'Comment' }).fill('Round feedback')
-		await page.getByRole('button', { name: 'Comment', exact: true }).click()
+		await page.getByRole('button', { name: 'Send comment', exact: true }).click()
 		await page.getByRole('textbox', { name: 'Your name' }).fill('Round Reviewer')
 		await page.getByRole('button', { name: 'Continue' }).click()
 		await page.getByRole('button', { name: 'Close feedback' }).click()
@@ -833,9 +907,9 @@ test('guest and owner complete a link-scoped review round', async ({ page, reque
 			const empty = await fetch(`/apps/proofing_gallery/public/${token}/collaboration/selections`, { method: 'POST', headers, body: JSON.stringify({ name: 'Empty draft', fileIds: [] }) })
 			const belowMinimum = await fetch(`/apps/proofing_gallery/public/${token}/review/submit`, { method: 'POST', headers })
 			const valid = await fetch(`/apps/proofing_gallery/public/${token}/collaboration/selections`, { method: 'POST', headers, body: JSON.stringify({ name: 'Final pick', fileIds: [fileId] }) })
-			return { empty: empty.status, belowMinimum: belowMinimum.status, valid: valid.status }
+			return { empty: empty.status, belowMinimum: belowMinimum.status, valid: valid.status, selectionId: (await valid.json()).id }
 		}, { token, nonce, fileId: proof!.id })
-		expect(draftChecks).toEqual({ empty: 201, belowMinimum: 422, valid: 201 })
+		expect(draftChecks).toEqual({ empty: 201, belowMinimum: 422, valid: 201, selectionId: expect.any(String) })
 		const allowedAnnotation = await page.evaluate(async ({ token, nonce, fileId }) => {
 			const response = await fetch(`/apps/proofing_gallery/public/${token}/collaboration/media/${fileId}/comments`, {
 				method: 'POST',
@@ -880,8 +954,8 @@ test('guest and owner complete a link-scoped review round', async ({ page, reque
 
 		const approved = await request.post(`${galleries.replace('?format=json', '')}/${gallery.id}/public-links/${link.id}/review/approve?format=json`, { headers: apiHeaders })
 		expect(approved.ok()).toBe(true)
-		const approvedOverview = await approved.json() as { items: Array<{ linkId: number; progress: { count: number; status: string; fileIds: number[] } | null }> }
-		expect(approvedOverview.items.find(item => item.linkId === link.id)?.progress).toEqual({ count: 1, status: 'completed', fileIds: [proof!.id] })
+		const approvedOverview = await approved.json() as { items: Array<{ linkId: number; progress: { selectionId: string; count: number; status: string; fileIds: number[] } | null }> }
+		expect(approvedOverview.items.find(item => item.linkId === link.id)?.progress).toEqual({ selectionId: draftChecks.selectionId, count: 1, status: 'completed', fileIds: [proof!.id] })
 		await page.reload()
 		await page.getByRole('button', { name: 'Your feedback' }).click()
 		await expect(page.getByText('Confirmed by your photographer', { exact: true })).toBeVisible()
@@ -963,7 +1037,7 @@ test('public gallery remains usable on a narrow viewport', async ({ page, reques
 	await expect(mediaButton).toBeVisible()
 	await mediaButton.scrollIntoViewIfNeeded()
 	await mediaButton.click()
-	const dialog = page.getByRole('dialog', { name: 'proof.png' })
+	const dialog = page.getByRole('dialog', { name: 'Photo 1 of 1' })
 	await expect(dialog).toBeVisible()
 	await expect(page.getByRole('button', { name: 'Slideshow' })).toBeHidden()
 	const overflow = await dialog.evaluate((element) => element.scrollWidth - element.clientWidth)
@@ -1007,7 +1081,7 @@ test('changing a published gallery download policy updates the native share', as
 
 test('large mobile masonry stays reachable and responds to a touch swipe', async ({ browser, baseURL, request }) => {
 	test.setTimeout(60_000)
-	const { largeFolderId, largeExtension } = await state()
+	const { largeFolderId, largeExtension, largeImageCount } = await state()
 	const firstName = `mobile-01.${largeExtension}`
 	const secondName = `mobile-02.${largeExtension}`
 	const lastName = `mobile-23.${largeExtension}`
@@ -1058,9 +1132,9 @@ test('large mobile masonry stays reachable and responds to a touch swipe', async
 	expect(desktopNavigation.nextTopmost).toBe(true)
 	if (desktopNavigation.strip && desktopNavigation.next) { expect(desktopNavigation.next.x + desktopNavigation.next.width).toBeLessThan(desktopNavigation.strip.x) }
 	await desktopPage.getByRole('button', { name: 'Next' }).click()
-	await expect(desktopPage.getByRole('dialog', { name: secondName })).toBeVisible()
+	await expect(desktopPage.getByRole('dialog', { name: `Photo 2 of ${largeImageCount}` })).toBeVisible()
 	await desktopPage.getByRole('button', { name: 'Previous' }).click()
-	const desktopViewer = desktopPage.getByRole('dialog', { name: firstName })
+	const desktopViewer = desktopPage.getByRole('dialog', { name: `Photo 1 of ${largeImageCount}` })
 	await expect(desktopViewer).toBeVisible()
 	await decodeImages(desktopViewer.locator('.pswp__item[aria-hidden="false"] img.proofing-zoom-image'))
 	// The controls hide after 2.2 s; a slow decode can outlast that. Moving the mouse brings them back.
@@ -1084,9 +1158,9 @@ test('large mobile masonry stays reachable and responds to a touch swipe', async
 	await expect(desktopPage.getByRole('button', { name: 'Next' })).toBeVisible()
 	await desktopPage.goto(`${baseURL}/status.php`)
 	await desktopPage.goto(directPhotoUrl.href)
-	await expect(desktopPage.getByRole('dialog', { name: firstName, exact: true })).toBeVisible()
+	await expect(desktopPage.getByRole('dialog', { name: `Photo 1 of ${largeImageCount}`, exact: true })).toBeVisible()
 	await desktopPage.getByRole('button', { name: 'Next photo', exact: true }).click()
-	const linkedViewer = desktopPage.getByRole('dialog', { name: secondName, exact: true })
+	const linkedViewer = desktopPage.getByRole('dialog', { name: `Photo 2 of ${largeImageCount}`, exact: true })
 	await linkedViewer.getByRole('button', { name: 'More options', exact: true }).click()
 	const viewerMenu = desktopPage.locator('ion-popover.lightbox-action-sheet')
 	await expect(viewerMenu).toBeVisible()
@@ -1151,7 +1225,7 @@ test('large mobile masonry stays reachable and responds to a touch swipe', async
 	await page.getByRole('button', { name: 'Close', exact: true }).click()
 
 	await page.locator(`.media-tile__open[data-media-name="${firstName}"]`).click()
-	const shell = page.getByRole('dialog', { name: firstName, exact: true })
+	const shell = page.getByRole('dialog', { name: `Photo 1 of ${largeImageCount}`, exact: true })
 	await expect(shell).toBeVisible()
 	const mobileFilmstrip = page.getByRole('navigation', { name: 'Photo filmstrip' })
 	await expect(mobileFilmstrip).toBeVisible()
@@ -1174,7 +1248,7 @@ test('large mobile masonry stays reachable and responds to a touch swipe', async
 	await activeImage.tap()
 	await expect(shell).not.toHaveClass(/lightbox-shell--chrome-hidden/)
 	await mobileFilmstrip.locator(`.public-filmstrip__item[data-media-name="${secondName}"]`).tap()
-	await expect(page.getByRole('dialog', { name: secondName, exact: true })).toBeVisible()
+	await expect(page.getByRole('dialog', { name: `Photo 2 of ${largeImageCount}`, exact: true })).toBeVisible()
 	await mobileFilmstrip.locator(`.public-filmstrip__item[data-media-name="${firstName}"]`).tap()
 	await expect(shell).toBeVisible()
 	await expect(shell).toHaveClass(/lightbox-shell--chrome-hidden/, { timeout: 7000 })
@@ -1252,7 +1326,7 @@ test('large mobile masonry stays reachable and responds to a touch swipe', async
 	await activeImage.tap()
 	await expect(shell).toHaveClass(/lightbox-shell--chrome-hidden/)
 	await swipe(340, 70)
-	const nextViewer = page.getByRole('dialog', { name: secondName, exact: true })
+	const nextViewer = page.getByRole('dialog', { name: `Photo 2 of ${largeImageCount}`, exact: true })
 	await expect(nextViewer).toHaveClass(/lightbox-shell--chrome-hidden/)
 	await swipe(70, 340)
 	await expect(shell).toHaveClass(/lightbox-shell--chrome-hidden/)
@@ -1282,7 +1356,7 @@ test('large mobile masonry stays reachable and responds to a touch swipe', async
 	await page.getByRole('button', { name: 'Close', exact: true }).click()
 	await expect(page.getByText('Layout', { exact: true })).toBeHidden()
 	await lastMedia.click()
-	await expect(page.getByRole('dialog', { name: lastName })).toBeVisible()
+	await expect(page.getByRole('dialog', { name: `Photo 23 of ${largeImageCount}` })).toBeVisible()
 	await expect(page.getByRole('navigation', { name: 'Photo filmstrip' })
 		.locator(`.public-filmstrip__item[data-media-name="${lastName}"]`)).toHaveAttribute('aria-current', 'true')
 	await context.close()
@@ -1334,7 +1408,7 @@ test('continuous scrolling keeps the public link and lightbox across gallery pag
 		await expect(page.locator('.gallery-app-header__pager')).toHaveCount(0)
 		await expect(page.locator('.pswp--open')).toBeVisible()
 		await page.keyboard.press('ArrowRight')
-		await expect(page.getByRole('dialog', { name: 'photo-49.png' })).toBeVisible()
+		await expect(page.getByRole('dialog', { name: 'Photo 49 of 50' })).toBeVisible()
 		await expect(page.locator('.lightbox-bar small')).toHaveText('49 / 50')
 	} finally {
 		if (galleryId) await request.delete(`${galleries}/${galleryId}?format=json`, { headers })
@@ -1424,5 +1498,37 @@ test('native upload picker applies rename, replacement and skip decisions', asyn
 	} finally {
 		if (galleryId) await request.delete(`${baseURL}/ocs/v2.php/apps/proofing_gallery/api/v1/galleries/${galleryId}?format=json`, { headers })
 		await request.delete(dav, { headers })
+	}
+})
+
+test('folder prompt cancels with Escape and creates once with Enter', async ({ page, request, baseURL }) => {
+	const headers = { Authorization: `Basic ${Buffer.from('admin:admin').toString('base64')}` }
+	const folder = `Keyboard-${Date.now()}`
+	let creations = 0
+	page.on('request', req => {
+		if (req.method() === 'POST' && new URL(req.url()).pathname.endsWith('/folders')) creations++
+	})
+	await login(page, baseURL)
+	await page.locator('.gallery-row').filter({ has: page.locator('strong', { hasText: /^E2E Gallery$/ }) }).locator('.gallery-row__main').click()
+	await page.getByRole('button', { name: 'Photos', exact: true }).click()
+	const input = page.getByRole('textbox', { name: 'Folder name' })
+	const open = async () => {
+		await page.getByRole('button', { name: 'More file actions' }).click()
+		await page.getByRole('menuitem', { name: 'New folder' }).click()
+		await input.fill(folder)
+	}
+	await open()
+	await input.press('Escape')
+	await expect(input).toHaveCount(0)
+	const path = `/remote.php/dav/files/admin/ProofingGalleryE2E/${folder}`
+	try {
+		expect(creations).toBe(0)
+		await open()
+		await input.press('Enter')
+		await expect(input).toHaveCount(0)
+		await expect.poll(async () => (await request.fetch(path, { method: 'PROPFIND', headers })).status()).toBe(207)
+		expect(creations).toBe(1)
+	} finally {
+		await request.delete(path, { headers })
 	}
 })

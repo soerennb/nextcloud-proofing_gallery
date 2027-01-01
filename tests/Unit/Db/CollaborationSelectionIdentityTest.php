@@ -29,6 +29,51 @@ final class CollaborationSelectionIdentityTest extends TestCase {
 		(new CollaborationRepository($db, $this->createMock(IUserManager::class)))->latestSelectionForLink(7, 9, null);
 	}
 
+	public function testRejectedSelectionDeleteLeavesItsPhotosUntouched(): void {
+		$db = $this->createMock(IDBConnection::class);
+		$delete = $this->createMock(IQueryBuilder::class);
+		$binding = $this->createMock(IQueryBuilder::class);
+		$db->expects(self::exactly(2))->method('getQueryBuilder')->willReturn($delete, $binding);
+		$delete->expects(self::once())->method('delete')->with('proofing_selections')->willReturnSelf();
+		$delete->method('andWhere')->willReturnSelf();
+		$delete->expects(self::once())->method('executeStatement')->willReturn(0);
+		$binding->expects(self::once())->method('select')->with('id')->willReturnSelf();
+		$binding->expects(self::once())->method('from')->with('proofing_review_rounds')->willReturnSelf();
+		foreach ([$delete, $binding] as $query) {
+			$query->method('expr')->willReturn($this->createStub(IExpressionBuilder::class));
+			$query->method('where')->willReturnSelf();
+		}
+		$repository = new CollaborationRepository($db, $this->createStub(IUserManager::class));
+		self::assertFalse($repository->deleteSelection(42, 'completed'));
+	}
+
+	public function testCountsAllStatusesWithinTheRequestedLink(): void {
+		$db = $this->createStub(IDBConnection::class);
+		$query = $this->createMock(IQueryBuilder::class);
+		$db->method('getQueryBuilder')->willReturn($query);
+		foreach (['select', 'selectAlias', 'from', 'where', 'andWhere'] as $method) $query->method($method)->willReturnSelf();
+		$query->expects(self::once())->method('groupBy')->with('status')->willReturnSelf();
+		$query->method('createNamedParameter')->willReturnCallback(static fn (int $value): string => (string)$value);
+		$query->method('func')->willReturn($this->createStub(IFunctionBuilder::class));
+		$expressions = $this->createStub(IExpressionBuilder::class);
+		$fields = [];
+		$expressions->method('eq')->willReturnCallback(static function (string $field, string $value) use (&$fields): string {
+			$fields[$field] = $value;
+			return $field . ' = ' . $value;
+		});
+		$query->method('expr')->willReturn($expressions);
+		$result = $this->createStub(IResult::class);
+		$result->method('fetchAll')->willReturn([
+			['status' => 'submitted', 'item_count' => '1'],
+			['status' => 'open', 'item_count' => '50'],
+			['status' => 'completed', 'item_count' => '50'],
+		]);
+		$query->method('executeQuery')->willReturn($result);
+		$repository = new CollaborationRepository($db, $this->createStub(IUserManager::class));
+		self::assertSame(['open' => 51, 'completed' => 50, 'all' => 101], $repository->selectionCounts(7, 9));
+		self::assertSame(['gallery_id' => '7', 'public_link_id' => '9'], $fields);
+	}
+
 	private function assertSelectionScope(?int $guestId, ?string $uid, string $column, int|string $value): void {
 		$db = $this->createMock(IDBConnection::class);
 		$query = $this->createMock(IQueryBuilder::class);

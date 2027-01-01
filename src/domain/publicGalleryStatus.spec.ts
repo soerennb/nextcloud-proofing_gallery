@@ -9,7 +9,7 @@ function review(status: 'awaiting_feedback' | 'submitted' | 'changes_requested' 
 		dueDate,
 		rules: { minimum: 0, maximum: 0 },
 		progress: null,
-		current: status === null ? null : { round: 1, status, dueDate, submittedAt: status === 'submitted' ? 1797152400 : null, decidedAt: null, updatedAt: 0 },
+		current: status === null ? null : { round: 1, status, dueDate, submittedLate: false, submittedAt: status === 'submitted' ? 1797152400 : null, decidedAt: null, updatedAt: 0 },
 	}
 }
 
@@ -27,6 +27,18 @@ describe('public gallery status', () => {
 		expect(publicGalleryStatus({ delivered: false, canDownload: false, review: review('submitted', '2000-01-10'), sentAt: null })).toMatchObject({ tone: 'sent', title: expect.stringContaining('2026') })
 		expect(publicGalleryStatus({ delivered: false, canDownload: false, review: review(null), sentAt: 1797152400 })?.tone).toBe('sent')
 		expect(publicGalleryStatus({ delivered: false, canDownload: false, review: review(null), sentAt: null })).toBeNull()
+	})
+
+	it('never treats a saved draft as a submitted review', () => {
+		const state = { delivered: false, canDownload: false, sentAt: 1797152400 }
+		expect(publicGalleryStatus({ ...state, review: review('awaiting_feedback') })).toBeNull()
+		expect(publicGalleryStatus({ ...state, review: review('awaiting_feedback', '2000-01-01') })?.tone).toBe('overdue')
+	})
+
+	it('retains the recorded late submission even when the deadline has changed', () => {
+		const round = review('submitted', '2999-01-01')
+		round.current!.submittedLate = true
+		expect(publicGalleryStatus({ delivered: false, canDownload: false, review: round, sentAt: null })?.title).toContain('late')
 	})
 
 	it('reports the photographer\'s decision on the round', () => {
