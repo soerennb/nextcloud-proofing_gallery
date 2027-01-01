@@ -481,6 +481,7 @@ onBeforeUnmount(() => {
 <template>
 	<section class="culling-workspace" :class="{ 'culling-workspace--focus': focusMode, 'culling-workspace--chrome-hidden': !chromeVisible }" aria-labelledby="culling-title">
 		<CullingHeader :title="gallery.title"
+			:loading="loading"
 			:progress="progress"
 			:index-notice="indexNotice"
 			:count="progress.count"
@@ -706,6 +707,7 @@ onBeforeUnmount(() => {
 				:aria-label="t('proofing_gallery', 'Use the arrow keys to move between photos')">
 				<CullingLoupe
 					v-if="activeItem"
+					:saving="saving"
 					:item="activeItem"
 					:state="stateFor(activeItem.id)"
 					:index="activeIndex"

@@ -63,6 +63,8 @@ bewahre Backup und Logs auf, bevor du den neuen Fehler untersuchst.
 
 ## Zugriff und Richtlinien
 
+Auf dem Smartphone führt das Bereichsmenü zu allen Einstellungen. Die Änderungsübersicht zeigt bisherige und neue Rechte und Grenzwerte. Ein Klick auf eine Änderung führt direkt zum Feld. Ungültige Grenzwerte stoppen das Speichern. Vor dem Verwerfen mehrerer Änderungen nennt die Bestätigung alle betroffenen Bereiche. Bei einer fehlgeschlagenen Statusaktualisierung bleiben die bisherigen Daten bis zum erneuten Versuch sichtbar.
+
 Bildanmerkungen sind nur mit Kommentaren verfügbar. Beim Ausschalten der Kommentare bleibt die Einstellung für Bildanmerkungen gespeichert.
 
 Der Systemstatus zeigt Warnungen zuerst. Ein neues Ereignis darf auf den nächsten Hintergrundlauf warten. Prüfe bei wiederholten oder endgültigen Fehlern die Hintergrundaufgaben und das Nextcloud-Protokoll. Vergleiche nach dem Aktualisieren den Zeitpunkt des ältesten Ereignisses mit dem vorherigen Stand.

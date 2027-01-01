@@ -24,6 +24,23 @@ const item = (id: number) => ({ id }) as MediaItem
 describe('usePublicSelection', () => {
 	beforeEach(() => localStorage.clear())
 
+	it('changes the primary action without copying or sending the list', () => {
+		const mutate = vi.fn(async () => true)
+		const selection = setup('collaboration', mutate)
+		selection.startSelectionMode()
+		selection.toggleSelection(item(7))
+		selection.finishSelectionMode()
+		selection.startSelectionMode(true)
+		expect(selection.downloadIntent.value).toBe(true)
+		expect(selection.selectedIds.value).toEqual([7])
+		selection.toggleSelection(item(8))
+		selection.finishSelectionMode()
+		selection.startSelectionMode()
+		expect(selection.downloadIntent.value).toBe(false)
+		expect(selection.selectedIds.value).toEqual([7, 8])
+		expect(mutate).not.toHaveBeenCalled()
+	})
+
 	it('keeps an unsent selection across a reload', async () => {
 		const first = setup()
 		first.startSelectionMode()

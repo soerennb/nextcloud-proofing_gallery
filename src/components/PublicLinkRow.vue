@@ -123,6 +123,7 @@ const reviewOverdue = computed(() => reviewIsOpen(props.link.review.current) && 
 				<template #icon>
 					<ContentCopyIcon :size="18" />
 				</template>
+				<span class="link-row__copy-label">{{ t('proofing_gallery', 'Copy') }}</span>
 			</NcButton>
 			<NcButton v-if="link.status === 'active' || link.status === 'inactive'"
 				variant="tertiary"

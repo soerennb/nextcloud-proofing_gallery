@@ -1,4 +1,4 @@
-import { getCanonicalLocale } from '@nextcloud/l10n'
+import { getCanonicalLocale, getLanguage } from '@nextcloud/l10n'
 
 export type DateInput = number | string | Date | null | undefined
 
@@ -69,5 +69,5 @@ export function formatRelative(value: DateInput, now = new Date()): string {
 		: absolute < 3600
 			? [Math.round(seconds / 60), 'minute']
 			: absolute < 86400 ? [Math.round(seconds / 3600), 'hour'] : [Math.round(seconds / 86400), 'day']
-	return new Intl.RelativeTimeFormat(locale(), { numeric: 'auto' }).format(amount, unit)
+	return new Intl.RelativeTimeFormat(getLanguage().split(/[-_]/)[0] || locale(), { numeric: 'auto' }).format(amount, unit)
 }

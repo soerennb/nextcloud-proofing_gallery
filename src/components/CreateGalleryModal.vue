@@ -18,11 +18,12 @@ const emit = defineEmits<{ close: []; created: [gallery: Gallery] }>()
 const options = ref<ProjectCreationOptions>(fallbackProjectCreationOptions())
 const step = ref<1 | 2>(1)
 
+let interacted = false
 function focusSetupStep() {
 	if (step.value !== 2) return
 	// The step fades in; whoever already clicked or typed into it keeps that
 	// focus, or the title would be selected and replaced by the next key.
-	if (document.activeElement?.closest('.source-setup')) return
+	if (interacted) return
 	const input = document.querySelector<HTMLInputElement>('#proofing-gallery-title')
 	input?.focus()
 	input?.select()
@@ -198,6 +199,7 @@ async function chooseFolder(kind: 'source' | 'parent') {
 
 function continueToSource() {
 	purposeChosen = true
+	interacted = false
 	step.value = 2
 	if (parentFolderId.value !== null) return
 	try {
@@ -240,7 +242,7 @@ function reportCreationError(error: unknown) {
 	if (sourceMode.value === 'new' && ['Invalid filename', 'The project folder cannot be created or already exists', 'Folder was not found or is not readable'].includes(message ?? '')) {
 		folderCreationError.value = t('proofing_gallery', 'Choose a writable location and a folder name that is not already in use.')
 	} else {
-		showError(message || t('proofing_gallery', 'The gallery could not be created.'))
+		showError(message || t('proofing_gallery', 'The gallery could not be created. Your entries are still here. Check your connection and try again.'))
 	}
 }
 
@@ -309,7 +311,12 @@ function reset() {
 							@change="kiosk = true"><span class="purpose-marker" aria-hidden="true" /><span><strong>{{ t('proofing_gallery', 'Photo booth') }}</strong><small>{{ t('proofing_gallery', 'Publish an event gallery for continuous uploads and photo QR codes.') }}</small></span><span class="purpose-arrow" aria-hidden="true">→</span></label>
 					</div>
 				</div>
-				<div v-else key="setup" class="source-setup">
+				<div v-else
+					key="setup"
+					class="source-setup"
+					@pointerdown="interacted = true"
+					@keydown="interacted = true"
+					@input="interacted = true">
 					<header class="selected-purpose">
 						<div><h2>{{ copy.title }}</h2><p>{{ copy.description }}</p></div><button type="button" @click="step = 1">
 							{{ t('proofing_gallery', 'Change') }}
@@ -393,7 +400,7 @@ function reset() {
 
 .wizard-policy-message{margin:0 0 14px;padding:10px 12px;border:1px solid var(--color-element-warning);border-radius:8px;background:var(--studio-surface-raised,var(--color-background-dark))}
 
-.wizard-progress{display:grid;grid-template-columns:1fr 1fr;margin-bottom:24px;border-bottom:1px solid var(--wizard-line);color:var(--wizard-muted)}
+.wizard-progress{display:grid;grid-template-columns:auto 1fr;column-gap:clamp(16px,4vw,36px);margin-bottom:24px;border-bottom:1px solid var(--wizard-line);color:var(--wizard-muted)}
 
 .wizard-progress span{display:flex;align-items:center;gap:8px;padding:12px 0;border-bottom:2px solid transparent}
 

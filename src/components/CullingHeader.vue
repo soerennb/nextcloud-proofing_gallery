@@ -2,7 +2,7 @@
 import { t } from '../l10n.ts'
 import ArrowLeftIcon from 'vue-material-design-icons/ArrowLeft.vue'
 
-defineProps<{ title: string; indexNotice?: string; progress: { percent: number; reviewed: number }; count: number }>()
+defineProps<{ title: string; loading: boolean; indexNotice?: string; progress: { percent: number; reviewed: number }; count: number }>()
 const emit = defineEmits<{ exit: [] }>()
 </script>
 
@@ -24,7 +24,7 @@ const emit = defineEmits<{ exit: [] }>()
 		<div v-if="indexNotice" class="culling-progress" role="status">
 			<span>{{ indexNotice }}</span>
 		</div>
-		<div v-else class="culling-progress">
+		<div v-else-if="!loading" class="culling-progress">
 			<strong aria-hidden="true">{{ progress.percent }}%</strong><span>{{ t('proofing_gallery', '{reviewed} of {count} reviewed', { reviewed: progress.reviewed, count }) }}</span>
 			<i aria-hidden="true" :style="{ '--progress': `${progress.percent}%` }" />
 		</div>

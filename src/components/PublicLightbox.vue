@@ -210,10 +210,9 @@ const canFeedback = computed(() => {
 	if (props.settings.mode !== 'collaboration') return false
 	const features = props.collaboration?.policy.features
 	const allowed = (key: 'comments' | 'ratings' | 'pick') => props.settings.review[key] && features?.[key] !== false
-	if (allowed('comments')) return true
+	if (allowed('comments') || allowed('ratings') || allowed('pick')) return true
 	if (!props.collaboration?.guest) return false
-	return allowed('ratings') || allowed('pick')
-		|| (props.collaboration.selections ?? []).some(selection => selection.mine && selection.fileIds.includes(activeItem.value.id))
+	return (props.collaboration.selections ?? []).some(selection => selection.mine && selection.fileIds.includes(activeItem.value.id))
 })
 const generalComments = computed(() => activeComments.value.filter(comment => comment.annotations.length === 0))
 const selectedAnnotationPoint = computed(() => {

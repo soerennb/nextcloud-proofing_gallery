@@ -194,3 +194,49 @@ test('review drafts need explicit submission and preserve a late result across d
 		await request.delete(`${gallery}?format=json`, { headers })
 	}
 })
+
+test('ratings stay separate from the shared selection and failed comments can be sent again', async ({ page, request }) => {
+	const { folderId } = JSON.parse(await readFile('test-results-e2e-state.json', 'utf8'))
+	const created = await request.post(`${api}?format=json`, {
+		headers, data: { folderId, title: 'E2E feedback choices', settings: {
+			mode: 'collaboration', publicLocale: 'en', review: { comments: true, selections: true, pick: true },
+		} },
+	})
+	expect(created.status()).toBe(201)
+	const { id } = await created.json()
+	try {
+		const published = await request.post(`${api}/${id}/publish?format=json`, { headers, data: { downloadScope: 'all' } })
+		const { gallery } = await published.json()
+		await page.emulateMedia({ reducedMotion: 'reduce' })
+		await page.setViewportSize({ width: 1440, height: 900 })
+		await page.goto(`/s/${gallery.shareToken}`)
+		const download = page.getByRole('button', { name: 'Download', exact: true })
+		await expect(download).toBeVisible()
+		await expect(page.getByRole('button', { name: 'Your feedback' })).toBeVisible()
+		await page.setViewportSize({ width: 390, height: 844 })
+		await expect(download).toBeHidden()
+		const photo = page.locator('.media-tile__open[data-media-name="proof.png"]')
+		await expect(page.locator('.media-tile').filter({ has: photo })).toHaveCSS('animation-name', 'none')
+		await photo.click()
+		const dialog = page.getByRole('dialog').first()
+		await expect(dialog.getByRole('button', { name: 'Choose', exact: true })).toBeVisible()
+		await expect(dialog.getByRole('button', { name: 'Set aside' })).toHaveCount(0)
+		await dialog.getByRole('button', { name: /^Feedback/ }).click()
+		const sheet = page.locator('ion-modal.lightbox-feedback-sheet')
+		await expect(sheet.getByRole('button', { name: 'Keep', exact: true })).toBeVisible()
+		await expect(sheet.getByRole('button', { name: 'Set aside' })).toBeVisible()
+		await expect(sheet).toContainText('Your selection stays unchanged.')
+		const input = sheet.getByRole('textbox', { name: 'Comment' })
+		const send = sheet.getByRole('button', { name: 'Send comment' })
+		await input.fill('Please keep the crop')
+		await page.route('**/collaboration/media/*/comments', route => route.abort(), { times: 1 })
+		await send.click()
+		await page.getByRole('textbox', { name: 'Your name' }).fill('E2E guest')
+		await page.getByRole('button', { name: 'Continue', exact: true }).click()
+		await expect(sheet.getByRole('alert')).toContainText('Could not send the comment.')
+		await expect(input).toHaveValue('Please keep the crop')
+		await send.click()
+		await expect(sheet.locator('.comment-list')).toContainText('Please keep the crop')
+		await expect(input).toHaveValue('')
+	} finally { await request.delete(`${api}/${id}?format=json`, { headers }) }
+})

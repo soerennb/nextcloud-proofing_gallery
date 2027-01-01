@@ -61,6 +61,8 @@ mode enabled, retain the backup and logs, and investigate the new error.
 
 ## Access and policy
 
+On phones, use the section menu. Review pending changes at the bottom, including previous and new permissions and limits. Select a change to return to its field. Saving stops at invalid limits. Discarding multiple edits asks for confirmation and lists the affected sections. If the status refresh fails, the previous readings stay visible until you retry.
+
 Image annotations require comments. Turning off comments preserves your annotation preference.
 
 System status lists warnings first. New events can wait for the next background job. For retries or permanent failures, check background jobs and the Nextcloud log. Refresh the status and compare the oldest event timestamp to see whether the queue is moving.

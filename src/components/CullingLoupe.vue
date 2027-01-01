@@ -22,6 +22,7 @@ import { fetchOwnerComments } from '../services/galleryApi.ts'
 import type { OwnerComment } from '../services/galleryApi.ts'
 
 const props = defineProps<{
+	saving: boolean
 	item: IndexedMediaItem
 	state: MediaCull
 	index: number
@@ -147,6 +148,7 @@ function togglePick(pick: Exclude<CullPick, 'none'>) {
 			</div>
 			<div class="rating-buttons" role="group" :aria-label="t('proofing_gallery', 'Set rating')">
 				<button type="button"
+					:disabled="saving"
 					:class="{ active: state.rating === 0 }"
 					:aria-pressed="state.rating === 0"
 					:aria-label="t('proofing_gallery', 'No stars')"
@@ -158,6 +160,7 @@ function togglePick(pick: Exclude<CullPick, 'none'>) {
 				<button v-for="rating in 5"
 					:key="rating"
 					type="button"
+					:disabled="saving"
 					:class="{ active: state.rating >= rating }"
 					:aria-pressed="state.rating === rating"
 					:aria-label="n('proofing_gallery', '%n star', '%n stars', rating)"
@@ -170,6 +173,7 @@ function togglePick(pick: Exclude<CullPick, 'none'>) {
 			</div>
 			<div class="decision-buttons" role="group" :aria-label="t('proofing_gallery', 'Decision')">
 				<button type="button"
+					:disabled="saving"
 					:class="{ active: state.pick === 'pick' }"
 					:aria-pressed="state.pick === 'pick'"
 					:title="`${t('proofing_gallery', 'Pick')} (P)`"
@@ -178,6 +182,7 @@ function togglePick(pick: Exclude<CullPick, 'none'>) {
 					<FlagIcon :size="16" /> {{ t('proofing_gallery', 'Pick') }} <kbd>P</kbd>
 				</button>
 				<button type="button"
+					:disabled="saving"
 					:class="{ active: state.pick === 'reject' }"
 					:aria-pressed="state.pick === 'reject'"
 					:title="`${t('proofing_gallery', 'Reject')} (X)`"
@@ -190,6 +195,7 @@ function togglePick(pick: Exclude<CullPick, 'none'>) {
 				<button v-for="color in colors"
 					:key="color.value"
 					type="button"
+					:disabled="saving"
 					:class="[`color-${color.value}`, { active: state.color === color.value }]"
 					:aria-pressed="state.color === color.value"
 					:aria-label="colorKeys?.[color.value] ? `${color.label} ${colorKeys[color.value]}` : color.label"

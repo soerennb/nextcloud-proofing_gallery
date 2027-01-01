@@ -28,9 +28,8 @@ const visible = computed(() => props.canLike || props.canSelect || props.canDeci
 const rangeLabel = computed(() => selectionRangeLabel(props.rules))
 const progress = computed(() => selectionProgress(props.selectedCount, props.rules))
 const announcement = ref('')
-const explainReject = ref(false)
+const showRatingHint = ref(true)
 let pending = false
-let explained = false
 
 // Runs one decision for the open photo; returns false when this gallery does not offer it.
 function act(kind: LightboxDecision): boolean {
@@ -59,10 +58,9 @@ watch(() => [props.liked, props.selected, props.selectedCount, props.decision], 
 	if (!pending) return
 	pending = false
 	announcement.value = summary()
-	explainReject.value = !explained && props.decision === 'reject'
-	if (explainReject.value) explained = true
+	if (props.decision !== 'none') showRatingHint.value = false
 })
-watch(() => props.itemId, () => { pending = false; explainReject.value = false; announcement.value = '' })
+watch(() => props.itemId, () => { pending = false; showRatingHint.value = false; announcement.value = '' })
 
 defineExpose({ act })
 </script>
@@ -114,8 +112,8 @@ defineExpose({ act })
 			<strong>{{ n('proofing_gallery', '%n selected', '%n selected', selectedCount) }}</strong>
 			<span v-if="rangeLabel">{{ rangeLabel }}</span>
 		</p>
-		<p v-if="explainReject" class="decision-hint" role="status">
-			{{ t('proofing_gallery', 'The photographer sees the total set aside. Tap Set aside again to undo.') }}
+		<p v-if="canDecide && showRatingHint" class="decision-hint">
+			{{ t('proofing_gallery', 'The studio sees your rating. Choose it again to undo.') }}
 		</p>
 		<span class="lightbox-decisions__status" aria-live="polite" aria-atomic="true">{{ announcement }}</span>
 	</div>

@@ -324,7 +324,7 @@ function dismissMenu() {
 				</IonItem>
 				<!-- The size belongs to single and chosen photos only, so it opens their own group. -->
 				<h3 v-if="downloadScope === 'all'" class="gallery-sheet__group">
-					{{ selectedCount ? t('proofing_gallery', 'Selected photos') : t('proofing_gallery', 'Single photos') }}
+					{{ selectedCount ? t('proofing_gallery', 'Selected photos') : t('proofing_gallery', 'One or more photos') }}
 				</h3>
 				<div class="gallery-sheet__fields">
 					<PublicField v-model="downloadPreset" :label="t('proofing_gallery', 'File size')" :options="downloadPresetOptions" />
@@ -335,8 +335,8 @@ function dismissMenu() {
 				<IonItem v-if="downloadScope === 'individual'" lines="none">
 					<IonIcon slot="start" aria-hidden="true" :icon="imagesOutline" /><IonLabel><strong>{{ t('proofing_gallery', 'Open a photo to download it') }}</strong></IonLabel>
 				</IonItem>
-				<IonItem v-if="canDownloadSelection && selectedCount === 0" button @click="emit('select-downloads')">
-					<IonIcon slot="start" aria-hidden="true" :icon="imagesOutline" /><IonLabel><strong>{{ t('proofing_gallery', 'Choose photos') }}</strong><p>{{ t('proofing_gallery', 'Choose the photos you want and download them together.') }}</p></IonLabel>
+				<IonItem v-if="canDownloadSelection" button @click="emit('select-downloads')">
+					<IonIcon slot="start" aria-hidden="true" :icon="imagesOutline" /><IonLabel><strong>{{ selectedCount ? t('proofing_gallery', 'Change selection') : t('proofing_gallery', 'Choose photos') }}</strong><p>{{ canSelect ? t('proofing_gallery', 'Use the same photos for downloads and feedback. Downloading does not send them.') : t('proofing_gallery', 'Choose the photos you want and download them together.') }}</p></IonLabel>
 				</IonItem>
 				<IonItem v-if="canDownloadSelection && selectedCount > 0" button @click="emit('download-selection')">
 					<IonIcon slot="start" aria-hidden="true" :icon="downloadOutline" /><IonLabel><strong>{{ n('proofing_gallery', 'Download %n selected photo', 'Download %n selected photos', selectedCount) }}</strong><p>{{ t('proofing_gallery', 'Saved together as one file') }}</p></IonLabel>

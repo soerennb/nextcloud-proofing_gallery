@@ -92,6 +92,13 @@ export function usePublicCollaboration(options: PublicCollaborationOptions) {
 		guestDialogOpen.value = false
 	}
 
+	function mutationFailure(path: string, method: string) {
+		if (!path.split('/').includes('comments')) return t('proofing_gallery', 'The review change could not be saved.')
+		if (method === 'DELETE') return t('proofing_gallery', 'Could not delete the comment. Try again.')
+		if (method === 'PUT') return t('proofing_gallery', 'Could not edit the comment. Check your connection and save again.')
+		return t('proofing_gallery', 'Could not send the comment. Check your connection and send again.')
+	}
+
 	async function performMutation(path: string, method: 'POST' | 'PUT' | 'DELETE', body?: unknown, mayRecover = true): Promise<boolean> {
 		try {
 			const response = await requestAsGuest(`collaboration/${path}`, {
@@ -107,13 +114,13 @@ export function usePublicCollaboration(options: PublicCollaborationOptions) {
 					if (!deferredMutation.isCompleting()) return deferredMutation.defer(path, method, body)
 				}
 				if (response.status === 403) await (payload.code === 'thread_resolved' ? loadCollaboration() : options.reloadPage())
-				collaborationError.value = publicFeedbackError(response.status, payload.code)
+				collaborationError.value = response.status >= 500 ? mutationFailure(path, method) : publicFeedbackError(response.status, payload.code)
 				return false
 			}
 			await loadCollaboration()
 			return true
 		} catch {
-			collaborationError.value = t('proofing_gallery', 'The review change could not be saved.')
+			collaborationError.value = mutationFailure(path, method)
 			return false
 		}
 	}

@@ -325,6 +325,8 @@ the write and are reported for review.
 
 ## Publish and share
 
+The overview shows the download policy before publication. Set a password and expiry date in the dialog. If copying fails, copy the highlighted address manually.
+
 When first publishing a gallery, change download access alongside the password and expiry date. **Share** takes you back to the links. When comments are the only feedback, they appear before the collapsed rounds and selections. You can retry loading older comments without losing the current list.
 
 When the gallery is ready, the overview reminds you to check link protection and downloads before publishing. For events, check the personal links in Event delivery.
@@ -432,14 +434,11 @@ Guests see customer wording instead of photographer vocabulary:
 | Pins | **Marked spots**, with numbered **Notes** |
 | Review round | **Review round**, **Send feedback**, **Your feedback** |
 
-In the viewer, a bar at the bottom offers the choices the gallery allows for the
-open photo: **Choose** (add it to the selection, with the count and the round's
-limits) where the gallery collects a selection, otherwise **Like**, and, with
-pick/reject enabled, **Keep** or **Set aside**. Clients get one way to say they
-want a photo, so a gallery with selections hides the heart.
-On phones it sits in the thumb zone above the thumbnails. The keys **L**, **P**
-and **X** like, choose (or keep) and set aside; screen readers announce the
-new state. Colour labels are a photographer tool and do not appear in the
+Use **Choose** or **P** to add the open photo to your selection. In galleries with selection, **Keep** and **Set aside** are separate ratings in **Feedback**. Tap the same rating again to undo it. Without selection, the viewer can offer **Like** (**L**), **Keep** (**P**) and **Set aside** (**X**).
+
+Downloads and feedback share one selection. **Download** opens file size and download options. Downloading never submits feedback. Finish choosing and use **Review selection** to send the same list to the studio.
+
+Colour labels are a photographer tool and do not appear in the
 client view. **Feedback** names the photo by its position, such as
 **Photo 3 of 8**, unless the gallery shows file names.
 

@@ -11,6 +11,7 @@ import { selectionProgress, selectionRangeLabel } from '../domain/selectionRules
 import type { PublicReviewState } from '../publicTypes.ts'
 
 const props = defineProps<{
+	downloadIntent?: boolean
 	selecting: boolean
 	selectedCount: number
 	canSave: boolean
@@ -30,6 +31,7 @@ const rangeLabel = computed(() => selectionRangeLabel(rules.value)
 		: coarsePointer ? t('proofing_gallery', 'Tap the photos you love') : t('proofing_gallery', 'Click the photos you love')))
 const progress = computed(() => selectionProgress(props.selectedCount, rules.value))
 const locked = computed(() => props.review.enabled && !reviewIsOpen(props.review.current))
+const downloadFirst = computed(() => props.canDownload && (props.downloadIntent || !props.canSave || locked.value))
 const visible = computed(() => props.selecting || props.canSave)
 </script>
 
@@ -43,7 +45,7 @@ const visible = computed(() => props.selecting || props.canSave)
 			<div class="selection-bar__summary" aria-live="polite">
 				<template v-if="selecting">
 					<strong :data-progress="progress">{{ n('proofing_gallery', '%n selected', '%n selected', selectedCount) }}</strong>
-					<span>{{ rangeLabel }}</span>
+					<span>{{ downloadFirst ? t('proofing_gallery', 'Choose photos to download') : rangeLabel }}</span>
 				</template>
 				<template v-else-if="selectedCount > 0 && canSave && !locked">
 					<strong>{{ n('proofing_gallery', '%n selected', '%n selected', selectedCount) }}</strong>
@@ -57,10 +59,17 @@ const visible = computed(() => props.selecting || props.canSave)
 			</div>
 			<IonButtons v-if="!locked || selecting" slot="end">
 				<IonButton v-if="selecting && canDownload"
+					:class="{ 'selection-bar__primary': downloadFirst }"
+					:fill="downloadFirst ? 'solid' : 'clear'"
+					shape="round"
 					:aria-label="t('proofing_gallery', 'Download selected photos')"
 					:disabled="selectedCount === 0"
 					@click="emit('download')">
-					<IonIcon slot="icon-only" aria-hidden="true" :icon="downloadOutline" />
+					<span v-if="downloadFirst">{{ t('proofing_gallery', 'Download') }}</span>
+					<IonIcon v-else
+						slot="icon-only"
+						aria-hidden="true"
+						:icon="downloadOutline" />
 				</IonButton>
 				<IonButton v-if="!selecting"
 					class="selection-bar__primary"
@@ -70,7 +79,7 @@ const visible = computed(() => props.selecting || props.canSave)
 					<IonIcon slot="start" :icon="checkmarkCircleOutline" aria-hidden="true" />
 					{{ selectedCount > 0 ? t('proofing_gallery', 'Review selection') : status?.tone === 'sent' ? t('proofing_gallery', 'Send another selection') : t('proofing_gallery', 'Choose photos') }}
 				</IonButton>
-				<IonButton v-else-if="canSave && !locked"
+				<IonButton v-else-if="canSave && !locked && !downloadFirst"
 					class="selection-bar__primary"
 					fill="solid"
 					shape="round"

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 const nextcloudLocale = vi.hoisted(() => ({ value: 'en-US' }))
-vi.mock('@nextcloud/l10n', () => ({ getCanonicalLocale: () => nextcloudLocale.value }))
+vi.mock('@nextcloud/l10n', () => ({ getLanguage: () => 'en', getCanonicalLocale: () => nextcloudLocale.value }))
 
 import { dateLocale, formatDate, formatDateTime, formatRelative, isOverdue, toDate } from './dateFormat.ts'
 
@@ -40,6 +40,7 @@ describe('date formatting', () => {
 		expect(dateLocale(['de-DE'])).toBe('en')
 		nextcloudLocale.value = 'de-DE'
 		expect(dateLocale(['en-GB'])).toBe('de-DE')
+		expect(formatRelative(new Date('2026-10-24T10:00:00'), new Date('2026-10-24T12:00:00'))).toBe('2 hours ago')
 		nextcloudLocale.value = 'en-US'
 	})
 })

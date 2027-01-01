@@ -34,7 +34,7 @@ onMounted(() => {
 </script>
 
 <template>
-	<section ref="workspace" class="settings-section review-workspace">
+	<section ref="workspace" class="settings-section review-workspace" :class="{ 'review-workspace--comments': commentsFirst && !expanded }">
 		<ReviewWorkflowPanel v-if="gallery.permissions.role === 'owner'"
 			v-show="!commentsFirst || expanded"
 			:gallery-id="gallery.id"
@@ -94,4 +94,6 @@ onMounted(() => {
 }
 
 .review-workspace > .workflow-completion { margin-block-start: 28px; }
+
+.review-workspace--comments > .client-comments { margin-block-start: 0; padding-block-start: 0; border-block-start: 0; }
 </style>

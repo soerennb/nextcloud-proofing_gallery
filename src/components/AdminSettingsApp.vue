@@ -34,6 +34,7 @@ const saved = ref(clone(props.initialState))
 const draft = ref(clone(props.initialState))
 const saving = ref(false)
 const refreshing = ref(false)
+const statusFailed = ref(false)
 const refreshedAt = ref<number | null>(null)
 const domains = ref<AdminDomain[]>([])
 const domainTotal = ref(0)
@@ -101,12 +102,25 @@ const limitFields = [
 	['shareAuditRetentionDays', t('proofing_gallery', 'Share audit retention (days)'), 1, 7, 3650],
 ] as const
 
-interface PendingField { category: Category; key: string; label: string }
+interface PendingField { category: Category; key: string; label: string; change?: string }
+
+function describeChange(value: unknown, key: string) {
+	if (typeof value === 'boolean') return value ? t('proofing_gallery', 'On') : t('proofing_gallery', 'Off')
+	if (Array.isArray(value)) return value.join(', ') || t('proofing_gallery', 'All groups')
+	if (typeof value !== 'number') return ''
+	const scale = limitFields.find(field => field[0] === key)?.[2] ?? 1
+	return Number.isFinite(value) ? String(value / scale) : t('proofing_gallery', 'Empty')
+}
 
 const pendingFields = computed(() => {
 	const fields: PendingField[] = []
 	function compare(section: Category, key: string, label: string, read: (state: AdminSettingsState) => unknown) {
-		if (JSON.stringify(read(saved.value)) !== JSON.stringify(read(draft.value))) fields.push({ category: section, key, label })
+		const before = read(saved.value)
+		const after = read(draft.value)
+		if (JSON.stringify(before) === JSON.stringify(after)) return
+		const from = describeChange(before, key)
+		const to = describeChange(after, key)
+		fields.push({ category: section, key, label, change: from && to ? t('proofing_gallery', '{from} → {to}', { from, to }) : '' })
 	}
 	for (const [key, label] of [...mainFeatures, ...workflowFeatures]) compare('general', key, label, state => state.instanceSettings.features[key])
 	for (const [key, label] of limitFields) compare('security', key, label, state => state.policies[key])
@@ -166,9 +180,33 @@ watch(dirty, (changed, _, onCleanup) => {
 	onCleanup(() => window.removeEventListener('beforeunload', warnBeforeLeaving))
 })
 
-function scaledPolicy(key: string, scale: number) { return Math.round(policies.value[key] / scale) }
-function setScaledPolicy(key: string, scale: number, value: string | number) { policies.value[key] = Number(value) * scale }
-function discard() { draft.value = clone(saved.value) }
+function scaledPolicy(key: string, scale: number) { return policies.value[key] / scale }
+function invalidNumber(value: number, min: number, max: number) {
+	return !Number.isInteger(value) || value < min || value > max
+}
+function rangeMessage(min: number, max: number) {
+	return t('proofing_gallery', 'Enter a whole number from {min} to {max}.', { min, max })
+}
+const invalidLimits = computed(() => {
+	const errors: Record<string, string> = {}
+	for (const [key, , scale, min, max] of limitFields) {
+		if (invalidNumber(scaledPolicy(key, scale), min, max)) errors[key] = rangeMessage(min, max)
+	}
+	if (invalidNumber(settings.value.media.transcodeConcurrency, 1, 4)) errors['media.transcodeConcurrency'] = rangeMessage(1, 4)
+	return errors
+})
+function setScaledPolicy(key: string, scale: number, value: string) { policies.value[key] = value === '' ? Number.NaN : Number(value) * scale }
+async function discard() {
+	const count = pendingFields.value.length
+	const areas = categories.filter(section => pendingFields.value.some(field => field.category === section.id))
+	if (count > 1 && !await confirmAction({
+		name: t('proofing_gallery', 'Discard {count} changes?', { count }),
+		message: t('proofing_gallery', 'Changes in these sections will be lost: {areas}', { areas: areas.map(area => area.label).join(', ') }),
+		confirmLabel: t('proofing_gallery', 'Discard'),
+		destructive: true,
+	})) return
+	draft.value = clone(saved.value)
+}
 
 async function uploadLogo(event: Event) {
 	const file = (event.target as HTMLInputElement).files?.[0]
@@ -203,8 +241,6 @@ function setCategory(next: Category, historyMode: 'push' | 'replace' = 'push') {
 	const changed = category.value !== next
 	category.value = next
 	if (changed) document.querySelector('.admin-settings')?.scrollIntoView({ block: 'start' })
-	// On narrow screens the category bar scrolls sideways; keep the active category in view.
-	void nextTick(() => document.querySelector('.admin-settings__nav [aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }))
 	const path = adminSettingsCategoryPath(next)
 	if (window.location.hash !== path) history[historyMode === 'push' ? 'pushState' : 'replaceState'](null, '', path)
 	if (next === 'operations') {
@@ -228,9 +264,10 @@ async function refreshStatus() {
 		saved.value.health = clone(data.health)
 		saved.value.coreSharing = clone(data.coreSharing)
 		saved.value.retentionConfiguration = clone(data.retentionConfiguration)
+		statusFailed.value = false
 		refreshedAt.value = Date.now()
 	} catch {
-		showError(t('proofing_gallery', 'System status could not be refreshed.'))
+		statusFailed.value = true
 	} finally { refreshing.value = false }
 }
 
@@ -266,6 +303,8 @@ async function refreshDomains(append: boolean) {
 
 async function save() {
 	if (!dirty.value || saving.value) return
+	const invalid = pendingFields.value.find(field => invalidLimits.value[field.key])
+	if (invalid) return reviewChange(invalid)
 	saving.value = true
 	try {
 		const payload = {
@@ -367,6 +406,11 @@ onBeforeUnmount(() => {
 			</div>
 		</header>
 		<nav class="admin-settings__nav" :aria-label="t('proofing_gallery', 'Proofing Gallery settings')">
+			<select :value="category" :aria-label="t('proofing_gallery', 'Proofing Gallery settings')" @change="setCategory(($event.target as HTMLSelectElement).value as Category)">
+				<option v-for="item in categories" :key="item.id" :value="item.id">
+					{{ item.label }} {{ pendingFields.some(field => field.category === item.id) ? t('proofing_gallery', 'Changed') : '' }}
+				</option>
+			</select>
 			<button v-for="item in categories"
 				:key="item.id"
 				type="button"
@@ -378,7 +422,7 @@ onBeforeUnmount(() => {
 
 		<div class="admin-settings__content">
 			<template v-if="category === 'general'">
-				<NcSettingsSection :name="t('proofing_gallery', 'Access and features')" :description="t('proofing_gallery', 'Restrictions are enforced by the server, including for existing galleries.')">
+				<NcSettingsSection :name="t('proofing_gallery', 'Access and features')" :description="t('proofing_gallery', 'Feature restrictions also apply to existing galleries. Turning off publishing only blocks new public links.')">
 					<div class="admin-switch-list">
 						<NcCheckboxRadioSwitch v-for="feature in mainFeatures"
 							:key="feature[0]"
@@ -457,7 +501,7 @@ onBeforeUnmount(() => {
 					</div>
 					<div class="admin-brand-logo">
 						<img v-if="logoUrl" :src="logoUrl" :alt="t('proofing_gallery', 'Studio logo')">
-						<div><strong>{{ t('proofing_gallery', 'Studio logo') }}</strong><p>{{ t('proofing_gallery', 'Shown in the header of new client galleries.') }}</p></div>
+						<div><strong>{{ t('proofing_gallery', 'Studio logo') }}</strong><p>{{ t('proofing_gallery', 'New galleries show this logo. Logo changes take effect immediately.') }}</p></div>
 						<input ref="logoInput"
 							:aria-label="t('proofing_gallery', 'Studio logo')"
 							class="hidden-visually"
@@ -489,7 +533,10 @@ onBeforeUnmount(() => {
 							data-setting="media.transcodeConcurrency"
 							type="number"
 							min="1"
-							max="4"></label><label>{{ t('proofing_gallery', 'Encoding preset') }}<select v-model="settings.media.transcodePreset" data-setting="media.transcodePreset"><option value="veryfast">{{ t('proofing_gallery', 'Fast') }}</option><option value="medium">{{ t('proofing_gallery', 'Balanced') }}</option><option value="slow">{{ t('proofing_gallery', 'Quality') }}</option></select></label>
+							max="4"
+							:aria-invalid="!!invalidLimits['media.transcodeConcurrency']"
+							:aria-describedby="invalidLimits['media.transcodeConcurrency'] ? 'error-transcodes' : undefined">
+							<small v-if="invalidLimits['media.transcodeConcurrency']" id="error-transcodes" role="alert">{{ invalidLimits['media.transcodeConcurrency'] }}</small></label><label>{{ t('proofing_gallery', 'Encoding preset') }}<select v-model="settings.media.transcodePreset" data-setting="media.transcodePreset"><option value="veryfast">{{ t('proofing_gallery', 'Fast') }}</option><option value="medium">{{ t('proofing_gallery', 'Balanced') }}</option><option value="slow">{{ t('proofing_gallery', 'Quality') }}</option></select></label>
 					</div>
 				</NcSettingsSection>
 				<NcSettingsSection :name="t('proofing_gallery', 'Media search')" :description="t('proofing_gallery', 'Local metadata search stays on this server. Scene search requires explicit external transfer.')">
@@ -517,11 +564,14 @@ onBeforeUnmount(() => {
 				<NcSettingsSection :name="t('proofing_gallery', 'Limits and retention')" :description="t('proofing_gallery', 'Bound uploads, deliveries and temporary server data.')">
 					<div class="admin-field-grid admin-field-grid--numbers">
 						<label v-for="field in limitFields" :key="field[0]">{{ field[1] }}<input :data-setting="field[0]"
-							:value="scaledPolicy(field[0], field[2])"
+							:value="Number.isNaN(policies[field[0]]) ? '' : scaledPolicy(field[0], field[2])"
+							:aria-invalid="!!invalidLimits[field[0]]"
+							:aria-describedby="invalidLimits[field[0]] ? 'error-' + field[0] : undefined"
 							type="number"
 							:min="field[3]"
 							:max="field[4]"
-							@input="setScaledPolicy(field[0], field[2], ($event.target as HTMLInputElement).value)"></label>
+							@input="setScaledPolicy(field[0], field[2], ($event.target as HTMLInputElement).value)">
+							<small v-if="invalidLimits[field[0]]" :id="'error-' + field[0]" role="alert">{{ invalidLimits[field[0]] }}</small></label>
 					</div>
 				</NcSettingsSection>
 				<NcSettingsSection :name="t('proofing_gallery', 'Public sharing')" :description="t('proofing_gallery', 'Proofing Gallery can make Nextcloud rules stricter, never weaker.')">
@@ -550,9 +600,15 @@ onBeforeUnmount(() => {
 							{{ refreshing ? t('proofing_gallery', 'Refreshing…') : t('proofing_gallery', 'Refresh status') }}
 						</NcButton>
 					</div>
+					<p v-if="statusFailed" role="alert">
+						{{ t('proofing_gallery', 'Refresh failed. The status below may be out of date.') }}
+						<NcButton :disabled="refreshing" @click="refreshStatus">
+							{{ t('proofing_gallery', 'Try again') }}
+						</NcButton>
+					</p>
 					<AdminHealthChecks :health="draft.health" @guide="setCategory('documentation')" />
 				</NcSettingsSection>
-				<NcSettingsSection :name="t('proofing_gallery', 'Custom gallery domains')" :description="t('proofing_gallery', 'Approve only domains whose DNS challenge and HTTPS endpoint both validate.')">
+				<NcSettingsSection :name="t('proofing_gallery', 'Custom gallery domains')" :description="t('proofing_gallery', 'Check DNS and HTTPS before approval. Domain actions take effect immediately.')">
 					<div class="admin-domain-toolbar">
 						<NcTextField v-model="domainSearchInput" name="proofing-domain-search" :label="t('proofing_gallery', 'Search domains, galleries or links')" />
 						<label>{{ t('proofing_gallery', 'Status') }}<select v-model="domainStatus" name="proofing-domain-status">
@@ -614,7 +670,7 @@ onBeforeUnmount(() => {
 							:key="field.key"
 							type="button"
 							@click="reviewChange(field)">
-							{{ field.label }}
+							{{ field.label }} <small v-if="field.change">{{ field.change }}</small>
 						</button>
 					</template>
 				</div>

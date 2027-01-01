@@ -143,7 +143,7 @@ const { guest, collaboration, commentBadges, badgeError, refreshBadges, nonce, r
 	reloadPage: () => loadPage(currentPage.value),
 })
 const review = ref(props.gallery.review ?? { enabled: false, dueDate: null, rules: { minimum: 0, maximum: 0 }, progress: null, current: null })
-const { discardedCount, keepCompared, sentMoment, selectedIds, selectionMode, discardedIds, undoDiscardSelection, discardSelection, forgetDiscardedSelection, compareOpen, compareItems, selectionMessage, savingSelection, saveSelection, toggleSelection, startSelectionMode, finishSelectionMode, openSelectionCompare, toggleCompare } = usePublicSelection({
+const { downloadIntent, discardedCount, keepCompared, sentMoment, selectedIds, selectionMode, discardedIds, undoDiscardSelection, discardSelection, forgetDiscardedSelection, compareOpen, compareItems, selectionMessage, savingSelection, saveSelection, toggleSelection, startSelectionMode, finishSelectionMode, openSelectionCompare, toggleCompare } = usePublicSelection({
 	token: props.gallery.token,
 	preview: isStaticPreview,
 	settings,
@@ -555,7 +555,7 @@ function closeLightbox() {
 							@navigate="navigateToPage"
 							@update:panel="setPanel"
 							@start-selection="startSelectionMode"
-							@select-downloads="startSelectionMode"
+							@select-downloads="startSelectionMode(true)"
 							@download-gallery="downloadEntireGallery"
 							@download-selection="downloadSelection(selectionUrl('download/selection'))"
 							@contact-sheet="startDownload(selectionUrl('contact-sheet'), true)"
@@ -739,7 +739,7 @@ function closeLightbox() {
 				</div>
 			</main>
 			<PublicSelectionBar v-if="activeIndex === null && !compareOpen && !eventAlbumRoot"
-				v-bind="selectionBar"
+				v-bind="{ ...selectionBar, downloadIntent }"
 				@start="startSelectionMode"
 				@save="openSendSelection"
 				@download="setPanel('download')" />

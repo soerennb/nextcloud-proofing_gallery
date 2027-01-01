@@ -50,6 +50,7 @@ test('project wizard adapts audience and sources to the selected job', async ({ 
 	await expect(dialog.locator('strong').filter({ hasText: 'One upload inbox' })).toBeVisible()
 	await expect(dialog.getByRole('radio', { name: /Curated collection/ })).toHaveCount(0)
 	await expect(dialog.getByText('Separate client deliveries')).toHaveCount(0)
+	await expect(dialog.getByRole('textbox', { name: 'Gallery title' })).toBeFocused()
 	await dialog.getByRole('textbox', { name: 'Gallery title' }).fill('Remember this title')
 	await dialog.getByRole('button', { name: 'Change' }).click()
 	await dialog.getByRole('radio', { name: /Collect a selection/ }).check()

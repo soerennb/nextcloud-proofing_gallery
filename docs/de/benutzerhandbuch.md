@@ -358,6 +358,8 @@ Sidecar stoppen den Schreibvorgang und werden als Konflikt gemeldet.
 
 ## Veröffentlichen und teilen
 
+Die Übersicht zeigt die Downloadrechte vor der Veröffentlichung. Schlägt das Kopieren fehl, ist die vollständige Adresse bereits zum manuellen Kopieren markiert.
+
 Beim ersten Veröffentlichen kannst du die Downloadrechte direkt neben Passwort und Ablaufdatum ändern. Mit **Teilen** gelangst du später wieder zu den Links. Wenn es nur Kommentare gibt, erscheinen sie vor den eingeklappten Freigaberunden und Auswahlen. Bei einem Ladefehler kannst du ältere Kommentare erneut abrufen.
 
 Ist die Galerie bereit, erinnert dich die Übersicht vor der Veröffentlichung an Linkschutz und Downloadrechte. Bei Events prüfst du die persönlichen Links in der Event-Auslieferung.
@@ -450,6 +452,8 @@ Setze unter **Teilen** beim Kundenlink ein Ablaufdatum. Nach dem Ablauf können 
 
 ## Abstimmung und Kundenauswahl
 
+Für Download und Rückmeldung gilt dieselbe Auswahl. **Herunterladen** öffnet die Größen- und Downloadoptionen. Ein Download sendet keine Rückmeldung. Nach dem Ende der Auswahl führt **Auswahl prüfen** zum Versand an das Studio.
+
 Im Abstimmungsmodus können Gäste sich benennen und – sofern freigegeben – Likes,
 Bewertungen, Picks, Ablehnungen, Farben, Kommentare, Markierungen und benannte
 Auswahlen speichern. Eine Leiste am unteren Rand bietet **Fotos auswählen**;
@@ -472,15 +476,7 @@ Gäste sehen Kundenbegriffe statt Fotografen-Vokabular:
 | Markierungen (Pins) | **Markierte Stellen**, mit nummerierten **Notizen** |
 | Prüfrunde | **Freigaberunde**, **Feedback abschicken**, **Ihr Feedback** |
 
-Im Viewer bietet eine Leiste am unteren Rand die Entscheidungen, die die
-Galerie für das geöffnete Foto erlaubt: **Auswählen** (fürs Album, mit Anzahl
-und den Grenzen der Freigaberunde), wenn die Galerie eine Auswahl sammelt,
-sonst **Gefällt mir**, und bei aktivierter Pick/Ablehnen-Funktion **Behalten**
-oder **Aussortieren**. Kunden bekommen nur eine Geste für „das will ich“; eine
-Galerie mit Auswahl blendet das Herz deshalb aus. Auf Smartphones
-liegt sie in Daumenreichweite über den Miniaturen. Die Tasten **L**, **P** und
-**X** setzen Gefällt mir, Auswählen (bzw. Behalten) und Aussortieren;
-Screenreader sagen den neuen Zustand an. Farbmarkierungen sind ein Werkzeug
+**Auswählen** oder **P** fügt das Foto der Auswahl hinzu. In Galerien mit Auswahl stehen **Behalten** und **Aussortieren** als getrennte Bewertung unter **Feedback**. Eine erneute Wahl hebt die Bewertung auf. Ohne Auswahl bietet der Viewer je nach Freigabe **Gefällt mir** (**L**), **Behalten** (**P**) und **Aussortieren** (**X**) an. Farbmarkierungen sind ein Werkzeug
 für Fotografen und erscheinen nicht in der Kundenansicht. **Feedback** nennt
 das Foto nach seiner Position, etwa **Foto 3 von 8**, sofern die Galerie keine
 Dateinamen zeigt.

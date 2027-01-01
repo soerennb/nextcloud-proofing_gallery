@@ -17,6 +17,7 @@ export function usePublicSelection(options: {
 	const persistDraft = !options.preview && settings.value.mode === 'collaboration'
 	// A started selection survives a reload: clients often pause and come back to the link later.
 	const selectedIds = ref<number[]>(persistDraft ? loadPublicSelectionDraft(options.token) : [])
+	const downloadIntent = ref(false)
 	const selectionMode = ref(selectedIds.value.length > 0)
 	/** Photos the client just cleared; kept briefly so the discard can be undone. */
 	const discardedIds = ref<number[]>([])
@@ -62,7 +63,8 @@ export function usePublicSelection(options: {
 			: [...selectedIds.value, item.id]
 	}
 
-	function startSelectionMode() {
+	function startSelectionMode(forDownload = false) {
+		downloadIntent.value = forDownload
 		selectionMode.value = true
 		options.closePanel()
 	}
@@ -116,5 +118,5 @@ export function usePublicSelection(options: {
 		if (!options.preview) safelyStore(() => localStorage.setItem(`proofing-gallery-compare:${options.token}`, JSON.stringify(compareIds.value)))
 		compareOpen.value = false
 	}
-	return { discardedCount, keepCompared, sentMoment, selectedIds, selectionMode, discardedIds, undoDiscardSelection, discardSelection, forgetDiscardedSelection, compareIds, compareOpen, compareItems, selectionMessage, savingSelection, saveSelection, toggleSelection, startSelectionMode, finishSelectionMode, openSelectionCompare, toggleCompare }
+	return { downloadIntent, discardedCount, keepCompared, sentMoment, selectedIds, selectionMode, discardedIds, undoDiscardSelection, discardSelection, forgetDiscardedSelection, compareIds, compareOpen, compareItems, selectionMessage, savingSelection, saveSelection, toggleSelection, startSelectionMode, finishSelectionMode, openSelectionCompare, toggleCompare }
 }

@@ -695,13 +695,10 @@
 
 @media (prefers-reduced-motion: reduce) {
 	.public-gallery .media-grid :deep(.virtual-media__cell .media-tile) { animation: none; }
-	.public-gallery *,
-	.public-gallery *::before,
-	.public-gallery *::after {
-		scroll-behavior: auto !important;
-		transition-duration: 0.01ms !important;
-		animation-duration: 0.01ms !important;
-	}
+	.public-gallery, .public-gallery-content { scroll-behavior: auto; }
+	.proof-rail-enter-active, .proof-rail-leave-active,
+	.proof-preview-enter-active, .proof-preview-leave-active, .proof-preview-move,
+	.gallery-toolbar__secondary { transition: none; }
 }
 
 /* Keep the last row reachable above the floating selection or upload pill. */

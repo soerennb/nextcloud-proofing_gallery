@@ -156,7 +156,7 @@ defineExpose({ openAppearance })
 						@click="emit('toggle-search')">
 						<IonIcon slot="icon-only" aria-hidden="true" :icon="searchOutline" />
 					</IonButton>
-					<!-- One labelled main action; share, appearance and the rest live in the options menu. -->
+					<!-- On small screens the second action remains in More options. -->
 					<IonButton v-if="collaboration"
 						class="gallery-app-header__main-action"
 						:aria-label="t('proofing_gallery', 'Your feedback')"
@@ -164,7 +164,8 @@ defineExpose({ openAppearance })
 						<IonIcon slot="start" aria-hidden="true" :icon="chatbubblesOutline" />
 						<span class="gallery-app-header__label">{{ t('proofing_gallery', 'Feedback') }}</span>
 					</IonButton>
-					<IonButton v-else-if="canDownload && !deliveryLeads"
+					<IonButton v-if="canDownload && !deliveryLeads"
+						:class="{ 'gallery-app-header__secondary-download': collaboration }"
 						class="gallery-app-header__main-action"
 						:aria-label="t('proofing_gallery', 'Download')"
 						@click="emit('download')">

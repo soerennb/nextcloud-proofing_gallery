@@ -10,8 +10,6 @@
 
 .culling-progress { display: grid; min-width: 150px; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 12px; }
 
-.culling-progress strong { font-size: 26px; }
-
 .culling-progress span { color: var(--color-text-maxcontrast); font-size: 12px; }
 
 .culling-progress i { grid-column: 1 / -1; height: 4px; overflow: hidden; border-radius: 9px; background: linear-gradient(90deg, var(--studio-accent) var(--progress), var(--color-border) var(--progress)); }
@@ -401,7 +399,7 @@ kbd { padding: 2px 6px; border: 1px solid var(--color-border-maxcontrast); borde
 
 .culling-progress { min-width: 132px; }
 
-.culling-progress strong { font-size: 18px; }
+.culling-progress strong { font-size: 16px; }
 
 .culling-progress span { color: #969ba8; }
 

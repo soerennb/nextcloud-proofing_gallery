@@ -33,14 +33,16 @@ const emit = defineEmits<{
 	'cancel-edit': []
 	delete: [commentId: number]
 }>()
+const showRatings = computed(() => props.settings.review.ratings && props.collaboration?.policy.features?.ratings !== false)
+const showDecisions = computed(() => props.settings.review.pick && props.collaboration?.policy.features?.pick !== false)
 // Guests see only their own sent selections that contain this photo; exports and other guests' lists stay in the Studio.
 const ownSelections = computed(() => (props.collaboration?.selections ?? []).filter(selection => selection.mine && selection.fileIds.includes(props.item.id)))
 const orderedComments = computed(() => [...props.comments].sort((left, right) => right.createdAt - left.createdAt || right.id - left.id))
 </script>
 
 <template>
-	<div v-if="collaboration?.guest && (settings.review.ratings || settings.review.pick)" class="guest-rating" :aria-label="t('proofing_gallery', 'Your private rating')">
-		<div v-if="settings.review.ratings" class="guest-rating__stars">
+	<div v-if="!readOnly && (showRatings || showDecisions)" class="guest-rating" :aria-label="t('proofing_gallery', 'Your private rating')">
+		<div v-if="showRatings" class="guest-rating__stars">
 			<span>{{ t('proofing_gallery', 'Your private rating') }}</span>
 			<button v-for="rating in 6"
 				:key="rating - 1"
@@ -53,7 +55,8 @@ const orderedComments = computed(() => [...props.comments].sort((left, right) =>
 				<StarOutlineIcon v-else :size="18" />
 			</button>
 		</div>
-		<div v-if="settings.review.pick" class="guest-rating__decision">
+		<small v-if="showDecisions">{{ t('proofing_gallery', 'You and the gallery owner see your rating. Choose the same rating again to undo it. Your selection stays unchanged.') }}</small>
+		<div v-if="showDecisions" class="guest-rating__decision">
 			<button type="button" :aria-pressed="activeGuestRating.pick === 'pick'" @click="emit('set-rating', activeGuestRating.rating, activeGuestRating.pick === 'pick' ? 'none' : 'pick')">
 				{{ t('proofing_gallery', 'Keep') }}
 			</button>
@@ -61,7 +64,7 @@ const orderedComments = computed(() => [...props.comments].sort((left, right) =>
 				{{ t('proofing_gallery', 'Set aside') }}
 			</button>
 		</div>
-		<small>{{ t('proofing_gallery', 'Only you and the gallery owner can see this rating.') }}</small>
+		<small v-if="!showDecisions">{{ t('proofing_gallery', 'Only you and the gallery owner can see this rating.') }}</small>
 	</div>
 	<form v-if="settings.review.comments && !readOnly" class="comment-form" @submit.prevent="emit('submit-comment')">
 		<textarea v-model="commentBody"

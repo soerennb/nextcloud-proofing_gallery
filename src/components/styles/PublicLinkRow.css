@@ -65,14 +65,16 @@
 
 .link-inactive > .link-cards { margin-top: 8px; }
 
+.link-row__copy-label { display: none; }
 @media (max-width: 760px) {
+	.link-row__copy-label { display: inline; }
 	.link-cards .link-row__actions button.button-vue,
 	.link-cards .link-row__actions .gallery-actions__trigger { --button-size: 44px; min-width: 44px; min-height: 44px; }
 	.link-cards article { grid-template-columns: minmax(0, 1fr) auto; padding: 12px 8px 12px 14px; }
 	.link-row__name { grid-column: 1; }
 	.link-card__status { grid-column: 2; grid-row: 1; justify-self: end; }
 	.link-row__token { grid-column: 1; }
-	.link-row__actions { grid-column: 2; }
+	.link-row__actions { grid-column: 1 / -1; justify-content: flex-start; }
 	.link-row__guards { grid-column: 1 / -1; }
 	.link-row__guards:empty { display: none; }
 }
