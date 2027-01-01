@@ -468,7 +468,7 @@ function closeLightbox() {
 				:searching="searchOpen"
 				:selection-mode="selectionMode"
 				:selected-count="selectedIds.length"
-				:can-download="!galleryEmpty && (selectionMode ? ['selection', 'all'].includes(downloadScope) : downloadScope !== 'none')"
+				:can-download="!galleryEmpty && downloadScope !== 'none'"
 				:delivery-leads="galleryStatus?.tone === 'delivery'"
 				:can-search="!galleryEmpty"
 				:can-compare="settings.mode === 'collaboration' && selectedIds.length >= 2"

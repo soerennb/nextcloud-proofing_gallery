@@ -31,17 +31,17 @@ $e = static fn (string $text): string => htmlspecialchars($text, ENT_QUOTES);
 	.proofing-access form :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 	.proofing-access [role=alert] { margin: 12px 0; color: var(--error); text-align: start; }
 </style>
-<main class="proofing-access proofing-access--<?= $e($_['theme']) ?>" lang="<?= $e($_['language']) ?>">
+<section aria-labelledby="access-title" class="proofing-access proofing-access--<?= $e($_['theme']) ?>" lang="<?= $e($_['language']) ?>">
 	<form method="post">
 		<?php if ($_['studio'] !== ''): ?><small><?= $e($_['studio']) ?></small><?php endif; ?>
-		<h1><?= $e($_['title']) ?></h1>
+		<h1 id="access-title"><?= $e($_['title']) ?></h1>
 		<input type="hidden" name="requesttoken" value="<?= $e($_['requesttoken']) ?>">
 		<label for="gallery-password"><?= $e($l10n->t('PIN or password')) ?></label>
 		<input id="gallery-password" type="password" name="password" autocomplete="current-password" required
 			<?php if ($_['failed']): ?>aria-invalid="true" aria-describedby="access-error"<?php endif; ?>>
 		<?php if ($_['failed']): ?>
-			<p id="access-error" role="alert"><?= $e($l10n->t('Incorrect PIN or password. Please try again.')) ?></p>
+			<p id="access-error" role="alert"><?= $e($l10n->t('Incorrect PIN or password. Check your invitation or ask the studio for help.')) ?></p>
 		<?php endif; ?>
 		<button type="submit"><?= $e($l10n->t('Open gallery')) ?></button>
 	</form>
-</main>
+</section>

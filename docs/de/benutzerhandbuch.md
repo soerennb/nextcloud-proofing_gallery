@@ -358,6 +358,8 @@ Sidecar stoppen den Schreibvorgang und werden als Konflikt gemeldet.
 
 ## Veröffentlichen und teilen
 
+Beim ersten Veröffentlichen kannst du die Downloadrechte direkt neben Passwort und Ablaufdatum ändern. Mit **Teilen** gelangst du später wieder zu den Links. Wenn es nur Kommentare gibt, erscheinen sie vor den eingeklappten Freigaberunden und Auswahlen. Bei einem Ladefehler kannst du ältere Kommentare erneut abrufen.
+
 Ist die Galerie bereit, erinnert dich die Übersicht vor der Veröffentlichung an Linkschutz und Downloadrechte. Bei Events prüfst du die persönlichen Links in der Event-Auslieferung.
 
 Die Bereitschaftsliste neben dem Status eines Entwurfs zeigt, was die
@@ -485,7 +487,7 @@ Dateinamen zeigt.
 
 Eine begonnene Auswahl übersteht ein Neuladen im selben Browser. **Auswahl
 fertig** (das X) beendet den Auswahlmodus und behält die gewählten Fotos; die
-Leiste bietet dann **Weiter auswählen**. **Auswahl aufheben** (der Papierkorb)
+Leiste bietet dann **Auswahl prüfen**. **Auswahl aufheben** (der Papierkorb)
 leert sie und bietet einige Sekunden lang **Rückgängig**. Per Tastatur führt
 **Zur Auswahl springen**, der erste Link der Seite, direkt zur Leiste. Der Sendedialog zeigt die gewählten Fotos vor dem Absenden.
 

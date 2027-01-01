@@ -94,7 +94,7 @@ test('visible empty gallery updates and preserves the QR-selected photo on deskt
 		const receipt = (await (await upload(request, connection, photoId)).json()).ocs.data
 		await expect(page.locator(`.media-tile__open[data-media-name="${photoId}.jpg"]`)).toBeVisible({ timeout: 15_000 })
 		await page.goto(receipt.photoUrl)
-		const photo = page.getByRole('dialog', { name: `${photoId}.jpg`, exact: true })
+		const photo = page.getByRole('dialog', { name: /^Photo [12] of [12]$/ })
 		await expect(photo).toBeVisible()
 		const secondId = randomUUID()
 		const second = await upload(request, connection, secondId)
@@ -119,7 +119,7 @@ test('mobile QR opens the selected photo and keeps download and filmstrip reacha
 	try {
 		const page = await mobile.newPage()
 		await page.goto(receipt.photoUrl)
-		const photo = page.getByRole('dialog', { name: `${photoId}.jpg`, exact: true })
+		const photo = page.getByRole('dialog', { name: /^Photo [12] of [12]$/ })
 		await expect(photo).toBeVisible()
 		expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1)
 		const revealControls = async () => {
@@ -161,7 +161,7 @@ test('a photo link printed before the upload waits and then opens the photo', as
 		const pending = await request.get(`/index.php/apps/proofing_gallery/public/${new URL(connection.galleryUrl).pathname.split('/').at(-1)}/kiosk-photos/${photoId}`)
 		expect(pending.status()).toBe(202)
 		const receipt = (await (await upload(request, connection, photoId)).json()).ocs.data
-		await expect(page.getByRole('dialog', { name: `${photoId}.jpg`, exact: true })).toBeVisible({ timeout: 15_000 })
+		await expect(page.getByRole('dialog', { name: /^Photo [12] of [12]$/ })).toBeVisible({ timeout: 15_000 })
 		expect(new URL(page.url()).searchParams.get('photo')).toBe(String(receipt.fileId))
 		expect(new URL(page.url()).searchParams.has('kioskPhoto')).toBe(false)
 		await page.screenshot({ path: 'test-results/kiosk-photo-before-upload-mobile.png' })

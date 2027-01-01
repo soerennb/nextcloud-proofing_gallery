@@ -85,9 +85,7 @@ for (const width of [390, 1440]) {
 		await size.selectOption('original')
 		await expect(page.getByRole('button', { name: /Download entire gallery/ })).toBeVisible()
 		await page.getByRole('button', { name: 'Close', exact: true }).click()
-		await page.getByRole('button', { name: 'Download', exact: true }).click()
-		await expect(size).toHaveValue('original')
-		await page.getByRole('button', { name: 'Close', exact: true }).click()
+		await expect(page.locator('.gallery-app-header__selection').getByRole('button', { name: 'Download' })).toHaveCount(0)
 		await page.getByRole('button', { name: 'Done choosing' }).click()
 		await page.getByRole('button', { name: 'More options' }).click()
 		await page.locator('.gallery-action-sheet').getByRole('button', { name: 'Download', exact: true }).click()
@@ -111,7 +109,11 @@ test('administrator can retry group lookup and review pending changes across sec
 	await response
 	await expect(retry).toHaveCount(0)
 	const comments = app.locator('[data-setting="comments"]')
+	const annotations = app.getByRole('switch', { name: /^Image annotations/ })
+	await expect(annotations).toBeChecked()
 	await app.getByText('Comments', { exact: true }).click()
+	await expect(annotations).toBeDisabled()
+	await expect(annotations).not.toBeChecked()
 	await app.getByRole('button', { name: /^Status and domains/ }).click()
 	const bar = app.locator('.settings-save-bar')
 	await bar.locator('summary').click()
@@ -125,6 +127,8 @@ test('administrator can retry group lookup and review pending changes across sec
 	await warning.dismiss()
 	await bar.getByRole('button', { name: 'Discard' }).click()
 	await expect(bar).toHaveCount(0)
+	await expect(annotations).toBeEnabled()
+	await expect(annotations).toBeChecked()
 	await page.reload()
 	await expect(comments).toBeVisible()
 })
@@ -148,5 +152,30 @@ test('individual downloads leave feedback selection available without a ZIP acti
 		await page.locator('.gallery-action-sheet').getByRole('button', { name: 'Download', exact: true }).click()
 		await expect(page.getByText('Open a photo to download it')).toBeVisible()
 		await expect(page.getByRole('button', { name: /Download 1 selected photo|Download entire gallery/ })).toHaveCount(0)
+	} finally { await request.delete(`${galleries}/${id}?format=json`, { headers }) }
+})
+
+test('first publication keeps protection while changing download access', async ({ page, request }) => {
+	const { folderId } = JSON.parse(await readFile('test-results-e2e-state.json', 'utf8'))
+	const created = await request.post(`${galleries}?format=json`, { headers, data: { folderId, title: 'E2E protected publication' } })
+	expect(created.status()).toBe(201)
+	const { id } = await created.json()
+	try {
+		await login(page)
+		await page.goto(`/apps/proofing_gallery/#gallery/${id}/overview`)
+		await page.getByRole('button', { name: 'Publish gallery', exact: true }).click()
+		const dialog = page.locator('.sharing-dialog')
+		const expires = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10)
+		const password = 'Test-' + Date.now() + '!a'
+		await dialog.locator('[name=password]').fill(password)
+		await dialog.locator('[name=expiresAt]').fill(expires)
+		await dialog.locator('[name=downloadScope]').selectOption('individual')
+		await expect(dialog.locator('[name=password]')).toHaveValue(password)
+		await expect(dialog.locator('[name=expiresAt]')).toHaveValue(expires)
+		const response = page.waitForResponse(r => r.url().includes(`/galleries/${id}/publish`))
+		await dialog.getByRole('button', { name: 'Publish gallery' }).click()
+		const result = await response
+		expect(result.ok()).toBe(true)
+		expect((await result.json()).gallery.settings.delivery.downloadScope).toBe('individual')
 	} finally { await request.delete(`${galleries}/${id}?format=json`, { headers }) }
 })

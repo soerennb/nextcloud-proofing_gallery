@@ -290,7 +290,10 @@ function reset() {
 				name="wizard-step"
 				mode="out-in"
 				@after-enter="focusSetupStep">
-				<div v-if="step === 1" key="purpose" class="purpose-step">
+				<div v-if="step === 1"
+					key="purpose"
+					class="purpose-step"
+					@keydown.esc.stop.prevent="emit('close')">
 					<header class="wizard-intro">
 						<h2>{{ t('proofing_gallery', 'What should happen with these photos?') }}</h2><p>{{ t('proofing_gallery', 'Your choice prepares the right tools. Everything can still be refined inside the gallery.') }}</p>
 					</header>

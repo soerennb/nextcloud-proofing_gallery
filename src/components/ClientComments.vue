@@ -11,6 +11,8 @@ import type { OwnerComment } from '../services/galleryApi.ts'
 
 const props = defineProps<{ galleryId: number }>()
 
+const emit = defineEmits<{ count: [count: number] }>()
+const moreFailed = ref(false)
 const items = ref<OwnerComment[]>([])
 const total = ref(0)
 const nextCursor = ref<string | null>(null)
@@ -33,16 +35,19 @@ const photos = computed(() => {
 
 async function load(more = false) {
 	if (pendingThread.value !== null || loadingMore.value) return
+	moreFailed.value = false
 	if (more) loadingMore.value = true
 	else loading.value = true
 	try {
 		const page = await fetchOwnerComments(props.galleryId, more ? nextCursor.value : null)
 		items.value = more ? [...items.value, ...page.items] : page.items
 		total.value = page.total
+		emit('count', page.total)
 		nextCursor.value = page.nextCursor
 		loadFailed.value = false
 	} catch {
-		if (!more) loadFailed.value = true
+		if (more) moreFailed.value = true
+		else loadFailed.value = true
 	} finally {
 		loading.value = false
 		loadingMore.value = false
@@ -125,8 +130,11 @@ onMounted(() => load())
 				</div>
 			</li>
 		</ul>
+		<p v-if="moreFailed" class="client-comments__status" role="alert">
+			{{ t('proofing_gallery', 'Older comments could not be loaded.') }}
+		</p>
 		<NcButton v-if="nextCursor && !loading" :disabled="loadingMore || pendingThread !== null" @click="load(true)">
-			{{ t('proofing_gallery', 'Show older comments') }}
+			{{ moreFailed ? t('proofing_gallery', 'Try again') : t('proofing_gallery', 'Show older comments') }}
 		</NcButton>
 	</section>
 </template>

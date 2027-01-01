@@ -123,7 +123,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
 			await openFirstThread()
 			await expect(page.locator('.annotation-reply-form')).toBeVisible()
 			await page.getByRole('textbox', { name: 'Comment', exact: true }).fill('Continuing after restore')
-			await page.getByRole('button', { name: 'Comment', exact: true }).click()
+			await page.getByRole('button', { name: 'Send comment', exact: true }).click()
 			await expect(page.locator('.comment-list')).toContainText('Continuing after restore')
 			await page.getByRole('button', { name: 'Close feedback' }).click()
 			await page.getByRole('button', { name: /^Feedback/ }).click()

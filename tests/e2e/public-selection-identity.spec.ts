@@ -70,8 +70,8 @@ test('Done choosing keeps an unsent selection that can be discarded', async ({ b
 		await page.getByRole('checkbox', { name: /^Choose / }).first().click()
 		await page.getByRole('button', { name: 'Done choosing' }).click()
 		await expect(page.getByRole('button', { name: 'Send selection' })).toHaveCount(0)
-		await expect(page.getByText('1 photo chosen, not sent yet')).toBeVisible()
-		await page.getByRole('button', { name: 'Continue choosing' }).click()
+		await expect(page.getByText('Not sent yet')).toBeVisible()
+		await page.getByRole('button', { name: 'Review selection' }).click()
 		await page.getByRole('button', { name: 'Clear selection' }).click()
 		await expect(page.getByText('Selection of 1 photo discarded')).toBeVisible()
 	} finally {

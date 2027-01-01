@@ -497,6 +497,7 @@ onBeforeUnmount(() => {
 					:options="mediaSortOptions()"
 					:label="t('proofing_gallery', 'Sort files')"
 					:direction-labels="{ asc: sortDirectionLabel(sortBy, 'asc'), desc: sortDirectionLabel(sortBy, 'desc') }"
+					:compact-direction="viewportWidth <= 800"
 					name="cullingSort"
 					@change="loadPage(true)" />
 				<NcButton variant="tertiary"

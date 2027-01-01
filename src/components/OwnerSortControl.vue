@@ -7,6 +7,7 @@ defineProps<{
 	options: Array<{ value: T; label: string }>
 	label: string
 	name?: string
+	compactDirection?: boolean
 	directionName?: string
 	directionLabels?: { asc: string; desc: string }
 }>()
@@ -14,6 +15,11 @@ const value = defineModel<T>({ required: true })
 const direction = defineModel<'asc' | 'desc'>('direction')
 const emit = defineEmits<{ change: [] }>()
 const hintId = useId()
+
+function compactLabel(ascending: boolean) {
+	if (value.value === 'name') return ascending ? 'A→Z' : 'Z→A'
+	return ascending ? '↑' : '↓'
+}
 </script>
 
 <template>
@@ -35,11 +41,11 @@ const hintId = useId()
 			:name="directionName"
 			:aria-label="t('proofing_gallery', 'Sort direction')"
 			@change="emit('change')">
-			<option value="asc">
-				{{ directionLabels?.asc ?? t('proofing_gallery', 'Ascending') }}
+			<option value="asc" :aria-label="directionLabels?.asc">
+				{{ compactDirection ? compactLabel(true) : directionLabels?.asc ?? t('proofing_gallery', 'Ascending') }}
 			</option>
-			<option value="desc">
-				{{ directionLabels?.desc ?? t('proofing_gallery', 'Descending') }}
+			<option value="desc" :aria-label="directionLabels?.desc">
+				{{ compactDirection ? compactLabel(false) : directionLabels?.desc ?? t('proofing_gallery', 'Descending') }}
 			</option>
 		</select>
 		<!-- The hint sits under the field it explains and is read with it. -->

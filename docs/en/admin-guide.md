@@ -61,6 +61,10 @@ mode enabled, retain the backup and logs, and investigate the new error.
 
 ## Access and policy
 
+Image annotations require comments. Turning off comments preserves your annotation preference.
+
+System status lists warnings first. New events can wait for the next background job. For retries or permanent failures, check background jobs and the Nextcloud log. Refresh the status and compare the oldest event timestamp to see whether the queue is moving.
+
 Open **Unsaved changes** at the bottom and select a field to review it before saving all sections together. Changed sections are marked. The browser warns you before reloading or leaving with pending edits. If a group search fails, retry it at the field. Existing selections are preserved.
 
 Under **Limits and sharing**, set **Maximum active guest sessions per gallery**

@@ -37,6 +37,9 @@ const emit = defineEmits<{
 
 const password = ref('')
 const expiresAt = ref('')
+const scopes = downloadScopeLabels()
+const downloadsAllowed = computed(() => props.gallery.availableCapabilities.downloads?.allowed !== false)
+const downloadScope = ref(props.gallery.settings.delivery.downloadScope)
 const publicUrl = ref(props.gallery.shareToken ? absoluteShareUrl(props.gallery.shareToken) : '')
 const publishing = ref(false)
 const recipient = ref('')
@@ -89,6 +92,7 @@ watch(publicUrl, async url => {
 
 watch(() => props.show, async show => {
 	if (!show) { readinessRequest++; return }
+	downloadScope.value = downloadsAllowed.value ? props.gallery.settings.delivery.downloadScope : 'none'
 	mediaAvailable.value = null
 	void refreshReadiness()
 	recoveryNeeded.value = false
@@ -168,6 +172,7 @@ async function publish(choices?: ShareRecoveryChoices) {
 			password: password.value || null,
 			expiresAt: expiresAt.value,
 			expectedRevision: props.gallery.revision,
+			...(firstPublication ? { downloadScope: downloadsAllowed.value ? downloadScope.value : 'none' } : {}),
 			...choices,
 		})
 		publicUrl.value = result.url
@@ -307,11 +312,13 @@ function updateOpen(open: boolean) {
 							type="date">
 					</label>
 				</div>
-				<div class="delivery-summary">
-					<strong>{{ t('proofing_gallery', 'Downloads') }}</strong>
-					<span>{{ downloadScopeLabels()[gallery.settings.delivery.downloadScope] }}</span>
-					<small>{{ t('proofing_gallery', 'Change downloads in the Share workspace.') }}</small>
-				</div>
+				<label class="sharing-field">
+					<span>{{ t('proofing_gallery', 'Download access') }}</span>
+					<select v-model="downloadScope" name="downloadScope" :disabled="publishing || !downloadsAllowed">
+						<option v-for="(label, scope) in scopes" :key="scope" :value="scope">{{ label }}</option>
+					</select>
+					<small v-if="!downloadsAllowed">{{ t('proofing_gallery', 'Downloads are disabled by the administrator.') }}</small>
+				</label>
 				<p v-if="mediaAvailable !== true" class="sharing-dialog__hint">
 					{{ mediaAvailable === null || gallery.mediaSummary.countState !== 'ready'
 						? t('proofing_gallery', 'Checking media availability…')
@@ -521,6 +528,7 @@ function updateOpen(open: boolean) {
 	font-size: 13px;
 }
 
+.sharing-field select,
 .sharing-field input {
 	box-sizing: border-box;
 	width: 100%;
@@ -531,19 +539,6 @@ function updateOpen(open: boolean) {
 	border-radius: 8px;
 	background: var(--color-main-background);
 	color: var(--color-main-text);
-}
-
-.delivery-summary {
-	display: grid;
-	grid-template-columns: minmax(120px, auto) 1fr;
-	gap: 3px 16px;
-	padding: 12px 0;
-	border-block: 1px solid var(--color-border);
-}
-
-.delivery-summary small {
-	grid-column: 2;
-	color: var(--color-text-maxcontrast);
 }
 
 @media (max-width: 600px) {

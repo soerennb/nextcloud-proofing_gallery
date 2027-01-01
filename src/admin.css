@@ -57,6 +57,8 @@
 
 .admin-field-grid--numbers { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
+.admin-accent-field { display: grid; align-content: start; gap: 7px; }
+
 .admin-accent-field span { display: grid; grid-template-columns: 52px 1fr; gap: 8px; }
 
 .admin-accent-field input[type='color'] { padding: 4px; }

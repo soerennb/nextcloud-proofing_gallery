@@ -254,11 +254,43 @@ test('the Studio shows what clients wrote in Review and in the culling loupe', a
 
 		await page.setViewportSize({ width: 1440, height: 900 })
 		await login(page)
+		// Other cases can leave selections in the shared fixture.
+		await page.route(`**/galleries/${galleryId}/selections*`, route => route.fulfill({
+			json: { items: [], counts: { all: 0, pending: 0, completed: 0 }, nextCursor: null, total: 0 },
+		}))
+		await page.route(`**/galleries/${galleryId}/reviews*`, route => route.fulfill({ json: { items: [] } }))
+		let retry = false
+		await page.route(`**/galleries/${galleryId}/comments*`, async route => {
+			if (new URL(route.request().url()).searchParams.has('cursor')) {
+				if (retry) return route.fulfill({ json: { items: [], total: 1, nextCursor: null } })
+				retry = true
+				return route.fulfill({ status: 503, json: {} })
+			}
+			const response = await route.fetch()
+			await route.fulfill({ response, json: { ...await response.json(), nextCursor: 'older' } })
+		})
 		await page.goto(`/apps/proofing_gallery/#gallery/${galleryId}/review`)
 		const comments = page.locator('.client-comments')
 		await expect(comments.getByRole('heading', { name: 'Client comments' })).toBeVisible()
 		await expect(comments.getByText(body, { exact: true })).toBeVisible()
 		await expect(comments.getByRole('heading', { name: 'proof.png', level: 3 })).toBeVisible()
+
+		const expand = page.getByRole('button', { name: 'Show rounds and selections' })
+		await expect(expand).toBeVisible()
+		await expect(page.locator('.selection-manager')).toBeHidden()
+		await expand.click()
+		await expect(page.locator('.selection-manager')).toBeVisible()
+		await page.getByRole('button', { name: 'Hide rounds and selections' }).click()
+		await comments.getByRole('button', { name: 'Show older comments' }).click()
+		await expect(comments.getByRole('alert')).toContainText('Older comments could not be loaded.')
+		await expect(comments.getByText(body, { exact: true })).toBeVisible()
+		await comments.getByRole('button', { name: 'Try again' }).click()
+		await expect(comments.getByRole('alert')).toHaveCount(0)
+		await expect(comments.getByRole('button', { name: 'Show older comments' })).toHaveCount(0)
+		await page.unroute(`**/galleries/${galleryId}/comments*`)
+		await page.goto(`/apps/proofing_gallery/#gallery/${galleryId}/review/round/1`)
+		await expect(page.locator('.review-panel')).toBeVisible()
+		await expect(expand).toHaveCount(0)
 
 		await page.setViewportSize({ width: 390, height: 844 })
 		await page.goto(`/apps/proofing_gallery/#gallery/${galleryId}/cull`)

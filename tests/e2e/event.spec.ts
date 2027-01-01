@@ -145,7 +145,7 @@ test('event delivery exposes shared and assigned folders but rejects siblings', 
 	await expect(annaAlbum).toBeVisible()
 	await annaAlbum.locator('button').click()
 	await page.locator('.media-tile__open').click()
-	await page.getByRole('dialog', { name: 'anna.png' }).locator('ion-buttons ion-button').last().click()
+	await page.getByRole('dialog', { name: /^(Photo 1 of 1|Foto 1 von 1)$/ }).locator('ion-buttons ion-button').last().click()
 	const publicActions = page.locator('ion-action-sheet.proofing-public-overlay').last()
 	await expect(publicActions).toBeVisible()
 	expect(await publicActions.evaluate((element) => getComputedStyle(element).getPropertyValue('--background').trim())).toBe('#1c1a17')

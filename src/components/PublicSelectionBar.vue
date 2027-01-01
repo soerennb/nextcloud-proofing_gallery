@@ -46,8 +46,8 @@ const visible = computed(() => props.selecting || props.canSave)
 					<span>{{ rangeLabel }}</span>
 				</template>
 				<template v-else-if="selectedCount > 0 && canSave && !locked">
-					<strong>{{ n('proofing_gallery', '%n photo chosen, not sent yet', '%n photos chosen, not sent yet', selectedCount) }}</strong>
-					<span>{{ review.enabled ? t('proofing_gallery', 'Mark your favourites, then save a draft.') : t('proofing_gallery', 'Continue choosing, then send your selection.') }}</span>
+					<strong>{{ n('proofing_gallery', '%n selected', '%n selected', selectedCount) }}</strong>
+					<span>{{ t('proofing_gallery', 'Not sent yet') }}</span>
 				</template>
 				<template v-else-if="status">
 					<strong :data-progress="['sent', 'approved'].includes(status.tone) ? 'ok' : undefined">{{ status.title }}</strong>
@@ -68,7 +68,7 @@ const visible = computed(() => props.selecting || props.canSave)
 					shape="round"
 					@click="emit('start')">
 					<IonIcon slot="start" :icon="checkmarkCircleOutline" aria-hidden="true" />
-					{{ selectedCount > 0 ? t('proofing_gallery', 'Continue choosing') : status?.tone === 'sent' ? t('proofing_gallery', 'Send another selection') : t('proofing_gallery', 'Choose photos') }}
+					{{ selectedCount > 0 ? t('proofing_gallery', 'Review selection') : status?.tone === 'sent' ? t('proofing_gallery', 'Send another selection') : t('proofing_gallery', 'Choose photos') }}
 				</IonButton>
 				<IonButton v-else-if="canSave && !locked"
 					class="selection-bar__primary"

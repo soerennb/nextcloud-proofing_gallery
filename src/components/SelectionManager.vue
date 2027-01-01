@@ -19,7 +19,7 @@ import { formatDateTime } from '../domain/dateFormat.ts'
 import GalleryActionsMenu from './GalleryActionsMenu.vue'
 
 const props = defineProps<{ galleryId: number; editable: boolean; ratingsAvailable?: boolean; linkId?: number | null; canManageAccess?: boolean }>()
-const emit = defineEmits<{ 'clear-link': []; 'open-link-settings': [linkId: number] }>()
+const emit = defineEmits<{ empty: [empty: boolean]; 'clear-link': []; 'open-link-settings': [linkId: number] }>()
 const items = ref<OwnerSelection[]>([])
 const loading = ref(true)
 const loadingMore = ref(false)
@@ -78,6 +78,7 @@ async function load(append = false, quiet = false) {
 		items.value = append ? [...items.value, ...page.items] : page.items
 		if (!append) pageSize.value = Math.max(page.items.length, 1)
 		counts.value = page.counts
+		emit('empty', page.counts.all === 0)
 		total.value = page.total
 		nextCursor.value = page.nextCursor
 	} catch {

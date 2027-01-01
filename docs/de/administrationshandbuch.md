@@ -63,6 +63,10 @@ bewahre Backup und Logs auf, bevor du den neuen Fehler untersuchst.
 
 ## Zugriff und Richtlinien
 
+Bildanmerkungen sind nur mit Kommentaren verfügbar. Beim Ausschalten der Kommentare bleibt die Einstellung für Bildanmerkungen gespeichert.
+
+Der Systemstatus zeigt Warnungen zuerst. Ein neues Ereignis darf auf den nächsten Hintergrundlauf warten. Prüfe bei wiederholten oder endgültigen Fehlern die Hintergrundaufgaben und das Nextcloud-Protokoll. Vergleiche nach dem Aktualisieren den Zeitpunkt des ältesten Ereignisses mit dem vorherigen Stand.
+
 Öffne **Ungespeicherte Änderungen** am unteren Rand und wähle ein Feld, um es vor dem gemeinsamen Speichern zu prüfen. Geänderte Bereiche sind markiert. Beim Neuladen oder Verlassen warnt der Browser vor offenen Änderungen. Schlägt die Gruppensuche fehl, wiederhole sie direkt am Feld. Bereits gewählte Gruppen bleiben erhalten.
 
 Unter **Limits und Freigaben** kannst du **Maximale aktive Gastsitzungen pro Galerie**

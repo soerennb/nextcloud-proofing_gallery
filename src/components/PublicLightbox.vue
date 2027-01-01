@@ -139,6 +139,9 @@ const { loop, canStepPrevious, canStepNext, step, startTouch, endTouch, waitingF
 })
 const displayPosition = computed(() => activeIndex.value + (props.paging?.offset ?? 0) + 1)
 const displayCount = computed(() => props.paging && (props.paging.before || props.paging.after) ? props.paging.total : props.mediaItems.length)
+const photoLabel = computed(() => props.settings.presentation.showFilenames && activeItem.value
+	? activeItem.value.name
+	: t('proofing_gallery', 'Photo {position} of {count}', { position: displayPosition.value, count: displayCount.value ?? '…' }))
 const { slideshow, slideshowSuspended, slideshowCycle, slideshowDuration, fullscreen, scheduleSlideshow, setSlideshow, toggleFullscreen } = usePublicLightboxPlayback({
 	shell,
 	preview: () => !!props.previewScene,
@@ -449,7 +452,7 @@ function onKeydown(event: KeyboardEvent) {
 		:class="{ 'lightbox-shell--compact': compactLayout, 'lightbox-shell--motion-off': motionPreset === 'off', 'lightbox-shell--chrome-hidden': chromeHidden, 'lightbox-shell--filmstrip-side': filmstripPlacement === 'side', 'lightbox-shell--annotatable': canAnnotate, 'lightbox-shell--panel-docked': panelDocked }"
 		role="dialog"
 		aria-modal="true"
-		:aria-label="activeItem.name"
+		:aria-label="photoLabel"
 		tabindex="-1"
 		@pointermove="onShellPointerMove"
 		@focusin="onViewerFocus">
@@ -482,8 +485,8 @@ function onKeydown(event: KeyboardEvent) {
 			:sheet="compactLayout"
 			dark
 			:css-class="['proofing-public-overlay', 'lightbox-action-sheet']"
-			:header="activeItem.name"
-			:sub-header="`${displayPosition} / ${displayCount ?? '…'}`"
+			:header="photoLabel"
+			:sub-header="settings.presentation.showFilenames ? `${displayPosition} / ${displayCount ?? '…'}` : undefined"
 			:buttons="actionSheetButtons"
 			@dismiss="actionMenuOpen = false" />
 		<button v-if="chromeHidden"
@@ -601,7 +604,7 @@ function onKeydown(event: KeyboardEvent) {
 			<IonContent class="lightbox-feedback">
 				<div class="lightbox-feedback__body ion-padding" :tabindex="readOnly ? 0 : undefined">
 					<p v-if="!selectedAnnotationComment" class="lightbox-sheet__filename lightbox-sheet__filename--feedback">
-						{{ settings.presentation.showFilenames ? activeItem.name : t('proofing_gallery', 'Photo {position} of {count}', { position: displayPosition, count: displayCount ?? '…' }) }}
+						{{ photoLabel }}
 					</p>
 					<PublicLightboxFeedbackTabs v-if="!selectedAnnotationComment && (collaboration || (!feedbackLoading && !feedbackError))"
 						v-model="feedbackTab"
@@ -675,7 +678,7 @@ function onKeydown(event: KeyboardEvent) {
 					:placeholder="t('proofing_gallery', 'Write a comment…')"
 					:aria-label="t('proofing_gallery', 'Comment')" />
 				<button type="submit" :disabled="!annotationReplyBody.trim()">
-					{{ t('proofing_gallery', 'Comment') }}
+					{{ t('proofing_gallery', 'Send comment') }}
 				</button>
 			</form>
 		</IonModal>

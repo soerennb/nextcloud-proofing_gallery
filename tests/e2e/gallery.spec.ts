@@ -13,7 +13,7 @@ import { decodeImages } from './images.ts'
 
 const execFileAsync = promisify(execFile)
 
-async function state(): Promise<{ galleryId: number, token: string, folderId: number, largeFolderId: number, largeExtension: 'png' | 'webp' }> {
+async function state(): Promise<{ galleryId: number, token: string, folderId: number, largeFolderId: number, largeImageCount: number, largeExtension: 'png' | 'webp' }> {
 	return JSON.parse(await readFile(path.join(process.cwd(), 'test-results-e2e-state.json'), 'utf8'))
 }
 
@@ -41,6 +41,9 @@ test('project wizard adapts audience and sources to the selected job', async ({ 
 	await login(page, baseURL)
 	await page.getByRole('button', { name: 'New gallery' }).click()
 	const dialog = page.getByRole('dialog', { name: 'New gallery' })
+	await dialog.getByRole('radio', { name: /Receive files/ }).press('Escape')
+	await expect(dialog).toBeHidden()
+	await page.getByRole('button', { name: 'New gallery' }).click()
 	await dialog.getByRole('radio', { name: /Receive files/ }).check()
 	await dialog.getByRole('button', { name: /Continue with Receive files/ }).click()
 	await expect(dialog.getByRole('heading', { name: 'Receive files', exact: true })).toBeVisible()
@@ -427,7 +430,7 @@ test('guest completes an accessible proofing flow', async ({ page, baseURL }) =>
 	await page.setViewportSize({ width: 1280, height: 900 })
 	await page.goto(`${baseURL}/s/${token}`)
 	await page.locator('.media-tile__open[data-media-name="proof.png"]').click()
-	const lightbox = page.getByRole('dialog', { name: 'proof.png' })
+	const lightbox = page.getByRole('dialog', { name: 'Photo 1 of 1' })
 	await expect(lightbox).toBeVisible()
 	await page.waitForTimeout(2800)
 	await expect(lightbox).not.toHaveClass(/lightbox-shell--chrome-hidden/)
@@ -454,7 +457,7 @@ test('guest completes an accessible proofing flow', async ({ page, baseURL }) =>
 	expect(textareaBounds!.x).toBeGreaterThanOrEqual(composerBounds!.x)
 	expect(textareaBounds!.x + textareaBounds!.width).toBeLessThanOrEqual(composerBounds!.x + composerBounds!.width)
 	await page.getByRole('textbox', { name: 'Note on this spot' }).fill('Retouch this point')
-	await page.getByRole('button', { name: 'Comment', exact: true }).click()
+	await page.getByRole('button', { name: 'Send comment', exact: true }).click()
 	await page.getByRole('textbox', { name: 'Your name' }).fill('Playwright Reviewer')
 	const identityButton = page.getByRole('button', { name: 'Continue' })
 	await expect(identityButton).toContainText('Continue')
@@ -530,7 +533,7 @@ test('guest completes an accessible proofing flow', async ({ page, baseURL }) =>
 	await expect(page.locator('ion-modal.lightbox-feedback-sheet .lightbox-sheet__filename')).toHaveText(/^Photo \d+ of \d+$/)
 	await page.getByRole('tab', { name: 'Whole photo' }).click()
 	await page.getByRole('textbox', { name: 'Comment' }).fill('Approved in automated review')
-	await page.getByRole('button', { name: 'Comment', exact: true }).click()
+	await page.getByRole('button', { name: 'Send comment', exact: true }).click()
 	await expect(page.getByText('Approved in automated review')).toBeVisible()
 	await page.getByRole('button', { name: 'Close feedback' }).click()
 	await lightbox.getByRole('button', { name: 'Close', exact: true }).click()
@@ -888,10 +891,10 @@ test('guest and owner complete a link-scoped review round', async ({ page, reque
 		await expect(page.getByRole('button', { name: 'Download entire gallery' })).toHaveCount(0)
 		await page.getByRole('button', { name: 'Cancel', exact: true }).click()
 		await page.locator('.media-tile__open[data-media-name="proof.png"]').click()
-		const lightbox = page.getByRole('dialog', { name: 'proof.png' })
+		const lightbox = page.getByRole('dialog', { name: 'Photo 1 of 1' })
 		await lightbox.getByRole('button', { name: /^Feedback(?:, \d+)?$/ }).click()
 		await page.getByRole('textbox', { name: 'Comment' }).fill('Round feedback')
-		await page.getByRole('button', { name: 'Comment', exact: true }).click()
+		await page.getByRole('button', { name: 'Send comment', exact: true }).click()
 		await page.getByRole('textbox', { name: 'Your name' }).fill('Round Reviewer')
 		await page.getByRole('button', { name: 'Continue' }).click()
 		await page.getByRole('button', { name: 'Close feedback' }).click()
@@ -1033,7 +1036,7 @@ test('public gallery remains usable on a narrow viewport', async ({ page, reques
 	await expect(mediaButton).toBeVisible()
 	await mediaButton.scrollIntoViewIfNeeded()
 	await mediaButton.click()
-	const dialog = page.getByRole('dialog', { name: 'proof.png' })
+	const dialog = page.getByRole('dialog', { name: 'Photo 1 of 1' })
 	await expect(dialog).toBeVisible()
 	await expect(page.getByRole('button', { name: 'Slideshow' })).toBeHidden()
 	const overflow = await dialog.evaluate((element) => element.scrollWidth - element.clientWidth)
@@ -1077,7 +1080,7 @@ test('changing a published gallery download policy updates the native share', as
 
 test('large mobile masonry stays reachable and responds to a touch swipe', async ({ browser, baseURL, request }) => {
 	test.setTimeout(60_000)
-	const { largeFolderId, largeExtension } = await state()
+	const { largeFolderId, largeExtension, largeImageCount } = await state()
 	const firstName = `mobile-01.${largeExtension}`
 	const secondName = `mobile-02.${largeExtension}`
 	const lastName = `mobile-23.${largeExtension}`
@@ -1128,9 +1131,9 @@ test('large mobile masonry stays reachable and responds to a touch swipe', async
 	expect(desktopNavigation.nextTopmost).toBe(true)
 	if (desktopNavigation.strip && desktopNavigation.next) { expect(desktopNavigation.next.x + desktopNavigation.next.width).toBeLessThan(desktopNavigation.strip.x) }
 	await desktopPage.getByRole('button', { name: 'Next' }).click()
-	await expect(desktopPage.getByRole('dialog', { name: secondName })).toBeVisible()
+	await expect(desktopPage.getByRole('dialog', { name: `Photo 2 of ${largeImageCount}` })).toBeVisible()
 	await desktopPage.getByRole('button', { name: 'Previous' }).click()
-	const desktopViewer = desktopPage.getByRole('dialog', { name: firstName })
+	const desktopViewer = desktopPage.getByRole('dialog', { name: `Photo 1 of ${largeImageCount}` })
 	await expect(desktopViewer).toBeVisible()
 	await decodeImages(desktopViewer.locator('.pswp__item[aria-hidden="false"] img.proofing-zoom-image'))
 	// The controls hide after 2.2 s; a slow decode can outlast that. Moving the mouse brings them back.
@@ -1154,9 +1157,9 @@ test('large mobile masonry stays reachable and responds to a touch swipe', async
 	await expect(desktopPage.getByRole('button', { name: 'Next' })).toBeVisible()
 	await desktopPage.goto(`${baseURL}/status.php`)
 	await desktopPage.goto(directPhotoUrl.href)
-	await expect(desktopPage.getByRole('dialog', { name: firstName, exact: true })).toBeVisible()
+	await expect(desktopPage.getByRole('dialog', { name: `Photo 1 of ${largeImageCount}`, exact: true })).toBeVisible()
 	await desktopPage.getByRole('button', { name: 'Next photo', exact: true }).click()
-	const linkedViewer = desktopPage.getByRole('dialog', { name: secondName, exact: true })
+	const linkedViewer = desktopPage.getByRole('dialog', { name: `Photo 2 of ${largeImageCount}`, exact: true })
 	await linkedViewer.getByRole('button', { name: 'More options', exact: true }).click()
 	const viewerMenu = desktopPage.locator('ion-popover.lightbox-action-sheet')
 	await expect(viewerMenu).toBeVisible()
@@ -1221,7 +1224,7 @@ test('large mobile masonry stays reachable and responds to a touch swipe', async
 	await page.getByRole('button', { name: 'Close', exact: true }).click()
 
 	await page.locator(`.media-tile__open[data-media-name="${firstName}"]`).click()
-	const shell = page.getByRole('dialog', { name: firstName, exact: true })
+	const shell = page.getByRole('dialog', { name: `Photo 1 of ${largeImageCount}`, exact: true })
 	await expect(shell).toBeVisible()
 	const mobileFilmstrip = page.getByRole('navigation', { name: 'Photo filmstrip' })
 	await expect(mobileFilmstrip).toBeVisible()
@@ -1244,7 +1247,7 @@ test('large mobile masonry stays reachable and responds to a touch swipe', async
 	await activeImage.tap()
 	await expect(shell).not.toHaveClass(/lightbox-shell--chrome-hidden/)
 	await mobileFilmstrip.locator(`.public-filmstrip__item[data-media-name="${secondName}"]`).tap()
-	await expect(page.getByRole('dialog', { name: secondName, exact: true })).toBeVisible()
+	await expect(page.getByRole('dialog', { name: `Photo 2 of ${largeImageCount}`, exact: true })).toBeVisible()
 	await mobileFilmstrip.locator(`.public-filmstrip__item[data-media-name="${firstName}"]`).tap()
 	await expect(shell).toBeVisible()
 	await expect(shell).toHaveClass(/lightbox-shell--chrome-hidden/, { timeout: 7000 })
@@ -1322,7 +1325,7 @@ test('large mobile masonry stays reachable and responds to a touch swipe', async
 	await activeImage.tap()
 	await expect(shell).toHaveClass(/lightbox-shell--chrome-hidden/)
 	await swipe(340, 70)
-	const nextViewer = page.getByRole('dialog', { name: secondName, exact: true })
+	const nextViewer = page.getByRole('dialog', { name: `Photo 2 of ${largeImageCount}`, exact: true })
 	await expect(nextViewer).toHaveClass(/lightbox-shell--chrome-hidden/)
 	await swipe(70, 340)
 	await expect(shell).toHaveClass(/lightbox-shell--chrome-hidden/)
@@ -1352,7 +1355,7 @@ test('large mobile masonry stays reachable and responds to a touch swipe', async
 	await page.getByRole('button', { name: 'Close', exact: true }).click()
 	await expect(page.getByText('Layout', { exact: true })).toBeHidden()
 	await lastMedia.click()
-	await expect(page.getByRole('dialog', { name: lastName })).toBeVisible()
+	await expect(page.getByRole('dialog', { name: `Photo 23 of ${largeImageCount}` })).toBeVisible()
 	await expect(page.getByRole('navigation', { name: 'Photo filmstrip' })
 		.locator(`.public-filmstrip__item[data-media-name="${lastName}"]`)).toHaveAttribute('aria-current', 'true')
 	await context.close()
@@ -1404,7 +1407,7 @@ test('continuous scrolling keeps the public link and lightbox across gallery pag
 		await expect(page.locator('.gallery-app-header__pager')).toHaveCount(0)
 		await expect(page.locator('.pswp--open')).toBeVisible()
 		await page.keyboard.press('ArrowRight')
-		await expect(page.getByRole('dialog', { name: 'photo-49.png' })).toBeVisible()
+		await expect(page.getByRole('dialog', { name: 'Photo 49 of 50' })).toBeVisible()
 		await expect(page.locator('.lightbox-bar small')).toHaveText('49 / 50')
 	} finally {
 		if (galleryId) await request.delete(`${galleries}/${galleryId}?format=json`, { headers })

@@ -325,6 +325,8 @@ the write and are reported for review.
 
 ## Publish and share
 
+When first publishing a gallery, change download access alongside the password and expiry date. **Share** takes you back to the links. When comments are the only feedback, they appear before the collapsed rounds and selections. You can retry loading older comments without losing the current list.
+
 When the gallery is ready, the overview reminds you to check link protection and downloads before publishing. For events, check the personal links in Event delivery.
 
 The readiness list next to a draft's status shows what still blocks publishing.
@@ -443,7 +445,7 @@ client view. **Feedback** names the photo by its position, such as
 
 A started selection survives a reload in the same browser. **Done choosing**
 (the X) leaves selection mode and keeps the chosen photos; the bar then offers
-**Continue choosing**. **Clear selection** (the bin) empties it and offers
+**Review selection**. **Clear selection** (the bin) empties it and offers
 **Undo** for a few seconds. Keyboard users reach the bar with **Skip to
 selection**, the first link on the page. The send
 dialog shows the chosen photos before they go out.

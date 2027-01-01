@@ -32,7 +32,7 @@ test('public folder views keep folders first across sorting, pagination and navi
 		expect(folderId).toBeGreaterThan(0)
 		const created = await request.post(`${api}?format=json`, { headers, data: { title: folder, folderId, settings: {
 			publicLocale: 'en', navigation: { recursive: false, folders: true, sortBy: 'name', sortDirection: 'asc', groupBy: 'none' }, metadata: { publicFields: ['capturedAt'] },
-			presentation: { lightboxFilmstripPlacement: 'auto', lightboxChromeBehavior: 'persistent' },
+			presentation: { showFilenames: true, lightboxFilmstripPlacement: 'auto', lightboxChromeBehavior: 'persistent' },
 		} } })
 		expect(created.status(), await created.text()).toBe(201)
 		galleryId = (await created.json()).id
@@ -126,7 +126,7 @@ test('gallery sorting defaults, capture dates, protected pagination and visitor 
 		const folderId = Number(properties.match(/<(?:oc:)?fileid>(\d+)<\/(?:oc:)?fileid>/)?.[1])
 		expect(folderId).toBeGreaterThan(0)
 		expect((await request.put(`${api}/admin/settings?format=json`, { headers, data: { galleryDefaults: { ...admin.galleryDefaults, navigation: { ...admin.galleryDefaults.navigation, sortBy: 'capturedAt', sortDirection: 'desc' } } } })).status()).toBe(200)
-		const created = await request.post(`${api}/galleries?format=json`, { headers, data: { title: folder, folderId, settings: { publicLocale: 'en', navigation: { recursive: true }, metadata: { publicFields: [] } } } }).then(response => response.json())
+		const created = await request.post(`${api}/galleries?format=json`, { headers, data: { title: folder, folderId, settings: { publicLocale: 'en', presentation: { showFilenames: true }, navigation: { recursive: true }, metadata: { publicFields: [] } } } }).then(response => response.json())
 		galleryIds.push(created.id)
 		expect(created.settings.navigation).toMatchObject({ sortBy: 'capturedAt', sortDirection: 'desc' })
 		const root = `${api}/galleries/${created.id}`

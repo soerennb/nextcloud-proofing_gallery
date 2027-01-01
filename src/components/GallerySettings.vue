@@ -154,7 +154,8 @@ const nextStep = computed(() => {
 	if ((waiting || gallery.workflowState === 'response_received') && canOpen('review')) {
 		return { label: t('proofing_gallery', 'Review client results'), tab: 'review' as const }
 	}
-	return canOpen('share') ? { label: t('proofing_gallery', 'Manage delivery'), tab: 'share' as const } : null
+	const share = availableTabs.value.find(item => item.id === 'share')
+	return share ? { label: share.label, tab: 'share' as const } : null
 })
 
 function canOpen(tab: GalleryWorkspace) {

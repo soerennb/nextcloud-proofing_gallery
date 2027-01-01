@@ -165,7 +165,7 @@ function onComposerKeydown(event: KeyboardEvent) {
 		</p>
 		<div>
 			<button type="submit" :disabled="submitting || !body.trim()">
-				{{ submitting ? t('proofing_gallery', 'Saving…') : t('proofing_gallery', 'Comment') }}
+				{{ submitting ? t('proofing_gallery', 'Saving…') : t('proofing_gallery', 'Send comment') }}
 			</button>
 			<button type="button" :disabled="submitting" @click="emit('cancel')">
 				{{ t('proofing_gallery', 'Cancel') }}

@@ -16,8 +16,8 @@ export interface AdminSettingsState {
 	galleryDefaults: CanonicalGallerySettings
 	coreSharing: Record<string, boolean>
 	health: {
-		cleanup: { state: string; lastRunAt: number | null }
-		integrations: { outbox: { pending: number } }
+		cleanup: { state: 'never' | 'healthy' | 'stale' | 'failed'; lastAttemptAt: number | null; lastSuccessAt: number | null }
+		integrations: { outbox: { pending: number; retrying: number; dead: number; oldestCreatedAt: number | null } }
 		captureMetadata?: { pending: number; ready: number; failed: number }
 		mediaIndex: { running: number; stalled: number; lastCompletedAt: number | null }
 		mediaCounts?: { ready?: number; pending?: number; updating?: number; error?: number; unavailable?: number; stalled?: number }

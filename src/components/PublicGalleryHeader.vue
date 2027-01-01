@@ -109,8 +109,7 @@ defineExpose({ openAppearance })
 					<IonIcon slot="icon-only" aria-hidden="true" :icon="closeOutline" />
 				</IonButton>
 			</IonButtons>
-			<!-- The bar at the bottom counts the photos; the header names the mode, so the count appears once. -->
-			<IonTitle>{{ t('proofing_gallery', 'Choose photos') }}</IonTitle>
+			<IonTitle>{{ t('proofing_gallery', 'Selection ({count})', { count: selectedCount }) }}</IonTitle>
 			<IonButtons slot="end">
 				<IonButton v-if="selectedCount > 0" :aria-label="t('proofing_gallery', 'Clear selection')" @click="emit('clear-selection')">
 					<IonIcon slot="icon-only" aria-hidden="true" :icon="trashOutline" />
@@ -119,12 +118,6 @@ defineExpose({ openAppearance })
 				<IonButton v-if="canCompare" class="gallery-app-header__compare" @click="emit('compare')">
 					<IonIcon slot="start" aria-hidden="true" :icon="gitCompareOutline" />
 					{{ t('proofing_gallery', 'Compare') }}
-				</IonButton>
-				<IonButton v-if="canDownload"
-					:aria-label="t('proofing_gallery', 'Download')"
-					:disabled="selectedCount === 0"
-					@click="emit('download')">
-					<IonIcon slot="icon-only" aria-hidden="true" :icon="downloadOutline" />
 				</IonButton>
 				<IonButton class="gallery-app-header__more" :aria-label="t('proofing_gallery', 'More options')" @click="emit('more', $event)">
 					<IonIcon slot="icon-only" aria-hidden="true" :icon="ellipsisHorizontal" />

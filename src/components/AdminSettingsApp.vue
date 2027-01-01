@@ -23,7 +23,7 @@ import AdminDocumentation from './AdminDocumentation.vue'
 import AdminGalleryRollout from './AdminGalleryRollout.vue'
 import AdminGroupSelect from './AdminGroupSelect.vue'
 import SettingsSaveBar from './SettingsSaveBar.vue'
-import { formatDateTime } from '../domain/dateFormat.ts'
+import AdminHealthChecks from './AdminHealthChecks.vue'
 
 useStudioTheme('proofing-gallery-admin')
 
@@ -408,10 +408,12 @@ onBeforeUnmount(() => {
 					<div class="admin-switch-list admin-switch-list--columns">
 						<NcCheckboxRadioSwitch v-for="feature in workflowFeatures"
 							:key="feature[0]"
-							v-model="features[feature[0]]"
+							:model-value="feature[0] === 'annotations' && !features.comments ? false : features[feature[0]]"
+							:disabled="feature[0] === 'annotations' && !features.comments"
 							:data-setting="feature[0]"
-							type="switch">
-							<strong>{{ feature[1] }}</strong><small>{{ feature[2] }}</small>
+							type="switch"
+							@update:model-value="features[feature[0]] = Boolean($event)">
+							<strong>{{ feature[1] }}</strong><small>{{ feature[0] === 'annotations' && !features.comments ? t('proofing_gallery', 'Turn on comments to use image annotations. Your preference is saved.') : feature[2] }}</small>
 						</NcCheckboxRadioSwitch>
 					</div>
 				</NcSettingsSection>
@@ -433,7 +435,19 @@ onBeforeUnmount(() => {
 				</NcSettingsSection>
 				<NcSettingsSection :name="t('proofing_gallery', 'Studio branding')" :description="t('proofing_gallery', 'Accent color, studio name, contact and logo for client galleries.')">
 					<div class="admin-field-grid">
-						<label class="admin-accent-field">{{ t('proofing_gallery', 'Accent color') }}<span><input v-model="settings.branding.accentColor" data-setting="branding.accentColor" type="color"><input v-model="settings.branding.accentColor" type="text" maxlength="7"></span></label>
+						<div class="admin-accent-field">
+							<label for="gallery-accent-color">{{ t('proofing_gallery', 'Accent color') }}</label>
+							<span>
+								<input id="gallery-accent-color"
+									v-model="settings.branding.accentColor"
+									data-setting="branding.accentColor"
+									type="color">
+								<input v-model="settings.branding.accentColor"
+									type="text"
+									maxlength="7"
+									:aria-label="t('proofing_gallery', 'Accent color (hex)')">
+							</span>
+						</div>
 						<StudioTextField v-model="settings.branding.studioName" data-setting="branding.studioName" :label="t('proofing_gallery', 'Studio name')" />
 						<StudioTextField v-model="settings.branding.contact"
 							data-setting="branding.contact"
@@ -445,6 +459,7 @@ onBeforeUnmount(() => {
 						<img v-if="logoUrl" :src="logoUrl" :alt="t('proofing_gallery', 'Studio logo')">
 						<div><strong>{{ t('proofing_gallery', 'Studio logo') }}</strong><p>{{ t('proofing_gallery', 'Shown in the header of new client galleries.') }}</p></div>
 						<input ref="logoInput"
+							:aria-label="t('proofing_gallery', 'Studio logo')"
 							class="hidden-visually"
 							tabindex="-1"
 							type="file"
@@ -535,23 +550,7 @@ onBeforeUnmount(() => {
 							{{ refreshing ? t('proofing_gallery', 'Refreshing…') : t('proofing_gallery', 'Refresh status') }}
 						</NcButton>
 					</div>
-					<NcNoteCard :type="draft.health.cleanup.state === 'healthy' ? 'success' : 'warning'">
-						<strong>{{ t('proofing_gallery', 'Background cleanup') }}</strong><p>{{ draft.health.cleanup.state }} · {{ draft.health.cleanup.lastRunAt ? formatDateTime(draft.health.cleanup.lastRunAt) : t('proofing_gallery', 'Not run yet') }}</p>
-					</NcNoteCard><NcNoteCard :type="draft.health.integrations.outbox.pending > 0 ? 'warning' : 'success'">
-						<strong>{{ t('proofing_gallery', 'Integration queue') }}</strong><p>{{ t('proofing_gallery', '{count} pending events', { count: draft.health.integrations.outbox.pending }) }}</p>
-					</NcNoteCard><NcNoteCard :type="draft.health.mediaIndex.stalled > 0 ? 'warning' : 'success'">
-						<strong>{{ t('proofing_gallery', 'Media indexing') }}</strong><p>{{ draft.health.mediaIndex.stalled > 0 ? t('proofing_gallery', '{count} stalled scans', { count: draft.health.mediaIndex.stalled }) : t('proofing_gallery', '{count} scans running', { count: draft.health.mediaIndex.running }) }}</p>
-					</NcNoteCard><NcNoteCard v-if="draft.health.mediaCounts" :type="(draft.health.mediaCounts.error ?? 0) + (draft.health.mediaCounts.stalled ?? 0) > 0 ? 'warning' : 'success'">
-						<strong>{{ t('proofing_gallery', 'Media counting') }}</strong><p>{{ t('proofing_gallery', '{ready} ready · {pending} pending · {failed} failed', { ready: draft.health.mediaCounts.ready ?? 0, pending: (draft.health.mediaCounts.pending ?? 0) + (draft.health.mediaCounts.updating ?? 0), failed: draft.health.mediaCounts.error ?? 0 }) }}</p><p v-if="draft.health.mediaCounts.stalled">
-							{{ t('proofing_gallery', '{count} stalled scans', { count: draft.health.mediaCounts.stalled }) }}
-						</p>
-					</NcNoteCard><NcNoteCard :type="(draft.health.captureMetadata?.failed ?? 0) > 0 ? 'warning' : 'success'">
-						<strong>{{ t('proofing_gallery', 'Capture date indexing') }}</strong><p>{{ t('proofing_gallery', '{ready} ready · {pending} pending · {failed} failed', draft.health.captureMetadata ?? { ready: 0, pending: 0, failed: 0 }) }}</p>
-					</NcNoteCard><NcNoteCard :type="draft.health.retention.failed > 0 ? 'warning' : 'success'">
-						<strong>{{ t('proofing_gallery', 'Retention handoff') }}</strong><p>{{ t('proofing_gallery', '{assigned} folders tagged · {failed} failed', draft.health.retention) }}</p>
-					</NcNoteCard><NcNoteCard :type="draft.health.backlogs.purges.due > 0 ? 'warning' : 'success'">
-						<strong>{{ t('proofing_gallery', 'Lifecycle backlogs') }}</strong><p>{{ t('proofing_gallery', '{purges} purges due · {lifecycle} lifecycle actions · {guests} expired guests · {folders} scan folders', { purges: draft.health.backlogs.purges.due, lifecycle: draft.health.backlogs.lifecycleDue, guests: draft.health.backlogs.expiredGuests, folders: draft.health.backlogs.mediaFolders }) }}</p>
-					</NcNoteCard>
+					<AdminHealthChecks :health="draft.health" @guide="setCategory('documentation')" />
 				</NcSettingsSection>
 				<NcSettingsSection :name="t('proofing_gallery', 'Custom gallery domains')" :description="t('proofing_gallery', 'Approve only domains whose DNS challenge and HTTPS endpoint both validate.')">
 					<div class="admin-domain-toolbar">

@@ -534,7 +534,7 @@ export async function removeGalleryRetention(id: number): Promise<Gallery['reten
 
 export async function publishGallery(
 	id: number,
-	payload: { password: string | null; expiresAt: string; expectedRevision: number; recoverMissingShare?: boolean },
+	payload: { password: string | null; expiresAt: string; expectedRevision: number; downloadScope?: PublicLinkPolicy['downloadScope']; recoverMissingShare?: boolean },
 ): Promise<{ gallery: Gallery; url: string; recovery?: PublicShareRecovery }> {
 	const { data } = await axios.post<{ gallery: Gallery; url: string; recovery?: PublicShareRecovery }>(
 		`${galleriesUrl}/${id}/publish`,

@@ -24,7 +24,7 @@ function openRound(fileIds: number[], position: number) {
 	viewerPhotos.value = fileIds.map((id, number) => ({ id, name: t('proofing_gallery', 'Photo {number}', { number: number + 1 }) }))
 	viewerIndex.value = position
 }
-const emit = defineEmits<{ 'open-link-settings': [linkId?: number] }>()
+const emit = defineEmits<{ empty: [empty: boolean]; 'open-link-settings': [linkId?: number] }>()
 const overview = ref<ReviewOverview | null>(null)
 const loading = ref(true)
 const busyLink = ref<number | null>(null)
@@ -33,6 +33,7 @@ const loadFailed = ref(false)
 const enabledLinks = computed(() => overview.value?.items.filter(link => link.enabled || link.history.length) ?? [])
 const reviewSection = ref<HTMLElement | null>(null)
 const filter = ref<'all' | 'attention' | 'approved' | 'reviews' | 'overdue'>(props.taskFilter ?? 'all')
+watch(enabledLinks, links => { emit('empty', overview.value !== null && !links.length) })
 const visibleLinks = computed(() => enabledLinks.value.filter(link => {
 	if (filter.value === 'reviews') return link.current?.status === 'submitted'
 	if (filter.value === 'overdue') return overdue(link)

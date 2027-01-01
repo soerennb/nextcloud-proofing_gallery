@@ -70,7 +70,7 @@ const orderedComments = computed(() => [...props.comments].sort((left, right) =>
 			maxlength="5000"
 			:placeholder="t('proofing_gallery', 'Write a comment…')"
 			:aria-label="t('proofing_gallery', 'Comment')" />
-		<button type="submit" :aria-label="t('proofing_gallery', 'Comment')" :title="t('proofing_gallery', 'Comment')">
+		<button type="submit" :aria-label="t('proofing_gallery', 'Send comment')" :title="t('proofing_gallery', 'Send comment')">
 			<SendIcon :size="18" aria-hidden="true" />
 		</button>
 	</form>
