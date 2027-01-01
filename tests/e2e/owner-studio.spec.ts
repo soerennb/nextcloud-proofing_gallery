@@ -45,6 +45,15 @@ test('culling exposes sorting while tools are closed and keeps media inside the 
 		const sort = page.getByRole('combobox', { name: 'Sort files' })
 		await expectReachable(sort)
 		await expectSortReadable(sort)
+		const direction = page.getByRole('combobox', { name: 'Sort direction' })
+		await expectReachable(direction)
+		await expectSortReadable(direction)
+		const tools = await page.locator('.culling-tools-toggle').boundingBox()
+		expect(await direction.evaluate((node, button) => {
+			const sortBox = node.getBoundingClientRect()
+			const toolBox = button!
+			return sortBox.right <= toolBox.x || sortBox.bottom <= toolBox.y
+		}, tools)).toBe(true)
 		await expect(page.getByRole('button', { name: 'Tools', exact: true })).toHaveAttribute('aria-expanded', 'false')
 		expect(await sort.evaluate(node => node.getBoundingClientRect().width)).toBeGreaterThanOrEqual(100)
 		const filmstrip = page.getByRole('navigation', { name: 'Photo filmstrip' })

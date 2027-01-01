@@ -69,6 +69,23 @@ test('culling follows keyboard focus and finishes a partial index in place', asy
 			await expect(strip).toBeInViewport({ ratio: 1 })
 			expect(await page.locator('.culling-workspace').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
 		}
+		const batch = `**/galleries/${id}/media/cull/batch*`
+		let original: unknown
+		await page.route(batch, route => {
+			original = route.request().postDataJSON().items.map((item: { fileId: number }) => item.fileId)
+			return route.fulfill({ status: 503, json: {} })
+		}, { times: 1 })
+		await lastPhoto.focus()
+		await page.keyboard.press('p')
+		const retry = page.getByRole('button', { name: 'Not saved · Try again' })
+		await expect(retry).toBeInViewport({ ratio: 1 })
+		await strip.locator('article').last().getByRole('button', { name: /^Select / }).click()
+		const saved = page.waitForResponse(r => r.url().includes('/media/cull/batch'))
+		await retry.click()
+		const result = await saved
+		expect(result.ok()).toBe(true)
+		expect(result.request().postDataJSON().items.map((item: { fileId: number }) => item.fileId)).toEqual(original)
+		await expect(retry).toHaveCount(0)
 	} finally { await request.delete(`${galleries}/${id}?format=json`, { headers }) }
 })
 
