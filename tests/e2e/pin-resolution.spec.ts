@@ -6,7 +6,7 @@ import AxeBuilder from '@axe-core/playwright'
 const headers = { Authorization: `Basic ${Buffer.from('admin:admin').toString('base64')}`, 'OCS-APIRequest': 'true' }
 const api = '/ocs/v2.php/apps/proofing_gallery/api/v1/galleries'
 
-for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
+for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
 	test(`pin conversations resolve and restore at ${viewport.width}px`, async ({ browser, baseURL }, testInfo) => {
 		test.setTimeout(120_000)
 		const owner = await requests.newContext({ baseURL, extraHTTPHeaders: headers })
@@ -114,8 +114,13 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
 			await ownerPage.waitForURL(url => !url.pathname.includes('/login'))
 			await ownerPage.goto(`/apps/proofing_gallery/#gallery/${galleryId}/review`)
 			const ownerThread = ownerPage.locator('.client-comments__thread > ol > li').filter({ has: ownerPage.getByText('Keep this conversation history', { exact: true }) })
-			await ownerThread.getByRole('button', { name: 'Restore', exact: true }).click()
-			await expect(ownerThread.getByRole('button', { name: 'Resolve', exact: true })).toBeVisible()
+			await ownerThread.getByRole('button', { name: /^Note 1 ·/ }).click()
+			await expect(ownerPage.locator('.comment-list')).toContainText('Keep this conversation history')
+			await ownerPage.getByRole('button', { name: 'Close feedback' }).click()
+			await ownerPage.locator('.lightbox-shell').getByRole('button', { name: 'Close', exact: true }).click()
+			await expect(ownerPage.locator('.owner-comment-viewer')).toHaveCount(0)
+			await ownerThread.getByRole('button', { name: /^Restore · .* · Note 1/ }).click()
+			await expect(ownerThread.getByRole('button', { name: /^Resolve · .* · Note 1/ })).toBeVisible()
 			await expect(ownerThread).toContainText('Keep this conversation history')
 			await ownerPage.screenshot({ path: testInfo.outputPath(`restored-owner-${viewport.width}.png`) })
 			await page.reload()

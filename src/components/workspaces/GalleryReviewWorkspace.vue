@@ -54,7 +54,10 @@ onMounted(() => {
 			@empty="noSelections = $event"
 			@clear-link="selectionLinkId = null"
 			@open-link-settings="emit('open-link-settings', $event)" />
-		<ClientComments v-if="gallery.permissions.role === 'owner' && settings.mode === 'collaboration'" :gallery-id="gallery.id" @count="commentCount = $event" />
+		<ClientComments v-if="gallery.permissions.role === 'owner' && settings.mode === 'collaboration'"
+			:gallery="gallery"
+			:gallery-id="gallery.id"
+			@count="commentCount = $event" />
 		<button v-if="commentsFirst"
 			type="button"
 			class="review-toggle"

@@ -44,6 +44,7 @@ import type { PublicLightboxPaging } from '../composables/usePublicLightboxNavig
 const props = defineProps<{
 	readOnly?: boolean
 	initialFeedback?: boolean
+	initialCommentId?: number
 	feedbackLoading?: boolean
 	feedbackError?: boolean
 	mutationError?: string
@@ -341,7 +342,8 @@ onMounted(async () => {
 	pswp.init()
 	wakeChrome()
 	nextTick(() => {
-		if (props.initialFeedback) openFeedback()
+		if (props.initialCommentId) annotations.select(props.initialCommentId)
+		else if (props.initialFeedback) openFeedback()
 		else shell.value?.focus()
 	})
 })

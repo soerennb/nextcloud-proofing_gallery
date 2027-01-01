@@ -425,6 +425,7 @@ export async function fetchOwnerSelections(id: number, cursor: string | null, li
 }
 
 export interface OwnerComment {
+	pinNumber?: number | null
 	id: number
 	fileId: number
 	fileName: string | null

@@ -108,14 +108,49 @@ final class CollaborationRepository {
 		if ($fileId !== null) $qb->andWhere($qb->expr()->eq('file_id', $qb->createNamedParameter($fileId, IQueryBuilder::PARAM_INT)));
 		$comments = QueryResult::rows($qb->executeQuery());
 		$annotations = $this->annotations(array_map(static fn (array $row): int => (int)$row['id'], $comments));
+		$numbers = $this->pinNumbers($galleryId, $comments, $annotations);
 		$guestNames = $this->guestNames($this->guestIds($comments));
 		$userNames = $this->userNames($this->actorUids($comments));
 		foreach ($comments as &$comment) {
+			$comment['pinNumber'] = $numbers[$comment['parent_id'] ?? $comment['id']] ?? null;
 			$comment['author'] = $this->authorName($comment, $guestNames, $userNames);
 			$comment['annotated'] = ($annotations[(int)$comment['id']] ?? []) !== [];
 		}
 		unset($comment);
 		return $comments;
+	}
+
+	/**
+	 * Match annotationNumbersByComment across page boundaries, counting replies only once.
+	 * @param list<array<string, mixed>> $comments
+	 * @param array<int, mixed> $annotations
+	 * @return array<int, int>
+	 */
+	private function pinNumbers(int $galleryId, array $comments, array $annotations): array {
+		$files = [];
+		foreach ($comments as $comment) {
+			if (!empty($annotations[(int)$comment['id']])) $files[] = (int)$comment['file_id'];
+		}
+		if ($files === []) return [];
+		$qb = $this->db->getQueryBuilder();
+		$result = $qb->select('c.id', 'c.parent_id', 'c.file_id')->from('proofing_comments', 'c')
+			->innerJoin('c', 'proofing_annotations', 'a', $qb->expr()->eq('a.comment_id', 'c.id'))
+			->where($qb->expr()->eq('c.gallery_id', $qb->createNamedParameter($galleryId, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->in('c.file_id', $qb->createNamedParameter(array_values(array_unique($files)), IQueryBuilder::PARAM_INT_ARRAY)))
+			->andWhere($qb->expr()->isNull('c.deleted_at'))
+			->orderBy('c.created_at', 'ASC')->addOrderBy('c.id', 'ASC')->executeQuery();
+		$numbers = $counts = [];
+		try {
+			while ($row = $result->fetch()) {
+				$id = (int)($row['parent_id'] ?? $row['id']);
+				if (isset($numbers[$id])) continue;
+				$file = (int)$row['file_id'];
+				$numbers[$id] = $counts[$file] = ($counts[$file] ?? 0) + 1;
+			}
+		} finally {
+			$result->closeCursor();
+		}
+		return $numbers;
 	}
 
 	public function ownerCommentCount(int $galleryId, ?int $fileId = null): int {

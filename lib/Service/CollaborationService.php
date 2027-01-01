@@ -201,6 +201,7 @@ final class CollaborationService {
 			'author' => (string)$row['author'],
 			'createdAt' => (int)$row['created_at'],
 			'annotated' => (bool)$row['annotated'],
+			'pinNumber' => $row['pinNumber'] ?? null,
 		], $rows);
 		$last = $rows === [] ? null : $rows[array_key_last($rows)];
 		return ['items' => $this->threads->decorate($gallery, $items, $threadViewer, true), 'total' => $this->repository->ownerCommentCount($gallery->getId(), $fileId), 'nextCursor' => $hasMore && $last !== null ? $cursors->encode($scope, (int)$last['id']) : null];

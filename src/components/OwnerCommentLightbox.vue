@@ -20,6 +20,7 @@ const props = defineProps<{
 	items: MediaItem[]
 	initialIndex: number
 	initialFeedback?: boolean
+	initialCommentId?: number
 	state: CollaborationState | null
 	loading: boolean
 	error: boolean
@@ -45,6 +46,7 @@ const preview = (item: MediaItem, width = 1600, height = 1200, mode: 'cover' | '
 			<PublicLightbox :media-items="items"
 				:initial-index="initialIndex"
 				:initial-feedback="initialFeedback"
+				:initial-comment-id="initialCommentId"
 				:settings="settings"
 				:collaboration="state"
 				:feedback-loading="loading"
