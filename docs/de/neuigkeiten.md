@@ -9,6 +9,26 @@ Nach einem Update zeigt das Studio die Highlights der neuen Version einmal an.
 Das lässt sich direkt im Dialog oder unter **Studio-Einstellungen →
 Aktualisierungen** abschalten.
 
+## 0.17
+
+- **Entscheiden, was eingereicht wurde.** Eine Freigabe oder ein Änderungswunsch
+  gehört genau zu der Auswahl, die der Kunde gesendet hat. Entwürfe, angeforderte
+  Änderungen und verspätete Einreichungen werden getrennt angezeigt.
+- **Von der Notiz zur Stelle.** Klicke in den Kundenkommentaren auf eine
+  nummerierte Notiz, um die Unterhaltung an der markierten Stelle im Foto zu
+  öffnen.
+- **Herunterladen oder senden, eine Auswahl.** Kunden wählen Fotos einmal aus und
+  laden sie dann herunter, senden sie oder tun beides. Schlägt das Senden fehl,
+  steht die Meldung neben der Schaltfläche.
+- **Direkt senden statt erst speichern.** In einer Prüfrunde schickt ein Schritt
+  genau die angezeigten Fotos ab. Ein gespeicherter Entwurf sagt deutlich, dass er
+  noch nicht gesendet ist, und nach einem Änderungswunsch machen Kunden mit ihrer
+  bisherigen Auswahl weiter.
+- **Uploads, die nichts verlieren.** Bricht die Verbindung ab, sehen Gäste, welche
+  Fotos fehlen, und senden nur diese erneut.
+- **Sofort Fotos sammeln.** Eine Upload-Galerie lässt sich veröffentlichen,
+  solange sie noch leer ist. Gäste fügen die ersten Fotos hinzu.
+
 ## 0.16
 
 - **Pin-Unterhaltungen abschließen.** Als erledigt markieren beendet eine

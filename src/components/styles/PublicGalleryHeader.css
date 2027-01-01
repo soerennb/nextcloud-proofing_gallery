@@ -4,9 +4,12 @@
 
 .gallery-app-header ion-title { font-size: 17px; font-weight: 600; letter-spacing: -.015em; }
 
+/* Ionic's iOS title is an absolute layer over the whole bar; in the flow it cannot cover the buttons. */
+.gallery-app-header > ion-toolbar:not(.gallery-app-header__pager, .gallery-app-header__search) ion-title { position: static; width: auto; height: auto; padding-inline: 10px; text-align: start; }
+
 .gallery-app-header ion-button {
 	box-sizing: border-box;
-	min-height: 32px;
+	min-height: 44px;
 	margin: 0;
 	padding: 0;
 	border: 0;
@@ -45,7 +48,10 @@
 
 .gallery-app-header__title { font-size: 15px; line-height: 1.2; }
 
-.gallery-app-header__search ion-searchbar { padding-block: 4px; }
+.gallery-app-header__search ion-searchbar { padding-block: 4px; --cancel-button-color: var(--gallery-accent-readable); }
+
+/* Nextcloud styles every button on the page; Ionic's own Cancel button must stay plain text. */
+.gallery-app-header__search :deep(.searchbar-cancel-button) { min-height: 44px; border: 0; background: transparent; color: var(--gallery-accent-readable); }
 
 .gallery-app-header__pager { --min-height: 44px !important; }
 
@@ -60,7 +66,7 @@
 	.gallery-app-header > ion-toolbar:not(.gallery-app-header__pager, .gallery-app-header__search, .gallery-app-header__selection) ion-title { min-width: 0; padding-inline: 6px 2px; }
 	/* The sticky title takes the room left beside the icons and wraps once instead of stopping after a few letters. */
 	.gallery-app-header__identity .gallery-app-header__title { display: -webkit-box; font-size: 14px; line-height: 1.2; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
-	.gallery-app-header ion-buttons ion-button { --padding-start: 5px; --padding-end: 5px; width: 38px; }
+	.gallery-app-header ion-buttons ion-button { --padding-start: 5px; --padding-end: 5px; min-width: 42px; }
 }
 
 /* Over a cinematic cover the header floats on the photograph and settles into its solid form after scrolling. */
@@ -96,6 +102,10 @@
 	.gallery-app-header__compare ion-icon { display: none; }
 }
 
-@media (max-width: 379px) {
+/* Phones show search and one main action; Download stays in More options. */
+@media (max-width: 520px) {
 	.gallery-app-header__secondary-download { display: none; }
 }
+
+/* Nextcloud removes outlines inside .content with an id-strength selector. */
+.gallery-app-header ion-button:is(.ion-focused, :focus-visible) { outline: 2px solid currentcolor !important; outline-offset: -3px; border-radius: 10px; }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\ProofingGallery\Service;
 
 use InvalidArgumentException;
+use OCA\ProofingGallery\Exception\RuleViolationException;
 use OCA\ProofingGallery\Db\Gallery;
 use OCA\ProofingGallery\Db\Guest;
 use OCA\ProofingGallery\Db\UploadRepository;
@@ -43,15 +44,15 @@ final class UploadService {
 		$this->assertEnabled($gallery);
 		$filename = $this->safeFilename($filename);
 		if ($size <= 0 || $size > $this->policies->get('maxUploadBytes')) {
-			throw new InvalidArgumentException('Upload size is outside the allowed range');
+			throw new RuleViolationException('upload_size', 'Upload size is outside the allowed range', (int)$this->policies->get('maxUploadBytes'));
 		}
 		if (!$this->mediaTypes->supports($mimeType)) {
-			throw new InvalidArgumentException('The declared media type is not supported');
+			throw new RuleViolationException('upload_type', 'The declared media type is not supported');
 		}
 		$own = $this->repository->openUsage($gallery->getId(), $guest->getId());
 		if ($own['count'] >= self::MAX_OPEN_PER_GUEST || $own['bytes'] + $size > self::MAX_OPEN_BYTES_PER_GUEST
 			|| $this->repository->openUsage($gallery->getId())['count'] >= self::MAX_OPEN_PER_GALLERY) {
-			throw new InvalidArgumentException('Too many uploads are waiting for review; try again later');
+			throw new RuleViolationException('upload_queue_full', 'Too many uploads are waiting for review; try again later');
 		}
 		$this->assertInboxSpace($gallery, $size);
 		$uploadId = $this->random->generate(40, ISecureRandom::CHAR_ALPHANUMERIC);
@@ -137,7 +138,7 @@ final class UploadService {
 			}
 			if (ftell($stream) !== (int)$row['size']) throw new InvalidArgumentException('Uploaded byte count does not match');
 			$mime = (new \finfo(FILEINFO_MIME_TYPE))->file(stream_get_meta_data($stream)['uri']);
-			if (!is_string($mime) || !$this->mediaTypes->matches((string)$row['mime_type'], $mime)) throw new InvalidArgumentException('Uploaded content does not match the declared media type');
+			if (!is_string($mime) || !$this->mediaTypes->matches((string)$row['mime_type'], $mime)) throw new RuleViolationException('upload_type', 'Uploaded content does not match the declared media type');
 			$stored = $this->privateInbox->store($uploadId, $stream);
 			if ((int)$stored->getSize() !== (int)$row['size']) throw new \RuntimeException('Private upload byte count does not match');
 			$this->locks->wait('proofing-gallery/guest-upload-inbox/' . $gallery->getId(), 'Proofing Gallery guest upload inbox', function () use ($gallery, $guest, $row, $uploadId, $mime): void {
@@ -156,7 +157,7 @@ final class UploadService {
 	/** Only files that really arrived count for the whole gallery; otherwise one guest could block everybody by announcing large files. */
 	private function assertInboxSpace(Gallery $gallery, int $size): void {
 		if ($this->repository->openUsage($gallery->getId(), waitingOnly: true)['bytes'] + $size > self::MAX_WAITING_BYTES_PER_GALLERY) {
-			throw new InvalidArgumentException('Too many uploads are waiting for review; try again later');
+			throw new RuleViolationException('upload_queue_full', 'Too many uploads are waiting for review; try again later');
 		}
 	}
 

@@ -89,6 +89,14 @@ test('culling follows keyboard focus and finishes a partial index in place', asy
 	} finally { await request.delete(`${galleries}/${id}?format=json`, { headers }) }
 })
 
+/** Phones keep Download in More options, so the title stays readable. */
+async function openDownloads(page: Page, width: number) {
+	if (width === 390) {
+		await page.getByRole('button', { name: 'More options' }).click()
+		await page.locator('.gallery-action-sheet').getByRole('button', { name: 'Download', exact: true }).click()
+	} else await page.getByRole('button', { name: 'Download', exact: true }).click()
+}
+
 for (const width of [390, 1440]) {
 	test(`selected download keeps sizes and gallery access at ${width}px`, async ({ page }) => {
 		const { token } = JSON.parse(await readFile('test-results-e2e-state.json', 'utf8'))
@@ -113,9 +121,9 @@ for (const width of [390, 1440]) {
 		await expect(bar.locator('.selection-bar__primary')).toHaveText('Download')
 		await bar.getByRole('button', { name: 'Download selected photos' }).click()
 		await expect(size).toHaveValue('original')
-		const response = page.waitForRequest(req => req.url().includes('/download/selection?'))
+		const download = page.waitForEvent('download')
 		await page.getByRole('button', { name: /Download 1 selected photo/ }).click()
-		expect(new URL((await response).url()).searchParams.get('preset') ?? 'original').toBe('original')
+		expect(new URL((await download).url()).searchParams.get('preset') ?? 'original').toBe('original')
 	})
 
 	test(`selection resumes without sending at ${width}px`, async ({ page, request }) => {
@@ -131,7 +139,7 @@ for (const width of [390, 1440]) {
 			await page.setViewportSize({ width, height: 844 })
 			await page.goto(`/s/${gallery.shareToken}`)
 			const bar = page.locator('#public-selection-bar')
-			await page.getByRole('button', { name: 'Download', exact: true }).click()
+			await openDownloads(page, width)
 			await page.locator('.gallery-sheet__downloads').getByRole('button', { name: /Choose photos/ }).click()
 			await page.locator('.media-tile:not(.media-tile--folder)').first().getByRole('checkbox').click()
 			let sends = 0
@@ -306,7 +314,7 @@ for (const width of [390, 1440]) {
 		const { token } = JSON.parse(await readFile('test-results-e2e-state.json', 'utf8'))
 		await page.setViewportSize({ width, height: 844 })
 		await page.goto(`/s/${token}`)
-		await page.getByRole('button', { name: 'Download', exact: true }).click()
+		await openDownloads(page, width)
 		const all = page.getByRole('button', { name: /Download entire gallery/ })
 		await expect(all).toBeVisible()
 		let checks = 0

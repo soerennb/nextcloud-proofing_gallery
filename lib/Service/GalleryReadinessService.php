@@ -39,6 +39,8 @@ final class GalleryReadinessService {
 				$kiosk = $this->kiosks->forGallery((int)$gallery->getId());
 				$allowEmpty = $kiosk !== null && (int)$kiosk['folder_id'] === $gallery->getFolderId()
 					&& $kiosk['owner_uid'] === $gallery->getOwnerUid() && $gallery->getDeliveryMode() === 'standard';
+				// Guests fill an upload gallery themselves, so its link has to work before the first photo exists.
+				$allowEmpty = $allowEmpty || ($gallery->getDeliveryMode() === 'standard' && $settings->delivery->guestUploads);
 				$mediaState = $this->counts->hasMedia($gallery) || $allowEmpty
 					? 'ready' : 'blocked';
 			} catch (FolderAccessException) {

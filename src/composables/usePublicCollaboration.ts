@@ -24,7 +24,10 @@ export function usePublicCollaboration(options: PublicCollaborationOptions) {
 	let disposed = false
 	const { guest, collaboration, hydratedIds: collaborationHydratedIds, nonce, restoreIdentity, clearIdentity } = usePublicCollaborationIdentity(options.token, options.enabled)
 	const joining = ref(false)
+	/** Outcome of the visitor's own action; it stays until the next action. */
 	const collaborationError = ref('')
+	/** Outcome of the background refresh; the next successful refresh clears it. */
+	const syncError = ref('')
 	const guestDialogOpen = ref(false)
 	async function initializeCollaboration() {
 		if (disposed || !options.enabled) return
@@ -57,18 +60,20 @@ export function usePublicCollaboration(options: PublicCollaborationOptions) {
 				body: JSON.stringify({ displayName: identity.displayName, email: identity.email || null }),
 			})
 			if (disposed) return
-			const payload = await response.json() as { guest?: GuestIdentity, nonce?: string, message?: string, code?: string }
+			const payload = await response.json().catch(() => ({})) as { guest?: GuestIdentity, nonce?: string, code?: string }
 			if (disposed) return
 			if (!response.ok || !payload.guest || !payload.nonce) {
-				if (payload.code === 'guest_session_limit') throw new Error(t('proofing_gallery', 'This gallery has reached its guest limit. Please contact the photographer.'))
-				throw new Error(t('proofing_gallery', 'Could not start review session'))
+				collaborationError.value = payload.code === 'guest_session_limit'
+					? t('proofing_gallery', 'This gallery has reached its guest limit. Please contact the photographer.')
+					: publicFeedbackError(response.ok ? 0 : response.status, payload.code)
+				return
 			}
 			restoreIdentity(payload.guest, payload.nonce)
 			await loadCollaboration()
 			guestDialogOpen.value = false
 			if (deferredMutation.hasPending()) await deferredMutation.complete()
-		} catch (exception) {
-			collaborationError.value = exception instanceof Error ? exception.message : String(exception)
+		} catch {
+			collaborationError.value = publicFeedbackError(0)
 		} finally {
 			joining.value = false
 		}
@@ -81,18 +86,16 @@ export function usePublicCollaboration(options: PublicCollaborationOptions) {
 		enabled: () => options.enabled && options.settings.value.mode === 'collaboration' && options.settings.value.review.comments,
 	})
 
-	const { loadCollaboration, startCollaborationPolling } = usePublicCollaborationState({ enabled: options.enabled, settings: options.settings, mediaItems: options.mediaItems, nonce, state: collaboration, hydrated: collaborationHydratedIds, error: collaborationError, endpoint: options.endpoint, onCommentsChanged: () => { void refreshBadges() } })
+	const { loadCollaboration, startCollaborationPolling } = usePublicCollaborationState({ enabled: options.enabled, settings: options.settings, mediaItems: options.mediaItems, nonce, state: collaboration, hydrated: collaborationHydratedIds, error: syncError, endpoint: options.endpoint, onCommentsChanged: () => { void refreshBadges() } })
 
 	async function mutateCollaboration(path: string, method: 'POST' | 'PUT' | 'DELETE', body?: unknown) {
 		return options.enabled && !disposed ? deferredMutation.mutate(path, method, body) : false
 	}
 
-	function cancelPendingMutation() {
-		deferredMutation.cancel()
-		guestDialogOpen.value = false
-	}
+	function cancelPendingMutation() { deferredMutation.cancel(); guestDialogOpen.value = false }
 
 	function mutationFailure(path: string, method: string) {
+		if (path === 'selections') return t('proofing_gallery', 'Your selection was not sent. Check your connection and try again.')
 		if (!path.split('/').includes('comments')) return t('proofing_gallery', 'The review change could not be saved.')
 		if (method === 'DELETE') return t('proofing_gallery', 'Could not delete the comment. Try again.')
 		if (method === 'PUT') return t('proofing_gallery', 'Could not edit the comment. Check your connection and save again.')
@@ -100,6 +103,7 @@ export function usePublicCollaboration(options: PublicCollaborationOptions) {
 	}
 
 	async function performMutation(path: string, method: 'POST' | 'PUT' | 'DELETE', body?: unknown, mayRecover = true): Promise<boolean> {
+		collaborationError.value = ''
 		try {
 			const response = await requestAsGuest(`collaboration/${path}`, {
 				method,
@@ -109,12 +113,12 @@ export function usePublicCollaboration(options: PublicCollaborationOptions) {
 				body: body === undefined ? undefined : JSON.stringify(body),
 			}, mayRecover)
 			if (!response.ok) {
-				const payload = await response.json().catch(() => ({})) as { code?: string; message?: string }
+				const payload = await response.json().catch(() => ({})) as { code?: string; limit?: number }
 				if (response.status === 401 || payload.code === 'invalid_nonce') {
 					if (!deferredMutation.isCompleting()) return deferredMutation.defer(path, method, body)
 				}
 				if (response.status === 403) await (payload.code === 'thread_resolved' ? loadCollaboration() : options.reloadPage())
-				collaborationError.value = response.status >= 500 ? mutationFailure(path, method) : publicFeedbackError(response.status, payload.code)
+				collaborationError.value = response.status >= 500 ? mutationFailure(path, method) : publicFeedbackError(response.status, payload.code, payload.limit)
 				return false
 			}
 			await loadCollaboration()
@@ -127,7 +131,7 @@ export function usePublicCollaboration(options: PublicCollaborationOptions) {
 
 	const deferredMutation = useDeferredMutation(
 		() => !!(guest.value && nonce.value),
-		() => { guestDialogOpen.value = true },
+		() => { collaborationError.value = ''; guestDialogOpen.value = true },
 		performMutation,
 	)
 	watch(() => options.settings.value.mode, mode => { if (mode === 'collaboration') void initializeCollaboration() })
@@ -135,5 +139,5 @@ export function usePublicCollaboration(options: PublicCollaborationOptions) {
 		disposed = true
 		deferredMutation.cancel()
 	})
-	return { guest, collaboration, commentBadges, badgeError, refreshBadges, nonce, requestAsGuest, clearIdentity, joining, collaborationError, guestDialogOpen, initializeCollaboration, loadCollaboration, joinCollaboration, mutateCollaboration, cancelPendingMutation }
+	return { guest, collaboration, commentBadges, badgeError, refreshBadges, nonce, requestAsGuest, clearIdentity, joining, collaborationError, syncError, guestDialogOpen, initializeCollaboration, loadCollaboration, joinCollaboration, mutateCollaboration, cancelPendingMutation }
 }

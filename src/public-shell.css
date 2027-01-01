@@ -13,6 +13,20 @@
 	object-fit: cover;
 }
 
+/* On slow connections the gallery's name and a moving line say that the page is still loading. */
+#proofing-gallery-server-preview p { position: absolute; inset: auto 24px 32px; margin: 0; color: #fff; font: 600 20px/1.3 system-ui, sans-serif; overflow-wrap: anywhere; text-shadow: 0 1px 12px rgb(0 0 0 / 80%); }
+
+#proofing-gallery-server-preview p::after { display: block; width: 72px; height: 3px; margin-top: 12px; border-radius: 2px; background: #fff; content: ""; animation: proofing-gallery-loading 1.4s ease-in-out infinite alternate; transform-origin: left; }
+
+@keyframes proofing-gallery-loading { from { transform: scaleX(.2); } }
+
+@media (prefers-reduced-motion: reduce) { #proofing-gallery-server-preview p::after { animation: none; } }
+
+/* Nextcloud's own notice without JavaScript is white on light grey. */
+#nojavascript { background: #fff !important; color: #1c1a17 !important; }
+
+#nojavascript :is(a, div) { color: inherit !important; }
+
 body.proofing-gallery-public-page ion-button {
 	box-sizing: border-box;
 	--color: var(--ion-color-primary);

@@ -24,10 +24,7 @@ $copy = match ($_['reason']) {
 $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES);
 ?>
 <style>
-	@font-face { font-family: "Newsreader Variable"; font-style: normal; font-display: swap; font-weight: 200 800; src: url("<?= $e($_['fonts']['serif']) ?>") format("woff2-variations"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212, U+FEFF, U+FFFD; }
-	@font-face { font-family: "Newsreader Variable"; font-style: normal; font-display: swap; font-weight: 200 800; src: url("<?= $e($_['fonts']['serifExt']) ?>") format("woff2-variations"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0, U+2C60-2C7F, U+A720-A7FF; }
-	@font-face { font-family: "Geist Variable"; font-style: normal; font-display: swap; font-weight: 100 900; src: url("<?= $e($_['fonts']['sans']) ?>") format("woff2-variations"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212, U+FEFF, U+FFFD; }
-	@font-face { font-family: "Geist Variable"; font-style: normal; font-display: swap; font-weight: 100 900; src: url("<?= $e($_['fonts']['sansExt']) ?>") format("woff2-variations"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0, U+2C60-2C7F, U+A720-A7FF; }
+	<?php include __DIR__ . '/part.fonts.php'; ?>
 	html, body#body-public { background: #f7f5f1 !important; }
 	body#body-public #content { margin: 0; border-radius: 0; background: none; }
 	.proofing-unavailable { --accent: <?= $e($_['accent']) ?>; --bg: #f7f5f1; --text: #1c1a17; --muted: #67625a; display: grid; flex: 1 1 auto; width: 100%; min-height: 100vh; place-items: center; margin: 0; padding: 32px 20px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: "Geist Variable", system-ui, sans-serif; }

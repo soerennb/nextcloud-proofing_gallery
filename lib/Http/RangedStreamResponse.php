@@ -63,10 +63,14 @@ final class RangedStreamResponse extends Response implements ICallbackResponse {
 			$headers['Content-Range'] = sprintf('bytes %d-%d/%d', $this->start, $end, $size);
 		}
 		if ($filename !== null) {
-			$fallback = preg_replace('/[^A-Za-z0-9._-]+/', '-', $filename) ?: 'download';
-			$headers['Content-Disposition'] = sprintf("attachment; filename=\"%s\"; filename*=UTF-8''%s", trim($fallback, '-'), rawurlencode($filename));
+			$headers['Content-Disposition'] = self::attachment($filename);
 		}
 		parent::__construct($status, $headers);
+	}
+
+	public static function attachment(string $filename): string {
+		$fallback = preg_replace('/[^A-Za-z0-9._-]+/', '-', $filename) ?: 'download';
+		return sprintf("attachment; filename=\"%s\"; filename*=UTF-8''%s", trim($fallback, '-'), rawurlencode($filename));
 	}
 
 	public function callback(IOutput $output): void {

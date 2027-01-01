@@ -27,13 +27,14 @@ function queueMessage(queue: Health['integrations']['outbox']) {
 	return parts.join(' · ')
 }
 
+const queueLabel = t('proofing_gallery', 'Integration queue')
 const checks = computed(() => {
 	const { cleanup, integrations: { outbox }, mediaIndex, mediaCounts, captureMetadata, retention, backlogs } = props.health
-	const rows = [
+	const rows: Array<{ label: string; warning: boolean; text: string; guide?: boolean; help?: string }> = [
 		{ label: t('proofing_gallery', 'Background cleanup'), warning: cleanup.state !== 'healthy', text: cleanupMessage(cleanup) },
-		{ label: t('proofing_gallery', 'Integration queue'), warning: outbox.retrying > 0 || outbox.dead > 0, text: queueMessage(outbox), guide: true },
-		{ label: t('proofing_gallery', 'Media indexing'), warning: mediaIndex.stalled > 0, text: mediaIndex.stalled > 0 ? t('proofing_gallery', '{count} stalled scans', { count: mediaIndex.stalled }) : t('proofing_gallery', '{count} scans running', { count: mediaIndex.running }) },
-		{ label: t('proofing_gallery', 'Capture date indexing'), warning: (captureMetadata?.failed ?? 0) > 0, text: t('proofing_gallery', '{ready} ready · {pending} pending · {failed} failed', captureMetadata ?? { ready: 0, pending: 0, failed: 0 }) },
+		{ label: queueLabel, warning: outbox.retrying > 0 || outbox.dead > 0, text: queueMessage(outbox), guide: true },
+		{ label: t('proofing_gallery', 'Media indexing'), warning: mediaIndex.stalled > 0, text: mediaIndex.stalled > 0 ? t('proofing_gallery', '{count} stalled scans', { count: mediaIndex.stalled }) : t('proofing_gallery', '{count} scans running', { count: mediaIndex.running }), help: t('proofing_gallery', 'New photos may be missing from search and filters. Check that the Nextcloud background jobs run.') },
+		{ label: t('proofing_gallery', 'Capture date indexing'), warning: (captureMetadata?.failed ?? 0) > 0, text: t('proofing_gallery', '{ready} ready · {pending} pending · {failed} failed', captureMetadata ?? { ready: 0, pending: 0, failed: 0 }), help: t('proofing_gallery', 'Failed photos have no capture date, so sorting by date can be wrong. Rebuild the media index of the gallery to try again.'), guide: true },
 		{ label: t('proofing_gallery', 'Retention handoff'), warning: retention.failed > 0, text: t('proofing_gallery', '{assigned} folders tagged · {failed} failed', retention) },
 		{ label: t('proofing_gallery', 'Lifecycle backlogs'), warning: backlogs.purges.due > 0, text: t('proofing_gallery', '{purges} purges due · {lifecycle} lifecycle actions · {guests} expired guests · {folders} scan folders', { purges: backlogs.purges.due, lifecycle: backlogs.lifecycleDue, guests: backlogs.expiredGuests, folders: backlogs.mediaFolders }) },
 	]
@@ -43,6 +44,8 @@ const checks = computed(() => {
 		rows.push({
 			label: t('proofing_gallery', 'Media counting'),
 			warning: error + stalled > 0,
+			guide: true,
+			help: t('proofing_gallery', 'Galleries may show missing or old photo counts. Counting starts again on its own with the background jobs. If the number stays the same, check the Nextcloud log.'),
 			text: stalled ? text + ' · ' + t('proofing_gallery', '{count} stalled scans', { count: stalled }) : text,
 		})
 	}
@@ -56,6 +59,9 @@ const checks = computed(() => {
 			<NcNoteCard v-if="check.warning" type="warning">
 				<strong>{{ check.label }}</strong>
 				<p>{{ check.text }}</p>
+				<p v-if="check.help">
+					{{ check.help }}
+				</p>
 				<button v-if="check.guide" type="button" @click="emit('guide')">
 					{{ t('proofing_gallery', 'Administrator guide') }}
 				</button>
@@ -63,7 +69,7 @@ const checks = computed(() => {
 			<div v-else class="admin-health__row">
 				<strong>{{ check.label }}</strong>
 				<span>{{ check.text }}</span>
-				<button v-if="check.guide && health.integrations.outbox.pending" type="button" @click="emit('guide')">
+				<button v-if="check.label === queueLabel && health.integrations.outbox.pending" type="button" @click="emit('guide')">
 					{{ t('proofing_gallery', 'Administrator guide') }}
 				</button>
 			</div>

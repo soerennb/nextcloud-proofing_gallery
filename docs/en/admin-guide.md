@@ -67,7 +67,7 @@ On phones, use the section menu. Review pending changes at the bottom, including
 
 Image annotations require comments. Turning off comments preserves your annotation preference.
 
-System status lists warnings first. New events can wait for the next background job. For retries or permanent failures, check background jobs and the Nextcloud log. Refresh the status and compare the oldest event timestamp to see whether the queue is moving.
+System status lists warnings first. New events can wait for the next background job. For retries or permanent failures, check background jobs and the Nextcloud log. Refresh the status and compare the oldest event timestamp to see whether the queue is moving. Warnings about media indexing, capture dates and media counting name the effect on galleries and the next step.
 
 Open **Unsaved changes** at the bottom and select a field to review it before saving all sections together. Changed sections are marked. The browser warns you before reloading or leaving with pending edits. If a group search fails, retry it at the field. Existing selections are preserved.
 
@@ -264,6 +264,11 @@ Capacity planning includes source files in Files, temporary resumable chunks,
 generated previews, video derivatives, database indices, and accepted uploads.
 Cleanup is eventual; reserve headroom for interrupted jobs. Keep database and
 appdata backups consistent if feedback, inbox uploads, or generated state matter.
+
+Large originals normally keep a PHP worker busy until the transfer ends. On
+local storage, nginx or Apache can send them instead once PHP has checked the
+link. This is off by default and needs a web server rule first; see
+[Operations](https://github.com/soerennb/nextcloud-proofing_gallery/blob/main/docs/OPERATIONS.md#hand-originals-to-the-web-server).
 
 Monitor event releases through the recipient ledger and failed-job list. A
 partially failed wave is not an all-or-nothing rollback: successful recipients

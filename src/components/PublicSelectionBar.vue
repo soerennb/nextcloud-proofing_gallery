@@ -7,7 +7,7 @@ import { computed } from 'vue'
 
 import { reviewIsOpen } from '../domain/publicGalleryStatus.ts'
 import type { PublicGalleryStatus } from '../domain/publicGalleryStatus.ts'
-import { selectionProgress, selectionRangeLabel } from '../domain/selectionRules.ts'
+import { selectionCorrection, selectionProgress, selectionRangeLabel } from '../domain/selectionRules.ts'
 import type { PublicReviewState } from '../publicTypes.ts'
 
 const props = defineProps<{
@@ -20,18 +20,23 @@ const props = defineProps<{
 	review: PublicReviewState
 	status?: PublicGalleryStatus | null
 }>()
-const emit = defineEmits<{ start: []; save: []; download: [] }>()
+const emit = defineEmits<{ start: []; save: []; 'send-draft': []; download: [] }>()
 
 const coarsePointer = window.matchMedia?.('(pointer: coarse)').matches ?? false
 const rules = computed(() => props.review.enabled ? props.review.rules : { minimum: 0, maximum: 0 })
 // Photos become selectable only after "Select photos", so the hint before that names the button, not a tap on a photo.
 const rangeLabel = computed(() => selectionRangeLabel(rules.value)
 	|| (!props.selecting
-		? props.review.enabled ? t('proofing_gallery', 'Mark your favourites, then save a draft.') : t('proofing_gallery', 'Mark your favourites, then send them.')
+		? t('proofing_gallery', 'Mark your favourites, then send them.')
 		: coarsePointer ? t('proofing_gallery', 'Tap the photos you love') : t('proofing_gallery', 'Click the photos you love')))
+/** A draft or a returned selection waits on the server until the visitor sends it. */
+const draftCount = computed(() => !props.selecting && props.selectedCount === 0 && props.review.enabled && reviewIsOpen(props.review.current) && props.review.progress?.status === 'open' && props.review.current?.status === 'awaiting_feedback' ? props.review.progress.count : 0)
+const correction = computed(() => selectionCorrection(props.selectedCount, rules.value))
 const progress = computed(() => selectionProgress(props.selectedCount, rules.value))
 const locked = computed(() => props.review.enabled && !reviewIsOpen(props.review.current))
 const downloadFirst = computed(() => props.canDownload && (props.downloadIntent || !props.canSave || locked.value))
+/** After sending, the message leads and a further selection is the quiet second step. */
+const sentBefore = computed(() => !props.selecting && props.selectedCount === 0 && props.status?.tone === 'sent')
 const visible = computed(() => props.selecting || props.canSave)
 </script>
 
@@ -45,11 +50,15 @@ const visible = computed(() => props.selecting || props.canSave)
 			<div class="selection-bar__summary" aria-live="polite">
 				<template v-if="selecting">
 					<strong :data-progress="progress">{{ n('proofing_gallery', '%n selected', '%n selected', selectedCount) }}</strong>
-					<span>{{ downloadFirst ? t('proofing_gallery', 'Choose photos to download') : rangeLabel }}</span>
+					<span :class="{ 'selection-bar__overdue': !downloadFirst && progress === 'high' }">{{ downloadFirst ? t('proofing_gallery', 'Choose photos to download') : progress === 'high' ? correction : rangeLabel }}</span>
 				</template>
 				<template v-else-if="selectedCount > 0 && canSave && !locked">
 					<strong>{{ n('proofing_gallery', '%n selected', '%n selected', selectedCount) }}</strong>
 					<span>{{ t('proofing_gallery', 'Not sent yet') }}</span>
+				</template>
+				<template v-else-if="draftCount">
+					<strong>{{ n('proofing_gallery', '%n photo saved', '%n photos saved', draftCount) }}</strong>
+					<span class="selection-bar__overdue">{{ t('proofing_gallery', 'Not sent yet') }}</span>
 				</template>
 				<template v-else-if="status">
 					<strong :data-progress="['sent', 'approved'].includes(status.tone) ? 'ok' : undefined">{{ status.title }}</strong>
@@ -71,13 +80,31 @@ const visible = computed(() => props.selecting || props.canSave)
 						aria-hidden="true"
 						:icon="downloadOutline" />
 				</IonButton>
-				<IonButton v-if="!selecting"
+				<IonButton v-if="draftCount"
+					fill="clear"
+					shape="round"
+					@click="emit('start')">
+					{{ t('proofing_gallery', 'Change') }}
+				</IonButton>
+				<IonButton v-if="draftCount"
 					class="selection-bar__primary"
 					fill="solid"
 					shape="round"
+					@click="emit('send-draft')">
+					{{ t('proofing_gallery', 'Send') }}
+				</IonButton>
+				<IonButton v-else-if="!selecting"
+					class="selection-bar__primary"
+					:class="{ 'selection-bar__primary--again': sentBefore }"
+					:fill="sentBefore ? 'outline' : 'solid'"
+					shape="round"
+					:aria-label="sentBefore ? t('proofing_gallery', 'Send another selection') : undefined"
 					@click="emit('start')">
-					<IonIcon slot="start" :icon="checkmarkCircleOutline" aria-hidden="true" />
-					{{ selectedCount > 0 ? t('proofing_gallery', 'Review selection') : status?.tone === 'sent' ? t('proofing_gallery', 'Send another selection') : t('proofing_gallery', 'Choose photos') }}
+					<IonIcon v-if="!sentBefore"
+						slot="start"
+						:icon="checkmarkCircleOutline"
+						aria-hidden="true" />
+					{{ selectedCount > 0 ? t('proofing_gallery', 'Review selection') : status?.tone === 'changes' ? t('proofing_gallery', 'Change selection') : sentBefore ? t('proofing_gallery', 'Send another') : t('proofing_gallery', 'Choose photos') }}
 				</IonButton>
 				<IonButton v-else-if="canSave && !locked && !downloadFirst"
 					class="selection-bar__primary"
@@ -85,7 +112,7 @@ const visible = computed(() => props.selecting || props.canSave)
 					shape="round"
 					:disabled="selectedCount === 0 || saving"
 					@click="emit('save')">
-					{{ review.enabled ? t('proofing_gallery', 'Save draft') : saving ? t('proofing_gallery', 'Sending…') : t('proofing_gallery', 'Send selection') }}
+					{{ saving ? t('proofing_gallery', 'Sending…') : t('proofing_gallery', 'Send selection') }}
 				</IonButton>
 			</IonButtons>
 		</IonToolbar>
@@ -104,7 +131,7 @@ const visible = computed(() => props.selecting || props.canSave)
 /* The hint may take two lines on a phone rather than lose its end. */
 .selection-bar__summary span { display: -webkit-box; overflow: hidden; color: var(--gallery-muted, var(--ion-color-medium)); font-size: 13px; line-height: 1.3; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; text-wrap: pretty; }
 
-.selection-bar__summary span.selection-bar__overdue { color: #c2410c; font-weight: 650; }
+.selection-bar__summary span.selection-bar__overdue { color: color-mix(in srgb, #c2410c 62%, var(--gallery-text, currentcolor)); font-weight: 650; }
 
 .selection-bar ion-button { --color: var(--gallery-accent-readable); }
 
@@ -122,5 +149,12 @@ const visible = computed(() => props.selecting || props.canSave)
 	font-weight: 700;
 	letter-spacing: 0;
 	text-transform: none;
+}
+
+.selection-bar ion-button.selection-bar__primary--again { --background: transparent; --background-activated: transparent; --background-hover: transparent; --border-color: var(--gallery-border); --border-width: 1px; --color: var(--gallery-accent-readable); --ion-toolbar-color: var(--gallery-accent-readable); --padding-start: 14px; --padding-end: 14px; }
+
+/* At high zoom a floating bar would cover the page; there it ends the page instead. */
+@media (max-height: 300px) {
+	.selection-bar { position: static !important; }
 }
 </style>

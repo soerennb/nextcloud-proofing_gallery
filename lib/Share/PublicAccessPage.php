@@ -11,10 +11,11 @@ use OCA\ProofingGallery\Domain\GalleryStatus;
 use OCA\ProofingGallery\Service\PublicUnavailableState;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\TemplateResponse;
+use OCP\IURLGenerator;
 use OCP\L10N\IFactory;
 
 final class PublicAccessPage {
-	public function __construct(private IFactory $languages) {
+	public function __construct(private IFactory $languages, private IURLGenerator $urls) {
 	}
 
 	/**
@@ -31,6 +32,7 @@ final class PublicAccessPage {
 			'title' => $gallery->getTitle(), 'theme' => $state['theme'], 'accent' => $state['accent'],
 			'studio' => $state['studioName'], 'language' => $language,
 			'labels' => $this->languages->get(Application::APP_ID, $language),
+			'fonts' => PublicPageFonts::urls($this->urls),
 			'failed' => $core->getParams()['wrongpw'] ?? false,
 		], TemplateResponse::RENDER_AS_BASE);
 		if ($core->getContentSecurityPolicy() !== null) $response->setContentSecurityPolicy($core->getContentSecurityPolicy());

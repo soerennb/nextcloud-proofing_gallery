@@ -88,7 +88,7 @@ watch(() => props.searching, async open => {
 	}
 })
 
-// Escape works like the Cancel button: it clears the query and closes the field.
+// Cancel and Escape both clear the query and closes the field.
 function closeSearch() {
 	if (search.value !== '') {
 		search.value = ''
@@ -134,7 +134,7 @@ defineExpose({ openAppearance })
 					show-cancel-button="always"
 					@ion-input="emit('search')"
 					@keydown.esc.prevent="closeSearch"
-					@ion-cancel="emit('toggle-search')" />
+					@ion-cancel="closeSearch" />
 			</IonToolbar>
 			<IonToolbar v-else :class="{ 'gallery-app-header__toolbar--branded': logoUrl }">
 				<IonButtons v-if="logoUrl"
@@ -185,25 +185,26 @@ defineExpose({ openAppearance })
 					</IonButton>
 				</IonButtons>
 			</IonToolbar>
-
-			<IonToolbar v-if="pageCount > 1" class="gallery-app-header__pager">
-				<IonButtons slot="start">
-					<IonButton :disabled="page <= 1" :aria-label="t('proofing_gallery', 'Previous page')" @click="emit('navigate', page - 1)">
-						<IonIcon slot="icon-only" aria-hidden="true" :icon="chevronBackOutline" />
-					</IonButton>
-				</IonButtons>
-				<IonTitle>
-					<IonButton fill="clear" @click="emit('pages')">
-						{{ t('proofing_gallery', 'Page {page} of {pages}', { page, pages: pageCount }) }}
-					</IonButton>
-				</IonTitle>
-				<IonButtons slot="end">
-					<IonButton :disabled="page >= pageCount" :aria-label="t('proofing_gallery', 'Next page')" @click="emit('navigate', page + 1)">
-						<IonIcon slot="icon-only" aria-hidden="true" :icon="chevronForwardOutline" />
-					</IonButton>
-				</IonButtons>
-			</IonToolbar>
 		</template>
+
+		<!-- Paging stays available while choosing; the selection spans pages. -->
+		<IonToolbar v-if="pageCount > 1" class="gallery-app-header__pager">
+			<IonButtons slot="start">
+				<IonButton :disabled="page <= 1" :aria-label="t('proofing_gallery', 'Previous page')" @click="emit('navigate', page - 1)">
+					<IonIcon slot="icon-only" aria-hidden="true" :icon="chevronBackOutline" />
+				</IonButton>
+			</IonButtons>
+			<IonTitle>
+				<IonButton fill="clear" @click="emit('pages')">
+					{{ t('proofing_gallery', 'Page {page} of {pages}', { page, pages: pageCount }) }}
+				</IonButton>
+			</IonTitle>
+			<IonButtons slot="end">
+				<IonButton :disabled="page >= pageCount" :aria-label="t('proofing_gallery', 'Next page')" @click="emit('navigate', page + 1)">
+					<IonIcon slot="icon-only" aria-hidden="true" :icon="chevronForwardOutline" />
+				</IonButton>
+			</IonButtons>
+		</IonToolbar>
 	</IonHeader>
 </template>
 

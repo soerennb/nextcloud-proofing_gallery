@@ -29,12 +29,16 @@ export function usePublicDownloads(options: { endpoint(path: string): string, se
 	const watermark = ref(false)
 
 	const downloadUrl = (item: MediaItem) => options.endpoint(`media/${item.id}/download?${downloadQuery(preset.value, watermark.value)}`)
-	const selectionUrl = (kind: 'download/selection' | 'contact-sheet') => options.endpoint(`${kind}?${downloadQuery(kind === 'download/selection' ? preset.value : 'original', kind === 'download/selection' && watermark.value, options.selectedIds.value)}`)
+	const selectionUrl = (kind: 'download/selection' | 'contact-sheet', ids = options.selectedIds.value) => options.endpoint(`${kind}?${downloadQuery(kind === 'download/selection' ? preset.value : 'original', kind === 'download/selection' && watermark.value, ids)}`)
 
 	async function startDownload(url: string, newTab = false) {
 		const { triggerPublicDownload } = await import('../domain/publicGalleryActions.ts')
-		triggerPublicDownload(url, newTab)
 		options.closePanel()
+		if (navigator.onLine === false) {
+			error.value = t('proofing_gallery', 'You are offline. Connect to the internet, then download again.')
+			return
+		}
+		triggerPublicDownload(url, newTab)
 	}
 
 	const archivesBusyMessage = () => t('proofing_gallery', 'Several downloads of this gallery are running right now. Try again in a minute.')
@@ -43,13 +47,19 @@ export function usePublicDownloads(options: { endpoint(path: string): string, se
 	 * ZIP downloads are limited per gallery; ask first, so the visitor never lands on an error page.
 	 *
 	 * @param url The ZIP download to start.
+	 * @param count Number of photos in it.
 	 */
-	async function downloadSelection(url: string) {
+	async function downloadSelection(url: string, count = options.selectedIds.value.length) {
 		failure.value = 'selection'
 		error.value = ''
 		try {
 			const response = await fetch(options.endpoint('download/slots'), { headers: { Accept: 'application/json' } })
-			const slots = response.ok ? await response.json() as { busy: boolean } : { busy: false }
+			const slots = response.ok ? await response.json() as { busy: boolean; maxFiles?: number } : { busy: false }
+			if (slots.maxFiles && count > slots.maxFiles) {
+				options.closePanel()
+				error.value = t('proofing_gallery', 'At most {limit} photos fit into one download. Please choose fewer photos.', { limit: slots.maxFiles })
+				return
+			}
 			if (slots.busy) {
 				options.closePanel()
 				error.value = archivesBusyMessage()

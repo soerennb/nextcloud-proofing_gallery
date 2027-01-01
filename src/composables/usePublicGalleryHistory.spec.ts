@@ -86,3 +86,24 @@ describe('usePublicGalleryHistory.closePhotoEntry', () => {
 		expect(hasPhotoParam()).toBe(false)
 	})
 })
+
+it('returns to the gallery root when the URL no longer names a folder or search', async () => {
+	const apply = vi.fn(async () => {})
+	const wrapper = mount(defineComponent({
+		setup() {
+			usePublicGalleryHistory({
+				enabled: true,
+				settings: ref({ navigation: { sortBy: 'name', sortDirection: 'asc' } } as unknown as GallerySettings),
+				override: ref(false),
+				state: () => ({ page: 2, path: 'Ceremony', search: 'dance', sortBy: 'name', sortDirection: 'asc', groupBy: 'none', layout: 'list', photoId: null }),
+				apply,
+			})
+			return () => null
+		},
+	}))
+	window.history.replaceState({}, '', '/s/token')
+	window.dispatchEvent(new PopStateEvent('popstate', { state: {} }))
+	await flushPromises()
+	expect(apply).toHaveBeenCalledWith(expect.objectContaining({ page: 1, path: '', search: '', layout: 'list' }))
+	wrapper.unmount()
+})

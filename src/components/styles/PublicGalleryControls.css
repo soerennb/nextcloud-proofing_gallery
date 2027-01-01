@@ -1,6 +1,6 @@
 .gallery-sheet { --height: min(76dvh, 680px); --max-width: 640px; --width: min(100%, 640px); }
 
-.gallery-sheet__content { height: 100%; overflow-y: auto; background: var(--ion-background-color); color: var(--ion-text-color); }
+.gallery-sheet__content { font-family: var(--ion-font-family, sans-serif); height: 100%; overflow-y: auto; background: var(--ion-background-color); color: var(--ion-text-color); }
 
 /* Desktop has no intermediate breakpoints, so the sheet takes the height of its content. */
 /* Desktop sheets fit their content. A media query, not a bound class: Vue would
@@ -43,7 +43,10 @@
 
 .gallery-sheet__pages form { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 10px; margin-top: 18px; }
 
-.gallery-sheet__downloads { padding-top: 4px; }
+.gallery-sheet__downloads { padding: 4px 0 8px; }
+
+/* Ionic's iOS notes are #999, too pale to read on either theme. */
+.gallery-sheet__downloads ion-label p { color: var(--gallery-muted, var(--ion-color-medium)); }
 
 .gallery-sheet__group { margin: 20px 16px 6px; color: var(--ion-color-medium, currentcolor); font-size: 13px; font-weight: 600; letter-spacing: .01em; }
 
@@ -54,7 +57,9 @@
 
 .gallery-sheet__selection { display: grid; gap: 14px; }
 
-.gallery-sheet__selection > p { margin: 0; color: var(--gallery-muted, var(--ion-color-medium)); text-wrap: pretty; }
+.gallery-sheet__selection > .gallery-sheet__error { color: color-mix(in srgb, #d93025 72%, var(--gallery-text, currentcolor)); font-weight: 600; }
+
+.gallery-sheet__selection > p:not(.gallery-sheet__error) { margin: 0; color: var(--gallery-muted, var(--ion-color-medium)); text-wrap: pretty; }
 
 .gallery-sheet__previews { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
 

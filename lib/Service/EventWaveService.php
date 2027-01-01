@@ -197,7 +197,7 @@ final class EventWaveService {
 		if ((bool)$wave['send_invitations'] && $recipient['email_cipher'] !== null) {
 			$invitationStatus = 'sent'; $invitedAt = $now;
 			try {
-				$this->invitations->sendPublicLink($gallery, $this->crypto->decrypt((string)$recipient['email_cipher']), (string)$link['url'], is_string($recipient['locale']) ? $recipient['locale'] : null);
+				$this->invitations->sendPublicLink($gallery, $this->crypto->decrypt((string)$recipient['email_cipher']), (string)$link['url'], is_string($recipient['locale']) ? $recipient['locale'] : null, '', (string)$recipient['display_name'], (bool)$link['passwordProtected']);
 			} catch (\Throwable) { $invitationStatus = 'failed'; $invitedAt = null; }
 			$this->repository->published((int)$recipient['id'], (int)$link['id'], $invitationStatus, $invitedAt, $now);
 		}

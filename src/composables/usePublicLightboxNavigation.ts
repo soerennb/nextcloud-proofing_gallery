@@ -20,6 +20,8 @@ export function usePublicLightboxNavigation(options: {
 	items: () => MediaItem[]
 	isZoomed(): boolean
 	paging: () => PublicLightboxPaging | undefined
+	/** Further pages exist beyond the loaded photos, so the last photo must not wrap to the first. */
+	morePages?: () => boolean
 	activeIndex: Ref<number>
 	viewer: () => PhotoSwipe | null
 }) {
@@ -28,7 +30,7 @@ export function usePublicLightboxNavigation(options: {
 	const count = computed(() => options.items().length)
 	const hasMore = (direction: Direction) => !!(direction < 0 ? options.paging()?.before : options.paging()?.after)
 	const failed = (direction: Direction) => !!(direction < 0 ? options.paging()?.failedBefore : options.paging()?.failedAfter)
-	const loop = computed(() => count.value > 2 && !hasMore(-1) && !hasMore(1))
+	const loop = computed(() => count.value > 2 && !options.morePages?.() && !hasMore(-1) && !hasMore(1))
 	const loadedStep = (direction: Direction) => loop.value || (direction < 0 ? activeIndex.value > 0 : activeIndex.value < count.value - 1)
 	const canStepPrevious = computed(() => loadedStep(-1) || hasMore(-1))
 	const canStepNext = computed(() => loadedStep(1) || hasMore(1))

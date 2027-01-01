@@ -10,7 +10,7 @@ model_path="${model_dir}/${model_name}"
 model_url="https://huggingface.co/bartowski/Meta-Llama-3.1-8B-Instruct-GGUF/resolve/4f0c246f125fc7594238ebe7beb1435a8335f519/${model_name}"
 model_sha256="7b064f5842bf9532c91456deda288a1b672397a54fa729aa665952863033557c"
 context_image="ghcr.io/nextcloud/context_agent@sha256:68ee191f50ac971b67a2f3ad1c53253e27ace80eb12e32c760a90b7486e55a55"
-llm_image="ghcr.io/nextcloud/llm2@sha256:74066126363debc10b4d616c7755e9a4e6e746532407e0bbf35c37a804a14040"
+llm_image="ghcr.io/nextcloud/llm2@sha256:d32010d24088a18c15917e874b5d331c1b594376598fa98ab41a1a697cbd097b"
 network="proofing-gallery-studio_default"
 context_daemon="proofing_gallery_context_eval"
 llm_daemon="proofing_gallery_llm_eval"
@@ -69,19 +69,15 @@ start_llm() {
 		"from http.server import BaseHTTPRequestHandler,HTTPServer; H=type('H',(BaseHTTPRequestHandler,),{'do_GET':lambda s:(s.send_response(200),s.end_headers(),s.wfile.write(b'{\"status\":\"ok\"}')),'do_POST':lambda s:(s.send_response(200),s.end_headers(),s.wfile.write(b'{}')),'do_PUT':lambda s:(s.send_response(200),s.end_headers(),s.wfile.write(b'{}')),'log_message':lambda *a:None}); HTTPServer(('0.0.0.0',9080),H).serve_forever()" >/dev/null
 	sleep 2
 	local info
-	info='{"id":"llm2","name":"Local large language model","daemon_config_name":"proofing_gallery_llm_eval","version":"2.8.0","secret":"proofing-gallery-llm-eval-secret","port":9080}'
+	info='{"id":"llm2","name":"Local large language model","daemon_config_name":"proofing_gallery_llm_eval","version":"2.9.0","secret":"proofing-gallery-llm-eval-secret","port":9080}'
 	occ app_api:app:register llm2 "${llm_daemon}" --json-info "${info}" --force-scopes
 	docker rm -f llm2 >/dev/null
 
-	# llm2 2.8.0 declares Python 3.10 support but uses asyncio.TaskGroup (3.11+).
-	# This evaluator-only compatibility shim keeps the pinned image testable while
-	# preserving its application code, dependencies, model, and inference path.
 	docker run -d --name llm2 --network "${network}" \
 		-e PYTHONUNBUFFERED=1 -e APP_HOST=0.0.0.0 -e APP_ID=llm2 -e APP_PORT=9080 \
-		-e APP_SECRET=proofing-gallery-llm-eval-secret -e APP_VERSION=2.8.0 -e NEXTCLOUD_URL=http://nextcloud \
+		-e APP_SECRET=proofing-gallery-llm-eval-secret -e APP_VERSION=2.9.0 -e NEXTCLOUD_URL=http://nextcloud \
 		-e COMPUTE_DEVICE=CPU -v "${model_path}:/app/models/${model_name}:ro" \
-		--entrypoint /start.sh "${llm_image}" poetry run python3 -c \
-		"import asyncio; tasks=[]; exec('class TaskGroup:\n async def __aenter__(self): return self\n def create_task(self, coro):\n  task=asyncio.create_task(coro); tasks.append(task); return task\n async def __aexit__(self, typ, value, tb):\n  if tasks: await asyncio.gather(*tasks)'); asyncio.TaskGroup=TaskGroup; exec(compile(open('/app/lib/main.py').read(), '/app/lib/main.py', 'exec'))" >/dev/null
+		"${llm_image}" >/dev/null
 	sleep 8
 	occ app_api:app:disable llm2 >/dev/null 2>&1 || true
 	occ app_api:app:enable llm2

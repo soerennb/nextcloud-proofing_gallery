@@ -11,6 +11,7 @@ use OCA\ProofingGallery\Service\GuestService;
 use OCA\ProofingGallery\Service\PublicShareContextResolver;
 use OCA\ProofingGallery\Service\UploadService;
 use OCA\ProofingGallery\Exception\PolicyViolationException;
+use OCA\ProofingGallery\Exception\RuleViolationException;
 use OCA\ProofingGallery\Exception\UploadBusyException;
 use OCA\ProofingGallery\Domain\PublicLinkCapability;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -122,6 +123,8 @@ final class UploadController extends ResolvedPublicShareController {
 			return new JSONResponse(['code' => $exception->policyCode, 'message' => $exception->getMessage()], Http::STATUS_FORBIDDEN);
 		} catch (UploadBusyException|LockedException $exception) {
 			return new JSONResponse(['code' => 'upload_busy', 'message' => $exception->getMessage()], Http::STATUS_LOCKED, ['Retry-After' => '1']);
+		} catch (RuleViolationException $exception) {
+			return new JSONResponse($exception->payload(), Http::STATUS_UNPROCESSABLE_ENTITY);
 		} catch (InvalidArgumentException $exception) {
 			return new JSONResponse(['message' => $exception->getMessage()], Http::STATUS_UNPROCESSABLE_ENTITY);
 		}

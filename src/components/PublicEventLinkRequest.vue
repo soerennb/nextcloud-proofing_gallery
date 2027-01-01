@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { generateUrl } from '@nextcloud/router'
-import { ref, useId } from 'vue'
+import { nextTick, ref, useId, useTemplateRef } from 'vue'
 
 import { t } from '../l10n.ts'
 
@@ -8,6 +8,7 @@ const props = defineProps<{ token: string }>()
 
 const id = useId()
 const email = ref('')
+const answer = useTemplateRef<HTMLElement>('answer')
 const state = ref<'idle' | 'sending' | 'sent' | 'invalid' | 'limited' | 'failed'>('idle')
 
 // The answer is the same whether or not the address was invited, so the page never reveals who is on the guest list.
@@ -22,6 +23,7 @@ async function submit() {
 			body: JSON.stringify({ email: email.value.trim() }),
 		})
 		state.value = response.ok ? 'sent' : response.status === 422 ? 'invalid' : response.status === 429 ? 'limited' : 'failed'
+		if (response.ok) { await nextTick(); answer.value?.focus() }
 	} catch {
 		state.value = 'failed'
 	}
@@ -29,8 +31,12 @@ async function submit() {
 </script>
 
 <template>
-	<p v-if="state === 'sent'" class="event-link-request__done" role="status">
-		{{ t('proofing_gallery', 'If this address received a personal link for this event, it is on its way again. It can take a few minutes; please check your spam folder as well.') }}
+	<p v-if="state === 'sent'"
+		ref="answer"
+		tabindex="-1"
+		class="event-link-request__done"
+		role="status">
+		{{ t('proofing_gallery', 'If this address received a personal link for this event, it is on its way again. It can take a few minutes; please check your spam folder as well. Within an hour, the link is sent only once.') }}
 	</p>
 	<form v-else class="event-link-request" @submit.prevent="submit">
 		<label :for="id">{{ t('proofing_gallery', 'Send my personal link again') }}</label>
@@ -69,7 +75,9 @@ async function submit() {
 
 .event-link-request__row { display: flex; flex-wrap: wrap; gap: 8px; }
 
-.event-link-request input { flex: 1 1 200px; min-width: 0; min-height: 42px; padding: 0 12px; border: 1px solid var(--gallery-border, currentcolor); border-radius: 6px; background: var(--gallery-surface, transparent); color: inherit; font: inherit; }
+.event-link-request input { flex: 1 1 200px; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--gallery-border, currentcolor); border-radius: 6px; background: var(--gallery-surface, transparent); color: inherit; font: inherit; font-size: 16px; }
+
+.event-link-request button { min-height: 44px; }
 
 .event-link-request input[aria-invalid] { border-color: #c62828; }
 
@@ -79,6 +87,8 @@ async function submit() {
 .event-link-request button:focus-visible { outline: 2px solid var(--gallery-accent, currentcolor); outline-offset: 2px; }
 
 .event-link-request__message { min-height: 1.4em; margin: 0; font-size: 0.9em; }
+
+.event-link-request__message { color: color-mix(in srgb, #d93025 72%, var(--gallery-text, currentcolor)); }
 
 .event-link-request__message:empty { display: none; }
 

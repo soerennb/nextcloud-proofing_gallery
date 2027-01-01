@@ -6,7 +6,7 @@ export type MediaItem = Omit<OwnerMediaItem, 'metadata'> & { metadata?: PublicMe
 
 export interface PublicGalleryPage {
 	view?: { sortBy: GallerySettings['navigation']['sortBy']; sortDirection: 'asc' | 'desc'; groupBy: 'none' | 'type' | 'folder'; search: string }
-	gallery: { id: number; title: string; deliveryMode: 'standard' | 'event'; liveUpdates?: boolean; delivered?: boolean; eventDelivery?: { state: 'waiting' | 'scheduled' | 'released'; releaseAt: number | null; sentAt?: number; emailed?: boolean; linkRequest?: boolean } | null; settings: GallerySettings }
+	gallery: { id: number; title: string; deliveryMode: 'standard' | 'event'; liveUpdates?: boolean; delivered?: boolean; eventDelivery?: { state: 'waiting' | 'scheduled' | 'sending' | 'released'; releaseAt: number | null; sentAt?: number; emailed?: boolean; linkRequest?: boolean } | null; settings: GallerySettings }
 	items: MediaItem[]
 	s: MediaItem[]
 	total: number
@@ -62,8 +62,10 @@ export interface PublicReviewState {
 	enabled: boolean
 	dueDate: string | null
 	rules: { minimum: number; maximum: number }
-	progress: { count: number; status: 'open' | 'submitted' | 'completed' } | null
-	current: ReviewRound | null
+	/** The visitor's own latest selection; an open one carries its photos so it can be continued. */
+	progress: { count: number; status: 'open' | 'submitted' | 'completed'; fileIds?: number[]; message?: string } | null
+	current: (ReviewRound & { mine?: boolean }) | null
+	completed?: boolean
 }
 
 export interface GuestIdentity {

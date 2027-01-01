@@ -59,6 +59,7 @@ final class PublicGalleryController extends ResolvedPublicShareController {
 		private \OCA\ProofingGallery\Service\PublicShareMetadataService $metadata,
 		private \OCA\ProofingGallery\Service\PublicRateLimiter $rateLimits,
 		private \OCA\ProofingGallery\Service\GalleryDownloadSlots $archiveSlots,
+		private \OCA\ProofingGallery\Service\FileOffloadService $offload,
 	) {
 		parent::__construct($request, $session, $contextResolver);
 	}
@@ -127,7 +128,7 @@ final class PublicGalleryController extends ResolvedPublicShareController {
 		}
 		// Never stream an original the link may not hand out, whatever the media type or transcoding state.
 		if (!$this->originalAllowed($file)) return new DataDisplayResponse('', Http::STATUS_FORBIDDEN, ['Cache-Control' => 'private, no-store']);
-		return $this->streamResponse(
+		return $this->offload->response($file, 'private, max-age=3600') ?? $this->streamResponse(
 			(int)$file->getSize(), $file->getMimeType(), $file->getEtag(), static fn () => $file->fopen('rb'),
 		);
 	}
@@ -167,7 +168,7 @@ final class PublicGalleryController extends ResolvedPublicShareController {
 				return new DataDisplayResponse('', Http::STATUS_UNPROCESSABLE_ENTITY);
 			}
 		}
-		return new RangedStreamResponse(
+		return $this->offload->response($file, 'private, no-store', $file->getName()) ?? new RangedStreamResponse(
 			$this->request,
 			static fn () => $file->fopen('rb'),
 			(int)$file->getSize(),
@@ -194,7 +195,7 @@ final class PublicGalleryController extends ResolvedPublicShareController {
 		$release = $this->archiveSlots->acquire($this->resolvedGallery()->getId());
 		if ($release === null) return $this->archivesBusy();
 		$filename = preg_replace('/[^a-z0-9._-]+/i', '-', $this->resolvedGallery()->getTitle()) ?: 'gallery';
-		$archive = new SlotZipResponse($this->request, trim($filename, '-') . '-selection.zip', $release);
+		$archive = new SlotZipResponse($this->request, trim($filename, '-') . '-selection', $release);
 		foreach ($files as $file) {
 			$name = $this->resolvedGallery()->getSourceType() === 'collection'
 				? $this->collections->downloadPath($this->resolvedGallery(), $file)
@@ -239,7 +240,7 @@ final class PublicGalleryController extends ResolvedPublicShareController {
 	#[FrontpageRoute(verb: 'GET', url: '/public/{token}/download/slots')]
 	public function archiveSlots(): JSONResponse {
 		if (!$this->downloadAllowed('selection') && !$this->downloadAllowed('gallery')) return new JSONResponse([], Http::STATUS_FORBIDDEN);
-		return new JSONResponse(['busy' => $this->archiveSlots->busy($this->resolvedGallery()->getId())]);
+		return new JSONResponse(['busy' => $this->archiveSlots->busy($this->resolvedGallery()->getId()), 'maxFiles' => $this->policies->get('maxSelectionFiles')]);
 	}
 
 	#[PublicPage]
@@ -258,7 +259,7 @@ final class PublicGalleryController extends ResolvedPublicShareController {
 		$release = $this->archiveSlots->acquire($this->resolvedGallery()->getId());
 		if ($release === null) return $this->archivesBusy();
 		$filename = preg_replace('/[^a-z0-9._-]+/i', '-', $this->resolvedGallery()->getTitle()) ?: 'gallery';
-		$archive = new SlotZipResponse($this->request, trim($filename, '-') . '.zip', $release);
+		$archive = new SlotZipResponse($this->request, trim($filename, '-'), $release);
 		foreach ($result['entries'] as $entry) {
 			$stream = $entry['file']->fopen('rb');
 			if (!is_resource($stream)) {

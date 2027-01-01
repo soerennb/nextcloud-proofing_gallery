@@ -83,7 +83,7 @@ final class PublicGalleryPresenter {
 	 * A released wave also says when it went out and whether guests were emailed, so the page never
 	 * promises an email that was not sent.
 	 * A released, emailed delivery lets guests on the main link ask for their link again.
-	 * @return array{state: 'waiting'|'scheduled'|'released', releaseAt: ?int, sentAt?: int, emailed?: bool, linkRequest?: bool}
+	 * @return array{state: 'waiting'|'scheduled'|'sending'|'released', releaseAt: ?int, sentAt?: int, emailed?: bool, linkRequest?: bool}
 	 */
 	private function eventDelivery(int $galleryId, int $linkId): array {
 		$scheduled = null;
@@ -91,6 +91,8 @@ final class PublicGalleryPresenter {
 			$status = (string)$wave['status'];
 			if (in_array($status, ['releasing', 'released', 'partial_failed'], true)) {
 				$emailed = (bool)$wave['send_invitations'];
+				// Until the background job has worked through the wave, its emails are not out yet.
+				if ($status === 'releasing' && $emailed) return ['state' => 'sending', 'releaseAt' => null];
 				return ['state' => 'released', 'releaseAt' => null, 'sentAt' => (int)($wave['release_at'] ?? $wave['updated_at']), 'emailed' => $emailed, 'linkRequest' => $emailed && !$this->waves->isRecipientLink($galleryId, $linkId)];
 			}
 			if ($status === 'scheduled' && $wave['release_at'] !== null) $scheduled = min($scheduled ?? PHP_INT_MAX, (int)$wave['release_at']);

@@ -36,6 +36,7 @@ import PublicLightboxHeader from './PublicLightboxHeader.vue'
 import PublicLightboxMetadata from './PublicLightboxMetadata.vue'
 import PublicLightboxShortcuts from './PublicLightboxShortcuts.vue'
 import PublicActionMenu from './PublicActionMenu.vue'
+import { triggerPublicDownload } from '../domain/publicGalleryActions.ts'
 import { usePublicLightboxNavigation } from '../composables/usePublicLightboxNavigation.ts'
 import { usePublicLightboxDecisions } from '../composables/usePublicLightboxDecisions.ts'
 import type { PublicLightboxSelection } from '../composables/usePublicLightboxDecisions.ts'
@@ -52,6 +53,8 @@ const props = defineProps<{
 	setThreadResolved?(fileId: number, threadId: number, resolved: boolean): Promise<boolean>
 	mediaItems: MediaItem[]
 	paging?: PublicLightboxPaging
+	/** In page mode, the photos shown are only one page of the gallery. */
+	morePages?: boolean
 	initialIndex: number
 	initialElement?: HTMLElement | null
 	settings: GallerySettings
@@ -106,6 +109,13 @@ const { chromeHidden, wakeChrome, toggleChrome, showChrome, setZoomFocus } = use
 	blocked: () => overlayOpen.value
 		|| !!shell.value?.querySelector('.lightbox-bar :focus-visible, .lightbox-controls :focus-visible'),
 })
+const sentNotice = ref('')
+async function sendFeedback(path: string, method: 'POST' | 'PUT' | 'DELETE', body?: unknown) {
+	sentNotice.value = ''
+	const ok = await props.mutate(path, method, body)
+	if (ok && method === 'POST') sentNotice.value = t('proofing_gallery', 'Comment sent')
+	return ok
+}
 const { bindings: decisionBindings, reservedHeight, toggleLike, setGuestRating } = usePublicLightboxDecisions({ settings: () => props.settings, collaboration: () => props.collaboration, selection: () => props.selection, item: activeItem, rating: () => activeGuestRating.value, mutate: props.mutate, compact: compactLayout, hidden: chromeHidden, filmstrip: () => filmstripPlacement.value }), decisions = useTemplateRef<InstanceType<typeof PublicLightboxDecisions>>('decisions')
 const hasPublicMetadata = computed(() => hasReadyPublicMetadata(activeItem.value?.metadata))
 const panelDocked = computed(() => !compactLayout.value && viewportWidth.value > LIGHTBOX_PANEL_DOCK_MIN_WIDTH
@@ -135,6 +145,7 @@ const { loop, canStepPrevious, canStepNext, step, startTouch, endTouch, waitingF
 	items: () => props.mediaItems,
 	paging: () => props.paging,
 	activeIndex,
+	morePages: () => !!props.morePages,
 	viewer: () => pswp,
 	isZoomed: () => (zoomSurface?.markerScale() ?? 1) < 1,
 })
@@ -174,7 +185,7 @@ const annotations = usePublicLightboxAnnotations({
 	activeComments,
 	settings: () => props.settings,
 	hasIdentity: () => props.collaboration?.guest !== null,
-	mutate: props.mutate,
+	mutate: sendFeedback,
 	photoSwipe: () => pswp,
 	zoomSurfaceImage: () => zoomSurface?.activeImage() ?? null,
 	markerScale: () => zoomSurface?.markerScale() ?? 1,
@@ -204,7 +215,7 @@ const {
 const annotationNumbers = computed(() => annotationNumbersByComment(activeComments.value))
 const selectedAnnotationComment = computed(() => findSelectedAnnotationComment(activeComments.value, selectedCommentId.value))
 const threadResolution = useLightboxPinThreadResolution(activeItem, selectedAnnotationComment, props)
-const { commentBody, annotationReplyBody, editingCommentId, editingCommentBody, addComment, addAnnotationReply, editComment, saveEditedComment, deleteComment, commentError } = usePublicLightboxComments({ error: () => props.mutationError, item: activeItem, annotation: selectedAnnotationComment, mutate: props.mutate })
+const { commentBody, annotationReplyBody, editingCommentId, editingCommentBody, addComment, addAnnotationReply, editComment, saveEditedComment, deleteComment, commentError } = usePublicLightboxComments({ error: () => props.mutationError, item: activeItem, annotation: selectedAnnotationComment, mutate: sendFeedback })
 const visibleComments = computed(() => commentsForAnnotationThread(activeComments.value, selectedCommentId.value))
 /** Feedback opens only when it holds something: comments, or the guest's own rating, pick or selections. */
 const canFeedback = computed(() => {
@@ -375,11 +386,11 @@ watch(() => props.previewScene, scene => {
 	setSlideshow(scene === 'slideshow')
 })
 
-function toSlideData(item: MediaItem, index: number): SlideData { return publicLightboxSlide(item, index, { dimensions: props.dimensions, initialIndex: props.initialIndex, initialElement: props.initialElement, streamUrl: props.streamUrl, previewUrl: props.previewUrl }) }
+function toSlideData(item: MediaItem, index: number): SlideData { return publicLightboxSlide(item, index, { dimensions: props.dimensions, showFilenames: props.settings.presentation.showFilenames, initialIndex: props.initialIndex, initialElement: props.initialElement, streamUrl: props.streamUrl, previewUrl: props.previewUrl }) }
 
 function close() { setSlideshow(false); emit('close') }
 
-function downloadActive() { if (activeItem.value) window.location.assign(props.downloadUrl(activeItem.value)) }
+function downloadActive() { if (activeItem.value) triggerPublicDownload(props.downloadUrl(activeItem.value)) }
 
 function toggleFilmstrip() {
 	guestFilmstripHidden.value = !guestFilmstripHidden.value
@@ -524,7 +535,13 @@ function onKeydown(event: KeyboardEvent) {
 				@select="goTo" />
 		</div>
 
-		<p v-if="waitingForPhoto" class="lightbox-touch-hint" role="status">
+		<p class="lightbox-announcement" role="status">
+			{{ sentNotice }}
+		</p>
+		<p v-if="mutationError && !feedbackOpen && !annotationComposerOpen && !pageOverlayOpen" class="lightbox-touch-hint lightbox-action-error" role="alert">
+			{{ mutationError }}
+		</p>
+		<p v-else-if="waitingForPhoto" class="lightbox-touch-hint" role="status">
 			{{ t('proofing_gallery', 'Loading…') }}
 		</p>
 		<button v-else-if="retryDirection !== null"
@@ -665,10 +682,10 @@ function onKeydown(event: KeyboardEvent) {
 			<p v-if="selectedAnnotationComment && threadResolution.resolved.value" class="conversation-status" role="status">
 				{{ t('proofing_gallery', 'Resolved — restore this conversation to continue.') }}
 			</p>
-			<p v-if="commentError" class="conversation-status" role="alert">
+			<p v-if="commentError" class="conversation-status conversation-status--error" role="alert">
 				{{ commentError }}
 			</p>
-			<p v-if="threadResolution.error.value" class="conversation-status" role="alert">
+			<p v-if="threadResolution.error.value" class="conversation-status conversation-status--error" role="alert">
 				{{ threadResolution.error.value }}
 			</p>
 			<form v-if="!readOnly && selectedAnnotationComment && !threadResolution.resolved.value && settings.review?.comments !== false" class="annotation-reply-form" @submit.prevent="addAnnotationReply">

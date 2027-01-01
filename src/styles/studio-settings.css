@@ -38,6 +38,6 @@
 	color: var(--studio-ink);
 }
 
-:is(#proofing-gallery-admin, #proofing-gallery-personal) .button-vue--tertiary:has(.button-vue__text):not(:has(.button-vue__icon > *)) { color: var(--studio-accent); }
+:is(#proofing-gallery-admin, #proofing-gallery-personal) .button-vue--tertiary:has(.button-vue__text):not(:has(.button-vue__icon > *), .studio-button--danger) { color: var(--studio-accent); }
 
 :is(#proofing-gallery-admin, #proofing-gallery-personal) .button-vue--tertiary.studio-button--danger { color: var(--studio-danger); }

@@ -53,6 +53,18 @@ describe('collaboration rules', () => {
 })
 
 describe('mergeCollaborationState', () => {
+	it('keeps likes and colours of rated photos when a later delta repeats all own ratings', () => {
+		const rating = (fileId: number) => ({ fileId, rating: 4 }) as CollaborationState['ratings'][number]
+		const merged = mergeCollaborationState(
+			state({ likes: { 7: { count: 2, mine: true } }, colors: { 7: 'red' }, ratings: [rating(7)] }),
+			state({ delta: true, cursor: 2, ratings: [rating(7), rating(8)], events: [{ id: 2, type: 'rating.updated', payload: { fileId: 8 }, createdAt: 2 }] }),
+			[],
+		)
+		expect(merged.likes).toEqual({ 7: { count: 2, mine: true } })
+		expect(merged.colors).toEqual({ 7: 'red' })
+		expect(merged.ratings.map(value => value.fileId)).toEqual([7, 8])
+	})
+
 	it('removes a selection when an owner deletion tombstone arrives', () => {
 		const selection: CollaborationState['selections'][number] = {
 			id: 'selection-1',

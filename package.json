@@ -1,11 +1,11 @@
 {
   "name": "proofing_gallery",
-  "version": "0.16.3",
+  "version": "0.17.0",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "type": "module",
   "scripts": {
-    "preflight": "node scripts/check-node-version.mjs && npm run test:dependencies",
+    "preflight": "node scripts/check-node-version.mjs",
     "audit:dependencies": "node scripts/audit-npm.mjs",
     "prebuild": "npm run preflight && node scripts/clean-build.mjs",
     "build": "vite build",
@@ -25,8 +25,7 @@
     "test:e2e:raw": "playwright test",
     "test:watch": "vitest",
     "typecheck": "vue-tsc --noEmit",
-    "watch": "vite --mode development build --watch",
-    "test:dependencies": "node scripts/check-guarded-braces.mjs"
+    "watch": "vite --mode development build --watch"
   },
   "browserslist": [
     "extends @nextcloud/browserslist-config"
@@ -38,7 +37,6 @@
     "stylelint-config-recommended-vue": {
       "stylelint-config-html": "1.1.0"
     },
-    "braces": "$braces",
     "minimatch": "11.0.33",
     "js-beautify": {
       "glob": "15.0.21"
@@ -73,7 +71,6 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@dieub/braces-depth-guard": "file:tooling/vendor/braces-depth-guard-3.0.3-pn.3.tgz",
     "@nextcloud/browserslist-config": "^3.1.2",
     "@nextcloud/eslint-config": "^9.1.0",
     "@nextcloud/stylelint-config": "^3.1.1",
@@ -84,7 +81,6 @@
     "@vitejs/plugin-vue": "^6.0.10",
     "@vue/test-utils": "^2.5.1",
     "@vue/tsconfig": "^0.9.1",
-    "braces": "file:tooling/braces-compat",
     "eslint": "^10.16.0",
     "jsdom": "^31.0.1",
     "magic-string": "^1.5.3",

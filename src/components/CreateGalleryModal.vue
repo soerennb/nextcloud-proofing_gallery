@@ -269,7 +269,8 @@ function reset() {
 		size="large"
 		@submit.prevent="step === 2 && submit()"
 		@update:open="open => !open && emit('close')">
-		<div class="project-wizard">
+		<!-- NcModal ignores Escape while a text field has focus, so the wizard handles it itself. -->
+		<div class="project-wizard" @keydown.esc.stop.prevent="emit('close')">
 			<p class="sr-only" aria-live="polite">
 				{{ liveMessage }}
 			</p>
@@ -294,8 +295,7 @@ function reset() {
 				@after-enter="focusSetupStep">
 				<div v-if="step === 1"
 					key="purpose"
-					class="purpose-step"
-					@keydown.esc.stop.prevent="emit('close')">
+					class="purpose-step">
 					<header class="wizard-intro">
 						<h2>{{ t('proofing_gallery', 'What should happen with these photos?') }}</h2><p>{{ t('proofing_gallery', 'Your choice prepares the right tools. Everything can still be refined inside the gallery.') }}</p>
 					</header>

@@ -22,7 +22,7 @@ import { publicMediaCountLabel } from './domain/publicMediaCount.ts'
 import { publicEmptyState } from './domain/publicEmptyState.ts'
 import { publicGalleryStatus } from './domain/publicGalleryStatus.ts'
 import { usePublicHero } from './composables/usePublicHero.ts'
-import { usePublicFocusReturn } from './composables/usePublicFocusReturn.ts'
+import { focusRegion, usePublicFocusReturn } from './composables/usePublicFocusReturn.ts'
 import { usePublicGalleryControls } from './composables/usePublicGalleryControls.ts'
 import { usePublicGalleryNavigation } from './composables/usePublicGalleryNavigation.ts'
 import { usePublicGalleryPage } from './composables/usePublicGalleryPage.ts'
@@ -34,9 +34,13 @@ import PublicKioskPhotoNotice from './components/PublicKioskPhotoNotice.vue'
 import { usePublicAppearance } from './composables/usePublicAppearance.ts'
 import { usePublicDownloads } from './composables/usePublicDownloads.ts'
 import { usePublicMediaDimensions } from './composables/usePublicMediaDimensions.ts'
+import { usePublicReviewRound } from './composables/usePublicReviewRound.ts'
 import { usePublicGalleryFilter } from './composables/usePublicGalleryFilter.ts'
 const PublicGalleryControls = defineAsyncComponent(() => import('./components/PublicGalleryControls.vue'))
-const PublicLightbox = defineAsyncComponent(() => import('./components/PublicLightbox.vue'))
+const loadLightbox = () => import('./components/PublicLightbox.vue')
+// A photo that cannot open must not leave the page without header and scrolling.
+const PublicLightbox = defineAsyncComponent({ loader: loadLightbox, onError: (_error, retry, fail, attempts) => { if (attempts < 2) setTimeout(retry, 800); else { fail(); closeLightbox(); collaborationError.value = t('proofing_gallery', 'The photo could not be opened. Check your connection and try again.') } } })
+const PublicLoadProblem = defineAsyncComponent(() => import('./components/PublicLoadProblem.vue'))
 const PublicGalleryHeader = defineAsyncComponent(() => import('./components/PublicGalleryHeader.vue'))
 const PublicGalleryOpener = defineAsyncComponent(() => import('./components/PublicGalleryOpener.vue'))
 const PublicCompareLightTable = defineAsyncComponent(() => import('./components/PublicCompareLightTable.vue'))
@@ -114,9 +118,10 @@ const visiblePageCount = computed(() => continuousScroll.value ? 1 : pageCount.v
 const gridLayout = computed(() => layout.value === 'story' ? 'grid' : layout.value)
 const storyPhotoIds = computed(() => [...new Set(settings.value.presentation.story.sections.flatMap(section => section.mediaIds))])
 const gridItems = computed(() => {
-	if (!storyCollection.value) return items.value
+	if (layout.value !== 'story') return items.value
+	// The story only places photos, so its subfolders always follow in the grid.
 	const assigned = new Set(storyPhotoIds.value)
-	return mediaItems.value.filter(item => !assigned.has(item.id))
+	return items.value.filter(item => item.folder || (storyCollection.value && !assigned.has(item.id)))
 })
 const mediaItems = computed(() => items.value.filter(item => !item.folder))
 const eventAlbumRoot = computed(() => deliveryMode.value === 'event' && currentPath.value === '' && scope.value?.viewMode === 'folder'), openerTotalLabel = computed(() => eventAlbumRoot.value ? n('proofing_gallery', '%n album', '%n albums', total.value) : publicMediaCountLabel(mediaTotal.value ?? total.value, mediaItems.value))
@@ -133,7 +138,7 @@ const reviewMedia = computed(() => {
 	const visible = rendered.length ? rendered : mediaItems.value.slice(0, PUBLIC_GALLERY_PAGE_SIZE)
 	return active ? [active, ...visible.filter(item => item.id !== active.id)] : visible
 })
-const { guest, collaboration, commentBadges, badgeError, refreshBadges, nonce, requestAsGuest, clearIdentity, joining, collaborationError, guestDialogOpen, initializeCollaboration, loadCollaboration, joinCollaboration, mutateCollaboration, cancelPendingMutation } = usePublicCollaboration({
+const { guest, collaboration, commentBadges, badgeError, refreshBadges, nonce, requestAsGuest, clearIdentity, joining, collaborationError, syncError, guestDialogOpen, initializeCollaboration, loadCollaboration, joinCollaboration, mutateCollaboration, cancelPendingMutation } = usePublicCollaboration({
 	token: props.gallery.token,
 	enabled: !isStaticPreview,
 	settings,
@@ -142,31 +147,26 @@ const { guest, collaboration, commentBadges, badgeError, refreshBadges, nonce, r
 	endpoint: publicEndpoint,
 	reloadPage: () => loadPage(currentPage.value),
 })
-const review = ref(props.gallery.review ?? { enabled: false, dueDate: null, rules: { minimum: 0, maximum: 0 }, progress: null, current: null })
-const { downloadIntent, discardedCount, keepCompared, sentMoment, selectedIds, selectionMode, discardedIds, undoDiscardSelection, discardSelection, forgetDiscardedSelection, compareOpen, compareItems, selectionMessage, savingSelection, saveSelection, toggleSelection, startSelectionMode, finishSelectionMode, openSelectionCompare, toggleCompare } = usePublicSelection({
+const { review, linkEnded, refresh: refreshReview, openDraft, submit: submitReview } = usePublicReviewRound({ initial: props.gallery.review, enabled: !isStaticPreview, nonce, error: collaborationError, failed: computed(() => pageState.error.value || syncError.value), endpoint: publicEndpoint, request: requestAsGuest })
+const { downloadIntent, discardedCount, keepCompared, sentMoment, selectedIds, selectionMode, discardedIds, undoDiscardSelection, discardSelection, forgetDiscardedSelection, compareOpen, compareItems, selectionMessage, savingSelection, saveSelection, toggleSelection, startSelectionMode, finishSelectionMode, openSelectionCompare, removeCompared } = usePublicSelection({
 	token: props.gallery.token,
 	preview: isStaticPreview,
 	settings,
 	mediaItems,
 	mutate: mutateCollaboration,
-	onDraftSaved: review.value.enabled
-		? count => {
-			review.value.progress = { count, status: 'open' }
-			collaborationSheetOpen.value = true
-		}
-		: undefined,
+	review: review.value.enabled ? { openDraft, submit: submitReview, refresh: refreshReview } : undefined,
 	closePanel: () => { activePanel.value = null },
 })
-const { filter: galleryFilter, counts: filterCounts, apply: applyFilter, latestSelection } = usePublicGalleryFilter({ collaboration }), shownGridItems = computed(() => applyFilter(gridItems.value))
+const { filter: galleryFilter, counts: filterCounts, apply: applyFilter, applyInViewer, marks, latestSelection } = usePublicGalleryFilter({ collaboration, viewing: computed(() => activeIndex.value !== null) }), shownGridItems = computed(() => applyFilter(gridItems.value))
 const { busy: galleryDownloadBusy, error: galleryDownloadError, errorButtons, dismissError, preset: downloadPreset, watermark: downloadWatermark, gallerySummary, loadGallerySummary, downloadUrl, selectionUrl, startDownload, downloadSelection, downloadEntireGallery } = usePublicDownloads({ choosePhotos: () => startSelectionMode(true), endpoint: publicEndpoint, selectedIds, closePanel: () => { activePanel.value = null } })
 const lightboxMediaItems = computed(() => {
-	if (layout.value !== 'story') return mediaItems.value
+	if (layout.value !== 'story') return applyInViewer(mediaItems.value)
 	const loadedIds = new Set(mediaItems.value.map(item => item.id))
 	const allMedia = mediaItems.value.concat(story.value.filter(item => !loadedIds.has(item.id)))
 	if (!storyCollection.value) return allMedia
 	const byId = new Map(allMedia.map(item => [item.id, item]))
 	const curated = storyPhotoIds.value.map(id => byId.get(id)).filter(item => item !== undefined)
-	return curated.concat(settings.value.presentation.story.showAllMedia ? gridItems.value : [])
+	return curated.concat(settings.value.presentation.story.showAllMedia ? gridItems.value.filter(item => !item.folder) : [])
 })
 const { updateAvailable } = usePublicLiveUpdates({
 	snapshot: pageState.snapshot,
@@ -183,9 +183,8 @@ const { updateAvailable } = usePublicLiveUpdates({
 	},
 })
 const activePanel = ref<'menu' | 'view' | 'pages' | 'download' | 'selection' | null>(null)
-const searchOpen = ref(false)
-const collaborationSheetOpen = ref(false)
-const collaborationSheetLoaded = ref(false)
+const searchOpen = ref(search.value !== '')
+const collaborationSheetOpen = ref(false), collaborationSheetLoaded = ref(false)
 watch(collaborationSheetOpen, open => { if (open) collaborationSheetLoaded.value = true })
 const { dimensions: mediaDimensions, itemRatio, rememberDimensions } = usePublicMediaDimensions()
 // Panel mode changes only on phone-sized viewports. Narrow desktop windows keep
@@ -198,9 +197,9 @@ const viewportWidth = ref(window.innerWidth)
 const contentRef = ref<HTMLElement | null>(null)
 const scrollElement = null
 const pageSwipe = usePublicPageSwipe({ page: currentPage, pageCount, blocked: () => continuousScroll.value || loading.value || activeIndex.value !== null || compareOpen.value || activePanel.value !== null, navigate: page => void navigateToPage(page) })
-const { openSendSelection, sendSelection } = usePublicSelectionSending({ guest, selectedCount: computed(() => selectedIds.value.length), openForm: () => setPanel('selection'), join: joinCollaboration, save: saveSelection })
+const { openSendSelection, sendDraft, sendSelection } = usePublicSelectionSending({ guest, selectedCount: computed(() => selectedIds.value.length), openForm: () => { collaborationError.value = ''; setPanel('selection') }, join: joinCollaboration, save: saveSelection, startSelecting: startSelectionMode })
 const { append, prepend, hasMore, hasPrevious, appending, appendError, prependError, mediaOffset, mediaTotal } = pageState
-const { continuation, continueVisible, rememberPosition, onContentScroll, restoreBatches, restoring } = usePublicGalleryScroll({
+const { continuation, continueVisible, rememberPosition, onContentScroll, resumeViewing, restoring } = usePublicGalleryScroll({
 	token: props.gallery.token,
 	preview: isStaticPreview,
 	enabled: continuousScroll,
@@ -231,9 +230,10 @@ const gridLikes = computed(() => {
 	if (!likes || deliveryMode.value !== 'event') return likes
 	return Object.fromEntries(Object.entries(likes).filter(([, like]) => like.mine).map(([id]) => [id, { count: 1, mine: true }]))
 })
-const delivered = computed(() => !!(pageState.snapshot.value?.gallery ?? props.gallery.initialPage?.gallery)?.delivered)
+const delivered = computed(() => !!(pageState.snapshot.value?.gallery ?? props.gallery.initialPage?.gallery)?.delivered || !!review.value.completed)
 const galleryStatus = computed(() => publicGalleryStatus({ delivered: delivered.value, canDownload: downloadScope.value !== 'none', review: review.value, sentAt: latestSelection.value?.createdAt ?? null }))
 usePublicFocusReturn(searchOpen, activePanel)
+const folderPhotoIds = computed(() => currentPath.value && visiblePageCount.value <= 1 && !hasMore.value ? mediaItems.value.map(item => item.id) : [])
 
 function clearSearch() {
 	search.value = ''
@@ -243,8 +243,10 @@ function clearSearch() {
 function focusSelectionBar() {
 	document.getElementById('public-selection-bar')?.focus()
 }
-const { selectionBar, lightboxSelection, guestUploadBar, guestDialogPurpose, identifyForUpload } = usePublicBottomBars({
+const galleryEmpty = computed(() => total.value === 0 && currentPath.value === '' && search.value.trim() === '')
+const { uploadedCount, selectionBar, lightboxSelection, guestUploadBar, guestDialogPurpose, identifyForUpload } = usePublicBottomBars({
 	preview: isStaticPreview,
+	empty: galleryEmpty,
 	token: props.gallery.token,
 	settings,
 	downloadScope,
@@ -260,10 +262,9 @@ const { selectionBar, lightboxSelection, guestUploadBar, guestDialogPurpose, ide
 	hidden: computed(() => activeIndex.value !== null || compareOpen.value || eventAlbumRoot.value),
 })
 // An event's main link only lists shared albums; an empty one means guests need their personal link.
-const galleryEmpty = computed(() => total.value === 0 && currentPath.value === '' && search.value.trim() === '')
 const liveUpdates = computed(() => !!props.gallery.initialPage?.gallery.liveUpdates)
-const emptyState = computed(() => publicEmptyState({ event: deliveryMode.value === 'event', eventDelivery: props.gallery.initialPage?.gallery.eventDelivery, live: liveUpdates.value, folder: currentPath.value !== '', studio: settings.value.presentation.instanceStudioName, search: search.value }))
-const galleryControls = usePublicGalleryControls({ total, currentPage, visiblePageCount, mobileViewport, activePanel, scope, sortOverride, settings, galleryEmpty, downloadScope, selectedIds, savingSelection, effectiveTheme, eventAlbumRoot, delivered, review })
+const emptyState = computed(() => publicEmptyState({ event: deliveryMode.value === 'event', eventDelivery: props.gallery.initialPage?.gallery.eventDelivery, live: liveUpdates.value, folder: currentPath.value !== '', studio: settings.value.presentation.instanceStudioName, search: search.value, uploads: settings.value.delivery.guestUploads && !isStaticPreview, sent: uploadedCount.value }))
+const galleryControls = usePublicGalleryControls({ total, currentPage, visiblePageCount, mobileViewport, activePanel, scope, sortOverride, settings, galleryEmpty, downloadScope, selectedIds, savingSelection, effectiveTheme, eventAlbumRoot, delivered, review, collaborationError })
 const { tileGap, tileMinWidth, targetRowHeight, gridPlaceholderStyle } = usePublicGridGeometry({ settings, mobile: mobileViewport, width: viewportWidth, items: gridItems, layout: gridLayout, resolved: virtualGridResolved, ratio: itemRatio })
 const leadPhotoId = computed(() => mediaItems.value[0]?.id)
 const galleryHeader = useTemplateRef<{ openAppearance(): void }>('galleryHeader'), menuEvent = shallowRef<Event | null>(null)
@@ -325,6 +326,7 @@ function setPanel(panel: typeof activePanel.value) { activePanel.value = panel }
 function deferCollaborationInitialization() {
 	if (disposed) return
 	window.cancelAnimationFrame(collaborationFrame ?? 0)
+	setTimeout(() => { if (!disposed) loadLightbox().catch(() => {}) }, 2500)
 	collaborationFrame = requestAnimationFrame(() => {
 		if (!disposed) collaborationFrame = requestAnimationFrame(() => initializeCollaboration())
 	})
@@ -345,30 +347,10 @@ function applyGalleryPage(payload: PublicGalleryPage) {
 	if (collaboration.value !== null && settings.value.mode === 'collaboration') void loadCollaboration()
 }
 
-async function continueViewing() {
-	const saved = continuation.value
-	if (!saved) return
-	continueVisible.value = false
-	if (saved.path !== currentPath.value || saved.page !== currentPage.value) {
-		currentPath.value = saved.path
-		currentPage.value = saved.page
-		updateLocation('replace', saved.fileId)
-		await loadPage(saved.page, continuousScroll.value ? null : saved.fileId)
-	}
-	await restoreBatches(saved.lastPage)
-	await nextTick()
-	requestAnimationFrame(() => window.scrollTo({ top: saved.scrollY, behavior: 'smooth' }))
-	if (saved.fileId) {
-		const index = mediaItems.value.findIndex(item => item.id === saved.fileId)
-		if (index >= 0) {
-			await nextTick()
-			activeIndex.value = index
-		}
-	}
-}
+const shareNotice = ref(false)
 async function shareGallery() {
 	const { sharePublicGallery } = await import('./domain/publicGalleryActions.ts')
-	await sharePublicGallery(title.value)
+	shareNotice.value = await sharePublicGallery(title.value)
 }
 
 async function navigateToPageAfterRefresh() {
@@ -377,8 +359,21 @@ async function navigateToPageAfterRefresh() {
 	scrollToGrid()
 }
 
+function continueViewing() {
+	return resumeViewing(async (saved, scroll) => {
+		if (saved.path !== currentPath.value || saved.page !== currentPage.value) {
+			currentPath.value = saved.path; currentPage.value = saved.page
+			updateLocation('replace', saved.fileId)
+			await loadPage(saved.page, continuousScroll.value ? null : saved.fileId)
+		}
+		await scroll()
+		const index = mediaItems.value.findIndex(item => item.id === saved.fileId)
+		if (index >= 0) activeIndex.value = index
+	})
+}
+
 function scrollToGrid(behavior: ScrollBehavior = 'smooth') {
-	const grid = document.querySelector<HTMLElement>('.media-grid-shell, .event-albums, .story-gallery')
+	const grid = document.querySelector<HTMLElement>(currentPath.value ? '.public-gallery__summary' : '.media-grid-shell, .event-albums, .story-gallery')
 	if (!grid) return
 	// The sticky header covers the top of the document; the grid starts below it.
 	const header = document.querySelector<HTMLElement>('.gallery-app-header')
@@ -410,9 +405,7 @@ function openItem(item: MediaItem, event?: MouseEvent, feedback = false) {
 		activeOpener.value = event?.currentTarget instanceof HTMLElement ? event.currentTarget : null
 		activeIndex.value = lightboxMediaItems.value.findIndex(media => media.id === item.id)
 		rememberPosition(window.scrollY, item.id)
-		if (!isStaticPreview) {
-			updateLocation('push', item.id)
-		}
+		if (!isStaticPreview) updateLocation('push', item.id)
 		return
 	}
 	currentPath.value = item.relativePath ?? [currentPath.value, item.name].filter(Boolean).join('/')
@@ -434,8 +427,10 @@ function onLightboxActive(item: MediaItem) {
 }
 
 function closeLightbox() {
+	const viewed = activeIndex.value === null ? undefined : lightboxMediaItems.value[activeIndex.value]?.id
 	navigation.closePhotoEntry()
 	activeIndex.value = null
+	if (viewed !== undefined) void nextTick(() => document.querySelector(`[data-media-id="${viewed}"]`)?.scrollIntoView({ block: 'nearest' }))
 	activeOpener.value = null
 }
 
@@ -529,8 +524,8 @@ function closeLightbox() {
 
 					<section class="public-gallery__content" :aria-busy="loading">
 						<BadgeRetry v-if="badgeError" @retry="refreshBadges" />
-						<p v-if="collaborationError" class="collaboration-error" role="status">
-							{{ collaborationError }}
+						<p v-if="(collaborationError || syncError) && !linkEnded && activePanel !== 'selection' && !guestDialogOpen" class="collaboration-error" role="status">
+							{{ collaborationError || syncError }}
 						</p>
 						<PublicGalleryControls
 							key="gallery-chrome"
@@ -541,14 +536,13 @@ function closeLightbox() {
 							v-model:selection-message="selectionMessage"
 							v-model:download-preset="downloadPreset"
 							v-model:download-watermark="downloadWatermark"
-							:gallery-summary="gallerySummary"
-							v-bind="galleryControls"
-							:ask-identity="!guest && !isStaticPreview"
+							v-bind="{ ...galleryControls, gallerySummary, askIdentity: !guest && !isStaticPreview }"
 							:saving-selection="savingSelection || joining"
 							:viewer="gallery.viewer"
 							:selection-previews="selectedIds.slice(0, mobileViewport ? 5 : 8).map(id => previewUrl({ id }, 160, 160))"
 							:menu-event="menuEvent"
 							:hide-chrome="activeIndex !== null || compareOpen"
+							:folder-photos="folderPhotoIds.length"
 							@apply="applyView"
 							@sort-change="changeSort"
 							@reset-sort="resetSort"
@@ -557,6 +551,7 @@ function closeLightbox() {
 							@start-selection="startSelectionMode"
 							@select-downloads="startSelectionMode(true)"
 							@download-gallery="downloadEntireGallery"
+							@download-folder="downloadSelection(selectionUrl('download/selection', folderPhotoIds), folderPhotoIds.length)"
 							@download-selection="downloadSelection(selectionUrl('download/selection'))"
 							@contact-sheet="startDownload(selectionUrl('contact-sheet'), true)"
 							@compare-selection="openSelectionCompare"
@@ -572,7 +567,7 @@ function closeLightbox() {
 								{{ currentFolderName }}
 							</h2>
 						</nav>
-						<PublicGalleryFilter v-if="settings.mode === 'collaboration' && !eventAlbumRoot" v-model="galleryFilter" :counts="filterCounts" />
+						<PublicGalleryFilter v-if="!linkEnded && settings.mode === 'collaboration' && !eventAlbumRoot" v-model="galleryFilter" :counts="filterCounts" />
 						<div v-if="groupBy !== 'none' && Object.keys(groups).length" class="gallery-group-summary" :aria-label="t('proofing_gallery', 'Gallery groups')">
 							<span v-for="(count, group) in groups" :key="group">
 								<strong>{{ groupLabel(group) }}</strong>{{ count }}
@@ -588,16 +583,10 @@ function closeLightbox() {
 							<span v-for="index in 12" :key="index" />
 						</div>
 
-						<div v-else-if="error" class="public-gallery__message" role="alert">
-							<h2>{{ t('proofing_gallery', 'The gallery could not be loaded') }}</h2>
-							<p v-if="rateLimited">
-								{{ t('proofing_gallery', 'Many people are viewing this gallery from your network right now. Wait a minute, then try again.') }}
-							</p>
-							<button type="button" @click="loadPage(currentPage)">
-								{{ t('proofing_gallery', 'Try again') }}
-							</button>
-						</div>
-
+						<PublicLoadProblem v-else-if="linkEnded || error" v-bind="{ linkEnded, rateLimited }" @retry="loadPage(currentPage).then(() => focusRegion('.media-tile__open'))" />
+						<p v-else-if="galleryFilter !== 'all' && items.length && !shownGridItems.length" class="public-gallery__message" role="status">
+							{{ t('proofing_gallery', 'None of these photos are on this page. Try another page or folder.') }}
+						</p>
 						<PublicEmptyMessage v-else-if="items.length === 0"
 							v-bind="emptyState"
 							:live="liveUpdates"
@@ -624,7 +613,7 @@ function closeLightbox() {
 								:selected-ids="selectedIds"
 								@open="openItem" />
 
-							<div v-if="layout !== 'story' || (storyCollection && settings.presentation.story.showAllMedia && gridItems.length)"
+							<div v-if="layout !== 'story' || (settings.presentation.story.showAllMedia && gridItems.length)"
 								class="media-grid-shell"
 								:style="gridPlaceholderStyle">
 								<h2 v-if="storyCollection">
@@ -643,6 +632,7 @@ function closeLightbox() {
 									:continuous="continuousScroll"
 									:show-filenames="settings.presentation.showFilenames"
 									:grouped="groupBy !== 'none'"
+									v-bind="{ marks, ...(galleryFilter === 'all' && { offset: mediaOffset, photoTotal: total }) }"
 									:likes="gridLikes"
 									:comment-badges="commentBadges"
 									:selected-ids="selectedIds"
@@ -671,23 +661,23 @@ function closeLightbox() {
 						:token="gallery.token"
 						:private-feedback="collaboration?.policy.visibility === 'private'"
 						:allow-uploads="settings.delivery.guestUploads"
-						:dialog-open="guestDialogOpen"
 						:request="requestAsGuest"
 						@dismiss="collaborationSheetOpen = false"
 						@identify="guestDialogOpen = true"
 						@deleted="clearIdentity(); collaborationSheetOpen = false"
-						@updated="review = $event"
-						@error="collaborationError = $event" />
+						@choose="collaborationSheetOpen = false; startSelectionMode()"
+						@send="collaborationSheetOpen = false; sendDraft()" />
 
 					<PublicSelectionThanks v-if="sentMoment"
 						:open="sentMoment !== null"
 						:count="sentMoment.count"
 						:cover-url="previewUrl({ id: sentMoment.coverId }, 900, 900, 'cover')"
 						:studio-name="settings.presentation.instanceStudioName"
-						@close="sentMoment = null" />
+						@close="sentMoment = null; focusRegion('#public-selection-bar')" />
 					<PublicGuestDialog :open="guestDialogOpen"
 						:purpose="guestDialogPurpose"
 						:joining="joining"
+						:error="collaborationError"
 						:viewer="gallery.viewer"
 						@dismiss="cancelPendingMutation"
 						@submit="joinCollaboration" />
@@ -696,6 +686,7 @@ function closeLightbox() {
 						v-if="activeIndex !== null"
 						:media-items="lightboxMediaItems"
 						:paging="lightboxPaging"
+						:more-pages="visiblePageCount > 1"
 						:initial-index="activeIndex"
 						:initial-element="activeOpener"
 						:settings="settings"
@@ -715,8 +706,9 @@ function closeLightbox() {
 						@close="closeLightbox" />
 					<PublicCompareLightTable v-if="settings.mode === 'collaboration' && compareOpen"
 						:items="compareItems"
+						:show-filenames="settings.presentation.showFilenames"
 						:preview-url="previewUrl"
-						@remove="itemId => { const item = mediaItems.find(value => value.id === itemId); if (item) toggleCompare(item); if (compareItems.length < 2) compareOpen = false }"
+						@remove="removeCompared"
 						@keep="keepCompared"
 						@close="compareOpen = false" />
 					<IonLoading :is-open="galleryDownloadBusy" css-class="proofing-public-overlay public-gallery-loading" :message="t('proofing_gallery', 'Preparing gallery download…')" />
@@ -727,6 +719,11 @@ function closeLightbox() {
 						:message="galleryDownloadError"
 						:buttons="errorButtons"
 						@did-dismiss="dismissError" />
+					<IonToast :is-open="shareNotice"
+						css-class="proofing-public-overlay"
+						:duration="3000"
+						:message="t('proofing_gallery', 'Link copied')"
+						@did-dismiss="shareNotice = false" />
 					<IonToast
 						:is-open="discardedIds.length > 0 && !activePanel && activeIndex === null && !collaborationSheetOpen"
 						css-class="proofing-public-overlay public-selection-undo"
@@ -738,15 +735,17 @@ function closeLightbox() {
 						@did-dismiss="forgetDiscardedSelection" />
 				</div>
 			</main>
-			<PublicSelectionBar v-if="activeIndex === null && !compareOpen && !eventAlbumRoot"
+			<PublicSelectionBar v-if="!linkEnded && activeIndex === null && !compareOpen && !eventAlbumRoot"
 				v-bind="{ ...selectionBar, downloadIntent }"
-				@start="startSelectionMode"
+				@start="startSelectionMode(); focusRegion('#public-selection-bar')"
 				@save="openSendSelection"
+				@send-draft="sendDraft"
 				@download="setPanel('download')" />
-			<PublicGuestUploadBar v-if="guestUploadBar"
+			<PublicGuestUploadBar v-if="guestUploadBar && !linkEnded"
+				v-show="activeIndex === null && !compareOpen && !eventAlbumRoot"
 				v-bind="guestUploadBar"
 				@identify="identifyForUpload"
-				@error="collaborationError = $event" />
+				@sent="uploadedCount = $event" />
 		</IonPage>
 	</IonApp>
 </template>

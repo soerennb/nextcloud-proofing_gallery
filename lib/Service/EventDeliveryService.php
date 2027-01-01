@@ -152,7 +152,7 @@ final class EventDeliveryService {
 		foreach ($this->links->list($gallery)['items'] as $candidate) if ((int)$candidate['id'] === (int)$row['public_link_id']) $link = $candidate;
 		if ($link === null || $link['status'] !== 'active') throw new \InvalidArgumentException('Recipient link is unavailable');
 		try {
-			$this->invitations->sendPublicLink($gallery, $email, (string)$link['url'], is_string($row['locale']) ? $row['locale'] : null, $message);
+			$this->invitations->sendPublicLink($gallery, $email, (string)$link['url'], is_string($row['locale']) ? $row['locale'] : null, $message, (string)$row['display_name'], (bool)$link['passwordProtected']);
 			$this->updateStatus($recipientId, 'invited', $this->clock->getTime());
 		} catch (\Throwable $exception) {
 			$this->updateStatus($recipientId, 'failed', null);

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { t } from '../l10n.ts'
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { n, t } from '../l10n.ts'
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
 import CloseIcon from 'vue-material-design-icons/Close.vue'
 import MagnifyMinusIcon from 'vue-material-design-icons/MagnifyMinus.vue'
 import MagnifyPlusIcon from 'vue-material-design-icons/MagnifyPlus.vue'
@@ -9,9 +9,10 @@ import type { MediaItem } from '../publicTypes.ts'
 
 const props = defineProps<{
 	items: MediaItem[]
+	showFilenames?: boolean
 	previewUrl(item: MediaItem, width?: number, height?: number, mode?: 'cover' | 'fit'): string
 }>()
-const emit = defineEmits<{ close: []; remove: [fileId: number]; keep: [fileId: number] }>()
+const emit = defineEmits<{ close: []; remove: [fileId: number]; keep: [fileId: number, shownIds: number[]] }>()
 const scale = ref(1)
 const pan = ref({ x: 0, y: 0 })
 const slider = ref(50)
@@ -24,6 +25,7 @@ const wipeComparable = computed(() => {
 	if (!first?.width || !first.height || !second?.width || !second.height) return true
 	return Math.abs(Math.log((first.width / first.height) / (second.width / second.height))) < 0.1
 })
+const label = (item: MediaItem) => props.showFilenames ? item.name : t('proofing_gallery', 'Photo {number}', { number: props.items.indexOf(item) + 1 })
 const transform = computed(() => `translate(${pan.value.x}px, ${pan.value.y}px) scale(${scale.value})`)
 
 function zoom(delta: number) {
@@ -41,16 +43,29 @@ function pointerMove(event: PointerEvent) {
 	pan.value = { x: dragging.value.panX + event.clientX - dragging.value.x, y: dragging.value.panY + event.clientY - dragging.value.y }
 }
 function pointerUp() { dragging.value = null }
-// Keeping one photo is the decision a comparison exists for: the others leave the selection.
-function keep(item: MediaItem) { emit('keep', item.id) }
-function onKeydown(event: KeyboardEvent) { if (event.key === 'Escape') emit('close') }
+const wipe = computed(() => mobile.value && props.items.length >= 2 && wipeComparable.value)
+// Keeping one photo is the decision a comparison exists for: the others on screen leave the selection.
+function keep(item: MediaItem) { emit('keep', item.id, (wipe.value ? props.items.slice(0, 2) : props.items).map(value => value.id)) }
+const table = useTemplateRef<HTMLElement>('table')
+const opener = document.activeElement
+function onKeydown(event: KeyboardEvent) {
+	if (event.key === 'Escape') emit('close')
+	if (event.key !== 'Tab') return
+	const controls = [...table.value?.querySelectorAll<HTMLElement>('button, input') ?? []]
+	const edge = event.shiftKey ? controls[0] : controls.at(-1)
+	if (document.activeElement !== edge && table.value?.contains(document.activeElement) && document.activeElement !== table.value) return
+	event.preventDefault()
+	;(event.shiftKey ? controls.at(-1) : controls[0])?.focus()
+}
 function resize() { viewportWidth.value = window.innerWidth }
-onMounted(() => { document.body.style.overflow = 'hidden'; window.addEventListener('keydown', onKeydown); window.addEventListener('resize', resize) })
-onBeforeUnmount(() => { document.body.style.overflow = ''; window.removeEventListener('keydown', onKeydown); window.removeEventListener('resize', resize) })
+onMounted(() => { table.value?.focus(); document.body.style.overflow = 'hidden'; window.addEventListener('keydown', onKeydown); window.addEventListener('resize', resize) })
+onBeforeUnmount(() => { if (opener instanceof HTMLElement) opener.focus(); document.body.style.overflow = ''; window.removeEventListener('keydown', onKeydown); window.removeEventListener('resize', resize) })
 </script>
 
 <template>
-	<div class="compare-table"
+	<div ref="table"
+		class="compare-table"
+		tabindex="-1"
 		role="dialog"
 		aria-modal="true"
 		:aria-label="t('proofing_gallery', 'Compare photos')">
@@ -76,12 +91,12 @@ onBeforeUnmount(() => { document.body.style.overflow = ''; window.removeEventLis
 			</button>
 		</header>
 
-		<div v-if="mobile && items.length >= 2 && wipeComparable" class="compare-table__ab">
+		<div v-if="wipe" class="compare-table__ab">
 			<div class="compare-table__ab-image">
-				<img :src="previewUrl(items[1]!, 1800, 1800, 'fit')" :alt="items[1]!.name">
+				<img :src="previewUrl(items[1]!, 1800, 1800, 'fit')" :alt="label(items[1]!)">
 			</div>
 			<div class="compare-table__ab-image compare-table__ab-image--top" :style="{ clipPath: `inset(0 ${100 - slider}% 0 0)` }">
-				<img :src="previewUrl(items[0]!, 1800, 1800, 'fit')" :alt="items[0]!.name">
+				<img :src="previewUrl(items[0]!, 1800, 1800, 'fit')" :alt="label(items[0]!)">
 			</div>
 			<i :style="{ left: `${slider}%` }" />
 			<input v-model.number="slider"
@@ -91,7 +106,7 @@ onBeforeUnmount(() => { document.body.style.overflow = ''; window.removeEventLis
 				:aria-label="t('proofing_gallery', 'Move comparison divider')">
 			<span class="compare-table__label compare-table__label--a" aria-hidden="true">A</span><span class="compare-table__label compare-table__label--b" aria-hidden="true">B</span>
 			<p class="compare-table__names">
-				<span><b>A</b> {{ items[0]!.name }}</span><span><b>B</b> {{ items[1]!.name }}</span>
+				<span><b>A</b> {{ showFilenames ? items[0]!.name : '' }}</span><span><b>B</b> {{ showFilenames ? items[1]!.name : '' }}</span>
 			</p>
 		</div>
 		<div v-else class="compare-table__grid" :class="`compare-table__grid--${items.length}`">
@@ -104,38 +119,38 @@ onBeforeUnmount(() => { document.body.style.overflow = ''; window.removeEventLis
 				@pointercancel="pointerUp">
 				<div class="compare-table__frame">
 					<img :src="previewUrl(item, 2200, 2200, 'fit')"
-						:alt="item.name"
+						:alt="label(item)"
 						:style="{ transform }"
 						draggable="false">
 				</div>
 				<!-- The caption sits under the photo, so it never covers part of the picture. -->
 				<figcaption>
-					<span>{{ index + 1 }}</span><strong>{{ item.name }}</strong>
+					<span>{{ index + 1 }}</span><strong>{{ label(item) }}</strong>
 					<button type="button"
 						class="compare-table__keep"
-						:aria-label="t('proofing_gallery', 'Keep {name}, remove the others', { name: item.name })"
+						:aria-label="t('proofing_gallery', 'Keep {name}, remove the others', { name: label(item) })"
 						@click.stop="keep(item)">
 						{{ t('proofing_gallery', 'Keep this one') }}
 					</button>
-					<button type="button" :aria-label="t('proofing_gallery', 'Remove {name} from compare', { name: item.name })" @click.stop="emit('remove', item.id)">
+					<button type="button" :aria-label="t('proofing_gallery', 'Remove {name} from compare', { name: label(item) })" @click.stop="emit('remove', item.id)">
 						{{ t('proofing_gallery', 'Remove') }}
 					</button>
 				</figcaption>
 			</figure>
 		</div>
 		<!-- A div, not a footer: Nextcloud pins every footer on public pages to the bottom edge. -->
-		<div v-if="mobile && items.length >= 2 && wipeComparable" class="compare-table__footer">
+		<div v-if="wipe" class="compare-table__footer">
 			<div class="compare-table__decide">
 				<button v-for="(item, index) in items.slice(0, 2)"
 					:key="item.id"
 					type="button"
 					class="compare-table__keep"
-					:aria-label="t('proofing_gallery', 'Keep {name}, remove the others', { name: item.name })"
+					:aria-label="t('proofing_gallery', 'Keep {name}, remove the others', { name: label(item) })"
 					@click="keep(item)">
 					{{ t('proofing_gallery', 'Keep {letter}', { letter: index === 0 ? 'A' : 'B' }) }}
 				</button>
 			</div>
-			<span v-if="items.length > 2">{{ t('proofing_gallery', 'The first two selected photos are shown on small screens.') }}</span>
+			<span v-if="items.length > 2">{{ n('proofing_gallery', '%n more photo follows after this choice.', '%n more photos follow after this choice.', items.length - 2) }}</span>
 		</div>
 	</div>
 </template>

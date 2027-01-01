@@ -240,7 +240,8 @@ Der Arbeitsbereich ist nach Aufgaben gegliedert:
   jeder Galerie, deren Kunden auf eine Antwort warten.
 - **Einstellungen** gliedert sich in **Allgemein** (Titel, Kundeninteraktion,
   Sprache für Kunden, Vorlagen), **Feedback-Regeln**, **Team &
-  Benachrichtigungen**, **Automatisierung**, **Integrationen**
+  Benachrichtigungen** (Änderungen an einem bestehenden Abonnement werden
+  automatisch gespeichert), **Automatisierung**, **Integrationen**
   (Nachverfolgung von Prüfrunden und Kamera-Uploads), **Datenschutz** und **Gefahrenzone** (Archivieren). Das
   Löschen der Daten unter Datenschutz ist verfügbar, sobald die Galerie
   archiviert ist. Ältere Links auf Team, Automatisierung, Datenschutz oder
@@ -460,8 +461,8 @@ Im Abstimmungsmodus können Gäste sich benennen und – sofern freigegeben – 
 Bewertungen, Picks, Ablehnungen, Farben, Kommentare, Markierungen und benannte
 Auswahlen speichern. Eine Leiste am unteren Rand bietet **Fotos auswählen**;
 während der Auswahl zeigt sie Anzahl, Auswahlregeln und Frist, und **Auswahl
-abschicken** (in einer Prüfrunde **Entwurf speichern**) öffnet ein Formular für
-eine optionale Nachricht. Wer sich noch nicht benannt hat, gibt dort auch den Namen
+abschicken** öffnet ein Formular für eine optionale Nachricht. In einer Prüfrunde
+lässt sich die Auswahl dort auch mit **Entwurf speichern** für später sichern. Wer sich noch nicht benannt hat, gibt dort auch den Namen
 und auf Wunsch eine E-Mail-Adresse an. Die Auswahl
 heißt danach „Auswahl von“ und dem Namen des Gastes; im Studio lässt sie sich umbenennen. Ein Nextcloud-Konto
 ist nicht nötig. Identität und
@@ -476,7 +477,7 @@ Gäste sehen Kundenbegriffe statt Fotografen-Vokabular:
 | Auswahl | **Fotos auswählen** und **Auswahl abschicken** – Fotos fürs Album |
 | Pick / Ablehnen | **Behalten** / **Aussortieren** unter **Ihre private Bewertung** |
 | Markierungen (Pins) | **Markierte Stellen**, mit nummerierten **Notizen** |
-| Prüfrunde | **Freigaberunde**, **Feedback abschicken**, **Ihr Feedback** |
+| Prüfrunde | **Prüfrunde**, **Auswahl abschicken**, **Ihr Feedback** |
 
 **Auswählen** oder **P** fügt das Foto der Auswahl hinzu. In Galerien mit Auswahl stehen **Behalten** und **Aussortieren** als getrennte Bewertung unter **Feedback**. Eine erneute Wahl hebt die Entscheidung auf. Sterne löschst du mit **×** neben den Sternen. Die Fotoauswahl bleibt dabei unverändert. Ohne Auswahl bietet der Viewer je nach Freigabe **Gefällt mir** (**L**), **Behalten** (**P**) und **Aussortieren** (**X**) an. Farbmarkierungen sind ein Werkzeug
 für Fotografen und erscheinen nicht in der Kundenansicht. **Feedback** nennt
@@ -580,13 +581,15 @@ Jeder aktive Kundenlink kann Mindestanzahl, Höchstanzahl und Frist der Galerie
 erben oder überschreiben. Änderst oder entfernst du die Galeriefrist, passen
 sich Zähler und Filter in der Übersicht für alle Links mit geerbter Frist an.
 Das gilt auch beim Übernehmen von Vorlagen. Mit **Entwurf speichern** können Gäste eine
-unvollständige Auswahl speichern. Sie ist im Studio sichtbar. Erst **Feedback
-abschicken** reicht die Auswahl zur Entscheidung ein, prüft die Fotoanzahl
-und sperrt die Auswahl. Die Frist umfasst den gesamten angegebenen Tag in UTC.
+unvollständige Auswahl speichern. Sie ist im Studio sichtbar. Erst das
+Senden im Formular **Auswahl abschicken** reicht sie zur Entscheidung ein, prüft die
+Fotoanzahl und sperrt die Auswahl. Bis dahin zeigt die Leiste **Noch nicht gesendet**
+mit **Ändern** und **Senden**. Die Frist umfasst den gesamten angegebenen Tag in UTC.
 Spätere Einreichungen sind möglich und tragen in Galerie und Studio den Hinweis
 **Verspätet eingereicht**. Eine nachträgliche Friständerung ändert diese
-Kennzeichnung nicht. Wenn du Änderungen anforderst, können Gäste einen neuen
-Entwurf speichern und erneut einreichen. Eine Freigabe kannst du in derselben
+Kennzeichnung nicht. Wenn du Änderungen anforderst, können Gäste ihre
+bisherige Auswahl mit **Auswahl ändern** anpassen und erneut senden. Andere Besucher
+desselben Links sehen, dass bereits eine Auswahl gesendet wurde. Eine Freigabe kannst du in derselben
 Runde wieder öffnen. Dies ist eine
 Workflow-Entscheidung, keine elektronische Signatur oder rechtlich fixierte
 Momentaufnahme.
@@ -613,6 +616,10 @@ bleiben in der Oberfläche von Proofing Gallery.
 
 ## Downloads und Gast-Uploads
 
+In einem geöffneten Ordner oder Event-Album bietet das Download-Fenster
+**Diesen Ordner herunterladen** an, sofern die Linkregel Auswahl-Downloads erlaubt
+und alle Fotos des Ordners auf einer Seite stehen.
+
 Mit markierten Fotos öffnet die Downloadtaste zuerst die Größenwahl. Für den Druck wählst du das Original. Über das Menü kannst du auch bei bestehender Auswahl die gesamte Galerie laden, wenn der Link dies erlaubt. Bei reinen Einzelrechten öffnest du das gewünschte Foto.
 
 Abhängig von der Linkregel gibt es **keine Downloads**, einzelne Dateien, ein
@@ -633,6 +640,11 @@ Welle erweitert bereits veröffentlichte Links nicht.
 Gast-Uploads sind fortsetzbar und landen zunächst in einem privaten
 Prüfeingang. Eigentümer oder berechtigte Manager nehmen sie unter konfliktfreien
 Dateinamen an oder lehnen sie ab. Vor Annahme erscheinen sie nicht öffentlich.
+Eine Galerie mit Gast-Uploads lässt sich auch leer veröffentlichen; ihre Seite
+lädt Gäste dann ein, die ersten Fotos hinzuzufügen.
+Bricht die Verbindung ab, nennt die Seite die fehlenden Dateien mit ihrem Grund.
+**Erneut versuchen** sendet nur diese; ist das Gerät wieder online, geht es von
+selbst weiter.
 
 ## Metadaten und XMP
 

@@ -52,6 +52,26 @@ export const releaseHighlights: ReleaseHighlights[] = [
 		],
 	},
 	{
+		version: '0.17',
+		highlights: () => [
+			{
+				icon: 'feedback',
+				title: t('proofing_gallery', 'Decide on what was submitted'),
+				text: t('proofing_gallery', 'An approval or change request belongs to exactly the selection your client sent. Drafts and late submissions are shown separately.'),
+			},
+			{
+				icon: 'gallery',
+				title: t('proofing_gallery', 'From the note to the spot'),
+				text: t('proofing_gallery', 'Click a numbered note in the client comments to open its conversation at the marked spot in the photo.'),
+			},
+			{
+				icon: 'workspace',
+				title: t('proofing_gallery', 'Collect photos right away'),
+				text: t('proofing_gallery', 'Publish an upload gallery while it is still empty. Guests add the first photos.'),
+			},
+		],
+	},
+	{
 		version: '0.16',
 		highlights: () => [
 			{

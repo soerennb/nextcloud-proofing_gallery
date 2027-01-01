@@ -385,7 +385,7 @@
 
 .collaboration-error {
 	margin: 0 4px 18px;
-	color: #f2b8b5;
+	color: color-mix(in srgb, #d93025 72%, var(--gallery-text, currentcolor));
 }
 
 .public-gallery__back {
@@ -492,7 +492,7 @@
 
 .public-gallery__skeleton span {
 	aspect-ratio: 4 / 3;
-	background: #242424;
+	background: color-mix(in srgb, var(--gallery-text) 9%, transparent);
 }
 
 @keyframes gallery-tile-reveal {
@@ -706,6 +706,9 @@
 .public-gallery-app :deep(.public-floating-bar) { position: fixed; z-index: 30; inset: auto 0 0; }
 
 .public-gallery-app:has(.public-floating-bar) .public-gallery { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+
+/* The upload result sits above the bar; the last photos stay reachable below it. */
+.public-gallery-app:has(.upload-result) .public-gallery { padding-bottom: calc(50vh + env(safe-area-inset-bottom)); }
 
 .public-skip-link { position: absolute; z-index: 1000; inset: 8px auto auto 8px; padding: 10px 16px; border-radius: 999px; background: var(--ion-background-color, #fff); color: var(--ion-text-color, #111); font-weight: 650; text-decoration: none; box-shadow: 0 6px 24px rgb(0 0 0 / 20%); transform: translateY(-200%); }
 

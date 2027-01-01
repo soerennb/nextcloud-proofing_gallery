@@ -97,6 +97,7 @@ final class PublicShareTemplateProvider implements IPublicShareTemplateProvider 
 		// out of the client's gallery; the app renders its complete interface itself.
 		$response = new TemplateResponse(Application::APP_ID, 'public', [
 			'lcpPreviewUrl' => $firstPaintImage,
+			'title' => $gallery->getTitle(),
 		], TemplateResponse::RENDER_AS_BASE);
 		$response->addHeader('Cache-Control', 'private, no-store');
 		if ($firstPaintImage !== null) {

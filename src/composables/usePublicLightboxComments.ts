@@ -3,13 +3,14 @@ import type { Ref } from 'vue'
 import type { CollaborationState, MediaItem } from '../publicTypes.ts'
 
 type Comment = CollaborationState['comments'][number]
+// Unsent text outlives the viewer: closing a photo after a failed send must not cost the comment.
+const drafts = reactive(new Map<string, { body: string }>())
 export function usePublicLightboxComments(options: {
 	item: Ref<MediaItem | null>
 	annotation: Ref<Comment | null>
 	mutate(path: string, method: 'POST' | 'PUT' | 'DELETE', body?: unknown): Promise<boolean>
 	error: () => string | undefined
 }) {
-	const drafts = reactive(new Map<string, { body: string }>())
 	const errors = reactive(new Map<string, string>())
 	const pending = new Set<string>()
 	const photo = computed(() => String(options.item.value?.id))

@@ -16,7 +16,7 @@ export function initialPublicGalleryLocation(token: string, settings: GallerySet
 	const saved = staticPreview ? null : loadPublicGallerySavedView(token)
 	const url = new URL(window.location.href)
 	const location = readPublicGalleryLocation(url, {
-		search: saved?.search ?? '',
+		search: '',
 		sortBy: saved?.sortOverride ? saved.sortBy : settings.navigation.sortBy,
 		sortDirection: saved?.sortOverride ? saved.sortDirection : settings.navigation.sortDirection,
 		groupBy: savedGrouping(settings, saved),

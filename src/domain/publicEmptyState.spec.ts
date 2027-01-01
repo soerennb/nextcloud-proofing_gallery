@@ -33,6 +33,9 @@ describe('public empty state', () => {
 		expect(publicEmptyState({ event: false, folder: true, search: 'beach' }).title).toBe('No photos match “beach”')
 		expect(publicEmptyState({ event: false, search: '  ' }).title).toBe('This gallery is empty')
 	})
+	it('invites guests to add the first photos to an upload gallery', () => {
+		expect(publicEmptyState({ event: false, uploads: true })).toEqual({ title: 'No photos yet', text: 'Be the first to add photos with the button below.' })
+	})
 	it('names a folder instead of the whole gallery', () => {
 		expect(publicEmptyState({ event: false, folder: true }).title).toBe('No photos in this folder')
 	})

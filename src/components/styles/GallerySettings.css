@@ -88,7 +88,7 @@
 
 .save-problem > div { display: grid; gap: 2px; }
 
-.save-problem span { color: var(--color-text-maxcontrast); }
+.save-problem > div span { color: var(--color-text-maxcontrast); }
 
 .settings-header__identity .back-button {
 	display: inline-flex;

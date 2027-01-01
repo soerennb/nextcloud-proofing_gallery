@@ -9,6 +9,10 @@ export function missingPublicShare(error: unknown): boolean {
 	return response?.status === 409 && response.data?.code === 'public_share_missing'
 }
 
+export function rejectedPassword(error: unknown): boolean {
+	return (error as { response?: { data?: { code?: string } } } | null)?.response?.data?.code === 'password_rejected'
+}
+
 export function shareRecoveryMessage(recovery: PublicShareRecovery | undefined): string | null {
 	if (recovery === 'restored') return t('proofing_gallery', 'The previous share was removed. Your gallery URL has been restored.')
 	if (recovery === 'replaced') return t('proofing_gallery', 'The previous share was removed. A new gallery URL was created.')

@@ -1,5 +1,6 @@
 import type { PublicReviewState } from '../publicTypes.ts'
 import { reviewIsOpen } from '../domain/publicGalleryStatus.ts'
+import { selectionCorrection } from '../domain/selectionRules.ts'
 import { computed } from 'vue'
 import type { Ref } from 'vue'
 import type { GallerySettings } from '../domain/gallerySettings.ts'
@@ -26,6 +27,7 @@ export function usePublicGalleryControls(state: {
 	/** A delivered (completed) gallery no longer takes selections; choosing remains only for downloads. */
 	delivered: Ref<boolean>
 	review: Ref<PublicReviewState>
+	collaborationError: Ref<string>
 }) {
 	return computed(() => {
 		const settings = state.settings.value
@@ -49,9 +51,12 @@ export function usePublicGalleryControls(state: {
 			canCompare: collaboration && state.selectedIds.value.length >= 2,
 			canSaveSelection,
 			saveAsDraft: state.review.value.enabled,
+			selectionCorrection: state.review.value.enabled ? selectionCorrection(state.selectedIds.value.length, state.review.value.rules) : '',
 			savingSelection: state.savingSelection.value,
+			selectionError: state.collaborationError.value,
 			theme: state.effectiveTheme.value,
 			albumRoot: state.eventAlbumRoot.value,
+			hasWatermark: !!(settings.presentation.watermarkText?.trim() || settings.presentation.watermarkImageAssetId),
 			canShare: !state.galleryEmpty.value,
 		}
 	})

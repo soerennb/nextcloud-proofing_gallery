@@ -10,6 +10,7 @@ use OCA\ProofingGallery\Db\Gallery;
 use OCA\ProofingGallery\Domain\SelectionExportFields;
 use OCA\ProofingGallery\Dto\PublicShareContext;
 use OCA\ProofingGallery\Exception\MediaNotFoundException;
+use OCA\ProofingGallery\Exception\RuleViolationException;
 use OCP\Files\File;
 use OCA\ProofingGallery\Db\GuestRating;
 use OCA\ProofingGallery\Db\PublicLink;
@@ -27,6 +28,8 @@ final class CollaborationService {
 	private const MAX_COMMENTS_PER_GUEST = 1000;
 	private const MAX_SELECTIONS_PER_GALLERY = 2000;
 	private const MAX_SELECTIONS_PER_GUEST = 100;
+	/** A repeated identical selection within this time is a retry after a lost answer, not a second choice. */
+	private const SELECTION_RETRY_SECONDS = 600;
 	/** @var list<array{gallery: Gallery, type: string, createdAt: int, recipients: list<string>, nativeStateIds: list<int>}> */
 	private array $stagedActivities = [];
 	public function __construct(
@@ -58,17 +61,48 @@ final class CollaborationService {
 
 	/** @param list<int> $visibleFileIds
 	 * @return array<string, mixed> */
-	public function ownerState(Gallery $gallery, array $visibleFileIds = [], ?CollaborationActor $actor = null, ?int $afterCommentId = null): array {
-		return $this->state($gallery, $actor, CollaborationReadScope::all(), 0, $visibleFileIds, $visibleFileIds === [], true, $afterCommentId);
+	public function ownerState(Gallery $gallery, array $visibleFileIds = [], ?CollaborationActor $actor = null): array {
+		return $this->state($gallery, $actor, CollaborationReadScope::all(), 0, $visibleFileIds, $visibleFileIds === [], true);
+	}
+
+	/**
+	 * Comments of one image for its owner, without the gallery's feedback, selections and events.
+	 * The caller must have checked that the image belongs to the gallery.
+	 *
+	 * @return array{policy: array<string, mixed>, comments: list<array<string, mixed>>}
+	 */
+	public function ownerFileComments(Gallery $gallery, int $fileId, CollaborationActor $actor, int $afterCommentId): array {
+		$comments = $this->repository->ownerFileComments((int)$gallery->getId(), $fileId, $afterCommentId);
+		return [
+			'policy' => $this->policy($this->settings($gallery), $actor),
+			'comments' => $this->threads->decorate($gallery, $this->presentComments($comments, $actor), $actor, true),
+		];
+	}
+
+	/** @return array<string, mixed> */
+	private function policy(GallerySettings $settings, ?CollaborationActor $actor): array {
+		return [
+			'enabled' => $settings->mode === GalleryMode::Collaboration,
+			'visibility' => $settings->review->visibility->value,
+			'colorLabels' => $settings->review->colorLabels,
+			'requiresSession' => $actor === null,
+			'features' => [
+				'likes' => $settings->review->likes && $this->capabilities->feature('likes'),
+				'colors' => $settings->review->colors && $this->capabilities->feature('colors'),
+				'comments' => $settings->review->comments && $this->capabilities->feature('comments'),
+				'annotations' => $settings->review->annotations && $this->capabilities->feature('annotations'),
+				'selections' => $settings->review->selections && $this->capabilities->feature('selections'),
+			],
+		];
 	}
 
 	/** @param list<int> $visibleFileIds
 	 * @return array<string, mixed> */
-	private function state(Gallery $gallery, ?CollaborationActor $actor, CollaborationReadScope $scope, int $cursor, array $visibleFileIds, bool $allFiles, bool $management = false, ?int $afterCommentId = null): array {
+	private function state(Gallery $gallery, ?CollaborationActor $actor, CollaborationReadScope $scope, int $cursor, array $visibleFileIds, bool $allFiles, bool $management = false): array {
 		$settings = $this->settings($gallery);
 		$visibleFileIds = array_values(array_unique(array_filter(array_map('intval', $visibleFileIds), static fn (int $id): bool => $id > 0)));
 		if (count($visibleFileIds) > 200) throw new InvalidArgumentException('Too many visible media IDs');
-		$state = $this->repository->state($gallery->getId(), $scope, $cursor, $visibleFileIds, $allFiles, $afterCommentId);
+		$state = $this->repository->state($gallery->getId(), $scope, $cursor, $visibleFileIds, $allFiles);
 		if (($state['unchanged'] ?? false) === true) return ['unchanged' => true, 'cursor' => $cursor];
 		$feedback = $state['feedback'];
 		$comments = $state['comments'];
@@ -118,19 +152,7 @@ final class CollaborationService {
 		}
 
 		return [
-			'policy' => [
-				'enabled' => $settings->mode === GalleryMode::Collaboration,
-				'visibility' => $settings->review->visibility->value,
-				'colorLabels' => $settings->review->colorLabels,
-				'requiresSession' => $actor === null,
-				'features' => [
-					'likes' => $settings->review->likes && $this->capabilities->feature('likes'),
-					'colors' => $settings->review->colors && $this->capabilities->feature('colors'),
-					'comments' => $settings->review->comments && $this->capabilities->feature('comments'),
-					'annotations' => $settings->review->annotations && $this->capabilities->feature('annotations'),
-					'selections' => $settings->review->selections && $this->capabilities->feature('selections'),
-				],
-			],
+			'policy' => $this->policy($settings, $actor),
 			'guest' => $actor,
 			'likes' => $likes,
 			'colors' => $colors,
@@ -344,12 +366,12 @@ final class CollaborationService {
 			}
 			$fileIds = array_values(array_unique(array_map('intval', $fileIds)));
 			if ($link->getGalleryId() !== $gallery->getId() || $link->getStatus() !== 'active') throw new InvalidArgumentException('Public link not found');
+			$current = $this->repository->latestSelectionForLink((int)$gallery->getId(), (int)$link->getId(), $actor->guestId(), $actor->userUid());
 			if ($link->getReviewEnabled()) {
 				$settings = $this->settings($gallery)->review;
 				$maximum = $link->getReviewSelectionMax() ?? $settings->selectionMaximum;
-				$current = $this->repository->latestSelectionForLink((int)$gallery->getId(), (int)$link->getId(), $actor->guestId(), $actor->userUid());
-				if ($current !== null && $current['status'] !== 'open') throw new InvalidArgumentException('The submitted selection is locked');
-				if ($maximum > 0 && count($fileIds) > $maximum) throw new InvalidArgumentException('Selection exceeds the maximum of ' . $maximum . ' photos');
+				if ($current !== null && $current['status'] !== 'open') throw new RuleViolationException('review_closed', 'The submitted selection is locked');
+				if ($maximum > 0 && count($fileIds) > $maximum) throw new RuleViolationException('selection_maximum', 'Selection exceeds the maximum of ' . $maximum . ' photos', $maximum);
 			}
 			if (count($fileIds) > 1000) {
 				throw new InvalidArgumentException('Selection is too large');
@@ -358,8 +380,13 @@ final class CollaborationService {
 				$this->resolveMedia($gallery, $fileId);
 			}
 			$this->assertQuota('proofing_selections', $gallery->getId(), $actor, self::MAX_SELECTIONS_PER_GALLERY, self::MAX_SELECTIONS_PER_GUEST);
-			$publicId = $this->uuid();
 			$now = $this->clock->getTime();
+			if ($current !== null && $current['status'] === 'open' && (int)$current['created_at'] >= $now - self::SELECTION_RETRY_SECONDS
+				&& $current['name'] === $name && (string)$current['message'] === $message
+				&& $this->repository->selectionFileIds((int)$current['id']) === $fileIds) {
+				return (string)$current['public_id'];
+			}
+			$publicId = $this->uuid();
 			$this->repository->insertSelection(
 				$gallery->getId(), $actor->guestId(), $actor->userUid(), (int)$link->getId(), $publicId, $name, $message, $fileIds, $now,
 			);

@@ -1,4 +1,4 @@
-import { onBeforeUnmount, ref } from 'vue'
+import { nextTick, onBeforeUnmount, ref } from 'vue'
 import type { Ref } from 'vue'
 import { continuationStorageKey, loadPublicGalleryContinuation, safelyStore } from '../domain/publicGalleryPreferences.ts'
 import type { usePublicGalleryPage } from './usePublicGalleryPage.ts'
@@ -23,7 +23,8 @@ export function usePublicGalleryScroll(options: {
 	}
 
 	function onContentScroll(scrollTop: number) {
-		if (options.preview || restoring.value) return
+		// While the offer to continue is visible, scrolling must not overwrite the place it leads to.
+		if (options.preview || restoring.value || continueVisible.value) return
 		window.clearTimeout(scrollTimer)
 		scrollTimer = window.setTimeout(() => {
 			rememberPosition(scrollTop, options.location().photoId ?? continuation.value?.fileId ?? null)
@@ -42,6 +43,23 @@ export function usePublicGalleryScroll(options: {
 		}
 	}
 
+	/**
+	 * Returns to the saved place; the page loads its folder first, then the remembered batches follow.
+	 *
+	 * @param open loads the saved folder and photo and calls `scroll` once the page is there
+	 */
+	async function resumeViewing(open: (saved: NonNullable<typeof continuation.value>, scroll: () => Promise<void>) => Promise<void>) {
+		const saved = continuation.value
+		if (!saved) return
+		continueVisible.value = false
+		await open(saved, async () => {
+			await restoreBatches(saved.lastPage)
+			await nextTick()
+			requestAnimationFrame(() => window.scrollTo({ top: saved.scrollY, behavior: 'smooth' }))
+			await nextTick()
+		})
+	}
+
 	onBeforeUnmount(() => window.clearTimeout(scrollTimer))
-	return { continuation, continueVisible, rememberPosition, onContentScroll, restoreBatches, restoring }
+	return { continuation, continueVisible, rememberPosition, onContentScroll, restoreBatches, resumeViewing, restoring }
 }

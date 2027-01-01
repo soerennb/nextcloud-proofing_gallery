@@ -139,8 +139,9 @@ onMounted(() => requestAnimationFrame(() => centerActive()))
 	place-items: center;
 	border: 3px solid transparent;
 	border-radius: 10px;
-	background: color-mix(in srgb, var(--gallery-text, #fff) 12%, transparent);
-	color: var(--gallery-text, #fff);
+	/* The strip stays dark in both themes, so the play sign does not follow the gallery text colour. */
+	background: rgb(255 255 255 / 12%);
+	color: #fff;
 	font-size: 20px;
 }
 

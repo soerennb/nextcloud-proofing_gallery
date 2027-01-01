@@ -5,7 +5,9 @@ import { generateUrl } from '@nextcloud/router'
 import { alertController } from '@ionic/vue'
 import { defineAsyncComponent } from 'vue'
 
+import { useGuestUploads } from '../composables/useGuestUploads.ts'
 import type { GuestIdentity } from '../publicTypes.ts'
+import PublicUploadResult from './PublicUploadResult.vue'
 
 const PublicUploadAction = defineAsyncComponent(() => import('./PublicUploadAction.vue'))
 const props = defineProps<{
@@ -16,7 +18,8 @@ const props = defineProps<{
 	allowUploads: boolean
 	request(path: string, init?: RequestInit, mayRecover?: boolean): Promise<Response>
 }>()
-const emit = defineEmits<{ deleted: []; error: [message: string] }>()
+const emit = defineEmits<{ deleted: [] }>()
+const uploads = useGuestUploads({ token: props.token, nonce: () => props.nonce, request: props.request })
 
 function endpoint(path: string): string {
 	return generateUrl(`/apps/proofing_gallery/public/${props.token}/${path}`)
@@ -68,11 +71,17 @@ async function deleteData() {
 				{{ t('proofing_gallery', 'Delete my data') }}
 			</button>
 			<PublicUploadAction v-if="allowUploads"
-				:token="token"
-				:nonce="nonce"
-				:request="request"
-				@error="emit('error', $event)" />
+				:uploading="uploads.uploading.value"
+				:percent="uploads.percent.value"
+				@files="uploads.upload" />
 		</div>
+		<PublicUploadResult v-if="allowUploads && !uploads.uploading.value"
+			:failures="uploads.failures.value"
+			:retryable="uploads.retryable.value.length"
+			:total="uploads.total.value"
+			:known="uploads.known.value"
+			:declined="uploads.declined.value"
+			@retry="uploads.retry" />
 	</div>
 </template>
 

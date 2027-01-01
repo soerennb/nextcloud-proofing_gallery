@@ -88,7 +88,7 @@ const recentlySaved = useRecentlySaved(computed(() => saveState.value === 'savin
 const storyMedia = computed(() => media.value.filter(item => !item.folder)); const previewMedia = computed(() => storyMedia.value.filter(item => item.mimeType.startsWith('image/')).slice(0, 8))
 const readinessLabels = computed<Record<GalleryReadiness['checks'][number]['code'], string>>(() => ({
 	source_readable: t('proofing_gallery', 'Photo source is available'),
-	media_available: t('proofing_gallery', 'At least one image or video is available'),
+	media_available: props.gallery.settings.delivery.guestUploads && !props.gallery.mediaSummary.total ? t('proofing_gallery', 'Guests can add the first photos') : t('proofing_gallery', 'At least one image or video is available'),
 	publishing_allowed: t('proofing_gallery', 'Publishing is allowed'),
 	collection_complete: t('proofing_gallery', 'All collection files are available'),
 	artwork_scoped: t('proofing_gallery', 'Cover and logo come from this gallery’s photos'),

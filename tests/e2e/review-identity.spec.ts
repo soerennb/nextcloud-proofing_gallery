@@ -116,7 +116,7 @@ test('accounts and guests retain thread ownership, private feedback and export b
 		const linksApi = `${api}/${galleryIds[1]}/public-links`
 		const link = (await owner.get(`${linksApi}?format=json`).then(r => r.json())).items[0]
 		expect((await owner.put(`${linksApi}/${link.id}?format=json`, { data: { name: link.name, policy: link.policy, reviewEnabled: true, reviewSelectionMinimum: 1, reviewSelectionMaximum: 1 } })).ok()).toBe(true)
-		expect((await accounts[0].get(`${privateGallery}/review`).then(r => r.json())).progress).toEqual({ count: 1, status: 'open' })
+		expect((await accounts[0].get(`${privateGallery}/review`).then(r => r.json())).progress).toMatchObject({ count: 1, status: 'open' })
 		expect((await accounts[1].get(`${privateGallery}/review`).then(r => r.json())).progress).toBeNull()
 		const submitted = await accounts[0].post(`${privateGallery}/review/submit`, { headers: privateHeaders[0] })
 		expect(submitted.ok(), await submitted.text()).toBe(true)

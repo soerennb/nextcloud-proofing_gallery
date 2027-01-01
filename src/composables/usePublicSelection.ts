@@ -10,7 +10,12 @@ export function usePublicSelection(options: {
 	settings: Ref<GallerySettings>
 	mediaItems: Ref<MediaItem[]>
 	closePanel(): void
-	onDraftSaved?(count: number): void
+	/** Present for links with a review round: a selection is saved as a draft first and sent separately. */
+	review?: {
+		openDraft(): { fileIds: number[]; message: string } | null
+		submit(): Promise<boolean>
+		refresh(): Promise<void>
+	}
 	mutate(path: string, method: 'POST' | 'PUT' | 'DELETE', body?: unknown): Promise<boolean>
 }) {
 	const { settings, mediaItems } = options
@@ -33,7 +38,9 @@ export function usePublicSelection(options: {
 	}
 	const compareIds = ref<number[]>(!options.preview && settings.value.mode === 'collaboration' ? loadPublicGalleryCompareIds(options.token) : [])
 	const compareOpen = ref(false)
-	const compareItems = computed(() => compareIds.value.map(id => mediaItems.value.find(item => item.id === id)).filter((item): item is MediaItem => !!item))
+	// Photos chosen on another page or in another folder stay comparable after that list is gone.
+	const chosenItems = new Map<number, MediaItem>()
+	const compareItems = computed(() => compareIds.value.map(id => mediaItems.value.find(item => item.id === id) ?? chosenItems.get(id)).filter((item): item is MediaItem => !!item))
 	const selectionMessage = ref('')
 	const savingSelection = ref(false)
 	/** The moment right after sending: how many photos went out and which one leads the thanks. */
@@ -42,17 +49,18 @@ export function usePublicSelection(options: {
 	 * Sends the chosen photos under a name the page picks, so the client never has to invent one.
 	 *
 	 * @param name the selection name the studio sees
+	 * @param submit whether to send it, or only keep it as a draft of the review round
 	 */
-	async function saveSelection(name: string) {
+	async function saveSelection(name: string, submit = true) {
 		if (!name.trim() || selectedIds.value.length === 0) return
 		savingSelection.value = true
-		if (await options.mutate('selections', 'POST', {
-			name,
-			message: selectionMessage.value,
-			fileIds: selectedIds.value,
-		})) {
-			if (options.onDraftSaved) options.onDraftSaved(selectedIds.value.length)
-			else sentMoment.value = { count: selectedIds.value.length, coverId: selectedIds.value[0] }
+		const fileIds = selectedIds.value
+		// Until the round has accepted it, the choice stays ticked, so a failed send never costs the work.
+		const saved = await options.mutate('selections', 'POST', { name, message: selectionMessage.value, fileIds })
+		const done = saved && (!options.review || !submit || await options.review.submit())
+		if (options.review && (!saved || !submit)) await options.review.refresh()
+		if (done) {
+			if (submit) sentMoment.value = { count: fileIds.length, coverId: fileIds[0] }
 			selectionMessage.value = ''
 			selectedIds.value = []
 			discardedIds.value = []
@@ -63,6 +71,7 @@ export function usePublicSelection(options: {
 	}
 
 	function toggleSelection(item: MediaItem) {
+		chosenItems.set(item.id, item)
 		selectedIds.value = selectedIds.value.includes(item.id)
 			? selectedIds.value.filter(id => id !== item.id)
 			: [...selectedIds.value, item.id]
@@ -70,6 +79,12 @@ export function usePublicSelection(options: {
 
 	function startSelectionMode(forDownload = false) {
 		downloadIntent.value = forDownload
+		// A saved draft, or a selection the photographer returned, is continued rather than started over.
+		const draft = forDownload || selectedIds.value.length ? null : options.review?.openDraft()
+		if (draft) {
+			selectedIds.value = draft.fileIds
+			selectionMessage.value = draft.message
+		}
 		selectionMode.value = true
 		options.closePanel()
 	}
@@ -108,20 +123,20 @@ export function usePublicSelection(options: {
 		compareOpen.value = true
 	}
 
-	function toggleCompare(item: MediaItem) {
-		if (settings.value.mode !== 'collaboration') return
-		compareIds.value = compareIds.value.includes(item.id)
-			? compareIds.value.filter(id => id !== item.id)
-			: compareIds.value.length < 4 ? [...compareIds.value, item.id] : compareIds.value
+	function leaveComparison(ids: number[]) {
+		selectedIds.value = selectedIds.value.filter(id => !ids.includes(id))
+		compareIds.value = compareIds.value.filter(id => !ids.includes(id))
 		if (!options.preview) safelyStore(() => localStorage.setItem(`proofing-gallery-compare:${options.token}`, JSON.stringify(compareIds.value)))
+		if (compareItems.value.length < 2) compareOpen.value = false
 	}
-	// The kept photo stays selected; the others it was compared with leave the selection and the table closes.
-	function keepCompared(fileId: number) {
-		const others = compareIds.value.filter(id => id !== fileId)
-		selectedIds.value = selectedIds.value.filter(id => !others.includes(id))
-		compareIds.value = [fileId]
-		if (!options.preview) safelyStore(() => localStorage.setItem(`proofing-gallery-compare:${options.token}`, JSON.stringify(compareIds.value)))
-		compareOpen.value = false
-	}
-	return { downloadIntent, discardedCount, keepCompared, sentMoment, selectedIds, selectionMode, discardedIds, undoDiscardSelection, discardSelection, forgetDiscardedSelection, compareIds, compareOpen, compareItems, selectionMessage, savingSelection, saveSelection, toggleSelection, startSelectionMode, finishSelectionMode, openSelectionCompare, toggleCompare }
+	/**
+	 * Keeps one photo and drops the ones it was shown against. Photos that were not on screen stay
+	 * selected and come up next, so small screens decide pair by pair.
+	 *
+	 * @param fileId the preferred photo
+	 * @param shownIds the photos that were visible together
+	 */
+	function keepCompared(fileId: number, shownIds: number[]) { leaveComparison(shownIds.filter(id => id !== fileId)) }
+	function removeCompared(fileId: number) { leaveComparison([fileId]) }
+	return { downloadIntent, discardedCount, keepCompared, sentMoment, selectedIds, selectionMode, discardedIds, undoDiscardSelection, discardSelection, forgetDiscardedSelection, compareIds, compareOpen, compareItems, selectionMessage, savingSelection, saveSelection, toggleSelection, startSelectionMode, finishSelectionMode, openSelectionCompare, removeCompared }
 }

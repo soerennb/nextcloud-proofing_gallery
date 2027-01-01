@@ -148,11 +148,9 @@ do not rewrite the description of an already published release.
 
 Run `npm run audit:dependencies` for the full npm dependency audit. It retains
 the high-severity release threshold and reports lower-severity findings. The
-audit has no advisory exemptions. The development-only Braces implementation is
-replaced by a reviewed, vendored depth-guard implementation; `npm run preflight`
-checks its artifact integrity, actual consumer resolution and regression cases.
-See [the dependency maintenance record](DEPENDENCY-MAINTENANCE.md) for provenance,
-remaining limitations and the criteria for returning to the official package.
+audit has no advisory exemptions.
+See [the dependency maintenance record](DEPENDENCY-MAINTENANCE.md) for the
+overrides in use and the criteria for removing them.
 
 The scoped `@nextcloud/vite-config` override pins `vite-plugin-dts` to 5.1.2.
 Version 5 makes API Extractor optional, removing its vulnerable `sprintf-js`
